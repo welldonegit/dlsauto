@@ -65,7 +65,9 @@ export const Products: CollectionConfig = {
           const rule = pt?.positionRule as PositionRule | undefined
           const pos = data.position as string | undefined
           const sideRequired = rule === 'lr' || rule === 'fb' || rule === 'seat'
-          if (sideRequired && (!pos || pos === 'none')) {
+          // Review-queue items (Prom import) may lack a side on purpose — that is
+          // exactly what a human resolves before publishing, so don't block them.
+          if (sideRequired && !data.needsReview && (!pos || pos === 'none')) {
             throw new Error(
               `Для типу «${pt?.name ?? ''}» обовʼязкове розташування (правило ${rule}).`,
             )
