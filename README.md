@@ -5,8 +5,10 @@
 [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md),
 [`docs/DESIGN_RULES.md`](docs/DESIGN_RULES.md). Правила для Claude Code — `CLAUDE.md`.
 
-Текущий этап — **0 (фундамент)**: скелет проекта, Docker, CI, деплой, i18n-маршрутизация,
-пустой деплой на stage. Никакого UI и бизнес-логики.
+Статусы этапов и даты — в [`docs/ROADMAP.md`](docs/ROADMAP.md) (единственный источник).
+Сделаны этапы 0–3b (фундамент, дизайн-система, статические страницы, главная), на перевірці —
+3c (каталог/товар), 4 (поиск), импорт Prom, 5 (корзина/чекаут/заказ). Впереди — KeyCRM/воркер (6)
+и далее.
 
 ## Стек (зафиксированные версии)
 
@@ -14,7 +16,7 @@
 | --------------- | ------------------------------------------ |
 | Node            | 22.x (`>=22`)                              |
 | Package manager | pnpm 10.11.0                               |
-| Next.js         | 16.4.3 (App Router, standalone)            |
+| Next.js         | 16.4.6 (App Router, standalone)            |
 | React           | 19.3.1                                     |
 | Payload CMS     | 3.92.1 (адаптер `@payloadcms/db-postgres`) |
 | PostgreSQL      | 16 (расширения `pg_trgm`, `unaccent`)      |
@@ -75,23 +77,28 @@ HOSTNAME=:: PORT=3000 node .next/standalone/server.js  # http://localhost:3000 (
 
 ## Скрипты
 
-| Команда                             | Действие                                                                                      |
-| ----------------------------------- | --------------------------------------------------------------------------------------------- |
-| `pnpm dev` / `pnpm devsafe`         | дев-сервер (devsafe — с очисткой `.next`)                                                     |
-| `pnpm build` / `pnpm start`         | продовая сборка / запуск                                                                      |
-| `pnpm lint` / `pnpm lint:fix`       | ESLint                                                                                        |
-| `pnpm typecheck`                    | `tsc --noEmit`                                                                                |
-| `pnpm format` / `pnpm format:check` | Prettier                                                                                      |
-| `pnpm test` / `pnpm test:watch`     | Vitest                                                                                        |
-| `pnpm generate:types`               | перегенерировать `src/payload-types.ts`                                                       |
-| `pnpm generate:importmap`           | перегенерировать import-map админки                                                           |
-| `pnpm db:migrate`                   | миграции Payload                                                                              |
-| `pnpm db:seed`                      | справочники, страницы, настройки (**без товаров**) — безопасно на любом сервере, идемпотентно |
-| `pnpm db:seed:demo`                 | то же + демо-товары `DLS-3C-…` (доноры, отзывы) — **только для разработки/тестов**            |
-| `pnpm import:prom`                  | разовый импорт Prom — **пробный прогон** (отчёт, без БД и фото)                               |
-| `pnpm import:prom --write`          | импорт Prom — запись в БД и загрузка фото (идемпотентно)                                      |
-| `pnpm check:seed`                   | сид-товары проходят валидацию формы (нужен БД)                                                |
-| `pnpm worker` / `pnpm worker:dev`   | фоновый воркер (healthcheck + пустой планировщик)                                             |
+| Команда                                        | Действие                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev` / `pnpm devsafe`                    | дев-сервер (devsafe — с очисткой `.next`)                                                                                      |
+| `pnpm build` / `pnpm start`                    | продовая сборка / запуск                                                                                                       |
+| `pnpm lint` / `pnpm lint:fix`                  | ESLint                                                                                                                         |
+| `pnpm typecheck`                               | `tsc --noEmit`                                                                                                                 |
+| `pnpm format` / `pnpm format:check`            | Prettier                                                                                                                       |
+| `pnpm test` / `pnpm test:watch`                | Vitest                                                                                                                         |
+| `pnpm quality`                                 | **полный прогон как в CI**: generate:types + lint + typecheck + test + tokens:check + check:literals + check:container + build |
+| `pnpm tokens` / `pnpm tokens:check`            | генерация / проверка `docs/DESIGN_TOKENS.md` из `globals.css`                                                                  |
+| `pnpm check:literals` / `pnpm check:container` | гварды: нет сырых px/hex в `src/components` / ширина страницы только через `<Container>`                                       |
+| `pnpm check:revalidation`                      | интеграция: правка в админке видна с первого запроса (нужен БД + прод-сборка; вне CI)                                          |
+| `pnpm audit:design` / `pnpm design:compare`    | аудит значений экспорта / сверка вёрстки со скриншотами (этапы 1, 3a)                                                          |
+| `pnpm generate:types`                          | перегенерировать `src/payload-types.ts`                                                                                        |
+| `pnpm generate:importmap`                      | перегенерировать import-map админки                                                                                            |
+| `pnpm db:migrate`                              | миграции Payload                                                                                                               |
+| `pnpm db:seed`                                 | справочники, страницы, настройки (**без товаров**) — безопасно на любом сервере, идемпотентно                                  |
+| `pnpm db:seed:demo`                            | то же + демо-товары `DLS-3C-…` (доноры, отзывы) — **только для разработки/тестов**                                             |
+| `pnpm import:prom`                             | разовый импорт Prom — **пробный прогон** (отчёт, без БД и фото)                                                                |
+| `pnpm import:prom --write`                     | импорт Prom — запись в БД и загрузка фото (идемпотентно)                                                                       |
+| `pnpm check:seed`                              | сид-товары проходят валидацию формы (нужен БД)                                                                                 |
+| `pnpm worker` / `pnpm worker:dev`              | фоновый воркер (healthcheck + пустой планировщик)                                                                              |
 
 ### Наполнение сервера (порядок)
 
@@ -128,6 +135,26 @@ pnpm import:prom --write    # запись: создаёт товары и ка�
 Флаги: `--skip-photos` (только данные), `--limit=N` (первые N товаров),
 `--reset` (удалить импортированные товары с `promId` и залить заново — когда
 поменялись правила импорта; ручные товары без `promId` не трогает).
+
+> ⚠️ **`--reset` не запускать на рабочей базе** (stage/prod с реальными данными):
+> он удаляет все импортированные с Prom товары и ручные правки у них. `--reset` —
+> только для локалки или пустой/тестовой базы, когда меняются правила импорта.
+
+### Первый запуск на сервере — памятка (в одном месте)
+
+Собранный образ сам не мигрирует и не наполняет базу — это делается один раз вручную/one-shot-сервисом:
+
+1. **Переменные окружения** (Dokploy env, не `.env`): `DOMAIN`, `DATABASE_URL`, `PAYLOAD_SECRET`
+   (длинный рандом), `PAYLOAD_ADMIN_EMAIL` / `PAYLOAD_ADMIN_PASSWORD` (первый админ на пустой БД),
+   `MEDIA_DIR`; интеграции — по мере подключения (`NOVAPOSHTA_API_KEY`, `DELIVERY_API_KEY`,
+   `MONOPAY_TOKEN`/`MONOPAY_WEBHOOK_PUBKEY`, `RESEND_API_KEY`/`EMAIL_FROM`, `KEYCRM_*`, `PROM_API_TOKEN`,
+   `TELEGRAM_*`). Актуальный список — `.env.example`.
+2. **Порядок наполнения:** `pnpm db:migrate` → `pnpm db:seed` (справочники/страницы/настройки, без
+   товаров) → `pnpm import:prom --write` (каталог Prom + фото). Миграции — из **worker-образа**
+   (one-shot-сервис `migrate`); в web-образе CLI нет. `pnpm db:seed:demo` — **только** на деве/в тестах.
+3. **Рантайм web-образа** слушает dual-stack — обязательно `HOSTNAME=::` (иначе uk-страницы отдают 500,
+   см. «Прод-сборка локально»). Сборка идёт **без БД**, но рантайм читает данные — Postgres должен быть поднят.
+4. **`--reset` на рабочей базе — нельзя** (см. предупреждение выше).
 
 ## Структура
 
