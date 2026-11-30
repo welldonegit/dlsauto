@@ -445,8 +445,22 @@ async function run(): Promise<void> {
       searchKeywords: p.searchKeywords.uk,
     }
     const id = await upsert('products', { sku: { equals: p.sku } }, data)
-    // ru localized fields. specValues are localized+required, so a single-locale
-    // write must carry them (values are mostly language-neutral — reuse uk).
+    // ru localized fields. specValues are localized + required: the ru write must
+    // carry each row's server-generated id, otherwise Payload treats the array as
+    // new rows, drops the uk-locale rows and leaves the required uk label/value
+    // empty — the product then fails form validation on any later save. Re-read the
+    // uk doc to pick up the row ids and attach ru values to the SAME rows.
+    let specValuesRu = p.specValues.map((s) => ({ key: s.key, label: s.label, value: s.value }))
+    if (p.specValues.length) {
+      const fresh = await payload.findByID({ collection: 'products', id, locale: 'uk' })
+      const ids = (fresh.specValues ?? []).map((r) => r.id)
+      specValuesRu = p.specValues.map((s, i) => ({
+        ...(ids[i] ? { id: ids[i] } : {}),
+        key: s.key,
+        label: s.label,
+        value: s.value,
+      }))
+    }
     await payload.update({
       collection: 'products',
       id,
@@ -455,7 +469,7 @@ async function run(): Promise<void> {
         name: p.name.ru,
         conditionText: p.conditionText.ru,
         searchKeywords: p.searchKeywords.ru,
-        specValues: p.specValues.map((s) => ({ key: s.key, label: s.label, value: s.value })),
+        specValues: specValuesRu,
       } as never,
     })
     n += 1
