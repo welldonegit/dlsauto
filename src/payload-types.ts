@@ -2067,6 +2067,10 @@ export interface Setting {
       conditionText?: string | null;
     };
   };
+  /**
+   * Куди надсилати лист про нове замовлення (менеджеру). Порожньо — лист пише в лог.
+   */
+  notifyEmail?: string | null;
   keycrmBaseUrl?: string | null;
   quickView?: {
     services?: string | null;
@@ -2157,6 +2161,7 @@ export interface SettingsSelect<T extends boolean = true> {
               conditionText?: T;
             };
       };
+  notifyEmail?: T;
   keycrmBaseUrl?: T;
   quickView?:
     | T

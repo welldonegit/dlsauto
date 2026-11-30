@@ -5,10 +5,11 @@ import type { Pool } from 'pg'
 import { revalidateTag } from 'next/cache'
 import { cookies } from 'next/headers'
 
-import { sendOrderConfirmation } from '@/integrations/email'
+import { sendOrderConfirmation, sendOrderNotification } from '@/integrations/email'
 import type { Locale } from '@/i18n/config'
 import { cartLines } from '@/lib/cart-data'
-import { TAG } from '@/lib/data'
+import { TAG, getSettings } from '@/lib/data'
+import { getSiteUrl } from '@/lib/env'
 import { getPayloadClient } from '@/lib/payload'
 import { reserveLines } from '@/lib/reserve'
 
@@ -197,30 +198,56 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     // Reserved parts are no longer buyable — refresh the cached listings now.
     revalidateTag(TAG.products, { expire: 0 })
 
-    // Buyer confirmation (uk). Never blocks or fails the order (log fallback).
+    // Emails (uk). Never block or fail the order (log fallback).
+    let pickupAddress: string | undefined
+    if (input.delivery.type === 'pickup' && input.delivery.pointId != null) {
+      const pt = await payload
+        .findByID({ collection: 'pickup-points', id: input.delivery.pointId, depth: 0 })
+        .catch(() => null)
+      pickupAddress = pt ? [pt.name, pt.address].filter(Boolean).join(', ') : undefined
+    }
+    const emailItems = toReserve.map((r) => ({
+      name: bySku.get(r.sku)?.name ?? r.sku,
+      qty: r.qty,
+      price: r.price,
+    }))
+    const deliveryLabel = DELIVERY_LABEL[input.delivery.type]
+    const paymentLabel = PAYMENT_LABEL[input.payment]
+
     if (input.customer.email) {
-      let pickupAddress: string | undefined
-      if (input.delivery.type === 'pickup' && input.delivery.pointId != null) {
-        const pt = await payload
-          .findByID({ collection: 'pickup-points', id: input.delivery.pointId, depth: 0 })
-          .catch(() => null)
-        pickupAddress = pt ? [pt.name, pt.address].filter(Boolean).join(', ') : undefined
-      }
       await sendOrderConfirmation({
         number,
         customerName: input.customer.name.trim(),
         email: input.customer.email,
         total: subtotal,
-        items: toReserve.map((r) => ({
-          name: bySku.get(r.sku)?.name ?? r.sku,
-          qty: r.qty,
-          price: r.price,
-        })),
-        deliveryLabel: DELIVERY_LABEL[input.delivery.type],
-        paymentLabel: PAYMENT_LABEL[input.payment],
+        items: emailItems,
+        deliveryLabel,
+        paymentLabel,
         pickupAddress,
       }).catch(() => {})
     }
+
+    // Manager notification (owner 30.11) — recipient from settings; empty → log.
+    const settings = await getSettings(input.locale).catch(() => null)
+    await sendOrderNotification({
+      to: settings?.notifyEmail ?? '',
+      number,
+      total: subtotal,
+      items: emailItems,
+      customer: {
+        name: input.customer.name.trim(),
+        phone: input.customer.phone,
+        email: input.customer.email || undefined,
+      },
+      deliveryLabel,
+      deliveryDetails:
+        input.delivery.type === 'pickup'
+          ? pickupAddress
+          : [input.delivery.city, input.delivery.branch].filter(Boolean).join(', ') || undefined,
+      paymentLabel,
+      utm,
+      adminUrl: `${getSiteUrl()}/admin/collections/orders/${created.id}`,
+    }).catch(() => {})
 
     return { ok: true, number }
   } catch {

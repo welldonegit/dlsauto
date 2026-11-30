@@ -12,6 +12,7 @@ import * as migration_20261130_191523_shipping_cache from './20261130_191523_shi
 import * as migration_20261130_192447_settings_payment from './20261130_192447_settings_payment';
 import * as migration_20261130_194331_order_idempotency from './20261130_194331_order_idempotency';
 import * as migration_20261130_202301_order_item_qty from './20261130_202301_order_item_qty';
+import * as migration_20261130_203648_settings_notify_email from './20261130_203648_settings_notify_email';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261130_202301_order_item_qty.up,
     down: migration_20261130_202301_order_item_qty.down,
-    name: '20261130_202301_order_item_qty'
+    name: '20261130_202301_order_item_qty',
+  },
+  {
+    up: migration_20261130_203648_settings_notify_email.up,
+    down: migration_20261130_203648_settings_notify_email.down,
+    name: '20261130_203648_settings_notify_email'
   },
 ];

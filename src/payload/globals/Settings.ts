@@ -243,6 +243,15 @@ export const Settings: GlobalConfig = {
               ],
             },
             {
+              name: 'notifyEmail',
+              type: 'email',
+              label: 'Email для сповіщень про нові замовлення',
+              admin: {
+                description:
+                  'Куди надсилати лист про нове замовлення (менеджеру). Порожньо — лист пише в лог.',
+              },
+            },
+            {
               name: 'keycrmBaseUrl',
               type: 'text',
               label: 'KeyCRM base URL (для посилань на замовлення)',

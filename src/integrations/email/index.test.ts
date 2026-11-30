@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { sendOrderConfirmation, __test } from './index'
+import { sendOrderConfirmation, sendOrderNotification, __test } from './index'
 
 const order = {
   number: 'DLS-1001',
@@ -22,6 +22,69 @@ describe('email.buildText', () => {
     expect(text).toContain('Амортизатор × 2')
     expect(text).toContain('7 800 ₴')
     expect(__test.buildSubject(order)).toContain('DLS-1001')
+  })
+})
+
+describe('email.buildNotifyText (manager notification)', () => {
+  const notify = {
+    to: 'manager@dls.ua',
+    number: 'DLS-1001',
+    total: 7800,
+    items: order.items,
+    customer: { name: 'Іван', phone: '+380671234567', email: 'ivan@example.com' },
+    deliveryLabel: 'Нова пошта',
+    deliveryDetails: 'Київ, Відділення №1',
+    paymentLabel: 'Карткою онлайн',
+    utm: { source: 'google', medium: 'cpc' },
+    adminUrl: 'https://dls.ua/admin/collections/orders/5',
+  }
+  it('includes number, items, customer, delivery, payment, UTM and admin link', () => {
+    const t = __test.buildNotifyText(notify)
+    expect(t).toContain('Нове замовлення №DLS-1001')
+    expect(t).toContain('Амортизатор × 2')
+    expect(t).toContain('+380671234567')
+    expect(t).toContain('Київ, Відділення №1')
+    expect(t).toContain('source=google')
+    expect(t).toContain('/admin/collections/orders/5')
+  })
+})
+
+describe('email.sendOrderNotification', () => {
+  const OLD = { ...process.env }
+  afterEach(() => {
+    process.env = { ...OLD }
+    vi.restoreAllMocks()
+  })
+  const base = {
+    number: 'DLS-1',
+    total: 500,
+    items: [{ name: 'Деталь', qty: 1, price: 500 }],
+    customer: { name: 'Т', phone: '+380670000000' },
+    deliveryLabel: 'Самовивіз',
+    paymentLabel: 'При отриманні',
+  }
+
+  it('logs (no throw) when the manager email is not set', async () => {
+    delete process.env.RESEND_API_KEY
+    vi.spyOn(console, 'info').mockImplementation(() => {})
+    const r = await sendOrderNotification({ ...base, to: '' })
+    expect(r).toEqual({ delivered: false, transport: 'log' })
+  })
+
+  it('sends via Resend when configured', async () => {
+    process.env.RESEND_API_KEY = 'rk'
+    process.env.EMAIL_FROM = 'x@y.z'
+    const fetchImpl = vi.fn(async (url: string) => {
+      expect(url).toBe('https://api.resend.com/emails')
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ id: 'e' }),
+        text: async () => '',
+      } as unknown as Response
+    })
+    const r = await sendOrderNotification({ ...base, to: 'm@dls.ua' }, { fetchImpl })
+    expect(r).toEqual({ delivered: true, transport: 'resend' })
   })
 })
 

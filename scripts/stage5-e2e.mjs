@@ -39,7 +39,7 @@ try {
       WHERE p.status='in_stock' AND p.quantity>0 AND p.price>0
       ORDER BY p.price DESC LIMIT 12`)
   ).rows
-  if (picked.length < 6) throw new Error('not enough in-stock products for e2e')
+  if (picked.length < 7) throw new Error('not enough in-stock products for e2e')
   for (const p of picked)
     snapshots.push({ id: p.id, quantity: p.quantity, in_reserve: p.in_reserve, status: p.status })
 
@@ -162,6 +162,59 @@ try {
       [maxOrderId],
     )
     ok('orders carry an idempotency key', Number(r.rows[0].c) >= 1, `${r.rows[0].c} keyed`)
+  }
+
+  // ---- order cancellation: place → unavailable → cancel (admin) → buyable ----
+  {
+    const prod = picked[6]
+    await page.goto(`${BASE}/catalog`, { waitUntil: 'domcontentloaded' })
+    await seed(page, [item(prod)])
+    await page.goto(`${BASE}/checkout`, { waitUntil: 'domcontentloaded' })
+    await page.waitForTimeout(800)
+    await fillContacts(page)
+    await page.getByRole('radio', { name: /Самовивіз/ }).click()
+    await agreeAndSubmit(page)
+    await page.waitForURL(/\/order\/DLS-/, { timeout: 15000 }).catch(() => {})
+    const placed = /\/order\/DLS-/.test(page.url())
+    const row = (await db.query('SELECT id, quantity FROM products WHERE id=$1', [prod.id])).rows[0]
+    ok('cancel: part reserved after order (unavailable)', placed && Number(row.quantity) === 0)
+    // the just-created order id
+    const orderId = (await db.query('SELECT MAX(id) AS id FROM orders WHERE id>$1', [maxOrderId]))
+      .rows[0].id
+    // admin login → cancel endpoint
+    const login = await fetch(`${BASE}/api/users/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        email: env('PAYLOAD_ADMIN_EMAIL'),
+        password: env('PAYLOAD_ADMIN_PASSWORD'),
+      }),
+    })
+    const { token } = await login.json()
+    const res = await fetch(`${BASE}/api/orders/${orderId}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `JWT ${token}` },
+    })
+    ok('cancel: endpoint 200 for admin', res.ok, String(res.status))
+    const after = (await db.query('SELECT quantity FROM products WHERE id=$1', [prod.id])).rows[0]
+    const o = (await db.query('SELECT status FROM orders WHERE id=$1', [orderId])).rows[0]
+    ok('cancel: status «скасовано»', o?.status === 'скасовано', o?.status)
+    ok(
+      'cancel: part returned to sale (buyable)',
+      Number(after.quantity) > 0,
+      `qty ${after.quantity}`,
+    )
+    // cancelling again is a no-op
+    const res2 = await fetch(`${BASE}/api/orders/${orderId}/cancel`, {
+      method: 'POST',
+      headers: { Authorization: `JWT ${token}` },
+    })
+    const body2 = await res2.json().catch(() => ({}))
+    ok(
+      'cancel: second cancel is a no-op',
+      res2.ok && body2.result === 'already',
+      JSON.stringify(body2),
+    )
   }
 
   await browser.close()

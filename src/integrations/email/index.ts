@@ -1,10 +1,11 @@
 /**
- * Transactional email to the buyer (DEV_CONTEXT §6, prompt §В). Order
- * confirmation is sent in Ukrainian (DEV_CONTEXT §5 — buyer mail is uk). With no
- * provider configured the message is written to the log and the order still
- * succeeds (never throws). Live transport is Resend over HTTP (no extra
- * dependency; `RESEND_API_KEY` + `EMAIL_FROM`); SMTP via nodemailer can be added
- * on owner approval of the dependency (see stage-5 report). Server-side only.
+ * Transactional email (DEV_CONTEXT §6, prompt §В + owner 30.11). Buyer order
+ * confirmation and the manager new-order notification, both in Ukrainian
+ * (DEV_CONTEXT §5 — mail is uk), through one transport. With no provider the
+ * message is written to the log and the order still succeeds (never throws).
+ * Live transport is Resend over HTTP (no extra dependency; `RESEND_API_KEY` +
+ * `EMAIL_FROM`); SMTP via nodemailer can be added on owner approval of the
+ * dependency. Server-side only.
  */
 import { type FetchLike, log, requestJson } from '@/integrations/http'
 
@@ -20,23 +21,64 @@ export type OrderEmailData = {
   pickupAddress?: string
 }
 
+/** Manager new-order notification (owner 30.11). */
+export type OrderNotifyData = {
+  /** Recipient — settings.notifyEmail; empty → log only. */
+  to: string
+  number: string
+  total: number
+  items: OrderEmailLine[]
+  customer: { name: string; phone: string; email?: string }
+  deliveryLabel: string
+  deliveryDetails?: string
+  paymentLabel: string
+  utm?: Record<string, string>
+  adminUrl?: string
+}
+
 export type SendResult = { delivered: boolean; transport: 'resend' | 'log' }
 
 const uah = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₴`
+const itemLines = (items: OrderEmailLine[]) =>
+  items.map((it) => `• ${it.name}${it.qty > 1 ? ` × ${it.qty}` : ''} — ${uah(it.price * it.qty)}`)
 
 export function isConfigured(): boolean {
   return !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM
 }
 
+/** One transport for both mails: Resend if configured, otherwise the log. Never throws. */
+async function deliver(
+  msg: { to: string; subject: string; text: string; tag: string },
+  fetchImpl?: FetchLike,
+): Promise<SendResult> {
+  if (!msg.to) {
+    log('email', 'info', `${msg.tag} (no recipient) — logged`)
+    return { delivered: false, transport: 'log' }
+  }
+  if (isConfigured()) {
+    try {
+      await requestJson('email', 'https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
+        body: { from: process.env.EMAIL_FROM, to: msg.to, subject: msg.subject, text: msg.text },
+        fetchImpl,
+      })
+      log('email', 'info', `${msg.tag} sent to ${msg.to}`)
+      return { delivered: true, transport: 'resend' }
+    } catch (err) {
+      log('email', 'error', `${msg.tag} send failed: ${String(err)}`)
+    }
+  }
+  log('email', 'info', `${msg.tag} (no provider):\n${msg.text}`)
+  return { delivered: false, transport: 'log' }
+}
+
 function buildText(d: OrderEmailData): string {
-  const lines = d.items.map(
-    (it) => `• ${it.name}${it.qty > 1 ? ` × ${it.qty}` : ''} — ${uah(it.price * it.qty)}`,
-  )
   return [
     `Дякуємо за замовлення №${d.number}!`,
     '',
     'Склад замовлення:',
-    ...lines,
+    ...itemLines(d.items),
     '',
     `Разом: ${uah(d.total)}`,
     `Доставка: ${d.deliveryLabel}`,
@@ -55,37 +97,53 @@ function buildSubject(d: OrderEmailData): string {
   return `DLSAuto — замовлення №${d.number} прийнято`
 }
 
-async function sendViaResend(d: OrderEmailData, fetchImpl?: FetchLike): Promise<void> {
-  await requestJson('email', 'https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}` },
-    body: {
-      from: process.env.EMAIL_FROM,
-      to: d.email,
-      subject: buildSubject(d),
-      text: buildText(d),
-    },
-    fetchImpl,
-  })
-}
-
 export async function sendOrderConfirmation(
   d: OrderEmailData,
   opts: { fetchImpl?: FetchLike } = {},
 ): Promise<SendResult> {
-  if (!d.email) return { delivered: false, transport: 'log' }
-  if (isConfigured()) {
-    try {
-      await sendViaResend(d, opts.fetchImpl)
-      log('email', 'info', `order ${d.number} confirmation sent to ${d.email}`)
-      return { delivered: true, transport: 'resend' }
-    } catch (err) {
-      // Delivery failure must not fail the order — fall through to the log.
-      log('email', 'error', `order ${d.number} send failed: ${String(err)}`)
-    }
-  }
-  log('email', 'info', `order ${d.number} confirmation (no provider):\n${buildText(d)}`)
-  return { delivered: false, transport: 'log' }
+  return deliver(
+    { to: d.email, subject: buildSubject(d), text: buildText(d), tag: `order ${d.number}` },
+    opts.fetchImpl,
+  )
 }
 
-export const __test = { buildText, buildSubject }
+function buildNotifyText(d: OrderNotifyData): string {
+  const utm =
+    d.utm && Object.keys(d.utm).length
+      ? Object.entries(d.utm)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(', ')
+      : '—'
+  return [
+    `Нове замовлення №${d.number}`,
+    '',
+    'Склад:',
+    ...itemLines(d.items),
+    `Разом: ${uah(d.total)}`,
+    '',
+    `Клієнт: ${d.customer.name}, ${d.customer.phone}${d.customer.email ? `, ${d.customer.email}` : ''}`,
+    `Доставка: ${d.deliveryLabel}${d.deliveryDetails ? ` — ${d.deliveryDetails}` : ''}`,
+    `Оплата: ${d.paymentLabel}`,
+    `UTM: ${utm}`,
+    d.adminUrl ? `Замовлення в адмінці: ${d.adminUrl}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+export async function sendOrderNotification(
+  d: OrderNotifyData,
+  opts: { fetchImpl?: FetchLike } = {},
+): Promise<SendResult> {
+  return deliver(
+    {
+      to: d.to,
+      subject: `DLSAuto — нове замовлення №${d.number}`,
+      text: buildNotifyText(d),
+      tag: `order ${d.number} notify`,
+    },
+    opts.fetchImpl,
+  )
+}
+
+export const __test = { buildText, buildSubject, buildNotifyText }
