@@ -3,12 +3,12 @@ import './load-env'
 import { mkdirSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 
-import { getPayload, type Payload } from 'payload'
+import { getPayload } from 'payload'
 
 import { MODELS, PART_TYPES } from './seed/catalog-reference'
 
 import config from '../src/payload.config'
-import { normalizeOem, normalizeOemList } from '../src/lib/rules'
+import { normalizeOem } from '../src/lib/rules'
 import { resolveAvailability } from '../src/integrations/prom/availability'
 import { cleanDescriptionLines, linesToRichText } from '../src/integrations/prom/description'
 import { resolveModel } from '../src/integrations/prom/model'
@@ -267,12 +267,16 @@ function printReport(records: Record_[], skipped: { reason: string }[], label: s
 }
 
 // ----------------------------------------------------------------- write mode
+type WriteOpts = { skipPhotos: boolean; limit: number | null; pruneDemo: boolean }
+
 async function writeAll(
   records: Record_[],
   skipped: { promId: string; name: string; reason: string }[],
+  opts: WriteOpts,
 ) {
   const payload = await getPayload({ config })
   const log = (m: string) => payload.logger.info(`[import-prom] ${m}`)
+  const work = opts.limit ? records.slice(0, opts.limit) : records
 
   // Reference ids.
   const modelId = new Map<string, number>()
@@ -341,11 +345,26 @@ async function writeAll(
     return ids.filter((x): x is number => x != null)
   }
 
+  // Remove the seed demo products (DLS-3C-…) before importing so the live
+  // catalog has no duplicates — several demo rows carry real promIds, so
+  // deleting them first lets the import recreate those parts with proper SKUs.
+  // Tests keep using fixtures, not these DB rows. Skipped on a --limit run.
+  if (opts.pruneDemo && !opts.limit) {
+    const demo = await payload.find({
+      collection: 'products',
+      where: { sku: { like: 'DLS-3C-' } },
+      limit: 1000,
+      depth: 0,
+    })
+    for (const d of demo.docs) await payload.delete({ collection: 'products', id: d.id as number })
+    log(`pruned ${demo.docs.length} demo products (DLS-3C-…)`)
+  }
+
   let created = 0
   let updated = 0
   let unchanged = 0
   let photoSkipped = 0
-  for (const r of records) {
+  for (const r of work) {
     const partType = ptId.get(r.partTypeName)
     if (!partType) {
       skipped.push({
@@ -367,7 +386,7 @@ async function writeAll(
     if (existing.docs[0]) {
       const doc = existing.docs[0]
       const have = Array.isArray(doc.photos) ? doc.photos.length : 0
-      if (have >= r.images.length) {
+      if (opts.skipPhotos || have >= r.images.length) {
         unchanged += 1
         continue
       }
@@ -385,8 +404,10 @@ async function writeAll(
       continue
     }
 
-    const photos = await downloadPhotos(r)
-    if (photos.length < r.images.length) photoSkipped += r.images.length - photos.length
+    const photos = opts.skipPhotos ? [] : await downloadPhotos(r)
+    if (!opts.skipPhotos && photos.length < r.images.length) {
+      photoSkipped += r.images.length - photos.length
+    }
     const status = r.needsReview ? 'hidden' : r.baseStatus
 
     const data: Record<string, unknown> = {
@@ -418,14 +439,29 @@ async function writeAll(
       // receivedAt stays empty (Р61) — imported parts are not "new".
     }
     const doc = await payload.create({ collection: 'products', data: data as never })
-    // ru localized fields (fallback covers the rest).
+    // ru localized fields. Required localized fields (conditionText, specs
+    // label/value) must be present on the ru write too — Payload validates the
+    // written locale and does not fall back on write. specs rows must carry the
+    // server-generated ids from the uk create, else Payload drops the uk rows.
+    let specsRu: { id?: string | null; label: string; value: string }[] = r.specs
+    if (r.specs.length) {
+      const fresh = await payload.findByID({
+        collection: 'products',
+        id: doc.id as number,
+        locale: 'uk',
+      })
+      const ids = (fresh.specs ?? []).map((row) => row.id)
+      specsRu = r.specs.map((s, i) => ({ ...(ids[i] ? { id: ids[i] } : {}), ...s }))
+    }
     await payload.update({
       collection: 'products',
       id: doc.id as number,
       locale: 'ru',
       data: {
         name: r.nameRu,
+        conditionText: r.conditionText,
         searchKeywords: r.searchRu,
+        ...(r.specs.length ? { specs: specsRu } : {}),
         ...(r.descRu.length ? { description: linesToRichText(r.descRu) } : {}),
       } as never,
     })
@@ -452,7 +488,17 @@ async function main() {
   printReport(records, skipped, write ? 'ЗАПИС (WRITE)' : 'ПРОБНИЙ ПРОГІН (DRY RUN)')
   console.log(`sku-map → ${SKU_MAP_OUT}`)
 
-  if (write) await writeAll(records, skipped)
+  if (write) {
+    const limitArg = process.argv.find((a) => a.startsWith('--limit='))
+    const skipPhotos = process.argv.includes('--skip-photos')
+    const opts: WriteOpts = {
+      skipPhotos,
+      limit: limitArg ? Number(limitArg.split('=')[1]) : null,
+      // Prune seed demo on a full run (not on a --limit partial one).
+      pruneDemo: !process.argv.includes('--no-prune-demo'),
+    }
+    await writeAll(records, skipped, opts)
+  }
 }
 
 main()
