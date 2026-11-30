@@ -15,7 +15,7 @@
 | 3 | Купівля VPS, перший деплой на stage. Публічні сторінки без кошика | ⬜ | — | — |
 | 4 | Пошук і автокомпліт, сторінка результатів | 🟡 на перевірці | `docs/stages/STAGE_4_PROMPT.md` | `docs/stages/STAGE_4_REPORT.md` |
 | Імпорт | Разовий імпорт каталогу Prom (1405 товарів: 1063 в наявності, 224 на перевірці, 118 продано) зі скрипта: тип/модель/категорія з розмітки, фото, сумнівне — на перевірку (Р57–Р61, Р47-уточнення) | 🟡 на перевірці | `docs/stages/STAGE_IMPORT_PROMPT.md` | `docs/stages/STAGE_IMPORT_REPORT.md` |
-| 5 | Кошик, чекаут, НП, Delivery, monoPay, передплата, email | ⬜ | — | — |
+| 5 | Кошик, чекаут, НП, Delivery, monoPay, передплата, email | 🟡 на перевірці | `docs/stages/STAGE_5_PROMPT.md` | `docs/stages/STAGE_5_REPORT.md` |
 | 6 | KeyCRM, Prom, Telegram, воркер, вебхуки, сверка | ⬜ | — | — |
 | 7 | Аналітика в адмінці: дашборди по періодах | ⬜ | — | — |
 | 8 | SEO (вкл. Rich Results Test (Google) по живому URL: Organization + FAQPage — перенесено з 3b) | ⬜ | — | — |
