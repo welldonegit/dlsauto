@@ -1,106 +1,307 @@
 import './load-env'
 
-import { readFileSync } from 'fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 
-import { XMLParser } from 'fast-xml-parser'
-import { getPayload } from 'payload'
+import { getPayload, type Payload } from 'payload'
+
+import { MODELS, PART_TYPES } from './seed/catalog-reference'
 
 import config from '../src/payload.config'
-import { slugify } from '../src/lib/rules/slug'
+import { normalizeOem, normalizeOemList } from '../src/lib/rules'
+import { resolveAvailability } from '../src/integrations/prom/availability'
+import { cleanDescriptionLines, linesToRichText } from '../src/integrations/prom/description'
+import { resolveModel } from '../src/integrations/prom/model'
+import {
+  buildCodeTypeIndex,
+  charValue,
+  oemCandidates,
+  parseExportRow,
+  parseMarkupRow,
+  positionFromLabel,
+  type ExportRow,
+  type MarkupRow,
+} from '../src/integrations/prom/parse'
+import { countCodes, resolveSku } from '../src/integrations/prom/sku'
+import { readWorkbook } from '../src/integrations/prom/xlsx'
 
 /**
- * Prom.ua YML import (DEV_CONTEXT §6). Reads a standard yml_catalog export,
- * maps Prom categories to site categories via scripts/prom-category-map.json,
- * and upserts products as `hidden` drafts flagged `needsTranslation` (Prom text
- * is Russian; the uk value is a placeholder until translated). Pictures are
- * downloaded into media. Idempotent by `promId` — re-running updates, never
- * duplicates.
+ * One-off Prom catalog import (STAGE_IMPORT, CATALOG_PLAN §14, Р57–Р61).
  *
- * Usage: `pnpm tsx scripts/import-prom.ts [path/to/export.yml]`
- * Default file: scripts/fixtures/prom-sample.yml
+ *   pnpm import:prom            — dry run: report only, no DB writes, no photos
+ *   pnpm import:prom --write    — create/update products and download photos
+ *
+ * Key is `promId` (= «Унікальний_ідентифікатор»). Type / position / category
+ * come from the markup; the model (generation) from the Prom group + years
+ * (Р60). Doubtful rows (markup «Перевірити», no photo, price «від», non-UAH,
+ * undetermined model, shared OEM code) are created `hidden` with review reasons.
+ * Re-running never duplicates and never clobbers manual edits (idempotent by
+ * promId; existing products are only topped up with missing photos).
  */
 
-type Offer = {
-  '@_id': string
-  '@_available'?: string
-  name?: string
-  vendorCode?: string
-  categoryId?: string | number
-  price?: string | number
-  vendor?: string
-  description?: string
-  picture?: string[]
-  param?: { '@_name'?: string; '#text'?: string }[]
-}
+const EXPORT_DEFAULT = 'docs/products/private/export-products-20-11-26_15-30-47.xlsx'
+const MARKUP_DEFAULT = 'docs/products/DLSAuto_prom_rozmitka.xlsx'
+const SKU_MAP_OUT = 'docs/products/private/prom-sku-map.csv'
+const PHOTO_CONCURRENCY = 3
+const DEFAULT_WARRANTY_DAYS = 14
 
-const EXPORT = path.resolve('docs/design-export')
 const MIME: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
   '.webp': 'image/webp',
-  '.svg': 'image/svg+xml',
+  '.gif': 'image/gif',
 }
 
-const richText = (t: string) => ({
-  root: {
-    type: 'root',
-    format: '' as const,
-    indent: 0,
-    version: 1,
-    direction: 'ltr' as const,
-    children: [
-      {
-        type: 'paragraph',
-        format: '' as const,
-        indent: 0,
-        version: 1,
-        direction: 'ltr' as const,
-        children: [
-          { type: 'text', detail: 0, format: 0, mode: 'normal', style: '', text: t, version: 1 },
-        ],
-      },
-    ],
-  },
-})
+// Characteristics mapped to dedicated fields or already represented elsewhere —
+// kept out of the free-form specs[] («Додатково»).
+const CHAR_SKIP = new Set([
+  'Сумісність з маркою',
+  'Сумісність з моделлю',
+  'Код запчастини',
+  'Стан',
+  'Тип запчастини',
+])
 
-async function run(): Promise<void> {
-  const ymlPath = path.resolve(process.argv[2] ?? 'scripts/fixtures/prom-sample.yml')
-  const mapPath = path.resolve('scripts/prom-category-map.json')
-  const categoryMap = JSON.parse(readFileSync(mapPath, 'utf8')) as Record<string, string>
+type Record_ = {
+  promId: string
+  sku: string
+  skuReason: string
+  oldKod: string
+  nameUk: string
+  nameRu: string
+  slug: string
+  partTypeName: string
+  position: string | null
+  modelSlug: string | null
+  alsoFitsSlugs: string[]
+  descUk: string[]
+  descRu: string[]
+  conditionText: string
+  isOriginal: 'original' | 'analog' | null
+  price: number
+  quantity: number
+  baseStatus: 'in_stock' | 'sold'
+  searchUk: string
+  searchRu: string
+  specs: { label: string; value: string }[]
+  oem: string[]
+  images: string[]
+  needsReview: boolean
+  reasons: string[]
+  location: string
+}
 
-  const parser = new XMLParser({
-    ignoreAttributes: false,
-    attributeNamePrefix: '@_',
-    isArray: (name) => ['offer', 'picture', 'param', 'category'].includes(name),
-  })
-  const doc = parser.parse(readFileSync(ymlPath, 'utf8'))
-  const offers: Offer[] = doc?.yml_catalog?.shop?.offers?.offer ?? []
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z0-9a-яіїєґ]+/giu, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 200)
 
+/** Build import records from the export + markup, plus skipped rows and stats. */
+function buildRecords(exportRows: string[][], markupRows: string[][]) {
+  const exports = new Map<string, ExportRow>()
+  for (const r of exportRows.slice(1)) {
+    const row = parseExportRow(r)
+    if (row.promId) exports.set(row.promId, row)
+  }
+  const markup = new Map<string, MarkupRow>()
+  for (const r of markupRows.slice(1)) {
+    const row = parseMarkupRow(r)
+    if (row.promId) markup.set(row.promId, row)
+  }
+
+  // Shared-OEM index (Р47): a normalized code on ≥ 2 distinct part types.
+  const kodCounts = countCodes([...exports.values()].map((e) => e.kod))
+  const codeIndex = buildCodeTypeIndex(
+    [...exports.values()].map((e) => ({
+      oem: oemCandidates(e),
+      type: markup.get(e.promId)?.type ?? '',
+    })),
+  )
+
+  const records: Record_[] = []
+  const skipped: { promId: string; name: string; reason: string }[] = []
+
+  for (const [promId, ex] of exports) {
+    const mk = markup.get(promId)
+    const partTypeName = mk?.type ?? ''
+    if (!partTypeName) {
+      skipped.push({ promId, name: ex.nameUk, reason: 'тип не розпізнано (markup)' })
+      continue
+    }
+
+    const reasons = new Set<string>()
+    if (mk?.status === 'Перевірити') reasons.add('markup')
+    if (ex.images.length === 0) reasons.add('no_photo')
+    if (ex.priceFrom) reasons.add('price_from')
+    if (ex.currency && ex.currency !== 'UAH') reasons.add('currency')
+
+    const avail = resolveAvailability(ex.avail, ex.qty)
+    avail.reasons.forEach((r) => reasons.add(r))
+
+    const model = resolveModel(
+      ex.group,
+      ex.nameUk,
+      charValue(ex, 'Сумісність з моделлю'),
+      MODELS,
+      partTypeName,
+    )
+    model.reasons.forEach((r) => reasons.add(r))
+
+    // OEM: drop codes shared across ≥ 2 types (Р47) → review instead.
+    const oemOut: string[] = []
+    let droppedShared = false
+    for (const cand of oemCandidates(ex)) {
+      const n = normalizeOem(cand)
+      if (!n) continue
+      if ((codeIndex.get(n)?.size ?? 0) >= 2) droppedShared = true
+      else oemOut.push(cand)
+    }
+    if (droppedShared) reasons.add('oem_shared')
+
+    const { sku, reason: skuReason } = resolveSku(ex.kod, promId, kodCounts)
+
+    // Old Prom code kept for search (Р59): appended to searchKeywords.
+    const searchUk = [ex.searchUk, ex.kod].filter(Boolean).join(' ')
+    const searchRu = [ex.searchRu, ex.kod].filter(Boolean).join(' ')
+
+    const isOriginalRaw = charValue(ex, 'Тип запчастини').toLowerCase()
+    const isOriginal = isOriginalRaw.includes('ригінал')
+      ? 'original'
+      : isOriginalRaw.includes('налог')
+        ? 'analog'
+        : null
+
+    const specs = ex.chars
+      .filter((c) => !CHAR_SKIP.has(c.name))
+      .map((c) => ({ label: c.name, value: c.value }))
+
+    records.push({
+      promId,
+      sku,
+      skuReason,
+      oldKod: ex.kod,
+      nameUk: ex.nameUk || ex.nameRu || sku,
+      nameRu: ex.nameRu || ex.nameUk || sku,
+      slug: slugify(`${ex.nameUk || sku}-${sku}`),
+      partTypeName,
+      position: positionFromLabel(mk?.position ?? ''),
+      modelSlug: model.modelSlug,
+      alsoFitsSlugs: model.alsoFitsSlugs,
+      descUk: cleanDescriptionLines(ex.descUk),
+      descRu: cleanDescriptionLines(ex.descRu),
+      conditionText: charValue(ex, 'Стан') || 'Без зауважень',
+      isOriginal,
+      price: ex.price > 0 ? ex.price : 1,
+      quantity: avail.quantity,
+      baseStatus: avail.status === 'sold' ? 'sold' : 'in_stock',
+      searchUk,
+      searchRu,
+      specs,
+      oem: oemOut,
+      images: ex.images,
+      needsReview: reasons.size > 0,
+      reasons: [...reasons],
+      location: ex.location,
+    })
+  }
+  return { records, skipped }
+}
+
+/** Write the promId → old code → sku → reason map (private, for re-numbering). */
+function writeSkuMap(records: Record_[]): void {
+  const lines = ['promId,old_kod,sku,reason,generated']
+  for (const r of records) {
+    const generated = r.skuReason !== 'kod_unique'
+    lines.push([r.promId, r.oldKod, r.sku, r.skuReason, generated].join(','))
+  }
+  mkdirSync(path.dirname(SKU_MAP_OUT), { recursive: true })
+  writeFileSync(SKU_MAP_OUT, lines.join('\n') + '\n', 'utf8')
+}
+
+function printReport(records: Record_[], skipped: { reason: string }[], label: string): void {
+  const total = records.length
+  const review = records.filter((r) => r.needsReview)
+  const sold = records.filter((r) => !r.needsReview && r.baseStatus === 'sold')
+  const published = records.filter((r) => !r.needsReview && r.baseStatus === 'in_stock')
+
+  const byReason = new Map<string, number>()
+  for (const r of review)
+    for (const reason of r.reasons) byReason.set(reason, (byReason.get(reason) ?? 0) + 1)
+
+  const byCategory = new Map<string, number>()
+  for (const r of records) {
+    const cat = PART_TYPES.find((p) => p.name === r.partTypeName)?.categorySlug ?? '—'
+    byCategory.set(cat, (byCategory.get(cat) ?? 0) + 1)
+  }
+
+  const out: string[] = []
+  out.push(`\n==================== ${label} ====================`)
+  out.push(`всього записів:      ${total}  (+ пропущено ${skipped.length})`)
+  out.push(`публікується:        ${published.length}`)
+  out.push(`на перевірці:        ${review.length}`)
+  out.push(`продано (не review): ${sold.length}`)
+  out.push(`SKU згенеровано:     ${records.filter((r) => r.skuReason !== 'kod_unique').length}`)
+  out.push('\nпричини перевірки:')
+  for (const [reason, n] of [...byReason.entries()].sort((a, b) => b[1] - a[1])) {
+    const ex = review
+      .filter((r) => r.reasons.includes(reason))
+      .slice(0, 3)
+      .map((r) => r.promId)
+    out.push(`  ${reason.padEnd(14)} ${String(n).padStart(4)}   напр.: ${ex.join(', ')}`)
+  }
+  out.push('\nрозподіл за 9 категоріями:')
+  for (const [cat, n] of [...byCategory.entries()].sort((a, b) => b[1] - a[1])) {
+    out.push(`  ${cat.padEnd(22)} ${String(n).padStart(4)}`)
+  }
+  if (skipped.length) {
+    out.push('\nпропущені (не імпортуються):')
+    const byR = new Map<string, number>()
+    for (const s of skipped) byR.set(s.reason, (byR.get(s.reason) ?? 0) + 1)
+    for (const [r, n] of byR) out.push(`  ${r}: ${n}`)
+  }
+  out.push('================================================\n')
+  console.log(out.join('\n'))
+}
+
+// ----------------------------------------------------------------- write mode
+async function writeAll(
+  records: Record_[],
+  skipped: { promId: string; name: string; reason: string }[],
+) {
   const payload = await getPayload({ config })
   const log = (m: string) => payload.logger.info(`[import-prom] ${m}`)
 
-  // Resolve a site category id by slug (cached).
-  const catIdBySlug = new Map<string, number>()
-  async function categoryId(slug: string): Promise<number | null> {
-    if (catIdBySlug.has(slug)) return catIdBySlug.get(slug)!
-    const res = await payload.find({
-      collection: 'categories',
-      where: { slug: { equals: slug } },
-      limit: 1,
-      depth: 0,
-    })
-    const id = (res.docs[0]?.id as number) ?? null
-    if (id) catIdBySlug.set(slug, id)
-    return id
+  // Reference ids.
+  const modelId = new Map<string, number>()
+  for (const m of (await payload.find({ collection: 'models', limit: 1000, depth: 0 })).docs) {
+    modelId.set(m.slug as string, m.id as number)
   }
+  const ptId = new Map<string, number>()
+  for (const p of (await payload.find({ collection: 'part-types', limit: 1000, depth: 0 })).docs) {
+    ptId.set(p.name as string, p.id as number)
+  }
+  const pickup = await payload.find({
+    collection: 'pickup-points',
+    where: { name: { like: 'Запор' } },
+    limit: 1,
+    depth: 0,
+  })
+  const zpId = pickup.docs[0]?.id as number | undefined
 
-  const mediaCache = new Map<string, number>()
-  async function uploadPicture(src: string): Promise<number | null> {
-    const isRemote = /^https?:/i.test(src)
-    const name = path.basename(isRemote ? new URL(src).pathname : src)
-    if (mediaCache.has(name)) return mediaCache.get(name)!
+  // --- photo downloading with a small concurrency pool + resume ---
+  const mediaByName = new Map<string, number>()
+  async function ensureMedia(
+    url: string,
+    promId: string,
+    i: number,
+    alt: string,
+  ): Promise<number | null> {
+    const ext = (path.extname(new URL(url).pathname) || '.jpg').toLowerCase()
+    const name = `prom-${promId}-${i}${MIME[ext] ? ext : '.jpg'}`
+    if (mediaByName.has(name)) return mediaByName.get(name)!
     const existing = await payload.find({
       collection: 'media',
       where: { filename: { equals: name } },
@@ -108,105 +309,155 @@ async function run(): Promise<void> {
       depth: 0,
     })
     if (existing.docs[0]) {
-      mediaCache.set(name, existing.docs[0].id as number)
+      mediaByName.set(name, existing.docs[0].id as number)
       return existing.docs[0].id as number
     }
-    let buf: Buffer
     try {
-      if (isRemote) {
-        const res = await fetch(src)
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        buf = Buffer.from(await res.arrayBuffer())
-      } else {
-        buf = readFileSync(path.resolve(EXPORT, src))
-      }
+      const res = await fetch(url)
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const buf = Buffer.from(await res.arrayBuffer())
+      const created = await payload.create({
+        collection: 'media',
+        data: { alt },
+        file: { data: buf, mimetype: MIME[ext] ?? 'image/jpeg', name, size: buf.length },
+      })
+      mediaByName.set(name, created.id as number)
+      return created.id as number
     } catch (e) {
-      log(`WARN picture failed (${src}): ${(e as Error).message}`)
+      log(`WARN photo failed ${promId} #${i}: ${(e as Error).message}`)
       return null
     }
-    const ext = path.extname(name).toLowerCase()
-    const created = await payload.create({
-      collection: 'media',
-      data: { alt: `Імпорт Prom: ${name}` },
-      file: {
-        data: buf,
-        mimetype: MIME[ext] ?? 'application/octet-stream',
-        name,
-        size: buf.length,
-      },
-    })
-    mediaCache.set(name, created.id as number)
-    return created.id as number
+  }
+  async function downloadPhotos(r: Record_): Promise<number[]> {
+    const ids: (number | null)[] = new Array(r.images.length).fill(null)
+    let next = 0
+    async function worker() {
+      while (next < r.images.length) {
+        const i = next++
+        ids[i] = await ensureMedia(r.images[i], r.promId, i, r.nameUk)
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(PHOTO_CONCURRENCY, r.images.length) }, worker))
+    return ids.filter((x): x is number => x != null)
   }
 
-  let imported = 0
-  let skipped = 0
-  for (const offer of offers) {
-    const promId = String(offer['@_id'])
-    const slug = categoryMap[String(offer.categoryId)]
-    if (!slug || slug.startsWith('_')) {
-      log(`WARN skip ${promId}: category ${offer.categoryId} not mapped`)
-      skipped += 1
+  let created = 0
+  let updated = 0
+  let unchanged = 0
+  let photoSkipped = 0
+  for (const r of records) {
+    const partType = ptId.get(r.partTypeName)
+    if (!partType) {
+      skipped.push({
+        promId: r.promId,
+        name: r.nameUk,
+        reason: `partType "${r.partTypeName}" missing in DB`,
+      })
       continue
     }
-    const category = await categoryId(slug)
-    if (!category) {
-      log(`WARN skip ${promId}: category "${slug}" not found in site`)
-      skipped += 1
-      continue
-    }
-
-    const sku = offer.vendorCode ? String(offer.vendorCode) : `PROM-${promId}`
-    const name = String(offer.name ?? sku)
-    const oem = (offer.param ?? [])
-      .filter((p) => (p['@_name'] ?? '').toUpperCase() === 'OEM' && p['#text'])
-      .map((p) => ({ number: String(p['#text']) }))
-    const photos: number[] = []
-    for (const pic of offer.picture ?? []) {
-      const id = await uploadPicture(pic)
-      if (id) photos.push(id)
-    }
-
-    const data: Record<string, unknown> = {
-      sku,
-      promId,
-      // Prom text is Russian → placed in the default (uk) field as a placeholder
-      // and flagged for translation (DEV_CONTEXT §6).
-      name,
-      slug: slugify(`${name}-${sku}`),
-      category,
-      price: Number(offer.price) || 1,
-      description: offer.description ? richText(String(offer.description)) : undefined,
-      ...(oem.length ? { oem } : {}),
-      ...(photos.length ? { photos } : {}),
-      status: 'hidden',
-      needsTranslation: true,
-    }
-
     const existing = await payload.find({
       collection: 'products',
-      where: { promId: { equals: promId } },
+      where: { promId: { equals: r.promId } },
       limit: 1,
       depth: 0,
     })
-    if (existing.docs[0]) {
-      await payload.update({
-        collection: 'products',
-        id: existing.docs[0].id as number,
-        data: data as never,
-      })
-    } else {
-      await payload.create({ collection: 'products', data: data as never })
-    }
-    imported += 1
-  }
 
-  log(`done — imported/updated ${imported}, skipped ${skipped}`)
+    // Idempotent: never clobber manual edits. Existing product → only top up
+    // missing photos (resume after an interrupted download), otherwise skip.
+    if (existing.docs[0]) {
+      const doc = existing.docs[0]
+      const have = Array.isArray(doc.photos) ? doc.photos.length : 0
+      if (have >= r.images.length) {
+        unchanged += 1
+        continue
+      }
+      const photos = await downloadPhotos(r)
+      if (photos.length > have) {
+        await payload.update({
+          collection: 'products',
+          id: doc.id as number,
+          data: { photos } as never,
+        })
+        updated += 1
+      } else {
+        unchanged += 1
+      }
+      continue
+    }
+
+    const photos = await downloadPhotos(r)
+    if (photos.length < r.images.length) photoSkipped += r.images.length - photos.length
+    const status = r.needsReview ? 'hidden' : r.baseStatus
+
+    const data: Record<string, unknown> = {
+      sku: r.sku,
+      promId: r.promId,
+      name: r.nameUk,
+      slug: r.slug,
+      partType,
+      ...(r.position ? { position: r.position } : {}),
+      ...(r.modelSlug && modelId.get(r.modelSlug) ? { model: modelId.get(r.modelSlug) } : {}),
+      ...(r.alsoFitsSlugs.length
+        ? { alsoFits: r.alsoFitsSlugs.map((s) => modelId.get(s)).filter(Boolean) }
+        : {}),
+      ...(r.oem.length ? { oem: r.oem.map((number) => ({ number })) } : {}),
+      ...(r.descUk.length ? { description: linesToRichText(r.descUk) } : {}),
+      conditionLabel: 'used',
+      conditionText: r.conditionText,
+      ...(r.isOriginal ? { isOriginal: r.isOriginal } : {}),
+      ...(r.specs.length ? { specs: r.specs } : {}),
+      ...(photos.length ? { photos } : {}),
+      price: r.price,
+      warrantyDays: DEFAULT_WARRANTY_DAYS,
+      quantity: r.quantity,
+      status,
+      ...(zpId ? { pickupPoint: zpId } : {}),
+      searchKeywords: r.searchUk,
+      needsReview: r.needsReview,
+      ...(r.needsReview ? { reviewReasons: r.reasons } : {}),
+      // receivedAt stays empty (Р61) — imported parts are not "new".
+    }
+    const doc = await payload.create({ collection: 'products', data: data as never })
+    // ru localized fields (fallback covers the rest).
+    await payload.update({
+      collection: 'products',
+      id: doc.id as number,
+      locale: 'ru',
+      data: {
+        name: r.nameRu,
+        searchKeywords: r.searchRu,
+        ...(r.descRu.length ? { description: linesToRichText(r.descRu) } : {}),
+      } as never,
+    })
+    created += 1
+    if (created % 100 === 0) log(`created ${created}…`)
+  }
+  log(
+    `done — created ${created}, updated(photos) ${updated}, unchanged ${unchanged}, photos failed ${photoSkipped}, skipped ${skipped.length}`,
+  )
 }
 
-run()
+async function main() {
+  const write = process.argv.includes('--write')
+  const exportPath =
+    process.argv.find((a) => a.endsWith('.xlsx') && a.includes('export')) ?? EXPORT_DEFAULT
+  const markupPath =
+    process.argv.find((a) => a.endsWith('.xlsx') && a.includes('rozmitka')) ?? MARKUP_DEFAULT
+
+  const exportSheet = readWorkbook(readFileSync(path.resolve(exportPath)))[0]
+  const markupSheet = readWorkbook(readFileSync(path.resolve(markupPath)))[0]
+  const { records, skipped } = buildRecords(exportSheet.rows, markupSheet.rows)
+
+  writeSkuMap(records)
+  printReport(records, skipped, write ? 'ЗАПИС (WRITE)' : 'ПРОБНИЙ ПРОГІН (DRY RUN)')
+  console.log(`sku-map → ${SKU_MAP_OUT}`)
+
+  if (write) await writeAll(records, skipped)
+}
+
+main()
   .then(() => process.exit(0))
-  .catch((error) => {
-    console.error(error)
+  .catch((e) => {
+    console.error(e)
     process.exit(1)
   })

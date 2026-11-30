@@ -74,20 +74,40 @@ HOSTNAME=:: PORT=3000 node .next/standalone/server.js  # http://localhost:3000 (
 
 ## Скрипты
 
-| Команда                             | Действие                                          |
-| ----------------------------------- | ------------------------------------------------- |
-| `pnpm dev` / `pnpm devsafe`         | дев-сервер (devsafe — с очисткой `.next`)         |
-| `pnpm build` / `pnpm start`         | продовая сборка / запуск                          |
-| `pnpm lint` / `pnpm lint:fix`       | ESLint                                            |
-| `pnpm typecheck`                    | `tsc --noEmit`                                    |
-| `pnpm format` / `pnpm format:check` | Prettier                                          |
-| `pnpm test` / `pnpm test:watch`     | Vitest                                            |
-| `pnpm generate:types`               | перегенерировать `src/payload-types.ts`           |
-| `pnpm generate:importmap`           | перегенерировать import-map админки               |
-| `pnpm db:migrate`                   | миграции Payload                                  |
-| `pnpm db:seed`                      | демо-данные (товары, категории, марки, страницы)  |
-| `pnpm check:seed`                   | сид-товары проходят валидацию формы (нужен БД)    |
-| `pnpm worker` / `pnpm worker:dev`   | фоновый воркер (healthcheck + пустой планировщик) |
+| Команда                             | Действие                                                        |
+| ----------------------------------- | --------------------------------------------------------------- |
+| `pnpm dev` / `pnpm devsafe`         | дев-сервер (devsafe — с очисткой `.next`)                       |
+| `pnpm build` / `pnpm start`         | продовая сборка / запуск                                        |
+| `pnpm lint` / `pnpm lint:fix`       | ESLint                                                          |
+| `pnpm typecheck`                    | `tsc --noEmit`                                                  |
+| `pnpm format` / `pnpm format:check` | Prettier                                                        |
+| `pnpm test` / `pnpm test:watch`     | Vitest                                                          |
+| `pnpm generate:types`               | перегенерировать `src/payload-types.ts`                         |
+| `pnpm generate:importmap`           | перегенерировать import-map админки                             |
+| `pnpm db:migrate`                   | миграции Payload                                                |
+| `pnpm db:seed`                      | демо-данные (товары, категории, марки, страницы)                |
+| `pnpm import:prom`                  | разовый импорт Prom — **пробный прогон** (отчёт, без БД и фото) |
+| `pnpm import:prom --write`          | импорт Prom — запись в БД и загрузка фото (идемпотентно)        |
+| `pnpm check:seed`                   | сид-товары проходят валидацию формы (нужен БД)                  |
+| `pnpm worker` / `pnpm worker:dev`   | фоновый воркер (healthcheck + пустой планировщик)               |
+
+### Импорт каталога Prom (разовый, STAGE_IMPORT)
+
+Нужны два файла: выгрузка Prom `docs/products/private/export-products-*.xlsx`
+(в `.gitignore`, кладётся на сервер вручную) и разметка
+`docs/products/DLSAuto_prom_rozmitka.xlsx` (в репозитории).
+
+```bash
+pnpm import:prom            # пробный прогон: отчёт в консоль, без БД и фото;
+                            # пишет docs/products/private/prom-sku-map.csv
+pnpm import:prom --write    # запись: создаёт товары и качает фото (2–3 параллельно)
+```
+
+Запись идемпотентна по `promId`: повторный запуск не дублирует и не затирает
+ручные правки — у существующих товаров только докачивает недостающие фото
+(докачка после обрыва). Сомнительное (`needsReview`) создаётся скрытым с
+причинами; фильтр «На перевірці (імпорт)» в админке. Пути к файлам можно
+переопределить аргументами (`… путь/до/export*.xlsx путь/до/*rozmitka.xlsx`).
 
 ## Структура
 
@@ -141,21 +161,21 @@ hreflang, sitemap и CSP.
 
 **Runtime**
 
-| Пакет                          | Причина                                                           |
-| ------------------------------ | ----------------------------------------------------------------- |
-| `next`                         | фреймворк (App Router, SSR, standalone-сборка)                    |
-| `react`, `react-dom`           | обязательны для Next 16                                           |
-| `payload`                      | CMS и админка внутри того же приложения                           |
-| `@payloadcms/next`             | интеграция Payload с App Router (admin + REST/GraphQL)            |
-| `@payloadcms/db-postgres`      | адаптер PostgreSQL                                                |
-| `@payloadcms/richtext-lexical` | richText-редактор (описания товаров)                              |
-| `@payloadcms/ui`               | компоненты админки (требуется Payload)                            |
-| `graphql`                      | peer-зависимость Payload (GraphQL API)                            |
-| `pg`                           | лёгкая проверка БД в `/api/health` и служебные скрипты            |
-| `sharp`                        | обработка изображений (WebP, размеры)                             |
-| `tsx`                          | запуск TS-скриптов и воркера без отдельной сборки                 |
-| `cross-env`                    | кроссплатформенные env в npm-скриптах (payload CLI, NODE_OPTIONS) |
-| `fast-xml-parser`              | парсинг YML-выгрузки Prom.ua при импорте (`scripts/import-prom`)  |
+| Пакет                          | Причина                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `next`                         | фреймворк (App Router, SSR, standalone-сборка)                                                                           |
+| `react`, `react-dom`           | обязательны для Next 16                                                                                                  |
+| `payload`                      | CMS и админка внутри того же приложения                                                                                  |
+| `@payloadcms/next`             | интеграция Payload с App Router (admin + REST/GraphQL)                                                                   |
+| `@payloadcms/db-postgres`      | адаптер PostgreSQL                                                                                                       |
+| `@payloadcms/richtext-lexical` | richText-редактор (описания товаров)                                                                                     |
+| `@payloadcms/ui`               | компоненты админки (требуется Payload)                                                                                   |
+| `graphql`                      | peer-зависимость Payload (GraphQL API)                                                                                   |
+| `pg`                           | лёгкая проверка БД в `/api/health` и служебные скрипты                                                                   |
+| `sharp`                        | обработка изображений (WebP, размеры)                                                                                    |
+| `tsx`                          | запуск TS-скриптов и воркера без отдельной сборки                                                                        |
+| `cross-env`                    | кроссплатформенные env в npm-скриптах (payload CLI, NODE_OPTIONS)                                                        |
+| `fast-xml-parser`              | парсинг YML-выгрузки Prom и XML-частей `.xlsx` (импорт Prom; `.xlsx` читается своим мини-ридером на `zlib`, без SheetJS) |
 
 **Dev**
 
