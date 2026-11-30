@@ -1,5 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
+import { cancelOrder } from '@/lib/order-cancel'
+
 import { isAdmin, isAdminOrManager } from '../access'
 
 /**
@@ -54,7 +56,8 @@ export const Orders: CollectionConfig = {
       label: 'Позиції',
       fields: [
         { name: 'product', type: 'relationship', relationTo: 'products', label: 'Товар' },
-        { name: 'price', type: 'number', label: 'Ціна на момент замовлення' },
+        { name: 'price', type: 'number', label: 'Ціна за одиницю на момент замовлення' },
+        { name: 'qty', type: 'number', defaultValue: 1, label: 'Кількість' },
       ],
     },
     {
@@ -133,6 +136,32 @@ export const Orders: CollectionConfig = {
       index: true,
       admin: { hidden: true, readOnly: true },
       label: 'Ключ ідемпотентності',
+    },
+    {
+      // «Скасувати замовлення» action (owner 30.11). Not a stored field — a UI
+      // control that calls the cancel endpoint; manager+ may use it.
+      name: 'cancel',
+      type: 'ui',
+      admin: {
+        components: { Field: '/payload/components/CancelOrderButton#CancelOrderButton' },
+      },
+    },
+  ],
+  endpoints: [
+    {
+      path: '/:id/cancel',
+      method: 'post',
+      handler: async (req) => {
+        const user = req.user
+        if (!user || (user.role !== 'admin' && user.role !== 'manager')) {
+          return Response.json({ error: 'forbidden' }, { status: 403 })
+        }
+        const id = (req.routeParams as { id?: string } | undefined)?.id
+        if (!id) return Response.json({ error: 'bad request' }, { status: 400 })
+        const result = await cancelOrder(req.payload, id)
+        if (result === 'notfound') return Response.json({ error: 'not found' }, { status: 404 })
+        return Response.json({ ok: true, result })
+      },
     },
   ],
 }

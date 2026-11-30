@@ -170,7 +170,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
         syncStatus: 'pending',
         items: toReserve.map((r) => ({
           product: idBySku.get(r.sku) ?? null,
-          price: r.price * r.qty,
+          price: r.price, // unit price at the moment of purchase
+          qty: r.qty,
         })),
         customer: {
           name: input.customer.name.trim(),

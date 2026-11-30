@@ -985,6 +985,7 @@ export interface Order {
     | {
         product?: (number | null) | Product;
         price?: number | null;
+        qty?: number | null;
         id?: string | null;
       }[]
     | null;
@@ -1833,6 +1834,7 @@ export interface OrdersSelect<T extends boolean = true> {
     | {
         product?: T;
         price?: T;
+        qty?: T;
         id?: T;
       };
   customer?:

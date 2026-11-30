@@ -11,6 +11,33 @@ export type ReserveClient = {
   query: (sql: string, params?: unknown[]) => Promise<{ rowCount: number | null }>
 }
 
+const RESTORE_SQL = `UPDATE products
+   SET quantity = quantity + $2,
+       in_reserve = GREATEST(COALESCE(in_reserve, 0) - $2, 0)
+   WHERE id = $1`
+
+/**
+ * Release a previous reservation (order cancellation, owner 30.11). Reverses
+ * {@link reserveLines}: adds the quantity back and drops the hold (clamped at 0),
+ * so a cancelled order's parts become buyable again. One transaction, by product
+ * id. Pure over the same injected client for unit-testing.
+ */
+export async function restoreLines(
+  client: ReserveClient,
+  lines: { productId: number; qty: number }[],
+): Promise<void> {
+  await client.query('BEGIN')
+  try {
+    for (const line of lines) {
+      if (line.productId) await client.query(RESTORE_SQL, [line.productId, line.qty])
+    }
+    await client.query('COMMIT')
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {})
+    throw err
+  }
+}
+
 const RESERVE_SQL = `UPDATE products
    SET quantity = quantity - $2,
        in_reserve = COALESCE(in_reserve, 0) + $2

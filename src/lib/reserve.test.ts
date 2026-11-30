@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { reserveLines, type ReserveClient } from './reserve'
+import { reserveLines, restoreLines, type ReserveClient } from './reserve'
 
 /**
  * A fake node-postgres client over an in-memory stock map that mirrors the
@@ -79,5 +79,44 @@ describe('reserveLines (Р28 atomic reservation)', () => {
     // only 1 left — asking for 2 more fails
     expect(await reserveLines(db.client(), [{ sku: 'A', qty: 2 }])).toEqual(['A'])
     expect(db.stock.get('A')).toBe(1)
+  })
+})
+
+/** A fake tracking quantity + in_reserve by product id, for the restore path. */
+type Row = { quantity: number; in_reserve: number }
+function makeStockDb(initial: Record<string, Row>) {
+  const state = new Map<number, Row>(
+    Object.entries(initial).map(([id, v]) => [Number(id), { ...v }]),
+  )
+  const client = (): ReserveClient => ({
+    query: async (sql: string, params?: unknown[]) => {
+      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rowCount: 0 }
+      const [id, qty] = params as [number, number]
+      const row = state.get(id)
+      if (!row) return { rowCount: 0 }
+      row.quantity += qty
+      row.in_reserve = Math.max((row.in_reserve ?? 0) - qty, 0)
+      return { rowCount: 1 }
+    },
+  })
+  return { state, client }
+}
+
+describe('restoreLines (order cancellation — return to sale)', () => {
+  it('adds the quantity back and releases the hold', async () => {
+    // a part that was reserved: quantity 0, in_reserve 1 (not buyable)
+    const db = makeStockDb({ 10: { quantity: 0, in_reserve: 1 } })
+    await restoreLines(db.client(), [{ productId: 10, qty: 1 }])
+    const row = db.state.get(10)!
+    expect(row.quantity).toBe(1) // buyable again
+    expect(row.in_reserve).toBe(0)
+  })
+
+  it('clamps in_reserve at 0 and restores multi-qty', async () => {
+    const db = makeStockDb({ 20: { quantity: 1, in_reserve: 0 } })
+    await restoreLines(db.client(), [{ productId: 20, qty: 2 }])
+    const row = db.state.get(20)!
+    expect(row.quantity).toBe(3)
+    expect(row.in_reserve).toBe(0) // never negative
   })
 })

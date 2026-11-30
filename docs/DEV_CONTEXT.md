@@ -107,7 +107,7 @@
 
 **pickup-points** — name («Запоріжжя»), address, schedule, mapCoords, phone, isDefault.
 
-**orders** — number, status (зеркало KeyCRM), keycrmId, items[] (product, price на момент), customer (name, phone, email), delivery (type `np` | `delivery` | `pickup`, warehouse/point, address), payment (type, prepaymentAmount, monopayInvoiceId, paid), totals, utm, comment, syncStatus (`pending` | `synced` | `failed`), `idempotencyKey` (unique, скрытое — защита от повторной отправки формы/двойного клика, этап 5), createdAt. В админке — только чтение + ссылка в KeyCRM.
+**orders** — number, status (зеркало KeyCRM; значение `скасовано` ставит ручное действие отмены, этап 5), keycrmId, items[] (product, price — цена за единицу на момент, qty), customer (name, phone, email), delivery (type `np` | `delivery` | `pickup`, warehouse/point, address), payment (type, prepaymentAmount, monopayInvoiceId, paid), totals, utm, comment, syncStatus (`pending` | `synced` | `failed`), `idempotencyKey` (unique, скрытое — защита от повторной отправки формы/двойного клика, этап 5), createdAt. В админке — только чтение + действие «Скасувати замовлення» (менеджер+: статус `скасовано`, резерв возвращается в продажу) + ссылка в KeyCRM.
 
 **leads** — заявки из форм: type (callback, ask-about-part, sto), name, phone, message, photo (опц.), product (опц.), utm, createdAt.
 
