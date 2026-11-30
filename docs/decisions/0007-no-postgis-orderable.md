@@ -1,4 +1,4 @@
-# ADR 007 — Без PostGIS; порядок через Payload `orderable`
+# ADR 0007 — Без PostGIS; порядок через Payload `orderable`
 
 - **Статус:** прийнято (етап 2).
 - **Контекст:** БД — `postgres:16-alpine` з розширеннями `pg_trgm` + `unaccent` (DEV_CONTEXT §2). Тип поля Payload `point` мапиться на PostGIS `geometry`, якого в образі немає (міграція падала `type "geometry" does not exist`). Окремо: §4 згадує `sortOrder`, а §2 — drag-and-drop через Payload `orderable`.

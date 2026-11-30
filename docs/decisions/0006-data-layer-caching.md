@@ -1,7 +1,7 @@
-# ADR 006 — Шар даних: Local API + unstable_cache + ревалідація хуками
+# ADR 0006 — Шар даних: Local API + unstable_cache + ревалідація хуками
 
-- **Статус:** прийнято (етап 2).
+- **Статус:** прийнято (етап 2); режим скидання уточнено 30.11 (строгий, `{ expire: 0 }` — див. ADR 0009).
 - **Контекст:** фронтенд не має звертатися до Payload напряму (DEV_CONTEXT §3, §5); потрібні типізовані читання з кешем і коректною інвалідацією при правках у адмінці.
-- **Рішення:** усі читання — через `src/lib/data` поверх Payload Local API (`src/lib/payload.ts`), обгорнуті в `unstable_cache` з тегами колекцій (`src/lib/data/revalidate.ts`). Запис у колекції/глобал викликає хук `afterChange`/`afterDelete` → `revalidateTag` (Next 16: другий аргумент — профіль `max`). Хуки підключаються централізовано в `payload.config` обгорткою `withRevalidate`, тому колекції лишаються чистими. Поза request-скоупом (seed/CLI) `revalidateTag` безпечно ігнорується.
+- **Рішення:** усі читання — через `src/lib/data` поверх Payload Local API (`src/lib/payload.ts`), обгорнуті в `unstable_cache` з тегами колекцій (`src/lib/data/revalidate.ts`). Запис у колекції/глобал викликає хук `afterChange`/`afterDelete` → `revalidateTag`. **Режим скидання — строгий, негайний: `revalidateTag(tag, { expire: 0 })`** (не профіль `'max'`, який дає stale-while-revalidate і віддавав би застаріле першим запитом — розбір у ADR 0009). Обгортка `safeRevalidate` застосовує це до всіх тегів однаково й безпечно ігнорується поза request-скоупом (seed/CLI). Хуки підключаються централізовано в **`payload.config.ts`** обгорткою `withRevalidate` (`globalRevalidate` для `settings`), тому колекції лишаються чистими.
 - **Відкинуто:** прямі виклики Payload з компонентів; ручний кеш; `'use cache'` (новий, ще не стабільний для цього стеку).
 - **Нюанс:** у dev `unstable_cache` зберігається в `.next/cache`; після зовнішнього `db:seed` потрібен `pnpm devsafe` (в проді правки йдуть у тому ж процесі й інвалідуються коректно).
