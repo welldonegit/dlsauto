@@ -137,6 +137,15 @@
 3. При пустой БД Payload автоматически создаст первого админа из
    `PAYLOAD_ADMIN_EMAIL` / `PAYLOAD_ADMIN_PASSWORD`.
 
+> **Dual-stack обязателен (иначе uk-страницы 500).** Образ web слушает
+> `HOSTNAME=::` (dual-stack), не `0.0.0.0`: middleware-rewrite `/`→`/uk` в
+> standalone идёт через self-proxy на `localhost` (→ `::1` раньше IPv4). На
+> IPv4-only биндинге этот хоп падает ECONNRESET→30 с→**500 на uk-страницах**, при
+> этом `/api/health` отвечает 200 (он не проходит через rewrite) — healthcheck
+> зелёный, сайт сломан. Задано в `Dockerfile` (`ENV HOSTNAME=::`). На первом
+> деплое проверить именно **uk-страницу** (`/`), не только `/api/health`.
+> Подробности — ADR 0009 / `docs/stages/RENDER_SPIKE_REPORT.md`.
+
 ## 8. Проверка
 
 1. Health веб-приложения должен вернуть `ok` и версию сборки:
@@ -145,9 +154,11 @@
    curl -s https://<DOMAIN>/api/health
    ```
    Ожидается HTTP 200 и JSON со статусом ok и `NEXT_PUBLIC_BUILD_SHA`.
-2. Открой сайт в браузере — должен работать HTTPS (серт от Let's Encrypt,
+2. **Открой uk-страницу** (`https://stage.<DOMAIN>/` и `/ru`) — ожидается HTTP 200.
+   Если `/api/health` 200, а `/` отдаёт 500 — это IPv4-only биндинг (см. врезку выше).
+3. Открой сайт в браузере — должен работать HTTPS (серт от Let's Encrypt,
    Cloudflare Full strict).
-3. Worker без публичного маршрута — его состояние смотри в Dokploy (контейнер
+4. Worker без публичного маршрута — его состояние смотри в Dokploy (контейнер
    healthy по внутреннему `/health` на `3001`).
 
 ## 9. Бэкапы (cron + R2)

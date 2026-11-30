@@ -56,7 +56,11 @@ FROM base AS web
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
-ENV HOSTNAME=0.0.0.0
+# Dual-stack bind (::), not IPv4-only (0.0.0.0): the standalone server's
+# middleware rewrite /→/uk self-proxies to `localhost`, which resolves to ::1
+# before IPv4. On an IPv4-only bind that proxy hop ECONNRESETs and uk pages 500
+# (see ADR 0009 / RENDER_SPIKE_REPORT). Healthcheck on 127.0.0.1 still works.
+ENV HOSTNAME=::
 USER node
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static

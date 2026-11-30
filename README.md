@@ -45,6 +45,33 @@ Postgres-расширения создаются init-скриптом `docker/p
 **только при первой инициализации пустого тома**. Если том уже существовал — примените
 скрипт вручную или пересоздайте том (`docker compose down -v`).
 
+## Прод-сборка локально
+
+`pnpm start` (`next start`) с `output: standalone` **не работает** — запускать нужно
+`node .next/standalone/server.js`. Standalone-образ не копирует `.next/static` и `public`
+автоматически — их кладём рядом с `server.js`. Сервер в контейнере/standalone **обязан**
+слушать dual-stack (`HOSTNAME=::`): middleware-rewrite `/`→`/uk` идёт через self-proxy на
+`localhost`, который резолвится в `::1` раньше IPv4 — без dual-stack uk-страницы отдают 500
+(ECONNRESET→30 с). Нужен поднятый Postgres (сборка идёт без БД, но рантайм читает данные).
+
+```bash
+docker compose up -d                                   # Postgres
+pnpm db:migrate                                        # миграции (идемпотентно)
+pnpm db:seed                                           # демо-данные (26 товаров и т.п.)
+pnpm build                                             # прод-сборка (БД на билде не нужна)
+cp -r .next/static .next/standalone/.next/static       # ассеты рядом с server.js
+cp -r public .next/standalone/public
+HOSTNAME=:: PORT=3000 node .next/standalone/server.js  # http://localhost:3000 (+ /ru)
+```
+
+Нужные переменные окружения — из `.env` (`DATABASE_URL`, `PAYLOAD_SECRET`, при первом запуске
+`PAYLOAD_ADMIN_EMAIL`/`PAYLOAD_ADMIN_PASSWORD`). Lighthouse и сверку вёрстки гонять по этой
+сборке, не по `pnpm dev`. После `pnpm db:seed` dev-страница не отражает новые данные без чистки
+`.next` (см. грабли CLAUDE.md), прод-сборка берёт данные при первом запросе.
+
+Проверка, что сид-товары проходят валидацию формы (как в админке) — `pnpm check:seed`
+(нужен поднятый Postgres; не входит в `pnpm test`, т.к. CI без БД).
+
 ## Скрипты
 
 | Команда                             | Действие                                          |
@@ -58,7 +85,8 @@ Postgres-расширения создаются init-скриптом `docker/p
 | `pnpm generate:types`               | перегенерировать `src/payload-types.ts`           |
 | `pnpm generate:importmap`           | перегенерировать import-map админки               |
 | `pnpm db:migrate`                   | миграции Payload                                  |
-| `pnpm db:seed`                      | сид (пока пустой)                                 |
+| `pnpm db:seed`                      | демо-данные (товары, категории, марки, страницы)  |
+| `pnpm check:seed`                   | сид-товары проходят валидацию формы (нужен БД)    |
 | `pnpm worker` / `pnpm worker:dev`   | фоновый воркер (healthcheck + пустой планировщик) |
 
 ## Структура
