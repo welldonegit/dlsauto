@@ -27,6 +27,7 @@ import { PartTypes } from './payload/collections/PartTypes'
 import { PickupPoints } from './payload/collections/PickupPoints'
 import { Products } from './payload/collections/Products'
 import { Reviews } from './payload/collections/Reviews'
+import { SearchSynonyms } from './payload/collections/SearchSynonyms'
 import { Users } from './payload/collections/Users'
 import { Settings } from './payload/globals/Settings'
 
@@ -67,6 +68,7 @@ export default buildConfig({
     withRevalidate(PartTypes, TAG.partTypes),
     withRevalidate(Donors, TAG.donors),
     withRevalidate(Products, TAG.products, (doc) => (doc.slug ? [productTag(doc.slug)] : [])),
+    withRevalidate(SearchSynonyms, TAG.searchSynonyms),
     withRevalidate(PickupPoints, TAG.pickupPoints),
     Media,
     withRevalidate(Pages, TAG.pages, (doc) => (doc.slug ? [pageTag(doc.slug)] : [])),

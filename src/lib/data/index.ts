@@ -302,7 +302,7 @@ export type CatalogResult = {
   hasVideo: boolean
 }
 
-const SORT_MAP: Record<CatalogSort, string> = {
+export const SORT_MAP: Record<CatalogSort, string> = {
   pop: '-createdAt', // no salesCount yet (stage 6/7) → newest as the default order
   new: '-receivedAt',
   cheap: 'price',
@@ -315,7 +315,7 @@ const SIDE_POSITIONS: Record<'left' | 'right', string[]> = {
 }
 
 /** True when any photo is a video (mp4) — the "З відео перевірки" signal (no stored field). */
-function hasVideoPhoto(
+export function hasVideoPhoto(
   photos: (number | { mimeType?: string | null } | null)[] | null | undefined,
 ): boolean {
   return (photos ?? []).some(
@@ -323,9 +323,13 @@ function hasVideoPhoto(
   )
 }
 
-/** Build the product `where` (minus the category filter, which is layered on for facets). */
-function catalogWhere(p: CatalogParams): Record<string, unknown>[] {
-  const and: Record<string, unknown>[] = [...IN_STOCK_WHERE]
+/**
+ * Facet (brand/model/body/price/warranty/side/condition/promo) `where` clauses,
+ * WITHOUT availability and WITHOUT the category filter (category is layered on
+ * for facet counting). Shared by the catalog and the search results page.
+ */
+export function facetClauses(p: Omit<CatalogParams, 'sort'>): Record<string, unknown>[] {
+  const and: Record<string, unknown>[] = []
   if (p.model) {
     and.push({
       or: [{ 'model.slug': { equals: p.model } }, { 'alsoFits.slug': { equals: p.model } }],
@@ -343,6 +347,11 @@ function catalogWhere(p: CatalogParams): Record<string, unknown>[] {
   if (p.conditions?.length) and.push({ conditionLabel: { in: p.conditions } })
   if (p.promo) and.push({ discountPercent: { greater_than: 0 } })
   return and
+}
+
+/** Build the product `where` (minus the category filter, which is layered on for facets). */
+function catalogWhere(p: CatalogParams): Record<string, unknown>[] {
+  return [...IN_STOCK_WHERE, ...facetClauses(p)]
 }
 
 export const getCatalog = unstable_cache(
@@ -585,3 +594,6 @@ export const getMegaMenu = unstable_cache(
 
 // Re-export tag helpers for callers that need targeted revalidation.
 export { TAG, productTag, pageTag }
+
+// Search data layer (DEV_CONTEXT §7, STAGE_4).
+export * from './search'

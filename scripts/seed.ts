@@ -1217,6 +1217,22 @@ async function run(): Promise<void> {
   }
   log(`reviews: ${REVIEWS.length}`)
 
+  // ---------------------------------------------------------------- search synonyms
+  // Р15: starter dictionary only — the rest arrives with the Prom import.
+  const SYNONYMS: [string, string][] = [
+    ['навара', 'Navara'],
+    ['гур', 'насос ГПК'],
+    ['приборка', 'панель приладів'],
+  ]
+  for (const [term, replacement] of SYNONYMS) {
+    await upsert(
+      'search-synonyms',
+      { term: { equals: term } },
+      { term, replacement, published: true },
+    )
+  }
+  log(`search synonyms: ${SYNONYMS.length}`)
+
   log('done')
 }
 

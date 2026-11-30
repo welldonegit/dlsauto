@@ -20,6 +20,7 @@ export const TAG = {
   partTypes: 'part-types',
   donors: 'donors',
   products: 'products',
+  searchSynonyms: 'search-synonyms',
   pages: 'pages',
   banners: 'banners',
   reviews: 'reviews',

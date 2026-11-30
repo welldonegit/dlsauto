@@ -1,0 +1,38 @@
+/** Search sort axes: relevance (default on /search) + the catalog's four. */
+export type SearchSort = 'rel' | 'pop' | 'new' | 'cheap' | 'exp'
+
+/**
+ * Order matched search rows (pure — no DB/Payload import, so it is unit-testable).
+ * Exact sold/reserved number matches float first (§A6, «проданий з точним збігом —
+ * першим»), then the chosen sort: relevance (rank desc) / popularity / new / cheap /
+ * expensive — the same axes as the catalog.
+ */
+export type OrderRow = {
+  id: number
+  price?: number | null
+  receivedAt?: string | null
+  createdAt?: string | null
+}
+
+export function orderSearchRows<T extends OrderRow>(
+  rows: T[],
+  opts: { rank: Map<number, number>; exactSoldIds: number[]; sort?: SearchSort },
+): T[] {
+  const exactFirst = new Set(opts.exactSoldIds)
+  const rel = (d: T) => opts.rank.get(d.id) ?? 0
+  const cmp: Record<string, (a: T, b: T) => number> = {
+    rel: (a, b) => rel(b) - rel(a) || ts(b.createdAt) - ts(a.createdAt),
+    pop: (a, b) => ts(b.createdAt) - ts(a.createdAt),
+    new: (a, b) => ts(b.receivedAt) - ts(a.receivedAt) || ts(b.createdAt) - ts(a.createdAt),
+    cheap: (a, b) => (a.price ?? 0) - (b.price ?? 0),
+    exp: (a, b) => (b.price ?? 0) - (a.price ?? 0),
+  }
+  const by = cmp[opts.sort ?? 'rel'] ?? cmp.rel
+  return rows
+    .slice()
+    .sort((a, b) => Number(exactFirst.has(b.id)) - Number(exactFirst.has(a.id)) || by(a, b))
+}
+
+function ts(v: string | null | undefined): number {
+  return v ? new Date(v).getTime() : 0
+}

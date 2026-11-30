@@ -73,6 +73,7 @@ export interface Config {
     'part-types': PartType;
     donors: Donor;
     products: Product;
+    'search-synonyms': SearchSynonym;
     'pickup-points': PickupPoint;
     media: Media;
     pages: Page;
@@ -94,6 +95,7 @@ export interface Config {
     'part-types': PartTypesSelect<false> | PartTypesSelect<true>;
     donors: DonorsSelect<false> | DonorsSelect<true>;
     products: ProductsSelect<false> | ProductsSelect<true>;
+    'search-synonyms': SearchSynonymsSelect<false> | SearchSynonymsSelect<true>;
     'pickup-points': PickupPointsSelect<false> | PickupPointsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
@@ -570,6 +572,29 @@ export interface PickupPoint {
     lng?: number | null;
   };
   isDefault?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Слово в запиті → на що замінити перед пошуком (Р15).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search-synonyms".
+ */
+export interface SearchSynonym {
+  id: number;
+  /**
+   * Як вводять користувачі: «навара», «гур», «приборка».
+   */
+  term: string;
+  /**
+   * Канонічне: «Navara», «насос ГПК», «панель приладів».
+   */
+  replacement: string;
+  /**
+   * Застосовувати в пошуку.
+   */
+  published?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1086,6 +1111,10 @@ export interface PayloadLockedDocument {
         value: number | Product;
       } | null)
     | ({
+        relationTo: 'search-synonyms';
+        value: number | SearchSynonym;
+      } | null)
+    | ({
         relationTo: 'pickup-points';
         value: number | PickupPoint;
       } | null)
@@ -1334,6 +1363,17 @@ export interface ProductsSelect<T extends boolean = true> {
   seoTitle?: T;
   seoDescription?: T;
   needsTranslation?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search-synonyms_select".
+ */
+export interface SearchSynonymsSelect<T extends boolean = true> {
+  term?: T;
+  replacement?: T;
+  published?: T;
   updatedAt?: T;
   createdAt?: T;
 }

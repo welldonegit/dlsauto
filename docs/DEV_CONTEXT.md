@@ -114,6 +114,8 @@
 
 **reviews** — author, rating 1–5, text, photo (опц., одно изображение детали из отзыва), product (опц.), published (модерация), createdAt. Средняя считается по published.
 
+**search-synonyms** (Р15, §7, этап 4) — term (слово в запросе), replacement (на что заменить), published (default true). Плоский словарь админки «слово → замена», применяется к запросу **до** разбора и поиска: навара→Navara, гур→насос ГПК, приборка→панель приладів. Не локализуется (маппинг сырых токенов запроса). Стартовое наполнение — только эти три примера; остальное — из Prom `Пошукові_запити` при импорте. Доступ `publishedOrStaff`, без `orderable`.
+
 **pages** — контент страниц блоками (главная, о компании, контакты, оферта, политика, 404). Каждый блок — свой тип с полями; пустой блок не рендерится. Порядок блоков — drag-and-drop. Текстовые поля блоков локализуемые (uk/ru). Типы блоков и их поля (источник — `src/payload/blocks/index.ts`):
 - `hero` — variant (`a`|`b`), eyebrow, heading, subheading, background (upload), tiles[] (value, caption, icon `tread`|`wrench`|`star`|`speed`) — плитки доверия варианта B.
 - `stats` — heading, items[] (eyebrow, value, text, accent).
