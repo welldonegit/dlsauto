@@ -3,20 +3,18 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { ProductCardData } from '@/components/ProductCard'
-import { showToast } from '@/components/ui/ToastHost'
-import type { Availability } from '@/lib/rules'
 import { trackAddToWishlist } from '@/lib/analytics'
+import { addProductToCart } from '@/lib/cartAdd'
+import type { Availability } from '@/lib/rules'
 import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
 
 /**
  * Buy actions for the product page (DLSProduct): the «В кошик» + wishlist buttons
  * inside the buy card, plus the sticky quick-buy bar that fades in once the card
- * actions scroll out of view (wide centred pill ≥1024, bottom sheet below). Cart
- * is stage 5, so «В кошик» fires the "Кошик — етап 5" toast; sold/reserved parts
+ * actions scroll out of view (wide centred pill ≥1024, bottom sheet below).
+ * «В кошик» adds the part to the cart (toast + header badge); sold/reserved parts
  * (Р39) close the purchase — the button is disabled with the state label.
  */
-
-const CART_TOAST = { title: 'Кошик — етап 5', description: 'Кошик запрацює на наступному етапі.' }
 
 export function ProductBuyActions({
   item,
@@ -50,7 +48,7 @@ export function ProductBuyActions({
     return () => io.disconnect()
   }, [])
 
-  const addToCart = () => showToast(CART_TOAST)
+  const addToCart = () => addProductToCart(item)
   const toggleFav = () => {
     const nowFaved = wishlistToggle(item.id)
     if (nowFaved) trackAddToWishlist(item)

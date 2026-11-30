@@ -5,8 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ProductCard, type ProductCardData } from '@/components/ProductCard'
 import { Container } from '@/components/ui/layout'
-import { showToast } from '@/components/ui/ToastHost'
 import type { Locale } from '@/i18n/config'
+import { addProductsToCart, addProductToCart } from '@/lib/cartAdd'
 import type { CarInfo, FavoritesData } from '@/lib/favorites'
 import { wishlistClear, wishlistItems, wishlistSet } from '@/lib/wishlist'
 
@@ -14,8 +14,8 @@ import { wishlistClear, wishlistItems, wishlistSet } from '@/lib/wishlist'
  * «Обране» page (DLSFavorites). The wishlist lives in localStorage, so on mount we
  * read the SKUs + selected car and ask the server (one action) for their card data
  * plus a few more parts for the car. The list is then managed locally: removing a
- * card writes the wishlist and offers an undo toast; clearing empties it. Cart is
- * stage 5 → the buy buttons toast. noindex (set by the route).
+ * card writes the wishlist and offers an undo toast; clearing empties it. The buy
+ * buttons add to the cart («Додати все в кошик» skips sold). noindex (set by the route).
  */
 
 const group = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
@@ -101,8 +101,7 @@ export function Favorites({ locale }: { locale: Locale }) {
     setCards([])
   }
 
-  const cartToast = () =>
-    showToast({ title: 'Кошик — етап 5', description: 'Кошик запрацює на наступному етапі.' })
+  const addAll = () => addProductsToCart(cards)
 
   if (!ready) return <main className="dls-fav" aria-busy="true" />
 
@@ -126,7 +125,7 @@ export function Favorites({ locale }: { locale: Locale }) {
           </h1>
           {!isEmpty ? (
             <div className="dls-fav__actions">
-              <button type="button" onClick={cartToast} className="dls-fav__addAll">
+              <button type="button" onClick={addAll} className="dls-fav__addAll">
                 Додати все в кошик
               </button>
               <button type="button" onClick={clearAll} className="dls-fav__clear">
@@ -158,7 +157,7 @@ export function Favorites({ locale }: { locale: Locale }) {
                   card={c}
                   prefix={prefix}
                   onRemove={() => remove(c, i)}
-                  onCart={cartToast}
+                  onCart={() => addProductToCart(c)}
                 />
               ))}
             </div>

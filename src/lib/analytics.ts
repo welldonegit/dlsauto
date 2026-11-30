@@ -94,3 +94,82 @@ export function trackSelectSuggestion(item: { id: string; name: string; price?: 
     ],
   })
 }
+
+// --------------------------------------------------------- cart / checkout (§8)
+/** Minimal cart/order line for ecommerce events. */
+export type CartEventItem = { sku: string; name: string; price: number; qty?: number }
+const toCartItem = (it: CartEventItem) => ({
+  item_id: it.sku,
+  item_name: it.name,
+  price: it.price,
+  quantity: it.qty ?? 1,
+})
+const value = (items: CartEventItem[]) => items.reduce((s, it) => s + it.price * (it.qty ?? 1), 0)
+const CURRENCY = 'UAH'
+
+export function trackAddToCart(item: CartEventItem): void {
+  push({
+    event: 'add_to_cart',
+    currency: CURRENCY,
+    value: value([item]),
+    items: [toCartItem(item)],
+  })
+}
+export function trackRemoveFromCart(item: CartEventItem): void {
+  push({
+    event: 'remove_from_cart',
+    currency: CURRENCY,
+    value: value([item]),
+    items: [toCartItem(item)],
+  })
+}
+export function trackViewCart(items: CartEventItem[]): void {
+  push({
+    event: 'view_cart',
+    currency: CURRENCY,
+    value: value(items),
+    items: items.map(toCartItem),
+  })
+}
+export function trackBeginCheckout(items: CartEventItem[]): void {
+  push({
+    event: 'begin_checkout',
+    currency: CURRENCY,
+    value: value(items),
+    items: items.map(toCartItem),
+  })
+}
+export function trackAddShippingInfo(items: CartEventItem[], shipping_tier: string): void {
+  push({
+    event: 'add_shipping_info',
+    currency: CURRENCY,
+    value: value(items),
+    shipping_tier,
+    items: items.map(toCartItem),
+  })
+}
+export function trackAddPaymentInfo(items: CartEventItem[], payment_type: string): void {
+  push({
+    event: 'add_payment_info',
+    currency: CURRENCY,
+    value: value(items),
+    payment_type,
+    items: items.map(toCartItem),
+  })
+}
+export function trackPurchase(
+  orderNumber: string,
+  items: CartEventItem[],
+  opts?: { shipping?: number },
+): void {
+  push({
+    event: 'purchase',
+    ecommerce: {
+      transaction_id: orderNumber,
+      currency: CURRENCY,
+      value: value(items),
+      shipping: opts?.shipping ?? 0,
+      items: items.map(toCartItem),
+    },
+  })
+}

@@ -3,6 +3,7 @@ import { Golos_Text, JetBrains_Mono } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
+import { CartHost } from '@/components/cart/CartHost'
 import { QuickViewHost } from '@/components/QuickViewHost'
 import { ToastHost } from '@/components/ui/ToastHost'
 import { isLocale, locales, type Locale } from '@/i18n/config'
@@ -70,6 +71,8 @@ export default async function LocaleLayout({
   const { locale } = await params
   if (!isLocale(locale)) notFound()
 
+  const dict = getDictionary(locale as Locale)
+
   // Quick-view service list — site-wide, from settings. (Warranty now comes from
   // product.warrantyDays per product, Р14 — settings.quickView.warranty is unused.)
   const settings = await getSettings(locale as Locale)
@@ -86,6 +89,7 @@ export default async function LocaleLayout({
         {children}
         <ToastHost />
         <QuickViewHost services={qvServices} />
+        <CartHost minOrder={settings.minOrder ?? 500} locale={locale as Locale} dict={dict.cart} />
       </body>
     </html>
   )

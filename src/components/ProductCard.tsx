@@ -2,8 +2,8 @@
 
 import { useState } from 'react'
 
-import { showToast } from '@/components/ui/ToastHost'
 import { trackAddToWishlist, trackSelectItem } from '@/lib/analytics'
+import { addProductToCart } from '@/lib/cartAdd'
 import { openQuickView } from '@/lib/quickView'
 import { useSelectedCar } from '@/lib/selectedCar'
 import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
@@ -110,8 +110,7 @@ export function ProductCard({
     }
   }
   const selectItem = () => trackSelectItem(listId, listName, data)
-  const addToCart = () =>
-    showToast({ title: 'Кошик — етап 5', description: 'Кошик запрацює на наступному етапі.' })
+  const addToCart = () => addProductToCart(data)
 
   const hov = hovered
   const badgeStyle = {

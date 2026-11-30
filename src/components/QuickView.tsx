@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { showToast } from '@/components/ui/ToastHost'
 import type { ProductCardData } from '@/components/ProductCard'
+import { addProductToCart } from '@/lib/cartAdd'
 import { useSelectedCar } from '@/lib/selectedCar'
 import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
 
@@ -16,8 +16,8 @@ import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
  *
  * Three layouts by width — desktop (≥1024) two columns in a 1040 modal, tablet
  * (768–1023) one column with a sticky action bar, mobile (<768) a bottom-sheet.
- * Esc / scrim close, focus trapped and restored to the opener. Cart is stage 5,
- * so "В кошик" fires the "Кошик — етап 5" toast; the heart writes the wishlist.
+ * Esc / scrim close, focus trapped and restored to the opener. "В кошик" adds
+ * the part to the cart (toast + header badge); the heart writes the wishlist.
  */
 
 const GENERIC_CONDITION =
@@ -164,8 +164,7 @@ export function QuickView({
     else done()
   }, [data.oem, data.sku])
 
-  const addToCart = () =>
-    showToast({ title: 'Кошик — етап 5', description: 'Кошик запрацює на наступному етапі.' })
+  const addToCart = () => addProductToCart(data)
   const toggleFav = () => wishlistToggle(data.id)
 
   const arrowsShown = hoverPhoto || m

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import type { MegaMenuData } from '@/lib/data'
+import { openCart, useCartCount } from '@/lib/cart'
 import { useWishlistCount } from '@/lib/wishlist'
 import {
   CartIcon,
@@ -228,6 +229,33 @@ function IconAction({
   )
 }
 
+/** Count badge for the cart button — dark on the primary cart surface. */
+function CartCountBadge({ count }: { count: number }) {
+  if (count <= 0) return null
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute flex items-center justify-center text-11"
+      style={{
+        top: 'calc(var(--space-4) * -1)',
+        right: 'calc(var(--space-4) * -1)',
+        minWidth: '1.125rem',
+        height: '1.125rem',
+        padding: '0 0.3125rem',
+        boxSizing: 'border-box',
+        borderRadius: 'var(--radius-full)',
+        background: 'var(--color-neutral-900)',
+        color: 'var(--color-neutral-0)',
+        lineHeight: 1,
+        fontWeight: 600,
+        fontVariantNumeric: 'tabular-nums',
+      }}
+    >
+      {count}
+    </span>
+  )
+}
+
 function Logo({ size }: { size: 'sm' | 'lg' }) {
   return (
     <Link
@@ -299,6 +327,7 @@ export function Header({
   }
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const favCount = useWishlistCount()
+  const cartCount = useCartCount()
   const prefix = locale === 'uk' ? '' : '/ru'
 
   const barStyle = {
@@ -430,10 +459,11 @@ export function Header({
               <IconAction label="Обране" href={`${prefix}/favorites`} size="44" badge={favCount}>
                 <HeartIcon size="24" />
               </IconAction>
-              <a
-                href="#"
-                aria-label="Кошик"
-                className="flex shrink-0 items-center justify-center"
+              <button
+                type="button"
+                onClick={openCart}
+                aria-label={cartCount > 0 ? `Кошик (${cartCount})` : 'Кошик'}
+                className="relative flex shrink-0 cursor-pointer items-center justify-center"
                 style={{
                   width: 'var(--control-h-44)',
                   height: 'var(--control-h-44)',
@@ -444,7 +474,8 @@ export function Header({
                 }}
               >
                 <CartIcon size="24" />
-              </a>
+                <CartCountBadge count={cartCount} />
+              </button>
             </div>
           </div>
 
@@ -491,10 +522,11 @@ export function Header({
                 <IconAction label="Обране" href={`${prefix}/favorites`} badge={favCount}>
                   <HeartIcon size="24" />
                 </IconAction>
-                <a
-                  href="#"
-                  aria-label="Кошик"
-                  className="dls-fill flex shrink-0 items-center font-sans font-semibold no-underline"
+                <button
+                  type="button"
+                  onClick={openCart}
+                  aria-label={cartCount > 0 ? `Кошик (${cartCount})` : 'Кошик'}
+                  className="dls-fill relative flex shrink-0 cursor-pointer items-center font-sans font-semibold no-underline"
                   style={{
                     height: 'var(--control-h-48)',
                     padding: '0 var(--space-16)',
@@ -509,7 +541,8 @@ export function Header({
                 >
                   <CartIcon size="20" />
                   Кошик
-                </a>
+                  <CartCountBadge count={cartCount} />
+                </button>
               </div>
             </Container>
             {/* tablet search row */}
