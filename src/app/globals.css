@@ -2539,8 +2539,12 @@
       display: block;
     }
     .dls-pd-bar__info {
-      flex: 0 1 20rem;
+      /* Hug the name/donor content, capped at 14rem, so the pill tightens around
+         its contents instead of always reserving the export's fixed 20rem name
+         column (owner request: remove the empty width on the floating pill). */
+      flex: 0 1 auto;
       min-width: 0;
+      max-width: 14rem;
       display: flex;
       flex-direction: column;
       gap: var(--space-4);
@@ -2589,6 +2593,12 @@
     }
     .dls-pd-bar__buy {
       display: contents;
+    }
+    /* In the pill the cart button is content-sized (export: flex-shrink:0,
+       padding 0 24), not stretched like the narrow bar's flex:1 row item. */
+    .dls-pd-bar__buy .dls-pd-buy__cart {
+      flex: 0 0 auto;
+      padding: 0 var(--space-24);
     }
   }
 
