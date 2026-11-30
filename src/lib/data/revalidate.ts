@@ -30,8 +30,15 @@ export const pageTag = (slug: string) => `page:${slug}`
 
 function safeRevalidate(tag: string): void {
   try {
-    // Next 16: the second arg is a cacheLife profile; "max" purges on-demand.
-    revalidateTag(tag, 'max')
+    // Immediate on-demand invalidation. `{ expire: 0 }` makes Next mark the tag
+    // as a full revalidation (`pathWasRevalidated`), so the NEXT read of an
+    // `unstable_cache` entry with this tag recomputes synchronously and the edit
+    // is live on the very first request (no restart). The `'max'` profile instead
+    // behaves as stale-while-revalidate here — the first request after an edit
+    // serves STALE, which reads as "needs a restart" and would let a sold part
+    // look in-stock for one request (strict availability, Р28/§6, ADR 0009).
+    // `revalidateTag` requires the 2nd arg; only `expire` is a valid field.
+    revalidateTag(tag, { expire: 0 })
   } catch {
     // Called outside a request/render scope (seed, migration, worker) — ignore.
   }
