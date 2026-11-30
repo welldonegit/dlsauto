@@ -1113,7 +1113,10 @@ async function run(): Promise<void> {
   }
 
   // ---------------------------------------------------------------- reviews
-  const REVIEWS: [string, number, string, number | null, string][] = [
+  // [author, rating, text, photo, date, productSku?]. A productSku ties the
+  // review to one product so the product-page «Відгуки покупців» block has data
+  // (DLS-3C-125 — the Toyota Hilux disks); the rest are site-wide (home block).
+  const REVIEWS: [string, number, string, number | null, string, string?][] = [
     [
       'Олександр',
       5,
@@ -1156,9 +1159,46 @@ async function run(): Promise<void> {
       reviewBumper,
       '2026-08-27',
     ],
+    // Product-linked (DLS-3C-125 — Toyota Hilux disks) so the product page block shows.
+    [
+      'Руслан',
+      5,
+      'Диски прийшли в описаному стані, без прихованих тріщин. Віддав на шиномонтаж — баланс тримають, биття немає. За ці гроші дуже добре.',
+      null,
+      '2026-10-02',
+      'DLS-3C-125',
+    ],
+    [
+      'Тарас',
+      4,
+      'Комплект дисків під мій розмір, резина ще жива. Одне колесо трохи брудніше за інші, але це дрібниця — відмив. Самовивозом забрав у Запоріжжі.',
+      null,
+      '2026-09-30',
+      'DLS-3C-125',
+    ],
+    [
+      'Богдан',
+      5,
+      'Питав про сумісність по телефону — підказали PCD і виліт, усе зійшлось. Прикрутив без перехідників. Дякую за консультацію.',
+      null,
+      '2026-09-25',
+      'DLS-3C-125',
+    ],
   ]
+  // Resolve product skus referenced by reviews to ids once.
+  const reviewSkus = [...new Set(REVIEWS.map((r) => r[5]).filter(Boolean))] as string[]
+  const reviewProductId = new Map<string, number>()
+  for (const sku of reviewSkus) {
+    const found = await payload.find({
+      collection: 'products',
+      where: { sku: { equals: sku } },
+      limit: 1,
+      depth: 0,
+    })
+    if (found.docs[0]) reviewProductId.set(sku, found.docs[0].id)
+  }
   await payload.delete({ collection: 'reviews', where: { id: { exists: true } } })
-  for (const [author, rating, text, photo, date] of REVIEWS) {
+  for (const [author, rating, text, photo, date, productSku] of REVIEWS) {
     await upsert(
       'reviews',
       { author: { equals: author } },
@@ -1169,6 +1209,9 @@ async function run(): Promise<void> {
         published: true,
         createdAt: `${date}T10:00:00.000Z`,
         ...(photo ? { photo } : {}),
+        ...(productSku && reviewProductId.has(productSku)
+          ? { product: reviewProductId.get(productSku) }
+          : {}),
       },
     )
   }

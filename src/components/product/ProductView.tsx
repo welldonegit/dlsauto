@@ -16,6 +16,7 @@ import { ProductDelivery, type DeliveryCopy } from './ProductDelivery'
 import { ProductGallery, type Slide } from './ProductGallery'
 import { ProductRecent } from './ProductRecent'
 import { ProductRecommend, type DonorCard } from './ProductRecommend'
+import { ProductReviews } from './ProductReviews'
 import { ProductSpecList, type SpecRow } from './ProductSpecList'
 import { CartAddButton, OemCopy, ViewItemTracker } from './ProductBits'
 
@@ -458,6 +459,10 @@ export function ProductView({
         currentSku={product.sku}
         locale={locale}
       />
+
+      {/* «Відгуки покупців» (DLSReviews) — this product's published reviews;
+          hidden when there are none. Export order: Recommend → Reviews → Recent. */}
+      <ProductReviews productId={product.id} />
 
       {/* «Ви дивилися» (5b) — recently-viewed rail (localStorage) */}
       <ProductRecent currentSku={product.sku} locale={locale} />

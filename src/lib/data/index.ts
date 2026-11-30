@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache'
+import type { Where } from 'payload'
 
 import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
@@ -475,6 +476,33 @@ export const getReviews = unstable_cache(
     return { reviews: res.docs, average, count }
   },
   ['reviews'],
+  { tags: [TAG.reviews] },
+)
+
+/** Published reviews for one product (newest first) plus the average over that
+ * product's published reviews. Empty → the product-page block hides itself. */
+export const getReviewsForProduct = unstable_cache(
+  async (productId: number, limit = 9): Promise<ReviewsResult> => {
+    const payload = await getPayloadClient()
+    const where: Where = {
+      and: [{ published: { equals: true } }, { product: { equals: productId } }],
+    }
+    const res = await payload.find({
+      collection: 'reviews',
+      where,
+      sort: '-createdAt',
+      limit,
+      depth: 1, // populate photo for the review thumbnails
+    })
+    const all =
+      res.totalDocs <= res.docs.length
+        ? res.docs
+        : (await payload.find({ collection: 'reviews', where, limit: 1000, depth: 0 })).docs
+    const count = all.length
+    const average = count ? all.reduce((s, r) => s + (r.rating ?? 0), 0) / count : 0
+    return { reviews: res.docs, average, count }
+  },
+  ['reviews-for-product'],
   { tags: [TAG.reviews] },
 )
 
