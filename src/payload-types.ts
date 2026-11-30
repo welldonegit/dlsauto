@@ -2042,6 +2042,27 @@ export interface Setting {
      */
     acceptReturnNote?: string | null;
   };
+  /**
+   * Які способи оплати пропонувати в чекауті (prompt §Б).
+   */
+  payment?: {
+    cardOnline?: boolean | null;
+    cashOnDelivery?: boolean | null;
+    /**
+     * Лише показ умови — логіка розрахунку не вводиться (DEV_CONTEXT §5, питання клієнту №1).
+     */
+    prepayment?: {
+      enabled?: boolean | null;
+      /**
+       * Орієнтир 200 ₴. Показується, логіка не рахується.
+       */
+      amount?: number | null;
+      /**
+       * Нейтральне формулювання (PROJECT_CONTEXT §1): «Для габаритних — передплата після підтвердження».
+       */
+      conditionText?: string | null;
+    };
+  };
   keycrmBaseUrl?: string | null;
   quickView?: {
     services?: string | null;
@@ -2118,6 +2139,19 @@ export interface SettingsSelect<T extends boolean = true> {
         acceptCashlessNote?: T;
         acceptWarrantyTemplate?: T;
         acceptReturnNote?: T;
+      };
+  payment?:
+    | T
+    | {
+        cardOnline?: T;
+        cashOnDelivery?: T;
+        prepayment?:
+          | T
+          | {
+              enabled?: T;
+              amount?: T;
+              conditionText?: T;
+            };
       };
   keycrmBaseUrl?: T;
   quickView?:

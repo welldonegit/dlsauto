@@ -185,6 +185,64 @@ export const Settings: GlobalConfig = {
               ],
             },
             {
+              name: 'payment',
+              type: 'group',
+              label: 'Оплата (чекаут)',
+              admin: { description: 'Які способи оплати пропонувати в чекауті (prompt §Б).' },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'cardOnline',
+                      type: 'checkbox',
+                      defaultValue: true,
+                      label: 'Карткою онлайн (monoPay)',
+                    },
+                    {
+                      name: 'cashOnDelivery',
+                      type: 'checkbox',
+                      defaultValue: true,
+                      label: 'При отриманні / готівкою',
+                    },
+                  ],
+                },
+                {
+                  name: 'prepayment',
+                  type: 'group',
+                  label: 'Передплата (габаритні)',
+                  admin: {
+                    description:
+                      'Лише показ умови — логіка розрахунку не вводиться (DEV_CONTEXT §5, питання клієнту №1).',
+                  },
+                  fields: [
+                    {
+                      name: 'enabled',
+                      type: 'checkbox',
+                      defaultValue: false,
+                      label: 'Пропонувати часткову передплату',
+                    },
+                    {
+                      name: 'amount',
+                      type: 'number',
+                      label: 'Сума передплати, ₴',
+                      admin: { description: 'Орієнтир 200 ₴. Показується, логіка не рахується.' },
+                    },
+                    {
+                      name: 'conditionText',
+                      type: 'textarea',
+                      localized: true,
+                      label: 'Текст умови передплати',
+                      admin: {
+                        description:
+                          'Нейтральне формулювання (PROJECT_CONTEXT §1): «Для габаритних — передплата після підтвердження».',
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
               name: 'keycrmBaseUrl',
               type: 'text',
               label: 'KeyCRM base URL (для посилань на замовлення)',

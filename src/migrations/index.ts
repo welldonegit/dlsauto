@@ -9,6 +9,7 @@ import * as migration_20261130_124227_search_synonyms from './20261130_124227_se
 import * as migration_20261130_124500_search_indexes from './20261130_124500_search_indexes';
 import * as migration_20261130_140000_fix_normalize_number from './20261130_140000_fix_normalize_number';
 import * as migration_20261130_191523_shipping_cache from './20261130_191523_shipping_cache';
+import * as migration_20261130_192447_settings_payment from './20261130_192447_settings_payment';
 
 export const migrations = [
   {
@@ -64,6 +65,11 @@ export const migrations = [
   {
     up: migration_20261130_191523_shipping_cache.up,
     down: migration_20261130_191523_shipping_cache.down,
-    name: '20261130_191523_shipping_cache'
+    name: '20261130_191523_shipping_cache',
+  },
+  {
+    up: migration_20261130_192447_settings_payment.up,
+    down: migration_20261130_192447_settings_payment.down,
+    name: '20261130_192447_settings_payment'
   },
 ];
