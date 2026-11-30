@@ -1,6 +1,6 @@
 'use client'
 
-import { usePathname, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
 import { SearchIcon } from '@/components/ui/icons'
@@ -13,7 +13,8 @@ import { trackSearch, trackSelectSuggestion } from '@/lib/analytics'
  * characters, 150 ms debounce, up to 8 items (products / models / categories),
  * keyboard navigation (↑/↓/Enter), Esc closes. No dedicated export for the
  * dropdown — assembled from menu-row / mini-card styles (manifest «без макета»).
- * Hidden on the home page (the hero carries the search there — PROJECT_CONTEXT).
+ * Shown on every page including home (owner 30.11: the header search field is in
+ * the design and is wanted everywhere).
  */
 
 type Suggestion = {
@@ -30,7 +31,6 @@ const MIN_CHARS = 3
 
 export function HeaderSearch({ locale = 'uk' }: { locale?: Locale }) {
   const router = useRouter()
-  const pathname = usePathname()
   const dict = getDictionary(locale).search
   const prefix = locale === 'uk' ? '' : '/ru'
   const listId = useId()
@@ -144,9 +144,6 @@ export function HeaderSearch({ locale = 'uk' }: { locale?: Locale }) {
     },
     [],
   )
-
-  // Search is carried by the hero on the home page (PROJECT_CONTEXT §2).
-  if (pathname === '/' || pathname === '/ru') return null
 
   const showList = open && items.length > 0
 
