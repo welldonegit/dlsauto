@@ -101,6 +101,7 @@
 - featured (бегущая рамка, независимо от скидки), seasonalDecor (bool), pinnedNew (bool), pickupPoint (где лежит), status (`in_stock` | `sold` | `hidden`), soldAt.
 - receivedAt (date — дата поступления; новинки, Р9), searchKeywords (скрытое, локал.; из Prom `Пошукові_запити`, Р15).
 - boughtTogether[], alternatives[] — ручные закрепления поверх автоподбора (§12–13). seoTitle, seoDescription, createdAt.
+- Служебные (импорт): needsTranslation (bool — только ru-текст, машинный перевод в uk), needsReview (bool, индекс — «на перевірці» импорта Prom, товар создаётся `hidden`), reviewReasons[] (select hasMany, причины проверки из `src/lib/rules/review.ts`: markup / no_photo / price_from / currency / on_order / model / model_unknown_gen / oem_shared; показываются в карточке, фильтр в админке по needsReview). Проставляет импорт Prom (STAGE_IMPORT, Р57–Р60); не выводятся на фронт.
 - Вычисляемые: isNew (receivedAt < 30 дней ИЛИ pinnedNew, Р9), fromSameCar (по donor, фолбэк model, Р8), salesCount, статус доступности (available = quantity; «Заброньовано» при available 0 и in_reserve > 0; «Продано» при available 0 и in_reserve 0 — Р39).
 - **Снято с модели:** `condition` (группа текст+фото) → `conditionLabel` + `conditionText` + `defectPhotos[]`; `checkMethod` не вводится (Р14); `settings.defaultWarrantyDays` не нужен (Р14).
 

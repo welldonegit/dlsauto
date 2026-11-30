@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { normalizeOemList } from '@/lib/rules'
+import { normalizeOemList, REVIEW_REASON_OPTIONS } from '@/lib/rules'
 import { POSITION_OPTIONS, type PositionRule } from '@/lib/rules/position'
 
 import { isAdminOrManager } from '../access'
@@ -28,7 +28,7 @@ export const Products: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['sku', 'name', 'partType', 'model', 'price', 'status', 'pickupPoint'],
+    defaultColumns: ['sku', 'name', 'partType', 'model', 'price', 'status', 'needsReview'],
     group: 'Каталог',
     listSearchableFields: ['sku', 'name', 'oemNormalized', 'crossNormalized'],
   },
@@ -421,6 +421,32 @@ export const Products: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description: 'Проставляється імпортом з Prom, коли є лише російський текст.',
+      },
+    },
+    // Import review queue (Prom import). `needsReview` is the filterable flag
+    // («на перевірці»); `reviewReasons` lists why (shown in the product card).
+    // A reviewed product is created `hidden` and published after a human check.
+    {
+      name: 'needsReview',
+      type: 'checkbox',
+      defaultValue: false,
+      index: true,
+      label: 'На перевірці (імпорт)',
+      admin: {
+        position: 'sidebar',
+        description: 'Імпортований зі спірними даними — створено прихованим до перевірки.',
+      },
+    },
+    {
+      name: 'reviewReasons',
+      type: 'select',
+      hasMany: true,
+      label: 'Причини перевірки',
+      options: REVIEW_REASON_OPTIONS,
+      admin: {
+        position: 'sidebar',
+        condition: (data) => Boolean(data?.needsReview),
+        description: 'Чому товар на перевірці (проставляє імпорт Prom).',
       },
     },
   ],

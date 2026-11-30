@@ -545,6 +545,16 @@ export interface Product {
    * Проставляється імпортом з Prom, коли є лише російський текст.
    */
   needsTranslation?: boolean | null;
+  /**
+   * Імпортований зі спірними даними — створено прихованим до перевірки.
+   */
+  needsReview?: boolean | null;
+  /**
+   * Чому товар на перевірці (проставляє імпорт Prom).
+   */
+  reviewReasons?:
+    | ('markup' | 'no_photo' | 'price_from' | 'currency' | 'on_order' | 'model' | 'model_unknown_gen' | 'oem_shared')[]
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1363,6 +1373,8 @@ export interface ProductsSelect<T extends boolean = true> {
   seoTitle?: T;
   seoDescription?: T;
   needsTranslation?: T;
+  needsReview?: T;
+  reviewReasons?: T;
   updatedAt?: T;
   createdAt?: T;
 }
