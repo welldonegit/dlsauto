@@ -621,7 +621,7 @@ export function QuickView({
                 className="text-15"
                 style={{ margin: 0, fontWeight: 600, color: 'var(--color-neutral-900)' }}
               >
-                Стан деталі
+                Опис
               </h3>
               <p
                 className="text-15"
