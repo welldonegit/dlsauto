@@ -32,7 +32,9 @@ next-env.d.ts
 /AGENTS.md
 .claude/settings.local.json
 
-# Client data: raw Prom export (contains client product data) — never commit
+# Client data: raw Prom export, client tables, and the SKU map (contain client
+# product data) — never commit. The whole private/ folder is ignored wholesale.
+docs/products/private/
 docs/products/export-products-*.xlsx
 
 # misc
