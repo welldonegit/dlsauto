@@ -150,16 +150,15 @@ function buildRecords(exportRows: string[][], markupRows: string[][]) {
     )
     model.reasons.forEach((r) => reasons.add(r))
 
-    // OEM: drop codes shared across ≥ 2 types (Р47) → review instead.
+    // OEM: drop codes shared across ≥ 2 types so they never pull a wrong-type
+    // alternative (Р47). The product itself is NOT hidden for this (owner 30.11,
+    // Р47 clarification) — the dropped code stays in searchKeywords (old code).
     const oemOut: string[] = []
-    let droppedShared = false
     for (const cand of oemCandidates(ex)) {
       const n = normalizeOem(cand)
       if (!n) continue
-      if ((codeIndex.get(n)?.size ?? 0) >= 2) droppedShared = true
-      else oemOut.push(cand)
+      if ((codeIndex.get(n)?.size ?? 0) < 2) oemOut.push(cand)
     }
-    if (droppedShared) reasons.add('oem_shared')
 
     const { sku, reason: skuReason } = resolveSku(ex.kod, promId, kodCounts)
 
@@ -267,7 +266,12 @@ function printReport(records: Record_[], skipped: { reason: string }[], label: s
 }
 
 // ----------------------------------------------------------------- write mode
-type WriteOpts = { skipPhotos: boolean; limit: number | null; pruneDemo: boolean }
+type WriteOpts = {
+  skipPhotos: boolean
+  limit: number | null
+  pruneDemo: boolean
+  reset: boolean
+}
 
 async function writeAll(
   records: Record_[],
@@ -358,6 +362,27 @@ async function writeAll(
     })
     for (const d of demo.docs) await payload.delete({ collection: 'products', id: d.id as number })
     log(`pruned ${demo.docs.length} demo products (DLS-3C-…)`)
+  }
+
+  // --reset: delete import-managed products (those with a promId) so the import
+  // re-creates them from scratch — used when the import logic/rules changed.
+  // Scoped to promId-bearing rows (never non-import products); id-by-id, not a
+  // blanket delete. Skipped on a --limit run.
+  if (opts.reset && !opts.limit) {
+    let removed = 0
+    for (;;) {
+      const batch = await payload.find({
+        collection: 'products',
+        where: { promId: { exists: true } },
+        limit: 200,
+        depth: 0,
+      })
+      if (!batch.docs.length) break
+      for (const d of batch.docs)
+        await payload.delete({ collection: 'products', id: d.id as number })
+      removed += batch.docs.length
+    }
+    log(`reset: removed ${removed} import-managed products (promId set)`)
   }
 
   let created = 0
@@ -496,6 +521,7 @@ async function main() {
       limit: limitArg ? Number(limitArg.split('=')[1]) : null,
       // Prune seed demo on a full run (not on a --limit partial one).
       pruneDemo: !process.argv.includes('--no-prune-demo'),
+      reset: process.argv.includes('--reset'),
     }
     await writeAll(records, skipped, opts)
   }

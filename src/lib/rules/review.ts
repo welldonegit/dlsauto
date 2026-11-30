@@ -12,7 +12,6 @@ export const REVIEW_REASONS = [
   { value: 'on_order', label: 'Під замовлення (кількість-статус)' },
   { value: 'model', label: 'Модель / покоління не визначено' },
   { value: 'model_unknown_gen', label: 'Покоління немає в довіднику' },
-  { value: 'oem_shared', label: 'Спірний код (на деталях ≥ 2 типів)' },
 ] as const
 
 export type ReviewReason = (typeof REVIEW_REASONS)[number]['value']

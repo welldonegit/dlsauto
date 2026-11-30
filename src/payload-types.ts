@@ -553,8 +553,7 @@ export interface Product {
    * Чому товар на перевірці (проставляє імпорт Prom).
    */
   reviewReasons?:
-    | ('markup' | 'no_photo' | 'price_from' | 'currency' | 'on_order' | 'model' | 'model_unknown_gen' | 'oem_shared')[]
-    | null;
+    ('markup' | 'no_photo' | 'price_from' | 'currency' | 'on_order' | 'model' | 'model_unknown_gen')[] | null;
   updatedAt: string;
   createdAt: string;
 }

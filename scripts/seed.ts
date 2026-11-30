@@ -65,6 +65,13 @@ async function run(): Promise<void> {
   const payload = await getPayload({ config })
   const log = (m: string) => payload.logger.info(`[seed] ${m}`)
 
+  // Two buckets (owner 30.11): reference (brands, categories, part types, models,
+  // pickup points, settings, pages, search synonyms) runs everywhere and never
+  // touches products; demo (donors + DLS-3C-… products + sample reviews) runs
+  // only with `--demo`, for dev/tests. Reference is idempotent and safe to
+  // re-run next to imported products and manual edits.
+  const includeDemo = process.argv.includes('--demo')
+
   // ---------------------------------------------------------------- helpers
   type Coll = Parameters<Payload['find']>[0]['collection']
 
@@ -376,105 +383,109 @@ async function run(): Promise<void> {
   })
   const richText = (t: string) => doc([para(t)])
 
-  // ---------------------------------------------------------------- donors
-  // Created from the fixture ("№ авто" labels), model resolved by slug (Р41).
-  const donorId = new Map<string, number>()
-  const fixture = JSON.parse(
-    readFileSync(path.join(FIX, 'prom-sample.json'), 'utf8'),
-  ) as FixtureProduct[]
-  for (const p of fixture) {
-    if (!p.donor || donorId.has(p.donor) || !p.model) continue
-    const id = await upsert(
-      'donors',
-      { label: { equals: p.donor } },
-      { label: p.donor, model: modelId.get(p.model) },
-    )
-    donorId.set(p.donor, id)
-  }
-  log(`donors: ${donorId.size}`)
+  // -------------------------------------------------- demo (donors + products)
+  // Gated behind --demo: dev/test data only. Not run by `pnpm db:seed`.
+  if (includeDemo) {
+    // ---------------------------------------------------------------- donors
+    // Created from the fixture ("№ авто" labels), model resolved by slug (Р41).
+    const donorId = new Map<string, number>()
+    const fixture = JSON.parse(
+      readFileSync(path.join(FIX, 'prom-sample.json'), 'utf8'),
+    ) as FixtureProduct[]
+    for (const p of fixture) {
+      if (!p.donor || donorId.has(p.donor) || !p.model) continue
+      const id = await upsert(
+        'donors',
+        { label: { equals: p.donor } },
+        { label: p.donor, model: modelId.get(p.model) },
+      )
+      donorId.set(p.donor, id)
+    }
+    log(`donors: ${donorId.size}`)
 
-  // ---------------------------------------------------------------- products
-  // ~26 curated real products from the Prom export (fixture). category is derived
-  // from partType by the collection hook. ru values set via a localized update.
-  const slugify = (s: string) =>
-    s
-      .toLowerCase()
-      .replace(/[^a-z0-9a-яіїєґ]+/giu, '-')
-      .replace(/^-+|-+$/g, '')
-  let n = 0
-  for (const p of fixture) {
-    const photos: number[] = []
-    for (const fn of p.photos) photos.push(await fixturePhoto(fn, p.name.uk))
-    const partType = ptId.get(p.partType)
-    if (!partType) {
-      log(`! unknown partType "${p.partType}" for ${p.sku} — skipped`)
-      continue
+    // ---------------------------------------------------------------- products
+    // ~26 curated real products from the Prom export (fixture). category is derived
+    // from partType by the collection hook. ru values set via a localized update.
+    const slugify = (s: string) =>
+      s
+        .toLowerCase()
+        .replace(/[^a-z0-9a-яіїєґ]+/giu, '-')
+        .replace(/^-+|-+$/g, '')
+    let n = 0
+    for (const p of fixture) {
+      const photos: number[] = []
+      for (const fn of p.photos) photos.push(await fixturePhoto(fn, p.name.uk))
+      const partType = ptId.get(p.partType)
+      if (!partType) {
+        log(`! unknown partType "${p.partType}" for ${p.sku} — skipped`)
+        continue
+      }
+      const data: Record<string, unknown> = {
+        sku: p.sku,
+        promId: p.promId,
+        name: p.name.uk,
+        slug: slugify(`${p.name.uk}-${p.sku}`),
+        partType,
+        ...(p.position && p.position !== 'none' ? { position: p.position } : { position: 'none' }),
+        ...(p.model ? { model: modelId.get(p.model) } : {}),
+        ...(p.alsoFits.length
+          ? { alsoFits: p.alsoFits.map((s) => modelId.get(s)).filter(Boolean) }
+          : {}),
+        ...(p.donor ? { donor: donorId.get(p.donor) } : {}),
+        oem: p.oem.map((number) => ({ number })),
+        ...(p.crossNumbers?.length
+          ? { crossNumbers: p.crossNumbers.map((number) => ({ number })) }
+          : {}),
+        description: richText(`${p.name.uk}. Знято з авто-донора, перевірено перед продажем.`),
+        conditionLabel: p.conditionLabel,
+        conditionText: p.conditionText.uk,
+        ...(p._demo_defectFromPhoto && photos.length > 1 ? { defectPhotos: [photos[1]] } : {}),
+        specValues: p.specValues.map((s) => ({ key: s.key, label: s.label, value: s.value })),
+        photos,
+        price: p.price,
+        ...(p.discountPercent ? { discountPercent: p.discountPercent } : {}),
+        warrantyDays: p.warrantyDays,
+        quantity: p.quantity,
+        ...(p.inReserve ? { inReserve: p.inReserve } : {}),
+        status: p.status,
+        pickupPoint: zp,
+        ...(p.receivedAt ? { receivedAt: `${p.receivedAt}T10:00:00.000Z` } : {}),
+        ...(p.featured ? { featured: true } : {}),
+        ...(p.pinnedNew ? { pinnedNew: true } : {}),
+        searchKeywords: p.searchKeywords.uk,
+      }
+      const id = await upsert('products', { sku: { equals: p.sku } }, data)
+      // ru localized fields. specValues are localized + required: the ru write must
+      // carry each row's server-generated id, otherwise Payload treats the array as
+      // new rows, drops the uk-locale rows and leaves the required uk label/value
+      // empty — the product then fails form validation on any later save. Re-read the
+      // uk doc to pick up the row ids and attach ru values to the SAME rows.
+      let specValuesRu = p.specValues.map((s) => ({ key: s.key, label: s.label, value: s.value }))
+      if (p.specValues.length) {
+        const fresh = await payload.findByID({ collection: 'products', id, locale: 'uk' })
+        const ids = (fresh.specValues ?? []).map((r) => r.id)
+        specValuesRu = p.specValues.map((s, i) => ({
+          ...(ids[i] ? { id: ids[i] } : {}),
+          key: s.key,
+          label: s.label,
+          value: s.value,
+        }))
+      }
+      await payload.update({
+        collection: 'products',
+        id,
+        locale: 'ru',
+        data: {
+          name: p.name.ru,
+          conditionText: p.conditionText.ru,
+          searchKeywords: p.searchKeywords.ru,
+          specValues: specValuesRu,
+        } as never,
+      })
+      n += 1
     }
-    const data: Record<string, unknown> = {
-      sku: p.sku,
-      promId: p.promId,
-      name: p.name.uk,
-      slug: slugify(`${p.name.uk}-${p.sku}`),
-      partType,
-      ...(p.position && p.position !== 'none' ? { position: p.position } : { position: 'none' }),
-      ...(p.model ? { model: modelId.get(p.model) } : {}),
-      ...(p.alsoFits.length
-        ? { alsoFits: p.alsoFits.map((s) => modelId.get(s)).filter(Boolean) }
-        : {}),
-      ...(p.donor ? { donor: donorId.get(p.donor) } : {}),
-      oem: p.oem.map((number) => ({ number })),
-      ...(p.crossNumbers?.length
-        ? { crossNumbers: p.crossNumbers.map((number) => ({ number })) }
-        : {}),
-      description: richText(`${p.name.uk}. Знято з авто-донора, перевірено перед продажем.`),
-      conditionLabel: p.conditionLabel,
-      conditionText: p.conditionText.uk,
-      ...(p._demo_defectFromPhoto && photos.length > 1 ? { defectPhotos: [photos[1]] } : {}),
-      specValues: p.specValues.map((s) => ({ key: s.key, label: s.label, value: s.value })),
-      photos,
-      price: p.price,
-      ...(p.discountPercent ? { discountPercent: p.discountPercent } : {}),
-      warrantyDays: p.warrantyDays,
-      quantity: p.quantity,
-      ...(p.inReserve ? { inReserve: p.inReserve } : {}),
-      status: p.status,
-      pickupPoint: zp,
-      ...(p.receivedAt ? { receivedAt: `${p.receivedAt}T10:00:00.000Z` } : {}),
-      ...(p.featured ? { featured: true } : {}),
-      ...(p.pinnedNew ? { pinnedNew: true } : {}),
-      searchKeywords: p.searchKeywords.uk,
-    }
-    const id = await upsert('products', { sku: { equals: p.sku } }, data)
-    // ru localized fields. specValues are localized + required: the ru write must
-    // carry each row's server-generated id, otherwise Payload treats the array as
-    // new rows, drops the uk-locale rows and leaves the required uk label/value
-    // empty — the product then fails form validation on any later save. Re-read the
-    // uk doc to pick up the row ids and attach ru values to the SAME rows.
-    let specValuesRu = p.specValues.map((s) => ({ key: s.key, label: s.label, value: s.value }))
-    if (p.specValues.length) {
-      const fresh = await payload.findByID({ collection: 'products', id, locale: 'uk' })
-      const ids = (fresh.specValues ?? []).map((r) => r.id)
-      specValuesRu = p.specValues.map((s, i) => ({
-        ...(ids[i] ? { id: ids[i] } : {}),
-        key: s.key,
-        label: s.label,
-        value: s.value,
-      }))
-    }
-    await payload.update({
-      collection: 'products',
-      id,
-      locale: 'ru',
-      data: {
-        name: p.name.ru,
-        conditionText: p.conditionText.ru,
-        searchKeywords: p.searchKeywords.ru,
-        specValues: specValuesRu,
-      } as never,
-    })
-    n += 1
-  }
-  log(`products: ${n}`)
+    log(`products: ${n}`)
+  } // end demo (donors + products)
 
   // ---------------------------------------------------------------- settings
   await payload.updateGlobal({
@@ -1112,110 +1123,114 @@ async function run(): Promise<void> {
     })
   }
 
-  // ---------------------------------------------------------------- reviews
-  // [author, rating, text, photo, date, productSku?]. A productSku ties the
-  // review to one product so the product-page «Відгуки покупців» block has data
-  // (DLS-3C-125 — the Toyota Hilux disks); the rest are site-wide (home block).
-  const REVIEWS: [string, number, string, number | null, string, string?][] = [
-    [
-      'Олександр',
-      5,
-      'Замовляв фару на Ranger, переживав через стан — на фото маркером були позначені дві подряпини, у реалі так і є, нічого зайвого. Поставив, працює. Відправили в той же день.',
-      reviewHub,
-      '2026-09-28',
-    ],
-    [
-      'Віталій, СТО «АвтоМайстер»',
-      5,
-      'СТО з Дніпра, беремо запчастини для клієнтів регулярно. Привозять самі, якщо деталь не підходить — міняють без питань. Це головне.',
-      null,
-      '2026-09-21',
-    ],
-    [
-      'Андрій',
-      4,
-      'Двигун на Навару приїхав з відео запуску і пробігом донора. Один мінус — довго погоджували передплату, але це моя обережність, не їхня.',
-      reviewEngine,
-      '2026-09-14',
-    ],
-    [
-      'Дмитро',
-      5,
-      'Шукав дзеркало на Grand Cherokee по всій Україні, тут було в наявності. Менеджер за 5 хвилин перевірив, чи підійде на мій рік.',
-      null,
-      '2026-09-09',
-    ],
-    [
-      'Сергій',
-      5,
-      'Забирав самовивозом, показали деталь до оплати, дали оглянути. Нормальні люди, не перший раз вже.',
-      null,
-      '2026-09-02',
-    ],
-    [
-      'Ігор',
-      5,
-      'Бампер прийшов у плівці, без нових пошкоджень. Ціна в півтора рази нижча за нову копію, стан кращий.',
-      reviewBumper,
-      '2026-08-27',
-    ],
-    // Product-linked (DLS-3C-125 — Toyota Hilux disks) so the product page block shows.
-    [
-      'Руслан',
-      5,
-      'Диски прийшли в описаному стані, без прихованих тріщин. Віддав на шиномонтаж — баланс тримають, биття немає. За ці гроші дуже добре.',
-      null,
-      '2026-10-02',
-      'DLS-3C-125',
-    ],
-    [
-      'Тарас',
-      4,
-      'Комплект дисків під мій розмір, резина ще жива. Одне колесо трохи брудніше за інші, але це дрібниця — відмив. Самовивозом забрав у Запоріжжі.',
-      null,
-      '2026-09-30',
-      'DLS-3C-125',
-    ],
-    [
-      'Богдан',
-      5,
-      'Питав про сумісність по телефону — підказали PCD і виліт, усе зійшлось. Прикрутив без перехідників. Дякую за консультацію.',
-      null,
-      '2026-09-25',
-      'DLS-3C-125',
-    ],
-  ]
-  // Resolve product skus referenced by reviews to ids once.
-  const reviewSkus = [...new Set(REVIEWS.map((r) => r[5]).filter(Boolean))] as string[]
-  const reviewProductId = new Map<string, number>()
-  for (const sku of reviewSkus) {
-    const found = await payload.find({
-      collection: 'products',
-      where: { sku: { equals: sku } },
-      limit: 1,
-      depth: 0,
-    })
-    if (found.docs[0]) reviewProductId.set(sku, found.docs[0].id)
-  }
-  await payload.delete({ collection: 'reviews', where: { id: { exists: true } } })
-  for (const [author, rating, text, photo, date, productSku] of REVIEWS) {
-    await upsert(
-      'reviews',
-      { author: { equals: author } },
-      {
-        author,
-        rating,
-        text,
-        published: true,
-        createdAt: `${date}T10:00:00.000Z`,
-        ...(photo ? { photo } : {}),
-        ...(productSku && reviewProductId.has(productSku)
-          ? { product: reviewProductId.get(productSku) }
-          : {}),
-      },
-    )
-  }
-  log(`reviews: ${REVIEWS.length}`)
+  // ------------------------------------------------------------- demo (reviews)
+  // Sample testimonials tied to a demo product — dev/test only (--demo).
+  if (includeDemo) {
+    // ---------------------------------------------------------------- reviews
+    // [author, rating, text, photo, date, productSku?]. A productSku ties the
+    // review to one product so the product-page «Відгуки покупців» block has data
+    // (DLS-3C-125 — the Toyota Hilux disks); the rest are site-wide (home block).
+    const REVIEWS: [string, number, string, number | null, string, string?][] = [
+      [
+        'Олександр',
+        5,
+        'Замовляв фару на Ranger, переживав через стан — на фото маркером були позначені дві подряпини, у реалі так і є, нічого зайвого. Поставив, працює. Відправили в той же день.',
+        reviewHub,
+        '2026-09-28',
+      ],
+      [
+        'Віталій, СТО «АвтоМайстер»',
+        5,
+        'СТО з Дніпра, беремо запчастини для клієнтів регулярно. Привозять самі, якщо деталь не підходить — міняють без питань. Це головне.',
+        null,
+        '2026-09-21',
+      ],
+      [
+        'Андрій',
+        4,
+        'Двигун на Навару приїхав з відео запуску і пробігом донора. Один мінус — довго погоджували передплату, але це моя обережність, не їхня.',
+        reviewEngine,
+        '2026-09-14',
+      ],
+      [
+        'Дмитро',
+        5,
+        'Шукав дзеркало на Grand Cherokee по всій Україні, тут було в наявності. Менеджер за 5 хвилин перевірив, чи підійде на мій рік.',
+        null,
+        '2026-09-09',
+      ],
+      [
+        'Сергій',
+        5,
+        'Забирав самовивозом, показали деталь до оплати, дали оглянути. Нормальні люди, не перший раз вже.',
+        null,
+        '2026-09-02',
+      ],
+      [
+        'Ігор',
+        5,
+        'Бампер прийшов у плівці, без нових пошкоджень. Ціна в півтора рази нижча за нову копію, стан кращий.',
+        reviewBumper,
+        '2026-08-27',
+      ],
+      // Product-linked (DLS-3C-125 — Toyota Hilux disks) so the product page block shows.
+      [
+        'Руслан',
+        5,
+        'Диски прийшли в описаному стані, без прихованих тріщин. Віддав на шиномонтаж — баланс тримають, биття немає. За ці гроші дуже добре.',
+        null,
+        '2026-10-02',
+        'DLS-3C-125',
+      ],
+      [
+        'Тарас',
+        4,
+        'Комплект дисків під мій розмір, резина ще жива. Одне колесо трохи брудніше за інші, але це дрібниця — відмив. Самовивозом забрав у Запоріжжі.',
+        null,
+        '2026-09-30',
+        'DLS-3C-125',
+      ],
+      [
+        'Богдан',
+        5,
+        'Питав про сумісність по телефону — підказали PCD і виліт, усе зійшлось. Прикрутив без перехідників. Дякую за консультацію.',
+        null,
+        '2026-09-25',
+        'DLS-3C-125',
+      ],
+    ]
+    // Resolve product skus referenced by reviews to ids once.
+    const reviewSkus = [...new Set(REVIEWS.map((r) => r[5]).filter(Boolean))] as string[]
+    const reviewProductId = new Map<string, number>()
+    for (const sku of reviewSkus) {
+      const found = await payload.find({
+        collection: 'products',
+        where: { sku: { equals: sku } },
+        limit: 1,
+        depth: 0,
+      })
+      if (found.docs[0]) reviewProductId.set(sku, found.docs[0].id)
+    }
+    await payload.delete({ collection: 'reviews', where: { id: { exists: true } } })
+    for (const [author, rating, text, photo, date, productSku] of REVIEWS) {
+      await upsert(
+        'reviews',
+        { author: { equals: author } },
+        {
+          author,
+          rating,
+          text,
+          published: true,
+          createdAt: `${date}T10:00:00.000Z`,
+          ...(photo ? { photo } : {}),
+          ...(productSku && reviewProductId.has(productSku)
+            ? { product: reviewProductId.get(productSku) }
+            : {}),
+        },
+      )
+    }
+    log(`reviews: ${REVIEWS.length}`)
+  } // end demo (reviews)
 
   // ---------------------------------------------------------------- search synonyms
   // Р15: starter dictionary only — the rest arrives with the Prom import.

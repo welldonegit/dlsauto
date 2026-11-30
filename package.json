@@ -34,6 +34,7 @@
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "db:migrate": "cross-env NODE_OPTIONS=--no-deprecation tsx src/payload/migrate.ts",
     "db:seed": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed.ts",
+    "db:seed:demo": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed.ts --demo",
     "check:seed": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/check-seed-updatable.ts",
     "check:revalidation": "node scripts/check-revalidation.mjs",
     "import:prom": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import-prom.ts",

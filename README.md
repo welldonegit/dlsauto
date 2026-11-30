@@ -57,7 +57,8 @@ Postgres-расширения создаются init-скриптом `docker/p
 ```bash
 docker compose up -d                                   # Postgres
 pnpm db:migrate                                        # миграции (идемпотентно)
-pnpm db:seed                                           # демо-данные (26 товаров и т.п.)
+pnpm db:seed                                           # справочники/страницы/настройки (без товаров)
+pnpm db:seed:demo                                      # + демо-товары для локалки (или pnpm import:prom --write)
 pnpm build                                             # прод-сборка (БД на билде не нужна)
 cp -r .next/static .next/standalone/.next/static       # ассеты рядом с server.js
 cp -r public .next/standalone/public
@@ -74,22 +75,37 @@ HOSTNAME=:: PORT=3000 node .next/standalone/server.js  # http://localhost:3000 (
 
 ## Скрипты
 
-| Команда                             | Действие                                                        |
-| ----------------------------------- | --------------------------------------------------------------- |
-| `pnpm dev` / `pnpm devsafe`         | дев-сервер (devsafe — с очисткой `.next`)                       |
-| `pnpm build` / `pnpm start`         | продовая сборка / запуск                                        |
-| `pnpm lint` / `pnpm lint:fix`       | ESLint                                                          |
-| `pnpm typecheck`                    | `tsc --noEmit`                                                  |
-| `pnpm format` / `pnpm format:check` | Prettier                                                        |
-| `pnpm test` / `pnpm test:watch`     | Vitest                                                          |
-| `pnpm generate:types`               | перегенерировать `src/payload-types.ts`                         |
-| `pnpm generate:importmap`           | перегенерировать import-map админки                             |
-| `pnpm db:migrate`                   | миграции Payload                                                |
-| `pnpm db:seed`                      | демо-данные (товары, категории, марки, страницы)                |
-| `pnpm import:prom`                  | разовый импорт Prom — **пробный прогон** (отчёт, без БД и фото) |
-| `pnpm import:prom --write`          | импорт Prom — запись в БД и загрузка фото (идемпотентно)        |
-| `pnpm check:seed`                   | сид-товары проходят валидацию формы (нужен БД)                  |
-| `pnpm worker` / `pnpm worker:dev`   | фоновый воркер (healthcheck + пустой планировщик)               |
+| Команда                             | Действие                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm dev` / `pnpm devsafe`         | дев-сервер (devsafe — с очисткой `.next`)                                                     |
+| `pnpm build` / `pnpm start`         | продовая сборка / запуск                                                                      |
+| `pnpm lint` / `pnpm lint:fix`       | ESLint                                                                                        |
+| `pnpm typecheck`                    | `tsc --noEmit`                                                                                |
+| `pnpm format` / `pnpm format:check` | Prettier                                                                                      |
+| `pnpm test` / `pnpm test:watch`     | Vitest                                                                                        |
+| `pnpm generate:types`               | перегенерировать `src/payload-types.ts`                                                       |
+| `pnpm generate:importmap`           | перегенерировать import-map админки                                                           |
+| `pnpm db:migrate`                   | миграции Payload                                                                              |
+| `pnpm db:seed`                      | справочники, страницы, настройки (**без товаров**) — безопасно на любом сервере, идемпотентно |
+| `pnpm db:seed:demo`                 | то же + демо-товары `DLS-3C-…` (доноры, отзывы) — **только для разработки/тестов**            |
+| `pnpm import:prom`                  | разовый импорт Prom — **пробный прогон** (отчёт, без БД и фото)                               |
+| `pnpm import:prom --write`          | импорт Prom — запись в БД и загрузка фото (идемпотентно)                                      |
+| `pnpm check:seed`                   | сид-товары проходят валидацию формы (нужен БД)                                                |
+| `pnpm worker` / `pnpm worker:dev`   | фоновый воркер (healthcheck + пустой планировщик)                                             |
+
+### Наполнение сервера (порядок)
+
+Пустая база → миграции → справочники (без демо) → импорт Prom:
+
+```bash
+pnpm db:migrate                 # миграции (идемпотентно)
+pnpm db:seed                    # справочники, страницы, настройки (товаров НЕ создаёт)
+pnpm import:prom --write        # каталог Prom + фото (идемпотентно, промежуточные правки сохраняются)
+```
+
+`pnpm db:seed` повторно можно гонять в любой момент: он не трогает импортированные товары
+и ручные правки (товаров он не создаёт вовсе). Демо-товары (`pnpm db:seed:demo`) — только
+на деве/в тестах.
 
 ### Импорт каталога Prom (разовый, STAGE_IMPORT)
 
@@ -108,6 +124,10 @@ pnpm import:prom --write    # запись: создаёт товары и ка�
 (докачка после обрыва). Сомнительное (`needsReview`) создаётся скрытым с
 причинами; фильтр «На перевірці (імпорт)» в админке. Пути к файлам можно
 переопределить аргументами (`… путь/до/export*.xlsx путь/до/*rozmitka.xlsx`).
+
+Флаги: `--skip-photos` (только данные), `--limit=N` (первые N товаров),
+`--reset` (удалить импортированные товары с `promId` и залить заново — когда
+поменялись правила импорта; ручные товары без `promId` не трогает).
 
 ## Структура
 
