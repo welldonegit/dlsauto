@@ -67,6 +67,25 @@ describe('minimum order gate (500 ₴, DEV_CONTEXT §5)', () => {
   })
 })
 
+describe('cart recompute when a line is sold/reserved (prompt §А re-check)', () => {
+  type Line = { price: number; qty: number; avail: 'in_stock' | 'sold' | 'reserved' }
+  const lines: Line[] = [
+    { price: 1800, qty: 1, avail: 'in_stock' },
+    { price: 4200, qty: 1, avail: 'sold' },
+    { price: 2200, qty: 1, avail: 'reserved' },
+  ]
+  const payable = lines.filter((l) => l.avail === 'in_stock')
+
+  it('excludes sold/reserved lines from the total', () => {
+    expect(subtotal(payable)).toBe(1800) // 4200 + 2200 dropped
+  })
+  it('re-gates the minimum order on the payable total', () => {
+    expect(subtotal(lines)).toBeGreaterThan(500) // naive total would pass
+    expect(minOrderReached(subtotal(payable), 500)).toBe(true) // 1800 ≥ 500 → still open
+    expect(minOrderReached(subtotal([lines[0]].filter(() => false)), 500)).toBe(false)
+  })
+})
+
 describe('pickupMajority (ADR 004 — order not split)', () => {
   it('picks the point holding the most parts', () => {
     expect(pickupMajority({ zp: 2, dnipro: 1 }, ['zp', 'dnipro'])).toBe('zp')

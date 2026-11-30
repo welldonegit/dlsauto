@@ -3,11 +3,14 @@
 import type { Pool } from 'pg'
 
 import { revalidateTag } from 'next/cache'
+import { cookies } from 'next/headers'
 
+import { sendOrderConfirmation } from '@/integrations/email'
 import type { Locale } from '@/i18n/config'
 import { cartLines } from '@/lib/cart-data'
 import { TAG } from '@/lib/data'
 import { getPayloadClient } from '@/lib/payload'
+import { reserveLines } from '@/lib/reserve'
 
 /**
  * Place an order (prompt §В). Atomically reserves the parts in the DB so two
@@ -17,8 +20,9 @@ import { getPayloadClient } from '@/lib/payload'
  * («Цю деталь щойно забрали»). Prices are snapshotted from the server, not the
  * client. The order is saved locally with `syncStatus: 'pending'`; KeyCRM sync
  * lands in stage 6. Reserved parts immediately stop being buyable on the site
- * (products tag revalidated). UTM / email / monoPay invoice are layered on in
- * the §В hardening pass.
+ * (products tag revalidated). First-touch UTM is read from the cookie; the buyer
+ * confirmation email is sent (log fallback). A repeated submit with the same
+ * idempotency key returns the first order instead of creating a second.
  */
 
 export type PlaceOrderItem = { sku: string; qty: number }
@@ -34,7 +38,36 @@ export type PlaceOrderInput = {
   }
   payment: 'card' | 'cod' | 'prepayment'
   comment?: string
+  /** Generated once per checkout mount — guards against double submit (§В). */
+  idempotencyKey?: string
   locale: Locale
+}
+
+const DELIVERY_LABEL: Record<PlaceOrderInput['delivery']['type'], string> = {
+  np: 'Нова пошта',
+  delivery: 'Delivery',
+  pickup: 'Самовивіз',
+}
+const PAYMENT_LABEL: Record<PlaceOrderInput['payment'], string> = {
+  card: 'Карткою онлайн',
+  cod: 'При отриманні',
+  prepayment: 'Часткова передплата',
+}
+
+/** First-touch UTM from the cookie (set client-side, 30 days). */
+async function readUtm(): Promise<Record<string, string> | undefined> {
+  try {
+    const raw = (await cookies()).get('dls_utm')?.value
+    if (!raw) return undefined
+    const u = JSON.parse(decodeURIComponent(raw)) as Record<string, string>
+    const out: Record<string, string> = {}
+    for (const k of ['source', 'medium', 'campaign', 'content', 'term']) {
+      if (u[k]) out[k] = String(u[k]).slice(0, 200)
+    }
+    return Object.keys(out).length ? out : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export type PlaceOrderResult =
@@ -47,36 +80,14 @@ function pool(payload: Awaited<ReturnType<typeof getPayloadClient>>): Pool {
   return (payload.db as unknown as { pool: Pool }).pool
 }
 
-/** Atomically reserve all lines in one transaction. Returns the SKUs that could
- * not be reserved (already gone); empty array = full success. */
+/** Atomically reserve all lines in one transaction (delegates to reserveLines). */
 async function reserve(
   payload: Awaited<ReturnType<typeof getPayloadClient>>,
   lines: { sku: string; qty: number }[],
 ): Promise<string[]> {
   const client = await pool(payload).connect()
-  const sold: string[] = []
   try {
-    await client.query('BEGIN')
-    for (const line of lines) {
-      const res = await client.query(
-        `UPDATE products
-         SET quantity = quantity - $2,
-             in_reserve = COALESCE(in_reserve, 0) + $2
-         WHERE sku = $1 AND status = 'in_stock' AND quantity >= $2
-         RETURNING id`,
-        [line.sku, line.qty],
-      )
-      if (res.rowCount === 0) sold.push(line.sku)
-    }
-    if (sold.length) {
-      await client.query('ROLLBACK')
-      return sold
-    }
-    await client.query('COMMIT')
-    return []
-  } catch (err) {
-    await client.query('ROLLBACK').catch(() => {})
-    throw err
+    return await reserveLines(client, lines)
   } finally {
     client.release()
   }
@@ -92,6 +103,19 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   }
 
   const payload = await getPayloadClient()
+
+  // Idempotency: a repeat submit with the same key returns the first order
+  // (double-click / form resubmit must not create a second order, §В).
+  if (input.idempotencyKey) {
+    const existing = await payload.find({
+      collection: 'orders',
+      where: { idempotencyKey: { equals: input.idempotencyKey } },
+      limit: 1,
+      depth: 0,
+    })
+    const prior = existing.docs[0]
+    if (prior?.number && prior.number !== 'pending') return { ok: true, number: prior.number }
+  }
 
   // Authoritative server snapshot: real price + availability + max qty per SKU.
   const lines = await cartLines(
@@ -136,6 +160,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   })
   for (const p of prodRes.docs) idBySku.set(p.sku, p.id)
 
+  const utm = await readUtm()
+
   try {
     const created = await payload.create({
       collection: 'orders',
@@ -160,6 +186,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
         payment: { type: input.payment, paid: false },
         totals: { subtotal, total: subtotal },
         comment: input.comment || undefined,
+        ...(utm ? { utm } : {}),
+        ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
       },
     })
     const number = `DLS-${100000 + Number(created.id)}`
@@ -167,6 +195,31 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
 
     // Reserved parts are no longer buyable — refresh the cached listings now.
     revalidateTag(TAG.products, { expire: 0 })
+
+    // Buyer confirmation (uk). Never blocks or fails the order (log fallback).
+    if (input.customer.email) {
+      let pickupAddress: string | undefined
+      if (input.delivery.type === 'pickup' && input.delivery.pointId != null) {
+        const pt = await payload
+          .findByID({ collection: 'pickup-points', id: input.delivery.pointId, depth: 0 })
+          .catch(() => null)
+        pickupAddress = pt ? [pt.name, pt.address].filter(Boolean).join(', ') : undefined
+      }
+      await sendOrderConfirmation({
+        number,
+        customerName: input.customer.name.trim(),
+        email: input.customer.email,
+        total: subtotal,
+        items: toReserve.map((r) => ({
+          name: bySku.get(r.sku)?.name ?? r.sku,
+          qty: r.qty,
+          price: r.price,
+        })),
+        deliveryLabel: DELIVERY_LABEL[input.delivery.type],
+        paymentLabel: PAYMENT_LABEL[input.payment],
+        pickupAddress,
+      }).catch(() => {})
+    }
 
     return { ok: true, number }
   } catch {

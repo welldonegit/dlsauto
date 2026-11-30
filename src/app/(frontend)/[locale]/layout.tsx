@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { CartHost } from '@/components/cart/CartHost'
 import { QuickViewHost } from '@/components/QuickViewHost'
 import { ToastHost } from '@/components/ui/ToastHost'
+import { UtmCapture } from '@/components/UtmCapture'
 import { isLocale, locales, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getSettings } from '@/lib/data'
@@ -90,6 +91,7 @@ export default async function LocaleLayout({
         <ToastHost />
         <QuickViewHost services={qvServices} />
         <CartHost minOrder={settings.minOrder ?? 500} locale={locale as Locale} dict={dict.cart} />
+        <UtmCapture />
       </body>
     </html>
   )

@@ -95,6 +95,7 @@ export function Checkout({
   const [branches, setBranches] = useState<ShippingWarehouse[]>([])
   const shipFired = useRef<string | null>(null)
   const payFired = useRef<string | null>(null)
+  const idemKey = useRef<string | null>(null)
 
   // ---- cart + server re-check (prompt §А) ----
   const toEvent = (it: CartItem): CartEventItem => ({
@@ -222,8 +223,10 @@ export function Checkout({
     }
     setSubmitting(true)
     setSubmitError(null)
+    if (!idemKey.current) idemKey.current = crypto.randomUUID()
     try {
       const res = await placeOrder({
+        idempotencyKey: idemKey.current,
         items: validItems.map((it) => ({ sku: it.sku, qty: it.qty })),
         customer: {
           name: v.name,

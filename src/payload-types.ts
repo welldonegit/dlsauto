@@ -1020,6 +1020,7 @@ export interface Order {
     term?: string | null;
   };
   comment?: string | null;
+  idempotencyKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1873,6 +1874,7 @@ export interface OrdersSelect<T extends boolean = true> {
         term?: T;
       };
   comment?: T;
+  idempotencyKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }

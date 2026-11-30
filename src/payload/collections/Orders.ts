@@ -126,5 +126,13 @@ export const Orders: CollectionConfig = {
       ],
     },
     { name: 'comment', type: 'textarea', label: 'Коментар' },
+    {
+      name: 'idempotencyKey',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { hidden: true, readOnly: true },
+      label: 'Ключ ідемпотентності',
+    },
   ],
 }
