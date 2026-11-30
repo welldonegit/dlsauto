@@ -109,6 +109,25 @@ describe('parseQuery', () => {
     expect(r.words).toContain('фара')
   })
 
+  it('matches every generation of an ambiguously-named model', () => {
+    const ambiguous: SearchRef = {
+      ...REF,
+      models: [
+        ...REF.models,
+        {
+          slug: 'navara-d22-1997',
+          name: 'Navara',
+          brandSlug: 'nissan',
+          brandName: 'Nissan',
+          aliases: [],
+        },
+      ],
+    }
+    const r = parseQuery('навара генератор', ambiguous)
+    expect(r.modelSlugs).toEqual(expect.arrayContaining(['navara-d40-2005', 'navara-d22-1997']))
+    expect(r.modelSlugs).toHaveLength(2)
+  })
+
   it('leaves an unknown brand as a plain word («капот тесла»)', () => {
     const r = parseQuery('капот тесла', REF)
     expect(r.brandSlug).toBeUndefined()

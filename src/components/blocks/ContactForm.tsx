@@ -20,9 +20,9 @@ type Photo = { id: string; name: string; url: string }
 const MAX_PHOTOS = 5
 const MAX_BYTES = 10 * 1024 * 1024
 
-export function ContactForm() {
+export function ContactForm({ defaultWhat = '' }: { defaultWhat?: string } = {}) {
   const [car, setCar] = useState('')
-  const [what, setWhat] = useState('')
+  const [what, setWhat] = useState(defaultWhat)
   const [phone, setPhone] = useState('')
   const [errors, setErrors] = useState<{ what?: string; phone?: string }>({})
   const [photos, setPhotos] = useState<Photo[]>([])
@@ -123,7 +123,15 @@ export function ContactForm() {
             >
               <CheckIcon size="24" />
             </span>
-            <p className="font-semibold" style={{ margin: 0, maxWidth: '45ch', fontSize: 'var(--text-20)', color: 'var(--color-neutral-900)' }}>
+            <p
+              className="font-semibold"
+              style={{
+                margin: 0,
+                maxWidth: '45ch',
+                fontSize: 'var(--text-20)',
+                color: 'var(--color-neutral-900)',
+              }}
+            >
               Отримали. Відповімо протягом 15 хвилин у робочий час
             </p>
             <Button variant="secondary" size="md" onClick={reset}>
@@ -142,8 +150,16 @@ export function ContactForm() {
   }
 
   return (
-    <div className="p-[var(--space-16)] md:p-[var(--space-24)] wide:p-[var(--space-32)]" style={cardStyle}>
-      <form noValidate onSubmit={onSubmit} className="flex flex-col" style={{ gap: 'var(--space-16)' }}>
+    <div
+      className="p-[var(--space-16)] md:p-[var(--space-24)] wide:p-[var(--space-32)]"
+      style={cardStyle}
+    >
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        className="flex flex-col"
+        style={{ gap: 'var(--space-16)' }}
+      >
         <TextField
           label="Марка і модель авто"
           value={car}
@@ -192,7 +208,8 @@ export function ContactForm() {
                 border: `var(--border-hairline) dashed ${drag ? 'var(--color-neutral-900)' : 'var(--color-neutral-300)'}`,
                 borderRadius: 'var(--radius-sm)',
                 background: drag ? 'var(--color-neutral-100)' : 'var(--color-neutral-0)',
-                transition: 'background var(--duration-150) var(--ease-brand), border-color var(--duration-150) var(--ease-brand)',
+                transition:
+                  'background var(--duration-150) var(--ease-brand), border-color var(--duration-150) var(--ease-brand)',
               }}
             >
               <input
@@ -208,7 +225,10 @@ export function ContactForm() {
               <span style={{ color: 'var(--color-neutral-600)' }}>
                 <CameraIcon size="32" />
               </span>
-              <span className="font-semibold" style={{ fontSize: 'var(--text-16)', color: 'var(--color-neutral-900)' }}>
+              <span
+                className="font-semibold"
+                style={{ fontSize: 'var(--text-16)', color: 'var(--color-neutral-900)' }}
+              >
                 Додайте фото деталі або номера
               </span>
               <span style={{ fontSize: 'var(--text-13)', color: 'var(--color-neutral-600)' }}>
@@ -223,11 +243,21 @@ export function ContactForm() {
                 <div
                   key={p.id}
                   className="relative overflow-hidden"
-                  style={{ width: 'var(--space-80)', height: 'var(--space-80)', borderRadius: 'var(--radius-sm)', background: 'var(--color-neutral-200)' }}
+                  style={{
+                    width: 'var(--space-80)',
+                    height: 'var(--space-80)',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--color-neutral-200)',
+                  }}
                 >
                   {/* object-URL preview — plain img is correct for a transient blob */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={p.name} className="block h-full w-full" style={{ objectFit: 'cover' }} />
+                  <img
+                    src={p.url}
+                    alt={p.name}
+                    className="block h-full w-full"
+                    style={{ objectFit: 'cover' }}
+                  />
                   <button
                     type="button"
                     onClick={() => removePhoto(p.id)}
@@ -253,16 +283,33 @@ export function ContactForm() {
           ) : null}
 
           {fileError ? (
-            <p style={{ margin: 0, fontSize: 'var(--text-13)', color: 'var(--color-primary)' }}>{fileError}</p>
+            <p style={{ margin: 0, fontSize: 'var(--text-13)', color: 'var(--color-primary)' }}>
+              {fileError}
+            </p>
           ) : null}
         </div>
 
         <Button type="submit" variant="primary" size="lg" fullWidth>
           Надіслати
         </Button>
-        <p className="text-center" style={{ margin: 0, fontSize: 'var(--text-13)', color: 'var(--color-neutral-600)', textWrap: 'pretty' }}>
+        <p
+          className="text-center"
+          style={{
+            margin: 0,
+            fontSize: 'var(--text-13)',
+            color: 'var(--color-neutral-600)',
+            textWrap: 'pretty',
+          }}
+        >
           Натискаючи, ви погоджуєтесь з{' '}
-          <a href="#" style={{ color: 'var(--color-neutral-900)', textDecoration: 'underline', textUnderlineOffset: 'var(--space-4)' }}>
+          <a
+            href="#"
+            style={{
+              color: 'var(--color-neutral-900)',
+              textDecoration: 'underline',
+              textUnderlineOffset: 'var(--space-4)',
+            }}
+          >
             політикою конфіденційності
           </a>
         </p>

@@ -281,6 +281,7 @@ export type CatalogParams = {
   categories?: string[] // category slugs (path category + checkbox selection)
   brand?: string
   model?: string
+  models?: string[] // several model slugs (ambiguous model name → all its generations, /search)
   body?: 'pickup' | 'suv' | 'passenger' // vehicle body type (home «на пікапи/позашляховики»)
   priceFrom?: number
   priceTo?: number
@@ -330,7 +331,11 @@ export function hasVideoPhoto(
  */
 export function facetClauses(p: Omit<CatalogParams, 'sort'>): Record<string, unknown>[] {
   const and: Record<string, unknown>[] = []
-  if (p.model) {
+  if (p.models?.length) {
+    and.push({
+      or: [{ 'model.slug': { in: p.models } }, { 'alsoFits.slug': { in: p.models } }],
+    })
+  } else if (p.model) {
     and.push({
       or: [{ 'model.slug': { equals: p.model } }, { 'alsoFits.slug': { equals: p.model } }],
     })

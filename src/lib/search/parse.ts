@@ -24,7 +24,8 @@ export type SearchRef = {
 export type ParsedQuery = {
   brandSlug?: string
   brandName?: string
-  modelSlug?: string
+  modelSlug?: string // representative generation (chip label, Авто select)
+  modelSlugs?: string[] // all generations sharing the matched name (ambiguous «Navara» → d40 + d22)
   modelName?: string
   categorySlug?: string
   categoryName?: string
@@ -89,7 +90,13 @@ export function parseQuery(rawQuery: string, ref: SearchRef): ParsedQuery {
     .sort((a, b) => b.needle.length - a.needle.length)
   for (const c of modelCandidates) {
     if (hasWord(working, c.needle)) {
+      // A model name can repeat across generations (two «Navara»); match all of
+      // them so a generation-less query lists parts for every generation.
+      const same = ref.models.filter(
+        (m) => m.name === c.model.name && m.brandSlug === c.model.brandSlug,
+      )
       result.modelSlug = c.model.slug
+      result.modelSlugs = same.length ? same.map((m) => m.slug) : [c.model.slug]
       result.modelName = c.model.name
       result.brandSlug = c.model.brandSlug
       result.brandName = c.model.brandName

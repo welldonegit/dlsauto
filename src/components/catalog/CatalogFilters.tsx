@@ -37,7 +37,7 @@ export type CatalogFiltersProps = {
     promo: boolean
     video: boolean
     body: string // 'pickup' | 'suv' | 'passenger' | '' — set from the home sections, no filter control
-    sort: CatalogSort
+    sort: string // CatalogSort, plus 'rel' on /search
   }
   basePath: string // "/catalog" or "/ru/catalog" or ".../catalog/<category>"
   categoryLocked: string | null // slug when on /catalog/<category> (не чип)
@@ -46,6 +46,10 @@ export type CatalogFiltersProps = {
   brandLocked?: string | null // brand slug fixed by the path (/brand/<brand>…) — select disabled, no chip
   modelLocked?: string | null // model slug fixed by the path (/brand/<brand>/<model>) — select disabled, no chip
   modelBasePath?: string | null // on a brand page, picking a model navigates to `${modelBasePath}/<slug>`
+  // /search renders its own parse-chip row under the H1 (DLSSearch), so its toolbar
+  // hides the chips and offers «За релевантністю» as the first sort option.
+  showChips?: boolean
+  sortOpts?: { value: string; label: string }[]
   children: React.ReactNode
 }
 
@@ -104,6 +108,8 @@ export function CatalogFilters({
   brandLocked = null,
   modelLocked = null,
   modelBasePath = null,
+  showChips = true,
+  sortOpts = SORT_OPTS,
   children,
 }: CatalogFiltersProps) {
   const router = useRouter()
@@ -433,21 +439,25 @@ export function CatalogFilters({
               <span>Фільтри</span>
               {chips.length ? <span className="dls-cat__filterBadge">{chips.length}</span> : null}
             </button>
-            <div className="dls-cat__chips">
-              {chips.map((ch, i) => (
-                <span key={i} className="dls-cat__chip">
-                  <span className="dls-cat__chipLabel">{ch.label}</span>
-                  <button
-                    type="button"
-                    onClick={ch.onRemove}
-                    aria-label={`Прибрати фільтр: ${ch.label}`}
-                    className="dls-cat__chipX"
-                  >
-                    <Icon name="x" small />
-                  </button>
-                </span>
-              ))}
-            </div>
+            {showChips ? (
+              <div className="dls-cat__chips">
+                {chips.map((ch, i) => (
+                  <span key={i} className="dls-cat__chip">
+                    <span className="dls-cat__chipLabel">{ch.label}</span>
+                    <button
+                      type="button"
+                      onClick={ch.onRemove}
+                      aria-label={`Прибрати фільтр: ${ch.label}`}
+                      className="dls-cat__chipX"
+                    >
+                      <Icon name="x" small />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div />
+            )}
             <label className="dls-cat__sortWrap">
               <Icon name="sort" />
               <select
@@ -456,7 +466,7 @@ export function CatalogFilters({
                 onChange={(e) => push({ sort: e.target.value })}
                 className="dls-cat__sort"
               >
-                {SORT_OPTS.map((o) => (
+                {sortOpts.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
                   </option>

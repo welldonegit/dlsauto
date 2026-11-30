@@ -18,10 +18,10 @@ import {
   HeartIcon,
   MenuIcon,
   PhoneIcon,
-  SearchIcon,
   TelegramIcon,
   ViberIcon,
 } from '@/components/ui/icons'
+import { HeaderSearch } from '@/components/search/HeaderSearch'
 
 /**
  * Site header. Identical on every page (PROJECT_CONTEXT §2): a dark top strip
@@ -225,56 +225,6 @@ function IconAction({
         </span>
       ) : null}
     </a>
-  )
-}
-
-function SearchBar() {
-  return (
-    <form
-      role="search"
-      onSubmit={(e) => e.preventDefault()}
-      className="flex min-w-0 flex-1 items-center"
-      style={{
-        height: 'var(--control-h-48)',
-        boxSizing: 'border-box',
-        padding: 'var(--space-4) var(--space-4) var(--space-4) 0',
-        gap: 'var(--space-8)',
-        borderRadius: 'var(--radius-sm)',
-        background: 'var(--color-neutral-100)',
-      }}
-    >
-      <input
-        type="search"
-        aria-label="Пошук запчастин"
-        placeholder="Пошук запчастин"
-        className="min-w-0 flex-1 font-sans"
-        style={{
-          height: 'var(--control-h-40)',
-          boxSizing: 'border-box',
-          padding: '0 var(--space-16)',
-          border: 'none',
-          borderRadius: 'var(--radius-sm)',
-          background: 'transparent',
-          fontSize: 'var(--text-16)',
-          color: 'var(--color-neutral-900)',
-        }}
-      />
-      <button
-        type="submit"
-        aria-label="Знайти"
-        className="flex shrink-0 cursor-pointer items-center justify-center"
-        style={{
-          width: 'var(--control-h-40)',
-          height: 'var(--control-h-40)',
-          border: 'none',
-          borderRadius: 'var(--radius-sm)',
-          background: 'var(--color-neutral-200)',
-          color: 'var(--color-neutral-900)',
-        }}
-      >
-        <SearchIcon size="20" />
-      </button>
-    </form>
   )
 }
 
@@ -531,7 +481,7 @@ export function Header({
               </div>
               <div className="flex min-w-0 flex-1 items-center" style={{ gap: 'var(--space-16)' }}>
                 <div className="hidden min-w-0 flex-1 wide:flex">
-                  <SearchBar />
+                  <HeaderSearch locale={locale} />
                 </div>
                 <div style={{ marginLeft: 'auto' }}>
                   <Button variant="secondary" size="md" onClick={() => undefined}>
@@ -565,7 +515,7 @@ export function Header({
             {/* tablet search row */}
             <div className="wide:hidden">
               <Container style={{ paddingBottom: 'var(--space-16)' }}>
-                <SearchBar />
+                <HeaderSearch locale={locale} />
               </Container>
             </div>
           </div>

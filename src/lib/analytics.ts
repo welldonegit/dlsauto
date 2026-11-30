@@ -72,3 +72,25 @@ export function trackViewItem(item: ProductCardData): void {
 export function trackAddToCompare(item: ProductCardData): void {
   push({ event: 'add_to_compare', items: [toItem(item)] })
 }
+
+/** A search was issued (header field, suggestions, «Часто шукають») — GA4 `search`. */
+export function trackSearch(searchTerm: string): void {
+  push({ event: 'search', search_term: searchTerm })
+}
+
+/** The /search results page rendered — query + number of results (DEV_CONTEXT §8). */
+export function trackViewSearchResults(searchTerm: string, resultsCount: number): void {
+  push({ event: 'view_search_results', search_term: searchTerm, results_count: resultsCount })
+}
+
+/** A suggestion from the header autocomplete was chosen — GA4 `select_item`. */
+export function trackSelectSuggestion(item: { id: string; name: string; price?: number }): void {
+  push({
+    event: 'select_item',
+    item_list_id: 'search_suggest',
+    item_list_name: 'Підказки пошуку',
+    items: [
+      { item_id: item.id, item_name: item.name, ...(item.price ? { price: item.price } : {}) },
+    ],
+  })
+}

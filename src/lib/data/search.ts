@@ -346,6 +346,112 @@ export const getSearchResults = unstable_cache(
   { tags: [TAG.products, TAG.categories] },
 )
 
+// -------------------------------------------------------------- autocomplete
+export type Suggestion = {
+  type: 'product' | 'model' | 'category'
+  label: string
+  sub?: string
+  href: string
+  photo?: string | null
+  price?: number
+}
+
+const SUGGEST_MAX = 8
+
+/** Autocomplete suggestions (DEV_CONTEXT §7): products, models, categories; ≤ 8. */
+export const getSuggestions = unstable_cache(
+  async (rawQuery: string, locale: Locale = 'uk'): Promise<Suggestion[]> => {
+    const q = rawQuery.trim()
+    if (q.length < 3) return []
+    const payload = await getPayloadClient()
+    const prefix = locale === 'uk' ? '' : '/ru'
+    const ref = await getSearchRef(locale)
+    const lower = q.toLowerCase()
+
+    // Models + categories: substring match on the cached reference (fast, in-memory).
+    const models: Suggestion[] = ref.models
+      .filter(
+        (m) =>
+          m.name.toLowerCase().includes(lower) ||
+          m.brandName.toLowerCase().includes(lower) ||
+          `${m.brandName} ${m.name}`.toLowerCase().includes(lower) ||
+          m.aliases.some((a) => a.toLowerCase().includes(lower)),
+      )
+      .slice(0, 3)
+      .map((m) => ({
+        type: 'model' as const,
+        label: `${m.brandName} ${m.name}`,
+        href: `${prefix}/brand/${m.brandSlug}/${m.slug}`,
+      }))
+    const categories: Suggestion[] = ref.categories
+      .filter((c) => c.name.toLowerCase().includes(lower))
+      .slice(0, 2)
+      .map((c) => ({
+        type: 'category' as const,
+        label: c.name,
+        href: `${prefix}/catalog/${c.slug}`,
+      }))
+
+    // Products: reuse the ranked candidate search on the raw tokens + number.
+    const words = q.split(/[\s,;]+/).filter((w) => w.length > 1)
+    const numberNorm = /\d/.test(q) ? q.toLowerCase().replace(/[\s.\-]+/g, '') : undefined
+    const rank = await searchCandidates(payload, locale, words, numberNorm)
+    const topIds = [...rank.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([id]) => id)
+    let products: Suggestion[] = []
+    if (topIds.length) {
+      const res = await payload.find({
+        collection: 'products',
+        locale,
+        where: { and: [{ id: { in: topIds } }, ...IN_STOCK_WHERE] },
+        depth: 1,
+        limit: topIds.length,
+        select: {
+          name: true,
+          sku: true,
+          slug: true,
+          price: true,
+          oem: true,
+          photos: true,
+        } as never,
+      })
+      type Doc = {
+        id: number
+        name: string
+        sku: string
+        slug?: string | null
+        price?: number | null
+        oem?: { number?: string }[] | null
+        photos?: ({ url?: string | null } | number | null)[] | null
+      }
+      const docs = res.docs as unknown as Doc[]
+      const byId = new Map(docs.map((d) => [d.id, d]))
+      products = topIds
+        .map((id) => byId.get(id))
+        .filter((d): d is Doc => !!d)
+        .map((d) => {
+          const firstPhoto = (d.photos ?? []).find(
+            (ph): ph is { url?: string | null } => !!ph && typeof ph === 'object' && 'url' in ph,
+          )
+          return {
+            type: 'product' as const,
+            label: d.name,
+            sub: (d.oem?.[0]?.number ?? '') || undefined,
+            href: `${prefix}/product/${d.slug ?? d.id}-${d.sku}`,
+            price: d.price ?? undefined,
+            photo: firstPhoto?.url ?? null,
+          }
+        })
+    }
+
+    return [...products, ...models, ...categories].slice(0, SUGGEST_MAX)
+  },
+  ['search-suggest'],
+  { tags: [TAG.products, TAG.models, TAG.categories, TAG.searchSynonyms] },
+)
+
 async function emptyFacets(
   payload: Awaited<ReturnType<typeof getPayloadClient>>,
   locale: Locale,
