@@ -16,38 +16,27 @@ import { FooterCallback } from './FooterCallback'
  * them, PROJECT_CONTEXT §1).
  */
 
-type Column = { title: string; items: { label: string; href: string }[] }
+type Column = { title: string; items: { label: string; href: string; external?: boolean }[] }
 
 // The «Каталог» and «Марки» columns are built from collections at render time
 // (see Footer) so they always reflect the real data — never a hard-coded list.
-// «Покупцям» and «Компанія» keep the export's item set and order; each item
-// points to its page where one exists, and stays a `#` placeholder where the
-// page arrives in a later stage. Layout is unchanged — only hrefs.
-const STATIC_COLS: Column[] = [
-  {
-    title: 'Покупцям',
-    items: [
-      // No dedicated pages yet — these land in later stages (FAQ/reviews are
-      // home blocks today; delivery/warranty/СТО have no standalone page).
-      'Як підібрати запчастину',
-      'Оплата і доставка',
-      'Гарантія та повернення',
-      'Часті питання',
-      'Відгуки',
-      'Умови для СТО',
-    ].map((label) => ({ label, href: '#' })),
-  },
-  {
-    title: 'Компанія',
-    items: [
-      { label: 'Про компанію', href: '/about' },
-      { label: 'Вакансії', href: '#' }, // no page yet
-      { label: 'Контакти', href: '/contacts' },
-      { label: 'Prom.ua', href: '#' }, // external link — awaits settings.marketplaces URL
-      { label: 'OLX', href: '#' }, // external link — awaits settings.marketplaces URL
-    ],
-  },
-]
+// «Покупцям» keeps the export's item set and order; each item points to its page
+// where one exists, and stays a `#` placeholder where the page arrives in a later
+// stage. «Компанія» is built in Footer so Prom.ua / OLX get their real external
+// URLs from settings.marketplaces. Layout is unchanged — only hrefs.
+const BUYERS_COL: Column = {
+  title: 'Покупцям',
+  items: [
+    // No dedicated pages yet — these land in later stages (FAQ/reviews are
+    // home blocks today; delivery/warranty/СТО have no standalone page).
+    'Як підібрати запчастину',
+    'Оплата і доставка',
+    'Гарантія та повернення',
+    'Часті питання',
+    'Відгуки',
+    'Умови для СТО',
+  ].map((label) => ({ label, href: '#' })),
+}
 
 // Export's «Марки» column: the same five labels + «Усі марки», resolved to real
 // brand pages from the brands collection. A label with no matching published
@@ -57,18 +46,29 @@ const FOOTER_BRANDS = ['Mitsubishi', 'Ford', 'Nissan', 'Mazda', 'Jeep']
 type Address = { city: string; line: string; hours: string }
 type SocialLink = { label: string; href: string; Icon: typeof TelegramIcon }
 
-function ColumnLink({ href, label }: { href: string; label: string }) {
-  return (
-    <Link
-      href={href}
-      className="no-underline"
-      style={{
-        fontSize: 'var(--text-16)',
-        lineHeight: 'var(--text-16--line-height)',
-        color: 'var(--color-neutral-600)',
-      }}
-    >
-      <span className="dls-underline">{label}</span>
+function ColumnLink({
+  href,
+  label,
+  external,
+}: {
+  href: string
+  label: string
+  external?: boolean
+}) {
+  const style = {
+    fontSize: 'var(--text-16)',
+    lineHeight: 'var(--text-16--line-height)',
+    color: 'var(--color-neutral-600)',
+  }
+  const inner = <span className="dls-underline">{label}</span>
+  // External marketplace links open in a new tab (owner 30.11).
+  return external ? (
+    <a href={href} target="_blank" rel="noopener" className="no-underline" style={style}>
+      {inner}
+    </a>
+  ) : (
+    <Link href={href} className="no-underline" style={style}>
+      {inner}
     </Link>
   )
 }
@@ -170,7 +170,21 @@ export async function Footer() {
       { label: 'Усі марки', href: '#' },
     ],
   }
-  const COLS: Column[] = [catalogCol, marksCol, ...STATIC_COLS]
+  // «Компанія» column: export's item set + order, with Prom.ua / OLX resolved to
+  // their real external URLs from settings.marketplaces (new tab). avto.pro is not
+  // in the footer export — it lives in settings only.
+  const mk = settings.marketplaces ?? {}
+  const companyCol: Column = {
+    title: 'Компанія',
+    items: [
+      { label: 'Про компанію', href: '/about' },
+      { label: 'Вакансії', href: '#' }, // no page yet
+      { label: 'Контакти', href: '/contacts' },
+      { label: 'Prom.ua', href: mk.prom || '#', external: Boolean(mk.prom) },
+      { label: 'OLX', href: mk.olx || '#', external: Boolean(mk.olx) },
+    ],
+  }
+  const COLS: Column[] = [catalogCol, marksCol, BUYERS_COL, companyCol]
   const addresses: Address[] = points.map((p) => ({
     city: p.name,
     line: p.address,
@@ -217,7 +231,12 @@ export async function Footer() {
                   </p>
                   <div className="flex flex-col" style={{ gap: 'var(--space-12)' }}>
                     {c.items.map((it) => (
-                      <ColumnLink key={it.label} href={it.href} label={it.label} />
+                      <ColumnLink
+                        key={it.label}
+                        href={it.href}
+                        label={it.label}
+                        external={it.external}
+                      />
                     ))}
                   </div>
                 </nav>
@@ -231,20 +250,34 @@ export async function Footer() {
                   title: c.title,
                   content: (
                     <div className="flex flex-col">
-                      {c.items.map((it) => (
-                        <Link
-                          key={it.label}
-                          href={it.href}
-                          className="flex items-center no-underline"
-                          style={{
-                            minHeight: 'var(--control-h-44)',
-                            fontSize: 'var(--text-16)',
-                            color: 'var(--color-neutral-600)',
-                          }}
-                        >
-                          {it.label}
-                        </Link>
-                      ))}
+                      {c.items.map((it) => {
+                        const linkStyle = {
+                          minHeight: 'var(--control-h-44)',
+                          fontSize: 'var(--text-16)',
+                          color: 'var(--color-neutral-600)',
+                        }
+                        return it.external ? (
+                          <a
+                            key={it.label}
+                            href={it.href}
+                            target="_blank"
+                            rel="noopener"
+                            className="flex items-center no-underline"
+                            style={linkStyle}
+                          >
+                            {it.label}
+                          </a>
+                        ) : (
+                          <Link
+                            key={it.label}
+                            href={it.href}
+                            className="flex items-center no-underline"
+                            style={linkStyle}
+                          >
+                            {it.label}
+                          </Link>
+                        )
+                      })}
                     </div>
                   ),
                 }))}

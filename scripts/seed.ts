@@ -488,7 +488,11 @@ async function run(): Promise<void> {
       },
       promRating: 4.8,
       promReviewsCount: 48,
-      marketplaces: { prom: '#', avtopro: '#', olx: '#' },
+      marketplaces: {
+        prom: 'https://prom.ua/c4126858-dls-auto-rozborka.html',
+        olx: 'https://dlsauto.olx.ua/home/',
+        avtopro: 'https://avto.pro/seller/e-zapchast-1002405/',
+      },
       minOrder: 500,
       dispatchCutoffHour: 15,
       // «Доставка» + «Приймаємо» на сторінці товара. Тексти нейтральні, з
