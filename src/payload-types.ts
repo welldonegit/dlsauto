@@ -81,6 +81,7 @@ export interface Config {
     reviews: Review;
     orders: Order;
     leads: Lead;
+    'shipping-cache': ShippingCache;
     users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -103,6 +104,7 @@ export interface Config {
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
+    'shipping-cache': ShippingCacheSelect<false> | ShippingCacheSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1044,6 +1046,30 @@ export interface Lead {
   createdAt: string;
 }
 /**
+ * Кеш довідників перевізників (міста/відділення). Оновлює система.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shipping-cache".
+ */
+export interface ShippingCache {
+  id: number;
+  key: string;
+  provider?: ('np' | 'delivery') | null;
+  kind?: ('cities' | 'warehouses') | null;
+  data?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  fetchedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
@@ -1150,6 +1176,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'leads';
         value: number | Lead;
+      } | null)
+    | ({
+        relationTo: 'shipping-cache';
+        value: number | ShippingCache;
       } | null)
     | ({
         relationTo: 'users';
@@ -1866,6 +1896,19 @@ export interface LeadsSelect<T extends boolean = true> {
         content?: T;
         term?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "shipping-cache_select".
+ */
+export interface ShippingCacheSelect<T extends boolean = true> {
+  key?: T;
+  provider?: T;
+  kind?: T;
+  data?: T;
+  fetchedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -8,6 +8,7 @@ import * as migration_20261130_103904_settings_header_accept from './20261130_10
 import * as migration_20261130_124227_search_synonyms from './20261130_124227_search_synonyms';
 import * as migration_20261130_124500_search_indexes from './20261130_124500_search_indexes';
 import * as migration_20261130_140000_fix_normalize_number from './20261130_140000_fix_normalize_number';
+import * as migration_20261130_191523_shipping_cache from './20261130_191523_shipping_cache';
 
 export const migrations = [
   {
@@ -48,7 +49,7 @@ export const migrations = [
   {
     up: migration_20261130_124227_search_synonyms.up,
     down: migration_20261130_124227_search_synonyms.down,
-    name: '20261130_124227_search_synonyms'
+    name: '20261130_124227_search_synonyms',
   },
   {
     up: migration_20261130_124500_search_indexes.up,
@@ -59,5 +60,10 @@ export const migrations = [
     up: migration_20261130_140000_fix_normalize_number.up,
     down: migration_20261130_140000_fix_normalize_number.down,
     name: '20261130_140000_fix_normalize_number',
+  },
+  {
+    up: migration_20261130_191523_shipping_cache.up,
+    down: migration_20261130_191523_shipping_cache.down,
+    name: '20261130_191523_shipping_cache'
   },
 ];

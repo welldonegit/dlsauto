@@ -1,6 +1,12 @@
 # novaposhta integration
 
-Nova Poshta API — cities & warehouses autocomplete; dictionaries cached in the DB and refreshed nightly. Implemented in stage 5.
+Nova Poshta API (v2 JSON, `api.novaposhta.ua/v2.0/json/`) — city + warehouse
+autocomplete for the checkout (stage 5). Implements the shared `ShippingProvider`
+contract (`../shipping/types.ts`): `isConfigured`, `searchCities`, `getWarehouses`.
 
-Contract (DEV_CONTEXT §6): typed client, retries, logging, idempotent sync, mock-based tests.
-No direct fetch from components or pages — everything goes through this module.
+- Key: `NOVAPOSHTA_API_KEY` (env, server-only). No key → `isConfigured()` false →
+  the checkout city/warehouse fields work as plain text input.
+- Transport: `../http.ts` (`requestJson`) — timeout, retries (429/5xx), logging.
+- Dictionaries are cached in the DB by `../shipping` (collection `shipping-cache`),
+  refreshed nightly by the worker (stage 6). No direct fetch from components/pages.
+- Tests: `index.test.ts` (mock fetch — parsing, key gating, API-failure handling).

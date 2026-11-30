@@ -111,6 +111,8 @@
 
 **leads** — заявки из форм: type (callback, ask-about-part, sto), name, phone, message, photo (опц.), product (опц.), utm, createdAt.
 
+**shipping-cache** (этап 5, §6) — кэш справочников перевозчиков (Нова пошта / Delivery) для автокомплита чекаута: key (`<provider>:<kind>:<norm>`, unique), provider (`np` | `delivery`), kind (`cities` | `warehouses`), data (json — массив городов/отделений), fetchedAt. Пишет слой интеграций (`src/integrations/shipping`), ночью обновляет воркер (этап 6). Служебная коллекция: админ — чтение, пишет система; не локализуется; `admin.hidden`.
+
 **banners** — полоса над шапкой: text (uk/ru), link (опц.), variant (из набора системы: dark / light / primary-tint), season (`any` | конкретный сезон), dateFrom, dateTo, dismissible, published. Порядок — через `orderable` (`_order`), ADR 007. Показывается первый подходящий по сезону и датам; закрытие запоминается в localStorage по id баннера.
 
 **reviews** — author, rating 1–5, text, photo (опц., одно изображение детали из отзыва), product (опц.), published (модерация), createdAt. Средняя считается по published.
