@@ -472,6 +472,7 @@ async function run(): Promise<void> {
         telegram: 'https://t.me/dlsauto',
         viber: 'viber://chat?number=%2B380986401357',
       },
+      headerNote: 'Відправляємо в день замовлення',
       channelNotes: {
         telegram:
           'Найшвидше. Надішліть фото деталі та номер — відповімо за 5–10 хвилин у робочий час',
@@ -500,6 +501,10 @@ async function run(): Promise<void> {
         tariffNote: 'за тарифом перевізника',
         pickupNote: 'Самовивіз з наших пунктів видачі',
         paymentNote: 'Картка онлайн (monoPay) або готівка при самовивозі',
+        acceptCashNote: 'Готівкою при самовивозі',
+        acceptCashlessNote: 'Безготівковий розрахунок для СТО',
+        acceptWarrantyTemplate: 'Гарантія {days} днів',
+        acceptReturnNote: 'Обмін або повернення, якщо не підійшла',
       },
       fop: { name: 'ФОП [ПІБ]', edrpou: '[ЄДРПОУ]', address: '[адреса]' },
       keycrmBaseUrl: '',

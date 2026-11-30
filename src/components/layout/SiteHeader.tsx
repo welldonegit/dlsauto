@@ -28,6 +28,7 @@ export async function SiteHeader({ locale = 'uk' }: { locale?: Locale } = {}) {
       telegramHref={settings.messengers?.telegram ?? undefined}
       viberHref={settings.messengers?.viber ?? undefined}
       menu={menu}
+      dispatchNote={settings.headerNote ?? undefined}
     />
   )
 }

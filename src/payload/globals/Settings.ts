@@ -52,6 +52,16 @@ export const Settings: GlobalConfig = {
               ],
             },
             {
+              name: 'headerNote',
+              type: 'text',
+              localized: true,
+              label: 'Напис у шапці (тонка смуга)',
+              admin: {
+                description:
+                  'Текст у темній смузі шапки, напр. «Відправляємо в день замовлення». Порожньо — підставиться типовий (uk).',
+              },
+            },
+            {
               name: 'socials',
               type: 'group',
               label: 'Соцмережі',
@@ -140,6 +150,37 @@ export const Settings: GlobalConfig = {
                   localized: true,
                   label:
                     'Приймаємо — приписка (умови оплати, напр. «Картка онлайн або готівка при самовивозі»)',
+                },
+                {
+                  name: 'acceptCashNote',
+                  type: 'text',
+                  localized: true,
+                  label: 'Приймаємо — плашка «готівка»',
+                },
+                {
+                  name: 'acceptCashlessNote',
+                  type: 'text',
+                  localized: true,
+                  label: 'Приймаємо — плашка «безготівковий»',
+                },
+                {
+                  name: 'acceptWarrantyTemplate',
+                  type: 'text',
+                  localized: true,
+                  label: 'Приймаємо — плашка «гарантія» (шаблон, {days} = дні гарантії товару)',
+                  admin: {
+                    description:
+                      'Напр. «Гарантія {days} днів». Текст після {days} виділяється жирним, як в експорті. Плашка ховається, якщо у товара warrantyDays = 0.',
+                  },
+                },
+                {
+                  name: 'acceptReturnNote',
+                  type: 'text',
+                  localized: true,
+                  label: 'Приймаємо — плашка «обмін/повернення»',
+                  admin: {
+                    description: 'Частина до першої коми виділяється жирним, як в експорті.',
+                  },
                 },
               ],
             },

@@ -6,8 +6,41 @@
  * «Приймаємо» card shows the payment-logo row (monoPay / Apple Pay / Google Pay
  * / Visa / Mastercard) and four term pills — the last two (Гарантія N днів from
  * the product's warrantyDays, Р14; Обмін або повернення) split off by a divider,
- * exactly as the export. Server component — no interactivity.
+ * exactly as the export. The four «Приймаємо» pill texts come from settings
+ * (localized, uk fallback); «безкоштовно» is an interface string from the
+ * dictionary. Server component — no interactivity.
  */
+
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
+
+/** Fallback copy (uk) when the settings field is empty — matches the DLSProduct export. */
+const ACCEPT_FALLBACK = {
+  cash: 'Готівкою при самовивозі',
+  cashless: 'Безготівковий розрахунок для СТО',
+  warranty: 'Гарантія {days} днів',
+  return: 'Обмін або повернення, якщо не підійшла',
+}
+
+/**
+ * Warranty pill: «Гарантія {days} днів» → the text from `{days}` onwards is bold
+ * (the number + unit), exactly as the export’s `<strong>14 днів</strong>`.
+ */
+function warrantyParts(template: string, days: number): { head: string; strong: string } {
+  const i = template.indexOf('{days}')
+  if (i === -1) return { head: '', strong: template.replace('{days}', String(days)) }
+  return { head: template.slice(0, i), strong: `${days}${template.slice(i + '{days}'.length)}` }
+}
+
+/**
+ * Return pill: the clause before the first comma is bold («Обмін або повернення»),
+ * the rest normal — reproduces the export. No comma → no emphasis.
+ */
+function leadBold(text: string): { strong: string; rest: string } {
+  const i = text.indexOf(',')
+  if (i === -1) return { strong: '', rest: text }
+  return { strong: text.slice(0, i), rest: text.slice(i) }
+}
 
 export type DeliveryCopy = {
   novaPoshtaNote?: string | null
@@ -15,6 +48,10 @@ export type DeliveryCopy = {
   tariffNote?: string | null
   pickupNote?: string | null
   paymentNote?: string | null
+  acceptCashNote?: string | null
+  acceptCashlessNote?: string | null
+  acceptWarrantyTemplate?: string | null
+  acceptReturnNote?: string | null
 } | null
 
 // Payment logos — exact export composition (DLSProduct «Приймаємо»). Apple Pay is
@@ -69,13 +106,24 @@ export function ProductDelivery({
   delivery,
   pickup,
   warrantyDays,
+  locale,
 }: {
   delivery: DeliveryCopy
   pickup: { name?: string | null; address?: string | null; hours?: string | null } | null
   warrantyDays: number
+  locale: Locale
 }) {
+  const dict = getDictionary(locale)
   const d = delivery ?? {}
   const tariff = d.tariffNote?.trim() || 'за тарифом перевізника'
+  const accept = {
+    cash: d.acceptCashNote?.trim() || ACCEPT_FALLBACK.cash,
+    cashless: d.acceptCashlessNote?.trim() || ACCEPT_FALLBACK.cashless,
+    warranty: d.acceptWarrantyTemplate?.trim() || ACCEPT_FALLBACK.warranty,
+    return: d.acceptReturnNote?.trim() || ACCEPT_FALLBACK.return,
+  }
+  const warranty = warrantyParts(accept.warranty, warrantyDays)
+  const ret = leadBold(accept.return)
   const pickupText = pickup
     ? `Самовивіз — ${[pickup.name, pickup.address, pickup.hours]
         .map((s) => s?.trim())
@@ -108,7 +156,7 @@ export function ProductDelivery({
       logoH: '',
       alt: 'Самовивіз',
       cond: pickupText,
-      right: 'безкоштовно',
+      right: dict.product.free,
       free: true,
     },
   ]
@@ -180,11 +228,11 @@ export function ProductDelivery({
         <ul className="dls-pd__payPills">
           <li className="dls-pd__payPill">
             <PayIconCash />
-            <span>Готівкою при самовивозі</span>
+            <span>{accept.cash}</span>
           </li>
           <li className="dls-pd__payPill">
             <PayIconBank />
-            <span>Безготівковий розрахунок для СТО</span>
+            <span>{accept.cashless}</span>
           </li>
         </ul>
         <div aria-hidden className="dls-pd__payRule" />
@@ -193,14 +241,16 @@ export function ProductDelivery({
             <li className="dls-pd__payPill">
               <PayIconShield />
               <span>
-                Гарантія <strong>{warrantyDays} днів</strong>
+                {warranty.head}
+                <strong>{warranty.strong}</strong>
               </span>
             </li>
           ) : null}
           <li className="dls-pd__payPill">
             <PayIconReturn />
             <span>
-              <strong>Обмін або повернення</strong>, якщо не підійшла
+              {ret.strong ? <strong>{ret.strong}</strong> : null}
+              {ret.rest}
             </span>
           </li>
         </ul>

@@ -49,11 +49,14 @@ export type HeaderProps = {
   viberHref?: string
   locale?: Locale
   menu?: MegaMenuData
+  /** Dark-strip USP (DLSHeaderHero), editorial — from settings.headerNote. */
+  dispatchNote?: string
 }
 
 const DEFAULT_PHONE = '+380 98 640 13 57'
 const DEFAULT_PHONE_HREF = 'tel:+380986401357'
 const DEFAULT_HOURS = 'Пн–Сб 9:00–18:00'
+const DEFAULT_DISPATCH_NOTE = 'Відправляємо в день замовлення'
 const EMPTY_MENU: MegaMenuData = { brands: [], categories: [] }
 
 function useScrollReveal() {
@@ -334,6 +337,7 @@ export function Header({
   viberHref = '#',
   locale = 'uk',
   menu = EMPTY_MENU,
+  dispatchNote = DEFAULT_DISPATCH_NOTE,
 }: HeaderProps = {}) {
   const { hidden, stuck } = useScrollReveal()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -407,14 +411,15 @@ export function Header({
               Контакти
             </Link>
           </nav>
-          {/* centred USP (DLSHeaderHero). Editorial text — no settings field yet;
-              see report. The export rotates a second USP, omitted pending a field. */}
+          {/* centred USP (DLSHeaderHero). Editorial — settings.headerNote (uk
+              fallback). The export rotates a second USP; kept to one line pending
+              a field + the owner confirming the second claim. */}
           <div
             aria-live="polite"
             className="justify-self-center overflow-hidden whitespace-nowrap text-center"
             style={{ color: 'var(--color-neutral-0)' }}
           >
-            Відправляємо в день замовлення
+            {dispatchNote}
           </div>
           <div className="flex items-center justify-self-end" style={{ gap: 'var(--space-16)' }}>
             <span className="hidden wide:inline">{hours}</span>

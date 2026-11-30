@@ -410,6 +410,7 @@ export function ProductView({
                   : null
               }
               warrantyDays={product.warrantyDays}
+              locale={locale}
             />
 
             {/* bought together (boughtTogether) */}

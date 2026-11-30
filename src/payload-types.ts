@@ -1908,6 +1908,10 @@ export interface Setting {
     viber?: string | null;
     phone?: string | null;
   };
+  /**
+   * Текст у темній смузі шапки, напр. «Відправляємо в день замовлення». Порожньо — підставиться типовий (uk).
+   */
+  headerNote?: string | null;
   socials?: {
     telegram?: string | null;
     viber?: string | null;
@@ -1933,6 +1937,16 @@ export interface Setting {
     tariffNote?: string | null;
     pickupNote?: string | null;
     paymentNote?: string | null;
+    acceptCashNote?: string | null;
+    acceptCashlessNote?: string | null;
+    /**
+     * Напр. «Гарантія {days} днів». Текст після {days} виділяється жирним, як в експорті. Плашка ховається, якщо у товара warrantyDays = 0.
+     */
+    acceptWarrantyTemplate?: string | null;
+    /**
+     * Частина до першої коми виділяється жирним, як в експорті.
+     */
+    acceptReturnNote?: string | null;
   };
   keycrmBaseUrl?: string | null;
   quickView?: {
@@ -1977,6 +1991,7 @@ export interface SettingsSelect<T extends boolean = true> {
         viber?: T;
         phone?: T;
       };
+  headerNote?: T;
   socials?:
     | T
     | {
@@ -2005,6 +2020,10 @@ export interface SettingsSelect<T extends boolean = true> {
         tariffNote?: T;
         pickupNote?: T;
         paymentNote?: T;
+        acceptCashNote?: T;
+        acceptCashlessNote?: T;
+        acceptWarrantyTemplate?: T;
+        acceptReturnNote?: T;
       };
   keycrmBaseUrl?: T;
   quickView?:
