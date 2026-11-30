@@ -34,12 +34,14 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
     END
     $$;
 
+    -- POSIX class (no backslashes — a JS template literal would eat \s/\-); matches
+    -- the TS normalizeOem: lower-case, strip whitespace, dots, hyphens.
     CREATE OR REPLACE FUNCTION dls_normalize_number(text)
       RETURNS text
       LANGUAGE sql
       IMMUTABLE
       PARALLEL SAFE
-      AS $$ SELECT regexp_replace(lower($1), '[\s.\-]+', '', 'g') $$;
+      AS $$ SELECT regexp_replace(lower($1), '[[:space:].-]+', '', 'g') $$;
 
     CREATE INDEX IF NOT EXISTS "products_locales_fts_idx"
       ON "products_locales"

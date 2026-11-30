@@ -7,6 +7,7 @@ import * as migration_20261127_115341_drop_settings_accept_prepayment from './20
 import * as migration_20261130_103904_settings_header_accept from './20261130_103904_settings_header_accept';
 import * as migration_20261130_124227_search_synonyms from './20261130_124227_search_synonyms';
 import * as migration_20261130_124500_search_indexes from './20261130_124500_search_indexes';
+import * as migration_20261130_140000_fix_normalize_number from './20261130_140000_fix_normalize_number';
 
 export const migrations = [
   {
@@ -53,5 +54,10 @@ export const migrations = [
     up: migration_20261130_124500_search_indexes.up,
     down: migration_20261130_124500_search_indexes.down,
     name: '20261130_124500_search_indexes',
+  },
+  {
+    up: migration_20261130_140000_fix_normalize_number.up,
+    down: migration_20261130_140000_fix_normalize_number.down,
+    name: '20261130_140000_fix_normalize_number',
   },
 ];
