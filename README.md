@@ -77,28 +77,51 @@ HOSTNAME=:: PORT=3000 node .next/standalone/server.js  # http://localhost:3000 (
 
 ## Скрипты
 
-| Команда                                        | Действие                                                                                                                       |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev` / `pnpm devsafe`                    | дев-сервер (devsafe — с очисткой `.next`)                                                                                      |
-| `pnpm build` / `pnpm start`                    | продовая сборка / запуск                                                                                                       |
-| `pnpm lint` / `pnpm lint:fix`                  | ESLint                                                                                                                         |
-| `pnpm typecheck`                               | `tsc --noEmit`                                                                                                                 |
-| `pnpm format` / `pnpm format:check`            | Prettier                                                                                                                       |
-| `pnpm test` / `pnpm test:watch`                | Vitest                                                                                                                         |
-| `pnpm quality`                                 | **полный прогон как в CI**: generate:types + lint + typecheck + test + tokens:check + check:literals + check:container + build |
-| `pnpm tokens` / `pnpm tokens:check`            | генерация / проверка `docs/DESIGN_TOKENS.md` из `globals.css`                                                                  |
-| `pnpm check:literals` / `pnpm check:container` | гварды: нет сырых px/hex в `src/components` / ширина страницы только через `<Container>`                                       |
-| `pnpm check:revalidation`                      | интеграция: правка в админке видна с первого запроса (нужен БД + прод-сборка; вне CI)                                          |
-| `pnpm audit:design` / `pnpm design:compare`    | аудит значений экспорта / сверка вёрстки со скриншотами (этапы 1, 3a)                                                          |
-| `pnpm generate:types`                          | перегенерировать `src/payload-types.ts`                                                                                        |
-| `pnpm generate:importmap`                      | перегенерировать import-map админки                                                                                            |
-| `pnpm db:migrate`                              | миграции Payload                                                                                                               |
-| `pnpm db:seed`                                 | справочники, страницы, настройки (**без товаров**) — безопасно на любом сервере, идемпотентно                                  |
-| `pnpm db:seed:demo`                            | то же + демо-товары `DLS-3C-…` (доноры, отзывы) — **только для разработки/тестов**                                             |
-| `pnpm import:prom`                             | разовый импорт Prom — **пробный прогон** (отчёт, без БД и фото)                                                                |
-| `pnpm import:prom --write`                     | импорт Prom — запись в БД и загрузка фото (идемпотентно)                                                                       |
-| `pnpm check:seed`                              | сид-товары проходят валидацию формы (нужен БД)                                                                                 |
-| `pnpm worker` / `pnpm worker:dev`              | фоновый воркер (healthcheck + пустой планировщик)                                                                              |
+| Команда                                        | Действие                                                                                                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev` / `pnpm devsafe`                    | дев-сервер (devsafe — с очисткой `.next`)                                                                                                         |
+| `pnpm build` / `pnpm start`                    | продовая сборка / запуск                                                                                                                          |
+| `pnpm lint` / `pnpm lint:fix`                  | ESLint                                                                                                                                            |
+| `pnpm typecheck`                               | `tsc --noEmit`                                                                                                                                    |
+| `pnpm format` / `pnpm format:check`            | Prettier                                                                                                                                          |
+| `pnpm test` / `pnpm test:watch`                | Vitest                                                                                                                                            |
+| `pnpm quality`                                 | **полный прогон как в CI**: generate:types + lint + typecheck + test + tokens:check + check:literals + check:container + check:migrations + build |
+| `pnpm tokens` / `pnpm tokens:check`            | генерация / проверка `docs/DESIGN_TOKENS.md` из `globals.css`                                                                                     |
+| `pnpm check:literals` / `pnpm check:container` | гварды: нет сырых px/hex в `src/components` / ширина страницы только через `<Container>`                                                          |
+| `pnpm check:migrations`                        | гвард: модель в коде не опережает миграции (нет несгенерированной миграции; без БД, в CI)                                                         |
+| `pnpm check:revalidation`                      | интеграция: правка в админке видна с первого запроса (нужен БД + прод-сборка; вне CI)                                                             |
+| `pnpm audit:design` / `pnpm design:compare`    | аудит значений экспорта / сверка вёрстки со скриншотами (этапы 1, 3a)                                                                             |
+| `pnpm generate:types`                          | перегенерировать `src/payload-types.ts`                                                                                                           |
+| `pnpm generate:importmap`                      | перегенерировать import-map админки                                                                                                               |
+| `pnpm db:migrate`                              | миграции Payload                                                                                                                                  |
+| `pnpm db:seed`                                 | справочники, страницы, настройки (**без товаров**) — безопасно на любом сервере, идемпотентно                                                     |
+| `pnpm db:seed:demo`                            | то же + демо-товары `DLS-3C-…` (доноры, отзывы) — **только для разработки/тестов**                                                                |
+| `pnpm import:prom`                             | разовый импорт Prom — **пробный прогон** (отчёт, без БД и фото)                                                                                   |
+| `pnpm import:prom --write`                     | импорт Prom — запись в БД и загрузка фото (идемпотентно)                                                                                          |
+| `pnpm check:seed`                              | сид-товары проходят валидацию формы (нужен БД)                                                                                                    |
+| `pnpm worker` / `pnpm worker:dev`              | фоновый воркер (healthcheck + пустой планировщик)                                                                                                 |
+
+### Изменение модели данных (только через миграции)
+
+Структура БД меняется **только миграциями — в dev тоже**. Автоподгон схемы
+(dev-push) в адаптере выключен (`push: false` в `src/payload.config.ts`), поэтому
+`next dev` больше не правит базу молча. Правило: **каждое изменение `src/payload/**`
+(поле, коллекция, глобал) — с миграцией в том же коммите**.
+
+```bash
+# 1. поменяли модель в src/payload/**
+pnpm payload migrate:create <name>   # сгенерит SQL-дифф от снапшота последней миграции
+pnpm db:migrate                      # применить (идемпотентно); на пустой БД гонит всю цепочку
+```
+
+- `migrate:create` работает **без БД** (диффит код против `.json`-снапшота в
+  `src/migrations`), поэтому его же использует гвард `pnpm check:migrations` в CI.
+- Забыли миграцию → в dev коллекция падает понятной ошибкой
+  `column "…" does not exist` (а не тихой правкой БД), а `pnpm quality` краснеет на
+  `check:migrations` с готовой командой-подсказкой.
+- Миграцию коммитить вместе с правкой модели: `migrate:create` диффит от снапшота
+  **последней** миграции — если прошлый коммит забыл миграцию, твой дифф притянет и
+  его изменения (смотри UP перед коммитом).
 
 ### Наполнение сервера (порядок)
 

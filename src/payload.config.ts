@@ -120,6 +120,15 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
     migrationDir: path.resolve(dirname, 'migrations'),
+    // Schema changes go through migrations only — in dev too. Without this,
+    // `next dev` silently pushes the current model into the dev DB (dev-push),
+    // so a missing migration "works" locally but the column is absent in
+    // CI/Docker/prod (clean DB, migrations only). With push off, a model change
+    // without a migration surfaces as a clear runtime "column does not exist"
+    // error instead of a silent DB edit. Create migrations with
+    // `pnpm payload migrate:create <name>` (see README) and apply with
+    // `pnpm db:migrate`. `pnpm check:migrations` guards against drift.
+    push: false,
   }),
   sharp,
   // Create the first admin from env on an empty database. Idempotent: only
