@@ -191,6 +191,27 @@ export const getProductBySku = unstable_cache(
   { tags: [TAG.products] },
 )
 
+/** A product by one of its RETIRED SKUs (Stage 8a §5). Used to 301 an old
+ * product URL to the current one after a SKU change. Hidden products never
+ * resolve. depth 0 — the caller only needs slug + sku to build the redirect. */
+export const getProductByPreviousSku = unstable_cache(
+  async (sku: string, locale: Locale = 'uk'): Promise<Product | null> => {
+    const payload = await getPayloadClient()
+    const res = await payload.find({
+      collection: 'products',
+      locale,
+      where: {
+        and: [{ previousSkus: { in: [sku] } }, { status: { not_equals: 'hidden' } }],
+      },
+      limit: 1,
+      depth: 0,
+    })
+    return res.docs[0] ?? null
+  },
+  ['product-by-previous-sku'],
+  { tags: [TAG.products] },
+)
+
 /** In-stock pool for the on-the-fly recommendations (DEV_CONTEXT §5, Р25). depth 1
  * populates partType (broad), model, category, donor, alsoFits as objects; reserved and
  * sold are excluded (never recommended, Р39). The matching functions run over this pool. */
@@ -468,6 +489,108 @@ export const getPage = unstable_cache(
   },
   ['page'],
   { tags: [TAG.pages] },
+)
+
+// -------------------------------------------------------------- sitemap
+export type SitemapProduct = { slug: string; sku: string; updatedAt: string }
+export type SitemapPage = { slug: string; updatedAt: string }
+export type SitemapModel = { brandSlug: string; slug: string; updatedAt: string }
+
+/** Reserved page slugs never served as standalone pages (Stage 8a §5): `home`
+ * is the `/` route, `404` is handled by not-found.tsx — both excluded from the
+ * sitemap and 404'd by the catch-all. */
+export const RESERVED_PAGE_SLUGS = new Set(['home', '404'])
+
+/**
+ * Products for the sitemap (Stage 8a §3): everything indexable — in-stock AND
+ * sold (sold pages live on, Р39) — but never hidden or still-in-review
+ * (`needsReview`, imported drafts). `select`-trimmed; sorted by id so the
+ * generateSitemaps shards are stable. Cached on the products tag like every
+ * other read, so an admin edit / stock webhook refreshes the sitemap too.
+ */
+export const getSitemapProducts = unstable_cache(
+  async (): Promise<SitemapProduct[]> => {
+    const payload = await getPayloadClient()
+    const res = await payload.find({
+      collection: 'products',
+      where: {
+        and: [{ status: { not_equals: 'hidden' } }, { needsReview: { not_equals: true } }],
+      },
+      sort: 'id',
+      limit: 100000,
+      depth: 0,
+      select: { slug: true, sku: true, updatedAt: true } as never,
+    })
+    const docs = res.docs as {
+      id: number
+      slug?: string | null
+      sku?: string | null
+      updatedAt?: string | null
+    }[]
+    return docs
+      .filter((d): d is typeof d & { sku: string } => !!d.sku)
+      .map((d) => ({
+        slug: d.slug ?? String(d.id),
+        sku: d.sku,
+        updatedAt: d.updatedAt ?? new Date(0).toISOString(),
+      }))
+  },
+  ['sitemap-products'],
+  { tags: [TAG.products] },
+)
+
+/** Published CMS pages for the sitemap, minus the reserved slugs (home, 404). */
+export const getSitemapPages = unstable_cache(
+  async (): Promise<SitemapPage[]> => {
+    const payload = await getPayloadClient()
+    const res = await payload.find({
+      collection: 'pages',
+      where: { published: { equals: true } },
+      limit: 1000,
+      depth: 0,
+      select: { slug: true, updatedAt: true } as never,
+    })
+    const docs = res.docs as { slug?: string | null; updatedAt?: string | null }[]
+    return docs
+      .filter((d): d is { slug: string; updatedAt?: string | null } => !!d.slug)
+      .filter((d) => !RESERVED_PAGE_SLUGS.has(d.slug))
+      .map((d) => ({ slug: d.slug, updatedAt: d.updatedAt ?? new Date(0).toISOString() }))
+  },
+  ['sitemap-pages'],
+  { tags: [TAG.pages] },
+)
+
+/** Published models with their brand slug for the sitemap `/brand/<b>/<m>` URLs. */
+export const getSitemapModels = unstable_cache(
+  async (): Promise<SitemapModel[]> => {
+    const payload = await getPayloadClient()
+    const res = await payload.find({
+      collection: 'models',
+      where: { published: { equals: true } },
+      limit: 5000,
+      depth: 1, // brand → slug
+      select: { slug: true, brand: true, updatedAt: true } as never,
+    })
+    const docs = res.docs as {
+      slug?: string | null
+      brand?: number | { slug?: string | null } | null
+      updatedAt?: string | null
+    }[]
+    const out: SitemapModel[] = []
+    for (const m of docs) {
+      const brand = m.brand && typeof m.brand === 'object' ? m.brand : null
+      if (brand?.slug && m.slug) {
+        out.push({
+          brandSlug: brand.slug,
+          slug: m.slug,
+          updatedAt: m.updatedAt ?? new Date(0).toISOString(),
+        })
+      }
+    }
+    return out
+  },
+  ['sitemap-models'],
+  { tags: [TAG.models] },
 )
 
 // -------------------------------------------------------------- reviews

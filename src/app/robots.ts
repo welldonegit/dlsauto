@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 
 import { getSiteUrl, isProductionSite } from '@/lib/env'
+import { sitemapShardUrls } from '@/lib/seo/sitemap'
 
 /**
  * robots.txt (Stage 8a §2). Indexing is gated by environment through the single
@@ -45,7 +46,9 @@ export default function robots(): MetadataRoute.Robots {
 
   return {
     rules: [{ userAgent: '*', allow: ['/', '/api/media/'], disallow }],
-    sitemap: `${base}/sitemap.xml`,
+    // Next serves the sharded sitemaps at /sitemap/<id>.xml with no auto-index,
+    // so list every shard (robots.txt allows multiple Sitemap: lines).
+    sitemap: sitemapShardUrls(base),
     host: base,
   }
 }
