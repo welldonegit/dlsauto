@@ -777,7 +777,10 @@
   @media (min-width: 1024px) {
     .dls-cat__asideBody {
       padding: 0;
-      overflow: visible;
+      /* Keep the sticky filter column within its viewport-capped box: when all
+         groups are expanded and taller than the list, `visible` spilled the
+         filters past the section and over the footer. Scroll internally instead. */
+      overflow-y: auto;
     }
   }
 
