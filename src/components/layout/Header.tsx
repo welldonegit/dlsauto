@@ -54,9 +54,9 @@ export type HeaderProps = {
   dispatchNote?: string
 }
 
-const DEFAULT_PHONE = '+380 98 640 13 57'
-const DEFAULT_PHONE_HREF = 'tel:+380986401357'
-const DEFAULT_HOURS = 'Пн–Сб 9:00–18:00'
+const DEFAULT_PHONE = '+380 96 640 13 57'
+const DEFAULT_PHONE_HREF = 'tel:+380966401357'
+const DEFAULT_HOURS = 'Пн–Сб 9:00–17:00'
 const DEFAULT_DISPATCH_NOTE = 'Відправляємо в день замовлення'
 const EMPTY_MENU: MegaMenuData = { brands: [], categories: [] }
 

@@ -13,8 +13,8 @@ export type Schedule = {
   closeHour: number
 }
 
-/** Mon–Sat 9:00–18:00 — the current DLSAuto schedule (placeholder until confirmed). */
-export const DEFAULT_SCHEDULE: Schedule = { days: [1, 6], openHour: 9, closeHour: 18 }
+/** Mon–Sat 9:00–17:00 — the current DLSAuto schedule (weekdays pending, PROJECT_CONTEXT §1). */
+export const DEFAULT_SCHEDULE: Schedule = { days: [1, 6], openHour: 9, closeHour: 17 }
 
 function kyivNow(now: Date): { wd: Weekday; hour: number } {
   const parts = new Intl.DateTimeFormat('en-GB', {

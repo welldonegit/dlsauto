@@ -45,7 +45,7 @@ export async function generateMetadata({
 const CHANNEL_TEXT: Record<Channel['kind'], string> = {
   telegram: 'Найшвидше. Надішліть фото деталі та номер — відповімо за 5–10 хвилин у робочий час',
   viber: 'Те саме, якщо зручніше у Viber',
-  phone: 'Якщо треба обговорити голосом. Пн–Сб 9:00–18:00',
+  phone: 'Якщо треба обговорити голосом. Пн–Сб 9:00–17:00',
 }
 
 export default async function ContactsPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -173,8 +173,8 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
                     textWrap: 'pretty',
                   }}
                 >
-                  Заїзд з вулиці [X], сіра брама з логотипом. Паркування біля воріт. Якщо заблукали
-                  — зателефонуйте, зустрінемо.
+                  Заїзд з Південного шосе, сіра брама з логотипом. Паркування біля воріт. Якщо
+                  заблукали — зателефонуйте, зустрінемо.
                 </p>
                 <ul
                   className="flex flex-col"

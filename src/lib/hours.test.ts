@@ -4,7 +4,7 @@ import { pickupStatus } from './hours'
 
 // January → Europe/Kyiv is EET (UTC+2), no DST, so these instants are stable.
 // 2026-01-05 is Monday, 01-10 Saturday, 01-11 Sunday.
-describe('pickupStatus (Europe/Kyiv, Mon–Sat 9–18)', () => {
+describe('pickupStatus (Europe/Kyiv, Mon–Sat 9–17)', () => {
   it('open during working hours', () => {
     const s = pickupStatus(new Date('2026-01-05T12:00:00Z')) // 14:00 Mon
     expect(s.open).toBe(true)
