@@ -72,6 +72,17 @@ export type CatalogScope =
       modelSlug: string
       modelName: string
     }
+  | {
+      // «Part type + model» landing (Stage 8c): brand + model locked by the path
+      // and the listing is also filtered to one part type.
+      kind: 'partTypeModel'
+      brandSlug: string
+      brandName: string
+      modelSlug: string
+      modelName: string
+      partTypeSlug: string
+      partTypeName: string
+    }
 
 export async function CatalogView({
   locale,
@@ -86,9 +97,11 @@ export async function CatalogView({
 }) {
   const prefix = locale === 'uk' ? '' : '/ru'
   const basePath = scope
-    ? scope.kind === 'model'
-      ? `${prefix}/brand/${scope.brandSlug}/${scope.modelSlug}`
-      : `${prefix}/brand/${scope.brandSlug}`
+    ? scope.kind === 'partTypeModel'
+      ? `${prefix}/brand/${scope.brandSlug}/${scope.modelSlug}/${scope.partTypeSlug}`
+      : scope.kind === 'model'
+        ? `${prefix}/brand/${scope.brandSlug}/${scope.modelSlug}`
+        : `${prefix}/brand/${scope.brandSlug}`
     : category
       ? `${prefix}/catalog/${category.slug}`
       : `${prefix}/catalog`
@@ -152,9 +165,10 @@ export async function CatalogView({
     ? scope.brandSlug
     : search.brand || (cookieApplies ? (cookieBrandSlug ?? undefined) : undefined)
   const effModel =
-    scope?.kind === 'model'
+    scope?.kind === 'model' || scope?.kind === 'partTypeModel'
       ? scope.modelSlug
       : search.model || (cookieApplies ? (carSlug ?? undefined) : undefined)
+  const effPartType = scope?.kind === 'partTypeModel' ? scope.partTypeSlug : undefined
 
   const bodyType =
     search.body === 'pickup' || search.body === 'suv' || search.body === 'passenger'
@@ -162,6 +176,7 @@ export async function CatalogView({
       : undefined
   const { products, total, categoryFacets, hasVideo } = await getCatalog({
     categories: cats,
+    partType: effPartType,
     brand: effBrand,
     model: effModel,
     body: bodyType,
@@ -209,9 +224,11 @@ export async function CatalogView({
         : null
 
   const h1 = scope
-    ? scope.kind === 'model'
-      ? `${scope.brandName} ${scope.modelName}`
-      : scope.brandName
+    ? scope.kind === 'partTypeModel'
+      ? `${scope.partTypeName} ${scope.brandName} ${scope.modelName}`
+      : scope.kind === 'model'
+        ? `${scope.brandName} ${scope.modelName}`
+        : scope.brandName
     : category
       ? category.name
       : 'Каталог запчастин'
@@ -239,7 +256,26 @@ export async function CatalogView({
             <span aria-current="page">Каталог</span>
           )}
           {scope ? (
-            scope.kind === 'model' ? (
+            scope.kind === 'partTypeModel' ? (
+              <>
+                <span aria-hidden>/</span>
+                <Link
+                  href={`${prefix}/brand/${scope.brandSlug}`}
+                  className="dls-cat-page__crumbLink"
+                >
+                  {scope.brandName}
+                </Link>
+                <span aria-hidden>/</span>
+                <Link
+                  href={`${prefix}/brand/${scope.brandSlug}/${scope.modelSlug}`}
+                  className="dls-cat-page__crumbLink"
+                >
+                  {scope.modelName}
+                </Link>
+                <span aria-hidden>/</span>
+                <span aria-current="page">{scope.partTypeName}</span>
+              </>
+            ) : scope.kind === 'model' ? (
               <>
                 <span aria-hidden>/</span>
                 <Link
@@ -306,7 +342,9 @@ export async function CatalogView({
             carFromCookie={cookieApplies}
             hasVideo={hasVideo}
             brandLocked={scope ? scope.brandSlug : null}
-            modelLocked={scope?.kind === 'model' ? scope.modelSlug : null}
+            modelLocked={
+              scope?.kind === 'model' || scope?.kind === 'partTypeModel' ? scope.modelSlug : null
+            }
             modelBasePath={scope?.kind === 'brand' ? `${prefix}/brand/${scope.brandSlug}` : null}
             current={{
               brand: effBrand ?? '',

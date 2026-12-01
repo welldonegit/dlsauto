@@ -4,6 +4,7 @@ import type { Where } from 'payload'
 import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
 import { IN_STOCK_WHERE, modelDisplayName, modelYears, partsLabel } from '@/lib/rules'
+import { COMBO_INDEX_MIN } from '@/lib/seo/combo'
 import type {
   Brand,
   Category,
@@ -312,6 +313,7 @@ export const getVehicleModels = unstable_cache(
 export type CatalogSort = 'pop' | 'new' | 'cheap' | 'exp'
 export type CatalogParams = {
   categories?: string[] // category slugs (path category + checkbox selection)
+  partType?: string // part type slug («тип + модель» landing, Stage 8c)
   brand?: string
   model?: string
   models?: string[] // several model slugs (ambiguous model name → all its generations, /search)
@@ -375,6 +377,7 @@ export function facetClauses(p: Omit<CatalogParams, 'sort'>): Record<string, unk
   } else if (p.brand) {
     and.push({ 'model.brand.slug': { equals: p.brand } })
   }
+  if (p.partType) and.push({ 'partType.slug': { equals: p.partType } })
   if (p.body) and.push({ 'model.bodyType': { equals: p.body } })
   if (p.priceFrom != null) and.push({ price: { greater_than_equal: p.priceFrom } })
   if (p.priceTo != null) and.push({ price: { less_than_equal: p.priceTo } })
@@ -472,6 +475,123 @@ export const getProductsByModel = unstable_cache(
     return res.docs
   },
   ['products-by-model'],
+  { tags: [TAG.products] },
+)
+
+// -------------------------------------------------- part type + model (Stage 8c)
+export type PartTypeLite = { id: number; name: string; slug: string }
+
+/** Resolve a part type by its slug (for the «тип + модель» landing page). */
+export const getPartTypeBySlug = unstable_cache(
+  async (slug: string, locale: Locale = 'uk'): Promise<PartTypeLite | null> => {
+    const payload = await getPayloadClient()
+    const res = await payload.find({
+      collection: 'part-types',
+      locale,
+      where: { slug: { equals: slug } },
+      limit: 1,
+      depth: 0,
+    })
+    const pt = res.docs[0]
+    return pt?.slug ? { id: pt.id, name: pt.name, slug: pt.slug } : null
+  },
+  ['part-type-by-slug'],
+  { tags: [TAG.partTypes] },
+)
+
+/** In-stock count for a (part type, model-or-alsoFits) combo — drives the state. */
+export const getPartTypeModelCount = unstable_cache(
+  async (partTypeSlug: string, modelSlug: string): Promise<number> => {
+    const payload = await getPayloadClient()
+    const res = await payload.count({
+      collection: 'products',
+      where: {
+        and: [
+          { 'partType.slug': { equals: partTypeSlug } },
+          {
+            or: [
+              { 'model.slug': { equals: modelSlug } },
+              { 'alsoFits.slug': { equals: modelSlug } },
+            ],
+          },
+          ...IN_STOCK_WHERE,
+        ],
+      } as Where,
+    })
+    return res.totalDocs
+  },
+  ['part-type-model-count'],
+  { tags: [TAG.products] },
+)
+
+export type SitemapCombo = {
+  brandSlug: string
+  modelSlug: string
+  partTypeSlug: string
+  updatedAt: string
+}
+
+/**
+ * Enumerate indexable «тип + модель» combos for the sitemap (Stage 8c): in-stock
+ * products aggregated over (partType) × (primary model + alsoFits), kept only
+ * when the count reaches COMBO_INDEX_MIN. The model's own brand forms the URL.
+ */
+export const getSitemapPartTypeModels = unstable_cache(
+  async (): Promise<SitemapCombo[]> => {
+    const payload = await getPayloadClient()
+    const models = await payload.find({
+      collection: 'models',
+      where: { published: { equals: true } },
+      depth: 1,
+      limit: 5000,
+      select: { slug: true, brand: true } as never,
+    })
+    const brandOfModel = new Map<string, string>()
+    for (const m of models.docs as {
+      slug?: string | null
+      brand?: { slug?: string | null } | number | null
+    }[]) {
+      const b = m.brand && typeof m.brand === 'object' ? (m.brand.slug ?? null) : null
+      if (m.slug && b) brandOfModel.set(m.slug, b)
+    }
+
+    const prods = await payload.find({
+      collection: 'products',
+      where: { and: [...IN_STOCK_WHERE] },
+      depth: 1,
+      limit: 100000,
+      select: { partType: true, model: true, alsoFits: true, updatedAt: true } as never,
+    })
+    const agg = new Map<string, SitemapCombo & { n: number }>()
+    for (const p of prods.docs as {
+      partType?: { slug?: string | null } | number | null
+      model?: { slug?: string | null } | number | null
+      alsoFits?: ({ slug?: string | null } | number)[] | null
+      updatedAt?: string | null
+    }[]) {
+      const ptSlug = p.partType && typeof p.partType === 'object' ? (p.partType.slug ?? null) : null
+      if (!ptSlug) continue
+      const modelSlugs = new Set<string>()
+      if (p.model && typeof p.model === 'object' && p.model.slug) modelSlugs.add(p.model.slug)
+      for (const a of p.alsoFits ?? [])
+        if (a && typeof a === 'object' && a.slug) modelSlugs.add(a.slug)
+      const upd = p.updatedAt ?? new Date(0).toISOString()
+      for (const ms of modelSlugs) {
+        const brandSlug = brandOfModel.get(ms)
+        if (!brandSlug) continue
+        const key = `${ptSlug}|${ms}`
+        const cur = agg.get(key)
+        if (cur) {
+          cur.n += 1
+          if (upd > cur.updatedAt) cur.updatedAt = upd
+        } else {
+          agg.set(key, { brandSlug, modelSlug: ms, partTypeSlug: ptSlug, updatedAt: upd, n: 1 })
+        }
+      }
+    }
+    return [...agg.values()].filter((c) => c.n >= COMBO_INDEX_MIN).map(({ n: _n, ...c }) => c)
+  },
+  ['sitemap-part-type-models'],
   { tags: [TAG.products] },
 )
 
