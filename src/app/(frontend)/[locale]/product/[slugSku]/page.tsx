@@ -10,6 +10,7 @@ import { isLocale, type Locale } from '@/i18n/config'
 import {
   getBrands,
   getModelsGroupedByBrand,
+  getPartTypeModelCount,
   getPickupPoints,
   getProductByPreviousSku,
   getProductBySku,
@@ -20,9 +21,10 @@ import {
 } from '@/lib/data'
 import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
 import { availability } from '@/lib/rules'
+import { comboState } from '@/lib/seo/combo'
 import { productJsonLd } from '@/lib/seo/jsonld'
 import { productMeta } from '@/lib/seo/templates'
-import type { Category, Media, Product } from '@/payload-types'
+import type { Brand, Category, Media, Model, PartType, Product } from '@/payload-types'
 
 /**
  * Product page `/product/<slug>-<sku>` (§8). The SKU is the stable key; since both
@@ -134,10 +136,30 @@ export default async function ProductRoutePage({
     inReserve: product.inReserve ?? 0,
   })
 
+  // «тип + модель» breadcrumb link — only when that landing page is indexable
+  // (≥ COMBO_INDEX_MIN in stock, Stage 8c). Based on the product's primary model.
+  const pModel =
+    product.model && typeof product.model === 'object' ? (product.model as Model) : null
+  const pType =
+    product.partType && typeof product.partType === 'object' ? (product.partType as PartType) : null
+  const pModelBrand =
+    pModel?.brand && typeof pModel.brand === 'object' ? (pModel.brand as Brand) : null
+  let typeModelCrumb: { name: string; href: string } | null = null
+  if (pType?.slug && pModel?.slug && pModelBrand?.slug) {
+    const comboCount = await getPartTypeModelCount(pType.slug, pModel.slug)
+    if (comboState(comboCount) === 'index') {
+      typeModelCrumb = {
+        name: pType.name,
+        href: `${prefix}/brand/${pModelBrand.slug}/${pModel.slug}/${pType.slug}`,
+      }
+    }
+  }
+
   const crumbs = breadcrumbJsonLd([
     { name: 'Головна', path: `${prefix}/` },
     { name: 'Каталог', path: `${prefix}/catalog` },
     ...(cat ? [{ name: cat.name, path: `${prefix}/catalog/${cat.slug}` }] : []),
+    ...(typeModelCrumb ? [{ name: typeModelCrumb.name, path: typeModelCrumb.href }] : []),
     { name: product.name, path: `${prefix}${canonicalPath}` },
   ])
 
@@ -157,6 +179,7 @@ export default async function ProductRoutePage({
         product={product}
         pool={pool}
         category={cat}
+        typeModelCrumb={typeModelCrumb}
         brands={brands}
         modelsByBrand={modelsByBrand}
         brandLogoById={brandLogoById}

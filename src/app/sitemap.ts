@@ -6,6 +6,7 @@ import {
   getCategoryTree,
   getSitemapModels,
   getSitemapPages,
+  getSitemapPartTypeModels,
   getSitemapProducts,
 } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
@@ -65,11 +66,12 @@ export default async function sitemap({
   // The non-product URLs (home, pages, categories, brands, models) all live in
   // the first shard — small and stable, no need to spread them.
   if (shardId === 0) {
-    const [pages, cats, brands, models] = await Promise.all([
+    const [pages, cats, brands, models, combos] = await Promise.all([
       getSitemapPages(),
       getCategoryTree(),
       getBrands(),
       getSitemapModels(),
+      getSitemapPartTypeModels(),
     ])
     out.unshift(
       entry('/'),
@@ -78,6 +80,10 @@ export default async function sitemap({
       ...cats.filter((c) => c.slug).map((c) => entry(`/catalog/${c.slug}`, c.updatedAt)),
       ...brands.filter((b) => b.slug).map((b) => entry(`/brand/${b.slug}`, b.updatedAt)),
       ...models.map((m) => entry(`/brand/${m.brandSlug}/${m.slug}`, m.updatedAt)),
+      // «тип + модель» pages that reached the index threshold (Stage 8c).
+      ...combos.map((c) =>
+        entry(`/brand/${c.brandSlug}/${c.modelSlug}/${c.partTypeSlug}`, c.updatedAt),
+      ),
     )
   }
 

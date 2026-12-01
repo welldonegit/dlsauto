@@ -57,6 +57,7 @@ export function ProductView({
   product,
   pool,
   category,
+  typeModelCrumb = null,
   brands,
   modelsByBrand,
   brandLogoById,
@@ -66,6 +67,8 @@ export function ProductView({
   product: Product
   pool: Product[]
   category: { slug: string; name: string } | null
+  /** «тип + модель» breadcrumb link, present only when that page is indexable (8c). */
+  typeModelCrumb?: { name: string; href: string } | null
   delivery: DeliveryCopy
   brands: BrandOpt[]
   modelsByBrand: Record<string, BrandOpt[]>
@@ -254,6 +257,14 @@ export function ProductView({
               <span aria-hidden>/</span>
               <Link href={`${prefix}/catalog/${category.slug}`} className="dls-pd__crumbLink">
                 {category.name}
+              </Link>
+            </>
+          ) : null}
+          {typeModelCrumb ? (
+            <>
+              <span aria-hidden>/</span>
+              <Link href={typeModelCrumb.href} className="dls-pd__crumbLink">
+                {typeModelCrumb.name}
               </Link>
             </>
           ) : null}

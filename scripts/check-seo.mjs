@@ -82,13 +82,46 @@ async function indexableData() {
   const paths = ['/', '/catalog']
   for (const c of cats.docs ?? []) if (c.slug) paths.push(`/catalog/${c.slug}`)
   for (const b of brands.docs ?? []) if (b.slug) paths.push(`/brand/${b.slug}`)
+  const brandOfModel = new Map()
   for (const m of models.docs ?? []) {
     const bslug = m.brand && typeof m.brand === 'object' ? m.brand.slug : null
-    if (bslug && m.slug) paths.push(`/brand/${bslug}/${m.slug}`)
+    if (bslug && m.slug) {
+      paths.push(`/brand/${bslug}/${m.slug}`)
+      brandOfModel.set(m.slug, bslug)
+    }
   }
   for (const p of products.docs ?? []) if (p.sku) paths.push(`/product/${p.slug ?? p.id}-${p.sku}`)
   for (const pg of pages.docs ?? [])
     if (pg.slug && !RESERVED.has(pg.slug)) paths.push(`/${pg.slug}`)
+
+  // «тип + модель» landing pages that reach the index threshold (Stage 8c).
+  // Mirrors getSitemapPartTypeModels: in-stock products aggregated over
+  // (partType) × (primary model + alsoFits), kept at >= COMBO_INDEX_MIN (3).
+  const COMBO_INDEX_MIN = 3
+  const inStock = await api(
+    '/api/products?where[status][equals]=in_stock&where[quantity][greater_than]=0&limit=100000&depth=1',
+  )
+  const comboCount = new Map()
+  for (const p of inStock.docs ?? []) {
+    const pt = p.partType && typeof p.partType === 'object' ? p.partType.slug : null
+    if (!pt) continue
+    const ms = new Set()
+    if (p.model && typeof p.model === 'object' && p.model.slug) ms.add(p.model.slug)
+    for (const a of p.alsoFits ?? []) if (a && typeof a === 'object' && a.slug) ms.add(a.slug)
+    for (const slug of ms) {
+      const bslug = brandOfModel.get(slug)
+      if (!bslug) continue
+      const key = `/brand/${bslug}/${slug}/${pt}`
+      comboCount.set(key, (comboCount.get(key) ?? 0) + 1)
+    }
+  }
+  let combos = 0
+  for (const [key, n] of comboCount)
+    if (n >= COMBO_INDEX_MIN) {
+      paths.push(key)
+      combos++
+    }
+  console.log(`indexable «type + model» pages (≥${COMBO_INDEX_MIN}): ${combos}`)
   return { paths: [...new Set(paths)], cats, products }
 }
 
