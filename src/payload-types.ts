@@ -417,6 +417,7 @@ export interface Product {
       }[]
     | null;
   crossNormalized?: string[] | null;
+  previousSkus?: string[] | null;
   name: string;
   /**
    * URL-адреса. Генерується з назви, можна змінити вручну.
@@ -1358,6 +1359,7 @@ export interface ProductsSelect<T extends boolean = true> {
         id?: T;
       };
   crossNormalized?: T;
+  previousSkus?: T;
   name?: T;
   slug?: T;
   partType?: T;

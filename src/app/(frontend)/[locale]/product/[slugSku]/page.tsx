@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
@@ -11,6 +11,7 @@ import {
   getBrands,
   getModelsGroupedByBrand,
   getPickupPoints,
+  getProductByPreviousSku,
   getProductBySku,
   getRecoPool,
   getReviewsForProduct,
@@ -39,6 +40,20 @@ async function resolveProduct(slugSku: string, locale: Locale): Promise<Product 
   }
   return null
 }
+
+/** Resolve a product by one of its RETIRED SKUs, trying each suffix (Stage 8a §5). */
+async function resolveByPreviousSku(slugSku: string, locale: Locale): Promise<Product | null> {
+  const parts = slugSku.split('-')
+  for (let i = 0; i < parts.length; i++) {
+    const sku = parts.slice(i).join('-')
+    const p = await getProductByPreviousSku(sku, locale)
+    if (p) return p
+  }
+  return null
+}
+
+/** Canonical `<slug>-<sku>` path segment for a product. */
+const canonicalSlugSku = (p: Product): string => `${p.slug ?? p.id}-${p.sku}`
 
 const logoColor = (m: number | Media | null | undefined): string | null =>
   m && typeof m === 'object' ? (m.url ?? null) : null
@@ -82,8 +97,18 @@ export default async function ProductRoutePage({
   const { locale, slugSku } = await params
   if (!isLocale(locale)) notFound()
   const loc = locale as Locale
+  const prefix = loc === 'uk' ? '' : '/ru'
   const product = await resolveProduct(slugSku, loc)
-  if (!product) notFound()
+  if (!product) {
+    // Old URL after a SKU change → 301 to the current address (Stage 8a §5).
+    const prev = await resolveByPreviousSku(slugSku, loc)
+    if (prev) permanentRedirect(`${prefix}/product/${canonicalSlugSku(prev)}`)
+    notFound()
+  }
+  // Unify the address: a stale slug (or old SKU resolved above) 301s to canonical.
+  if (slugSku !== canonicalSlugSku(product)) {
+    permanentRedirect(`${prefix}/product/${canonicalSlugSku(product)}`)
+  }
 
   const [pool, brandsRaw, modelsByBrand, settings, reviews] = await Promise.all([
     getRecoPool(loc),
@@ -102,8 +127,7 @@ export default async function ProductRoutePage({
     product.category && typeof product.category === 'object' ? (product.category as Category) : null
   const cat = category && category.slug ? { slug: category.slug, name: category.name } : null
 
-  const prefix = loc === 'uk' ? '' : '/ru'
-  const canonicalPath = `/product/${product.slug ?? product.id}-${product.sku}`
+  const canonicalPath = `/product/${canonicalSlugSku(product)}`
   const avail = availability({
     status: product.status,
     quantity: product.quantity,

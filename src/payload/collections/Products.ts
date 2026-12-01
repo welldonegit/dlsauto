@@ -76,6 +76,26 @@ export const Products: CollectionConfig = {
         return data
       },
     ],
+    beforeChange: [
+      ({ data, originalDoc, operation }) => {
+        // When an existing product's SKU changes, remember the old one so its
+        // former URL (/product/<slug>-<oldSku>) can 301 to the new one (§5).
+        if (
+          operation === 'update' &&
+          originalDoc?.sku &&
+          data.sku &&
+          data.sku !== originalDoc.sku
+        ) {
+          const prev = new Set<string>([
+            ...(Array.isArray(data.previousSkus) ? (data.previousSkus as string[]) : []),
+            originalDoc.sku as string,
+          ])
+          prev.delete(data.sku as string) // a reused SKU is current again, not "previous"
+          data.previousSkus = [...prev]
+        }
+        return data
+      },
+    ],
   },
   fields: [
     // ---------------------------------------------------------- identifiers
@@ -126,6 +146,17 @@ export const Products: CollectionConfig = {
     },
     {
       name: 'crossNormalized',
+      type: 'text',
+      hasMany: true,
+      index: true,
+      admin: { hidden: true, readOnly: true },
+    },
+    {
+      // Old SKUs this product has had (Stage 8a §5). The SKU is part of the
+      // product URL and will change, so the previous address must 301 to the
+      // new one; the product route resolves a stale SKU through this list.
+      // Maintained automatically by the beforeChange hook — never edited by hand.
+      name: 'previousSkus',
       type: 'text',
       hasMany: true,
       index: true,

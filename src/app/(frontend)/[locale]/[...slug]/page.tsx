@@ -8,7 +8,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
-import { getPage, getSeo, getSettings } from '@/lib/data'
+import { getPage, getSeo, getSettings, RESERVED_PAGE_SLUGS } from '@/lib/data'
 import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
 import { pageMeta } from '@/lib/seo/templates'
 import type { Page } from '@/payload-types'
@@ -27,6 +27,10 @@ type Params = { locale: string; slug: string[] }
 
 async function resolvePage(locale: string, slug: string[]) {
   if (!isLocale(locale) || slug.length !== 1) return null
+  // `home` is the `/` route and `404` is handled by not-found.tsx — neither is a
+  // standalone page, so /home and /404 must 404, not render stale CMS content
+  // (Stage 8a §5). Both are also excluded from the sitemap (same set).
+  if (RESERVED_PAGE_SLUGS.has(slug[0])) return null
   const page = await getPage(slug[0], locale)
   return page ? { page, locale, slug: slug[0] } : null
 }
