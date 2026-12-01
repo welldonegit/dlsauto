@@ -41,9 +41,12 @@ export function productJsonLd(args: {
   const origin = getSiteUrl()
   const model = obj<Model>(product.model)
   const brand = model ? obj<Brand>(model.brand) : null
+  // Absolute image URLs (Stage 8a §6): Google wants absolute URLs in structured
+  // data; media lives at a relative `/api/media/...` path, so resolve it here.
   const images = (product.photos ?? [])
     .map(mediaUrl)
     .filter((u): u is string => !!u)
+    .map((u) => (/^https?:\/\//.test(u) ? u : `${origin}${u}`))
     .slice(0, 4)
   const mpn = product.oem?.find((o) => o?.number)?.number?.trim()
   const ld: Record<string, unknown> = {

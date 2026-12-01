@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { breadcrumbJsonLd, faqPageJsonLd } from '@/lib/meta'
+import { getSiteUrl } from '@/lib/env'
 import type { PickupPoint, Product, Review, Setting } from '@/payload-types'
 
 import { itemListJsonLd, productJsonLd, storeJsonLd } from './jsonld'
@@ -33,7 +34,8 @@ describe('productJsonLd', () => {
     expect(ld.sku).toBe('DLS-1')
     expect(ld.mpn).toBe('26060-EB70A')
     expect((ld.brand as Record<string, unknown>).name).toBe('Nissan')
-    expect(ld.image).toEqual(['/m/a-card.jpg'])
+    // Stage 8a §6: image URLs in structured data are absolute.
+    expect(ld.image).toEqual([`${getSiteUrl()}/m/a-card.jpg`])
     const offer = ld.offers as Record<string, unknown>
     expect(offer.priceCurrency).toBe('UAH')
     expect(offer.itemCondition).toBe('https://schema.org/UsedCondition')
