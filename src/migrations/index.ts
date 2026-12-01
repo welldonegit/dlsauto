@@ -15,6 +15,10 @@ import * as migration_20261130_202301_order_item_qty from './20261130_202301_ord
 import * as migration_20261130_203648_settings_notify_email from './20261130_203648_settings_notify_email';
 import * as migration_20261201_084618_seo_templates from './20261201_084618_seo_templates';
 import * as migration_20261201_094546_seo_sku_title from './20261201_094546_seo_sku_title';
+import * as migration_20261201_151141_pickup_point_published from './20261201_151141_pickup_point_published';
+import * as migration_20261201_151823_bulky_prepayment from './20261201_151823_bulky_prepayment';
+import * as migration_20261201_154232_part_type_slug from './20261201_154232_part_type_slug';
+import * as migration_20261201_154509_seo_part_type_model from './20261201_154509_seo_part_type_model';
 
 export const migrations = [
   {
@@ -100,6 +104,26 @@ export const migrations = [
   {
     up: migration_20261201_094546_seo_sku_title.up,
     down: migration_20261201_094546_seo_sku_title.down,
-    name: '20261201_094546_seo_sku_title'
+    name: '20261201_094546_seo_sku_title',
+  },
+  {
+    up: migration_20261201_151141_pickup_point_published.up,
+    down: migration_20261201_151141_pickup_point_published.down,
+    name: '20261201_151141_pickup_point_published',
+  },
+  {
+    up: migration_20261201_151823_bulky_prepayment.up,
+    down: migration_20261201_151823_bulky_prepayment.down,
+    name: '20261201_151823_bulky_prepayment',
+  },
+  {
+    up: migration_20261201_154232_part_type_slug.up,
+    down: migration_20261201_154232_part_type_slug.down,
+    name: '20261201_154232_part_type_slug',
+  },
+  {
+    up: migration_20261201_154509_seo_part_type_model.up,
+    down: migration_20261201_154509_seo_part_type_model.down,
+    name: '20261201_154509_seo_part_type_model'
   },
 ];
