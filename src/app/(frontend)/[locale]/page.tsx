@@ -5,9 +5,9 @@ import { BlockRenderer } from '@/components/blocks/BlockRenderer'
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
-import { getDictionary } from '@/i18n/dictionaries'
-import { getPage, getSettings } from '@/lib/data'
-import { buildPageMetadata, faqPageJsonLd, organizationJsonLd } from '@/lib/meta'
+import { getPage, getSeo, getSettings } from '@/lib/data'
+import { coreMetadata, faqPageJsonLd, organizationJsonLd } from '@/lib/meta'
+import { homeMeta } from '@/lib/seo/templates'
 
 /**
  * Home page `/` (STAGE_3B). Renders the `home` page's block layout (Головна-B)
@@ -23,15 +23,10 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
-  const page = await getPage('home', locale)
+  const [page, seo] = await Promise.all([getPage('home', locale), getSeo(locale)])
   if (!page) return {}
-  const dict = getDictionary(locale)
-  return buildPageMetadata({
-    page,
-    locale,
-    path: '/',
-    fallbackDescription: dict.meta.homeDescription,
-  })
+  const m = homeMeta(seo, page)
+  return coreMetadata({ locale, path: '/', title: m.title, description: m.description })
 }
 
 type FaqItem = { question?: string | null; answer?: string | null }

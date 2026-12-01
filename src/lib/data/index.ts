@@ -34,6 +34,17 @@ export const getSettings = unstable_cache(
   { tags: [TAG.settings] },
 )
 
+// -------------------------------------------------------------- seo templates
+export const getSeo = unstable_cache(
+  async (locale: Locale = 'uk'): Promise<Record<string, string | null>> => {
+    const payload = await getPayloadClient()
+    const doc = await payload.findGlobal({ slug: 'seo', locale, depth: 0 })
+    return doc as unknown as Record<string, string | null>
+  },
+  ['seo'],
+  { tags: [TAG.seo] },
+)
+
 // -------------------------------------------------------------- pickup points
 export const getPickupPoints = unstable_cache(
   async (locale: Locale = 'uk'): Promise<PickupPoint[]> => {

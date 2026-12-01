@@ -5,8 +5,10 @@ import { CatalogView, type CatalogSearch } from '@/components/catalog/CatalogVie
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
-import { getCategoryTree } from '@/lib/data'
-import { breadcrumbJsonLd, localeAlternates, metadataBase } from '@/lib/meta'
+import { getCategoryTree, getSeo } from '@/lib/data'
+import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { partsLabel } from '@/lib/rules'
+import { categoryMeta } from '@/lib/seo/templates'
 
 /**
  * Category listing `/catalog/<category>` (DLSCatalog scoped to one category).
@@ -25,18 +27,15 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, category } = await params
   if (!isLocale(locale)) return {}
-  const cat = await findCategory(category, locale)
+  const [cat, seo] = await Promise.all([findCategory(category, locale), getSeo(locale)])
   if (!cat) return {}
-  const title = cat.seoTitle?.trim() || `${cat.name} — запчастини — DLSAuto`
-  const description =
-    cat.seoDescription?.trim() ||
-    `Вживані деталі категорії «${cat.name}» з власної розбірки DLSAuto — перевірені, з фото реальної деталі. Запоріжжя та Дніпро.`
-  return {
-    metadataBase: metadataBase(),
-    title,
-    description,
-    alternates: localeAlternates(locale, `/catalog/${cat.slug}`),
-  }
+  const m = categoryMeta(seo, cat, cat.partsCount > 0 ? partsLabel(cat.partsCount) : '')
+  return coreMetadata({
+    locale,
+    path: `/catalog/${cat.slug}`,
+    title: m.title,
+    description: m.description,
+  })
 }
 
 export default async function CategoryRoutePage({

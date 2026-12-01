@@ -5,8 +5,10 @@ import { CatalogView, type CatalogSearch } from '@/components/catalog/CatalogVie
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
-import { getBrands } from '@/lib/data'
-import { breadcrumbJsonLd, localeAlternates, metadataBase } from '@/lib/meta'
+import { getBrands, getModelsByBrand, getSeo } from '@/lib/data'
+import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { partsLabel } from '@/lib/rules'
+import { brandMeta } from '@/lib/seo/templates'
 
 /**
  * Brand page `/brand/<brand>` (§8). Reuses the DLSCatalog listing scoped to one
@@ -28,12 +30,15 @@ export async function generateMetadata({
   if (!isLocale(locale)) return {}
   const b = await findBrand(brand)
   if (!b || !b.slug) return {}
-  return {
-    metadataBase: metadataBase(),
-    title: `${b.name} — запчастини — DLSAuto`,
-    description: `Вживані запчастини ${b.name} з власної розбірки DLSAuto — перевірені деталі з фото реальної деталі. Запоріжжя та Дніпро, відправка в день замовлення.`,
-    alternates: localeAlternates(locale, `/brand/${b.slug}`),
-  }
+  const [seo, models] = await Promise.all([getSeo(locale), getModelsByBrand(b.slug, locale)])
+  const count = models.reduce((s, m) => s + m.partsCount, 0)
+  const m = brandMeta(seo, b, count > 0 ? partsLabel(count) : '')
+  return coreMetadata({
+    locale,
+    path: `/brand/${b.slug}`,
+    title: m.title,
+    description: m.description,
+  })
 }
 
 export default async function BrandRoutePage({

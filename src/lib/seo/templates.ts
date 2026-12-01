@@ -1,0 +1,271 @@
+import { modelDisplayName, modelYears, positionLabel } from '@/lib/rules'
+import type { Position } from '@/lib/rules/position'
+import type { Brand, Category, Model, PartType, PickupPoint, Product } from '@/payload-types'
+
+/**
+ * SEO title/description templates (Stage 8b, DEV_CONTEXT §8). Templates live in
+ * the `seo` Payload global (editable per locale); these constants are the code
+ * defaults used when the admin leaves a field empty, and the single source of
+ * truth for the global's `defaultValue`s. Facts are substituted from product /
+ * listing data and `settings` only — nothing is invented (CLAUDE.md).
+ *
+ * Tokens are `{name}` style. A token that resolves to an empty string is dropped
+ * and the surrounding separators are cleaned up (`render`), so one template
+ * works whether or not the optional fact (years, OEM, position…) is present.
+ * Output is clamped to the recommended lengths without cutting a word.
+ */
+
+export const TITLE_MAX = 60
+export const DESC_MAX = 155
+
+const SITE = 'DLSAuto'
+
+/** The template keys stored in the `seo` global (one pair per page type). */
+export const SEO_TEMPLATE_KEYS = [
+  'homeTitle',
+  'homeDescription',
+  'categoryTitle',
+  'categoryDescription',
+  'brandTitle',
+  'brandDescription',
+  'modelTitle',
+  'modelDescription',
+  'productTitle',
+  'productDescription',
+  'productSoldTitle',
+  'productSoldDescription',
+  'pageTitle',
+  'pageDescription',
+] as const
+
+export type SeoTemplateKey = (typeof SEO_TEMPLATE_KEYS)[number]
+
+/** Code defaults (uk). Payload `fallback: true` serves these for ru until the
+ * admin fills the ru template. Tokens: see the per-type comments / admin hints. */
+export const SEO_DEFAULTS: Record<SeoTemplateKey, string> = {
+  // Home — no data tokens (uses the shop's own copy).
+  homeTitle: 'DLSAuto — вживані автозапчастини з власної розбірки',
+  homeDescription:
+    'Інтернет-магазин вживаних автозапчастин із власної розбірки. Перевірені деталі з фото, гарантія, відправка в день замовлення. Запоріжжя та Дніпро.',
+  // Category listing — {category} {count}
+  categoryTitle: '{category} — вживані запчастини — DLSAuto',
+  categoryDescription:
+    'Вживані деталі категорії «{category}» з власної розбірки DLSAuto. {count} — перевірені, з фото, гарантія. Запоріжжя та Дніпро.',
+  // Brand listing — {brand} {count}
+  brandTitle: 'Запчастини {brand} б/в — DLSAuto',
+  brandDescription:
+    'Вживані запчастини {brand} з власної розбірки. {count} у наявності, з фото та гарантією. Відправка в день замовлення.',
+  // Model listing — {brand} {model} {years} {count}
+  modelTitle: 'Запчастини {brand} {model} {years} б/в — DLSAuto',
+  modelDescription:
+    'Вживані запчастини на {brand} {model} {years} з власної розбірки. {count} у наявності, перевірені, з фото та гарантією.',
+  // Product — {partType} {position} {brand} {model} {years} / {name} {condition} {oem} {price} {city}
+  productTitle: '{partType} {position} {brand} {model} {years} б/в — DLSAuto',
+  productDescription:
+    '{name}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.',
+  // Sold product — its own template (part sold, alternatives exist)
+  productSoldTitle: '{partType} {brand} {model} — продано — DLSAuto',
+  productSoldDescription:
+    '{name} — продано. Подивіться схожі вживані запчастини {brand} {model} у наявності на DLSAuto.',
+  // Static CMS page fallback — {title}
+  pageTitle: '{title} — DLSAuto',
+  pageDescription: 'Вживані автозапчастини з власної розбірки DLSAuto — Запоріжжя та Дніпро.',
+}
+
+/** Replace `{token}`s, drop empties, tidy the separators/punctuation they leave. */
+export function render(template: string, vars: Record<string, string | null | undefined>): string {
+  const out = template.replace(/\{(\w+)\}/g, (_, k: string) => (vars[k] ?? '').trim())
+  return out
+    .replace(/«\s*»/g, '') // empty «quotes» left by a missing token
+    .replace(/\(\s*\)/g, '') // empty (parens)
+    .replace(/\s+([,.;:!?»])/g, '$1') // space before punctuation
+    .replace(/([«(])\s+/g, '$1') // space after opening quote/paren
+    .replace(/(?:[.!?]\s*){2,}/g, '. ') // ". ." → ". " (dropped sentence)
+    .replace(/(?:\s*[–—·|]\s*){2,}/g, ' — ') // doubled dash separators
+    .replace(/\s{2,}/g, ' ') // collapse runs of spaces
+    .replace(/^[\s–—·|,.;:]+/, '') // leading separators
+    .replace(/[\s–—·|,;:]+$/, '') // trailing separators (keep a final period)
+    .trim()
+}
+
+/** Clamp to `max` chars on a word boundary, appending an ellipsis when cut. */
+export function clamp(text: string, max: number): string {
+  const s = text.replace(/\s+/g, ' ').trim()
+  if (s.length <= max) return s
+  const hard = s.slice(0, max - 1)
+  const lastSpace = hard.lastIndexOf(' ')
+  const body = lastSpace > max * 0.5 ? hard.slice(0, lastSpace) : hard
+  return body.replace(/[\s\-–—·|/,.;:]+$/u, '') + '…'
+}
+
+/** Render a template then clamp — the shared path for every title/description. */
+function fill(
+  template: string,
+  vars: Record<string, string | null | undefined>,
+  max: number,
+): string {
+  return clamp(render(template, vars), max)
+}
+
+// ---------------------------------------------------------------- extractors
+const obj = <T>(v: number | T | null | undefined): T | null =>
+  v && typeof v === 'object' ? (v as T) : null
+
+/** Short uk label for a product's condition (for the description token). */
+export function conditionLabel(value: Product['conditionLabel'] | null | undefined): string {
+  switch (value) {
+    case 'used_checked':
+      return 'Б/в, перевірений'
+    case 'used_defects':
+      return 'Б/в, з дефектами'
+    case 'new':
+      return 'Новий'
+    case 'used':
+    default:
+      return 'Б/в'
+  }
+}
+
+/** First OEM number as an "OEM 12345" phrase, or '' when none. */
+function oemPhrase(product: Product): string {
+  const n = product.oem?.find((o) => o?.number)?.number?.trim()
+  return n ? `OEM ${n}.` : ''
+}
+
+/** Price as a "3 200 ₴" phrase. `render`/`clamp` normalize the grouping space. */
+function pricePhrase(price: number | null | undefined): string {
+  if (price == null) return ''
+  return `${price.toLocaleString('uk-UA')} ₴`
+}
+
+/** City the part ships from: its pickup point, else the default one. */
+function cityPhrase(product: Product, defaults?: PickupPoint[]): string {
+  const pp = obj<PickupPoint>(product.pickupPoint)
+  if (pp?.name) return pp.name
+  const def = defaults?.find((p) => p.isDefault) ?? defaults?.[0]
+  return def?.name ?? ''
+}
+
+export type Meta = { title: string; description: string }
+
+/** Pick override (manual seo field) → global template → code default. */
+function pick(
+  key: SeoTemplateKey,
+  global: Partial<Record<SeoTemplateKey, string | null>> | null | undefined,
+): string {
+  return global?.[key]?.trim() || SEO_DEFAULTS[key]
+}
+
+export type SeoGlobal = Partial<Record<SeoTemplateKey, string | null>> | null | undefined
+
+// ---------------------------------------------------------------- builders
+
+/** Home page title/description. `page` carries the optional manual overrides. */
+export function homeMeta(
+  seo: SeoGlobal,
+  manual?: { seoTitle?: string | null; seoDescription?: string | null },
+): Meta {
+  return {
+    title: clamp(manual?.seoTitle?.trim() || pick('homeTitle', seo), TITLE_MAX),
+    description: clamp(manual?.seoDescription?.trim() || pick('homeDescription', seo), DESC_MAX),
+  }
+}
+
+/** Category listing. `count` is the in-stock parts count ("12 деталей"). */
+export function categoryMeta(seo: SeoGlobal, cat: Category, countLabel: string): Meta {
+  const vars = { category: cat.name, count: countLabel }
+  return {
+    title: cat.seoTitle?.trim()
+      ? clamp(cat.seoTitle.trim(), TITLE_MAX)
+      : fill(pick('categoryTitle', seo), vars, TITLE_MAX),
+    description: cat.seoDescription?.trim()
+      ? clamp(cat.seoDescription.trim(), DESC_MAX)
+      : fill(pick('categoryDescription', seo), vars, DESC_MAX),
+  }
+}
+
+/** Brand listing. */
+export function brandMeta(seo: SeoGlobal, brand: Brand, countLabel: string): Meta {
+  const vars = { brand: brand.name, count: countLabel }
+  return {
+    title: fill(pick('brandTitle', seo), vars, TITLE_MAX),
+    description: fill(pick('brandDescription', seo), vars, DESC_MAX),
+  }
+}
+
+/** Model (generation) listing. */
+export function modelMeta(seo: SeoGlobal, brand: Brand, model: Model, countLabel: string): Meta {
+  const vars = {
+    brand: brand.name,
+    model: modelDisplayName(model),
+    years: modelYears(model),
+    count: countLabel,
+  }
+  return {
+    title: fill(pick('modelTitle', seo), vars, TITLE_MAX),
+    description: fill(pick('modelDescription', seo), vars, DESC_MAX),
+  }
+}
+
+/**
+ * Product page. Uses the sold template when the part is sold, otherwise the
+ * in-stock template. Manual `seoTitle`/`seoDescription` on the product win.
+ */
+export function productMeta(
+  seo: SeoGlobal,
+  product: Product,
+  opts: { sold: boolean; pickupPoints?: PickupPoint[] },
+): Meta {
+  const model = obj<Model>(product.model)
+  const brand = model ? obj<Brand>(model.brand) : null
+  const partType = obj<PartType>(product.partType)
+  const vars = {
+    name: product.name,
+    partType: partType?.name ?? '',
+    position: positionLabel(product.position as Position | null | undefined),
+    brand: brand?.name ?? '',
+    model: model ? modelDisplayName(model) : '',
+    years: model ? modelYears(model) : '',
+    oem: oemPhrase(product),
+    price: pricePhrase(product.price),
+    city: cityPhrase(product, opts.pickupPoints),
+    condition: conditionLabel(product.conditionLabel),
+  }
+  const titleKey: SeoTemplateKey = opts.sold ? 'productSoldTitle' : 'productTitle'
+  const descKey: SeoTemplateKey = opts.sold ? 'productSoldDescription' : 'productDescription'
+  return {
+    title: product.seoTitle?.trim()
+      ? clamp(product.seoTitle.trim(), TITLE_MAX)
+      : fill(pick(titleKey, seo), vars, TITLE_MAX),
+    description: product.seoDescription?.trim()
+      ? clamp(product.seoDescription.trim(), DESC_MAX)
+      : fill(pick(descKey, seo), vars, DESC_MAX),
+  }
+}
+
+/** Static CMS page fallback (used when the page has no manual seo fields). */
+export function pageMeta(
+  seo: SeoGlobal,
+  page: { title: string; seoTitle?: string | null; seoDescription?: string | null },
+): Meta {
+  const vars = { title: page.title, site: SITE }
+  return {
+    title: page.seoTitle?.trim()
+      ? clamp(page.seoTitle.trim(), TITLE_MAX)
+      : fill(pick('pageTitle', seo), vars, TITLE_MAX),
+    description: page.seoDescription?.trim()
+      ? clamp(page.seoDescription.trim(), DESC_MAX)
+      : fill(pick('pageDescription', seo), vars, DESC_MAX),
+  }
+}
+
+/** Alt text for a product image (Stage 8b §4): "{type} {brand} {model}" → name. */
+export function productImageAlt(product: Product): string {
+  const model = obj<Model>(product.model)
+  const brand = model ? obj<Brand>(model.brand) : null
+  const partType = obj<PartType>(product.partType)
+  const parts = [partType?.name, brand?.name, model ? modelDisplayName(model) : null].filter(
+    (s): s is string => !!s,
+  )
+  return parts.length ? parts.join(' ') : product.name
+}

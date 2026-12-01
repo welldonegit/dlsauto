@@ -13,6 +13,7 @@ import type {
  */
 export const TAG = {
   settings: 'settings',
+  seo: 'seo',
   pickupPoints: 'pickup-points',
   brands: 'brands',
   models: 'models',

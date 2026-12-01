@@ -7,8 +7,9 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
-import { getPage, getSettings } from '@/lib/data'
-import { breadcrumbJsonLd, buildPageMetadata } from '@/lib/meta'
+import { getPage, getSeo, getSettings } from '@/lib/data'
+import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { pageMeta } from '@/lib/seo/templates'
 import type { Page } from '@/payload-types'
 
 /**
@@ -42,10 +43,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { locale, slug } = await params
   const resolved = await resolvePage(locale, slug)
   if (!resolved) return {}
-  return buildPageMetadata({
-    page: resolved.page,
+  const seo = await getSeo(resolved.locale)
+  const m = pageMeta(seo, resolved.page)
+  return coreMetadata({
     locale: resolved.locale,
     path: `/${resolved.slug}`,
+    title: m.title,
+    description: m.description,
   })
 }
 

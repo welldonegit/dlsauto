@@ -117,9 +117,11 @@ export interface Config {
   fallbackLocale: ('false' | 'none' | 'null') | false | null | ('uk' | 'ru') | ('uk' | 'ru')[];
   globals: {
     settings: Setting;
+    seo: Seo;
   };
   globalsSelect: {
     settings: SettingsSelect<false> | SettingsSelect<true>;
+    seo: SeoSelect<false> | SeoSelect<true>;
   };
   locale: 'uk' | 'ru';
   widgets: {
@@ -2090,6 +2092,73 @@ export interface Setting {
   createdAt?: string | null;
 }
 /**
+ * Шаблони title і description для типів сторінок. Порожнє поле — застосовується типовий текст. Ручний SEO на самій сторінці/товарі важливіший за шаблон.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo".
+ */
+export interface Seo {
+  id: number;
+  /**
+   * Заголовок (~60 знаків). Токени: —
+   */
+  homeTitle?: string | null;
+  /**
+   * Опис (~155 знаків). Токени: —
+   */
+  homeDescription?: string | null;
+  /**
+   * Заголовок (~60 знаків). Токени: {category} {count}
+   */
+  categoryTitle?: string | null;
+  /**
+   * Опис (~155 знаків). Токени: {category} {count}
+   */
+  categoryDescription?: string | null;
+  /**
+   * Заголовок (~60 знаків). Токени: {brand} {count}
+   */
+  brandTitle?: string | null;
+  /**
+   * Опис (~155 знаків). Токени: {brand} {count}
+   */
+  brandDescription?: string | null;
+  /**
+   * Заголовок (~60 знаків). Токени: {brand} {model} {years} {count}
+   */
+  modelTitle?: string | null;
+  /**
+   * Опис (~155 знаків). Токени: {brand} {model} {years} {count}
+   */
+  modelDescription?: string | null;
+  /**
+   * Заголовок (~60 знаків). Токени: {partType} {position} {brand} {model} {years} {name} {condition}
+   */
+  productTitle?: string | null;
+  /**
+   * Опис (~155 знаків). Токени: {name} {condition} {oem} {price} {city} {partType} {brand} {model} {years}
+   */
+  productDescription?: string | null;
+  /**
+   * Заголовок (~60 знаків). Токени: {partType} {brand} {model} {name}
+   */
+  productSoldTitle?: string | null;
+  /**
+   * Опис (~155 знаків). Токени: {name} {brand} {model}
+   */
+  productSoldDescription?: string | null;
+  /**
+   * Заголовок (~60 знаків). Токени: {title}
+   */
+  pageTitle?: string | null;
+  /**
+   * Опис (~155 знаків). Токени: {title}
+   */
+  pageDescription?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings_select".
  */
@@ -2183,6 +2252,29 @@ export interface SettingsSelect<T extends boolean = true> {
         dateFrom?: T;
         dateTo?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "seo_select".
+ */
+export interface SeoSelect<T extends boolean = true> {
+  homeTitle?: T;
+  homeDescription?: T;
+  categoryTitle?: T;
+  categoryDescription?: T;
+  brandTitle?: T;
+  brandDescription?: T;
+  modelTitle?: T;
+  modelDescription?: T;
+  productTitle?: T;
+  productDescription?: T;
+  productSoldTitle?: T;
+  productSoldDescription?: T;
+  pageTitle?: T;
+  pageDescription?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 
 import type { Locale } from '@/i18n/config'
 import { getSiteUrl } from '@/lib/env'
-import type { Page } from '@/payload-types'
 
 /**
  * Shared page metadata (DEV_CONTEXT §8, STAGE_3A §4). Title/description come
@@ -43,26 +42,22 @@ export function metadataBase(): URL {
 }
 
 /**
- * Build Metadata for a CMS page. `path` is the locale-less canonical path
- * (e.g. "/about"). Falls back to "{title} — DLSAuto" and a generic description
- * when the page omits seo fields.
+ * Core Metadata for a page: metadataBase + title/description + canonical and
+ * hreflang for the given locale-less `path`. Open Graph / Twitter are layered on
+ * by `socialMetadata` (Stage 8b §4). The one place title/description become a
+ * Next `Metadata` object, so every page's `generateMetadata` stays a few lines.
  */
-export function buildPageMetadata({
-  page,
+export function coreMetadata({
   locale,
   path,
-  fallbackDescription,
+  title,
+  description,
 }: {
-  page: Pick<Page, 'title' | 'seoTitle' | 'seoDescription'>
   locale: Locale
   path: string
-  fallbackDescription?: string
+  title: string
+  description: string
 }): Metadata {
-  const title = page.seoTitle?.trim() || `${page.title} — ${SITE}`
-  const description =
-    page.seoDescription?.trim() ||
-    fallbackDescription ||
-    'Вживані автозапчастини з власної розбірки DLSAuto — Запоріжжя та Дніпро.'
   return {
     metadataBase: metadataBase(),
     title,

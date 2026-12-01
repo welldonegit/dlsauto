@@ -17,15 +17,26 @@ import { StatusDot } from '@/components/ui/StatusDot'
 import { Container, Section } from '@/components/ui/layout'
 import { isLocale } from '@/i18n/config'
 import { getPickupPoints, getSettings } from '@/lib/data'
+import { coreMetadata } from '@/lib/meta'
 import { formatScheduleLabel, pickupOpenStatus } from '@/lib/schedule'
 
 // Live open/closed status depends on the current time → render per request.
 export const dynamic = 'force-dynamic'
 
-export const metadata: Metadata = {
-  title: 'Контакти — DLSAuto',
-  description:
-    'Два пункти видачі — Запоріжжя та Дніпро. Телефон, Telegram, Viber, графік роботи та форма запиту про деталь.',
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}): Promise<Metadata> {
+  const { locale } = await params
+  if (!isLocale(locale)) return {}
+  return coreMetadata({
+    locale,
+    path: '/contacts',
+    title: 'Контакти — DLSAuto',
+    description:
+      'Два пункти видачі — Запоріжжя та Дніпро. Телефон, Telegram, Viber, графік роботи та форма запиту про деталь.',
+  })
 }
 
 // Default copy per channel; overridden by settings.channelNotes when set.

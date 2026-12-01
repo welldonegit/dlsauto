@@ -30,6 +30,7 @@ import { Reviews } from './payload/collections/Reviews'
 import { SearchSynonyms } from './payload/collections/SearchSynonyms'
 import { ShippingCache } from './payload/collections/ShippingCache'
 import { Users } from './payload/collections/Users'
+import { Seo } from './payload/globals/Seo'
 import { Settings } from './payload/globals/Settings'
 
 const filename = fileURLToPath(import.meta.url)
@@ -86,6 +87,13 @@ export default buildConfig({
       hooks: {
         ...Settings.hooks,
         afterChange: [...(Settings.hooks?.afterChange ?? []), globalRevalidate(TAG.settings)],
+      },
+    },
+    {
+      ...Seo,
+      hooks: {
+        ...Seo.hooks,
+        afterChange: [...(Seo.hooks?.afterChange ?? []), globalRevalidate(TAG.seo)],
       },
     },
   ],

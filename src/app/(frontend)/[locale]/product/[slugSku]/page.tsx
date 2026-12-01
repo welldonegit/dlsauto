@@ -9,11 +9,14 @@ import { isLocale, type Locale } from '@/i18n/config'
 import {
   getBrands,
   getModelsGroupedByBrand,
+  getPickupPoints,
   getProductBySku,
   getRecoPool,
+  getSeo,
   getSettings,
 } from '@/lib/data'
-import { breadcrumbJsonLd, localeAlternates, metadataBase } from '@/lib/meta'
+import { breadcrumbJsonLd, coreMetadata, metadataBase } from '@/lib/meta'
+import { productMeta } from '@/lib/seo/templates'
 import { availability } from '@/lib/rules'
 import type { Brand, Category, Media, Product } from '@/payload-types'
 
@@ -46,17 +49,19 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, slugSku } = await params
   if (!isLocale(locale)) return {}
-  const product = await resolveProduct(slugSku, locale as Locale)
+  const loc = locale as Locale
+  const product = await resolveProduct(slugSku, loc)
   if (!product) return {}
+  const [seo, pickupPoints] = await Promise.all([getSeo(loc), getPickupPoints(loc)])
   const canonical = `/product/${product.slug ?? product.id}-${product.sku}`
-  return {
-    metadataBase: metadataBase(),
-    title: `${product.name} — DLSAuto`,
-    description:
-      product.conditionText?.trim() ||
-      `${product.name} — вживана деталь з власної розбірки DLSAuto. Перевірена, з фото реальної деталі, відправка в день замовлення.`,
-    alternates: localeAlternates(locale, canonical),
-  }
+  const sold =
+    availability({
+      status: product.status,
+      quantity: product.quantity,
+      inReserve: product.inReserve ?? 0,
+    }) === 'sold'
+  const m = productMeta(seo, product, { sold, pickupPoints })
+  return coreMetadata({ locale, path: canonical, title: m.title, description: m.description })
 }
 
 export default async function ProductRoutePage({

@@ -5,9 +5,10 @@ import { CatalogView, type CatalogSearch } from '@/components/catalog/CatalogVie
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
-import { getBrands, getModelsByBrand } from '@/lib/data'
-import { breadcrumbJsonLd, localeAlternates, metadataBase } from '@/lib/meta'
-import { modelLabel } from '@/lib/rules'
+import { getBrands, getModelsByBrand, getSeo } from '@/lib/data'
+import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { modelLabel, partsLabel } from '@/lib/rules'
+import { modelMeta } from '@/lib/seo/templates'
 
 /**
  * Model page `/brand/<brand>/<model>` (§8). Reuses the DLSCatalog listing scoped
@@ -32,15 +33,20 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, brand, model } = await params
   if (!isLocale(locale)) return {}
-  const r = await resolve(brand, model, locale as Locale)
+  const [r, seo] = await Promise.all([resolve(brand, model, locale as Locale), getSeo(locale)])
   if (!r) return {}
-  const label = modelLabel(r.model)
-  return {
-    metadataBase: metadataBase(),
-    title: `${r.brand.name} ${label} — запчастини — DLSAuto`,
-    description: `Вживані запчастини на ${r.brand.name} ${label} з власної розбірки DLSAuto — перевірені деталі з фото реальної деталі. Відправка в день замовлення.`,
-    alternates: localeAlternates(locale, `/brand/${r.brand.slug}/${r.model.slug}`),
-  }
+  const m = modelMeta(
+    seo,
+    r.brand,
+    r.model,
+    r.model.partsCount > 0 ? partsLabel(r.model.partsCount) : '',
+  )
+  return coreMetadata({
+    locale,
+    path: `/brand/${r.brand.slug}/${r.model.slug}`,
+    title: m.title,
+    description: m.description,
+  })
 }
 
 export default async function ModelRoutePage({
