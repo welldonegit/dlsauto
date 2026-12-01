@@ -11,9 +11,9 @@ import { FooterCallback } from './FooterCallback'
 
 /**
  * Site footer, identical on every page. Nav columns (desktop) / accordion
- * (mobile), the shared call-back card, the СТО strip, legal row, and the two
- * pickup addresses (Запоріжжя + Дніпро — placeholders until the client confirms
- * them, PROJECT_CONTEXT §1).
+ * (mobile), the shared call-back card, the СТО strip, legal row, and the
+ * published pickup addresses (Запоріжжя today; Дніпро is planned and
+ * unpublished, PROJECT_CONTEXT §1).
  */
 
 type Column = { title: string; items: { label: string; href: string; external?: boolean }[] }

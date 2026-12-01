@@ -37,7 +37,7 @@ export async function generateMetadata({
     path: '/contacts',
     title: 'Контакти — DLSAuto',
     description:
-      'Два пункти видачі — Запоріжжя та Дніпро. Телефон, Telegram, Viber, графік роботи та форма запиту про деталь.',
+      'Пункт видачі — Запоріжжя. Телефон, Telegram, Viber, графік роботи та форма запиту про деталь.',
   })
 }
 

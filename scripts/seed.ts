@@ -316,6 +316,7 @@ async function run(): Promise<void> {
       schedule: { dayFrom: '1', dayTo: '6', openHour: 9, closeHour: 17 },
       mapCoords: { lat: 47.8388, lng: 35.1396 },
       isDefault: true,
+      published: true,
     },
   )
   await upsert(
@@ -327,9 +328,12 @@ async function run(): Promise<void> {
       schedule: { dayFrom: '1', dayTo: '6', openHour: null, closeHour: null },
       mapCoords: { lat: 48.4647, lng: 35.0462 },
       isDefault: false,
+      // Planned, not operating yet (01.12) — kept in the DB (ADR 0004) but hidden
+      // from the site. Publish once the point opens.
+      published: false,
     },
   )
-  log('pickup points: 2')
+  log('pickup points: 2 (Дніпро unpublished)')
 
   // ---------------------------------------------------------------- lexical builders
   type LexNode = Record<string, unknown>
@@ -1041,7 +1045,7 @@ async function run(): Promise<void> {
     ),
     h2('Доставка'),
     para(
-      'Відправлення «Новою поштою» або Delivery в день замовлення при підтвердженні до 15:00 (Пн–Сб). Самовивіз — з пунктів у Запоріжжі та Дніпрі. Умови доставки габаритних деталей уточнюються менеджером.',
+      'Відправлення «Новою поштою» або Delivery в день замовлення при підтвердженні до 15:00 (Пн–Сб). Самовивіз — з пункту в Запоріжжі. Умови доставки габаритних деталей уточнюються менеджером.',
     ),
     h2('Повернення та обмін'),
     para(
@@ -1069,7 +1073,7 @@ async function run(): Promise<void> {
         {
           blockType: 'contactsBlock',
           heading: 'Контакти',
-          intro: 'Два пункти видачі — Запоріжжя та Дніпро.',
+          intro: 'Пункт видачі — Запоріжжя.',
           showForm: true,
         },
       ],
@@ -1111,7 +1115,7 @@ async function run(): Promise<void> {
       data: {
         seoTitle: 'DLSAuto — вживані автозапчастини з власної розбірки',
         seoDescription:
-          'Б/в запчастини на пікапи та позашляховики з власної авторозбірки — перевірені, з фото реальної деталі. Відправка в день замовлення. Запоріжжя та Дніпро.',
+          'Б/в запчастини на пікапи та позашляховики з власної авторозбірки — перевірені, з фото реальної деталі. Відправка в день замовлення. Запоріжжя.',
       },
     })
     await payload.update({
@@ -1122,7 +1126,7 @@ async function run(): Promise<void> {
         title: 'Главная',
         seoTitle: 'DLSAuto — б/у автозапчасти с собственной разборки',
         seoDescription:
-          'Б/у запчасти на пикапы и внедорожники с собственной авторазборки — проверенные, с фото реальной детали. Отправка в день заказа. Запорожье и Днепр.',
+          'Б/у запчасти на пикапы и внедорожники с собственной авторазборки — проверенные, с фото реальной детали. Отправка в день заказа. Запорожье.',
       },
     })
   }

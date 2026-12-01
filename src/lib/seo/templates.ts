@@ -46,11 +46,11 @@ export const SEO_DEFAULTS: Record<SeoTemplateKey, string> = {
   // Home — no data tokens (uses the shop's own copy).
   homeTitle: 'DLSAuto — вживані автозапчастини з власної розбірки',
   homeDescription:
-    'Інтернет-магазин вживаних автозапчастин із власної розбірки. Перевірені деталі з фото, гарантія, відправка в день замовлення. Запоріжжя та Дніпро.',
+    'Інтернет-магазин вживаних автозапчастин із власної розбірки. Перевірені деталі з фото, гарантія, відправка в день замовлення. Запоріжжя.',
   // Category listing — {category} {count}
   categoryTitle: '{category} — вживані запчастини — DLSAuto',
   categoryDescription:
-    'Вживані деталі категорії «{category}» з власної розбірки DLSAuto. {count} — перевірені, з фото, гарантія. Запоріжжя та Дніпро.',
+    'Вживані деталі категорії «{category}» з власної розбірки DLSAuto. {count} — перевірені, з фото, гарантія. Запоріжжя.',
   // Brand listing — {brand} {count}
   brandTitle: 'Запчастини {brand} б/в — DLSAuto',
   brandDescription:
@@ -73,7 +73,7 @@ export const SEO_DEFAULTS: Record<SeoTemplateKey, string> = {
     '{name} — продано. Подивіться схожі вживані запчастини {brand} {model} у наявності на DLSAuto.',
   // Static CMS page fallback — {title}
   pageTitle: '{title} — DLSAuto',
-  pageDescription: 'Вживані автозапчастини з власної розбірки DLSAuto — Запоріжжя та Дніпро.',
+  pageDescription: 'Вживані автозапчастини з власної розбірки DLSAuto — Запоріжжя.',
 }
 
 /** Replace `{token}`s, drop empties, tidy the separators/punctuation they leave. */

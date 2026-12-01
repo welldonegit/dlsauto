@@ -6,8 +6,8 @@ import type { OpenStatus } from '@/lib/hours'
 
 /**
  * Building blocks for the Контакти page: pickup-point cards, channel cards and
- * the map stub. Two pickup points per the owner decision (31.10.2026); Дніпро
- * data is a placeholder until confirmed (PROJECT_CONTEXT §1).
+ * the map stub. One operating pickup point — Запоріжжя (01.12); Дніпро is
+ * planned and kept unpublished (ADR 0004, PROJECT_CONTEXT §1).
  */
 
 export type Pickup = {
@@ -29,21 +29,37 @@ export function PickupCard({ pickup }: { pickup: Pickup }) {
         borderRadius: 'var(--radius-lg)',
       }}
     >
-      <h2 className="font-semibold" style={{ margin: 0, fontSize: 'var(--text-18)', color: 'var(--color-neutral-900)' }}>
+      <h2
+        className="font-semibold"
+        style={{ margin: 0, fontSize: 'var(--text-18)', color: 'var(--color-neutral-900)' }}
+      >
         {pickup.city}
       </h2>
-      <ul className="flex flex-col" style={{ gap: 'var(--space-8)', margin: 0, padding: 0, listStyle: 'none' }}>
+      <ul
+        className="flex flex-col"
+        style={{ gap: 'var(--space-8)', margin: 0, padding: 0, listStyle: 'none' }}
+      >
         <InfoRow icon={<MapPinIcon size="20" />}>{pickup.address}</InfoRow>
         <InfoRow icon={<ClockIcon size="20" />}>{pickup.schedule}</InfoRow>
       </ul>
-      {pickup.status ? <StatusDot open={pickup.status.open}>{pickup.status.label}</StatusDot> : null}
+      {pickup.status ? (
+        <StatusDot open={pickup.status.open}>{pickup.status.label}</StatusDot>
+      ) : null}
     </article>
   )
 }
 
 function InfoRow({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <li className="flex items-start" style={{ gap: 'var(--space-12)', fontSize: 'var(--text-16)', lineHeight: 'var(--text-16--line-height)', color: 'var(--color-neutral-600)' }}>
+    <li
+      className="flex items-start"
+      style={{
+        gap: 'var(--space-12)',
+        fontSize: 'var(--text-16)',
+        lineHeight: 'var(--text-16--line-height)',
+        color: 'var(--color-neutral-600)',
+      }}
+    >
       <span className="shrink-0" style={{ color: 'var(--color-neutral-900)' }}>
         {icon}
       </span>
@@ -91,14 +107,28 @@ export function ChannelCard({ channel }: { channel: Channel }) {
         color: 'var(--color-neutral-900)',
       }}
     >
-      <span className="flex items-center justify-center" style={{ width: 'var(--icon-32)', height: 'var(--icon-32)', color: CHANNEL_COLOR[channel.kind] }}>
+      <span
+        className="flex items-center justify-center"
+        style={{
+          width: 'var(--icon-32)',
+          height: 'var(--icon-32)',
+          color: CHANNEL_COLOR[channel.kind],
+        }}
+      >
         <Icon size="24" />
       </span>
       <span className="flex min-w-0 flex-col" style={{ gap: 'var(--space-4)' }}>
         <span className="font-semibold" style={{ fontSize: 'var(--text-18)' }}>
           {channel.name}
         </span>
-        <span style={{ fontSize: 'var(--text-14)', lineHeight: 'var(--text-14--line-height)', color: 'var(--color-neutral-600)', textWrap: 'pretty' }}>
+        <span
+          style={{
+            fontSize: 'var(--text-14)',
+            lineHeight: 'var(--text-14--line-height)',
+            color: 'var(--color-neutral-600)',
+            textWrap: 'pretty',
+          }}
+        >
           {channel.text}
         </span>
       </span>
@@ -108,8 +138,8 @@ export function ChannelCard({ channel }: { channel: Channel }) {
 
 /**
  * Static map placeholder with the export's proportions (fills the column,
- * min-height 520 on desktop / 50vh (≥320) below). Two markers stand in for
- * Запоріжжя + Дніпро; a live map is wired in a later stage via an integration.
+ * min-height 520 on desktop / 50vh (≥320) below). A marker per published point
+ * (Запоріжжя today); a live map is wired in a later stage via an integration.
  */
 export function MapStub({ markers }: { markers: string[] }) {
   return (

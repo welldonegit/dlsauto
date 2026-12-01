@@ -4,7 +4,7 @@ import { pickupStatus, type OpenStatus, type Schedule, type Weekday } from '@/li
  * Bridge between the pickup-points `schedule` group (admin data) and the pure
  * hours rule. When open/close hours are not set, the schedule is treated as
  * unconfirmed → label "графік уточнюється" and no live status (DEV_CONTEXT §5,
- * PROJECT_CONTEXT §1: Дніпро schedule pending the client).
+ * PROJECT_CONTEXT §1).
  */
 export type PickupSchedule =
   | {

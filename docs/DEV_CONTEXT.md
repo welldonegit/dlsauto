@@ -110,7 +110,7 @@
 - Вычисляемые: isNew (receivedAt < 30 дней ИЛИ pinnedNew, Р9), fromSameCar (по donor, фолбэк model, Р8), salesCount, статус доступности (available = quantity; «Заброньовано» при available 0 и in_reserve > 0; «Продано» при available 0 и in_reserve 0 — Р39).
 - **Снято с модели:** `condition` (группа текст+фото) → `conditionLabel` + `conditionText` + `defectPhotos[]`; `checkMethod` не вводится (Р14); `settings.defaultWarrantyDays` не нужен (Р14).
 
-**pickup-points** — name («Запоріжжя»), address, schedule, mapCoords, phone, isDefault.
+**pickup-points** — name («Запоріжжя»), address, schedule, mapCoords, phone, isDefault, published (bool — на сайті показуються лише опубліковані пункти; `getPickupPoints` фільтрує `published=true`). Дніпро — в БД, але `published=false` (ще не працює, 01.12; ADR 0004 на майбутнє).
 
 **orders** — number, status (зеркало KeyCRM; значение `скасовано` ставит ручное действие отмены, этап 5), keycrmId, items[] (product, price — цена за единицу на момент, qty), customer (name, phone, email), delivery (type `np` | `delivery` | `pickup`, warehouse/point, address), payment (type, prepaymentAmount, monopayInvoiceId, paid), totals, utm, comment, syncStatus (`pending` | `synced` | `failed`), `idempotencyKey` (unique, скрытое — защита от повторной отправки формы/двойного клика, этап 5), createdAt. В админке — только чтение + действие «Скасувати замовлення» (менеджер+: статус `скасовано`, резерв возвращается в продажу) + ссылка в KeyCRM.
 

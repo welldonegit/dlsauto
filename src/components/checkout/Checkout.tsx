@@ -974,6 +974,25 @@ function PickupBlock({
   onSelect: (id: number) => void
   parts: (n: number) => string
 }) {
+  // One operating point → no choice to make (owner 01.12): show it as a static
+  // line, not a radio. The parent still passes its id as the order's pickup.
+  if (points.length <= 1) {
+    const p = points[0]
+    if (!p) return null
+    return (
+      <div className="dls-co__pickup dls-co__pickup--single">
+        <p className="dls-co__pickText">
+          <span className="dls-co__pickCity">{p.city}</span>
+          <span className="dls-co__pickMeta">
+            {' · '}
+            {p.address}
+            {p.hours ? `, ${p.hours}` : ''}
+          </span>
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="dls-co__pickup" role="radiogroup" aria-label={dict.pickup}>
       {points.map((p) => {

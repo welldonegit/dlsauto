@@ -586,6 +586,10 @@ export interface PickupPoint {
     lng?: number | null;
   };
   isDefault?: boolean | null;
+  /**
+   * Лише опубліковані пункти видно на сайті. Дніпро — ще не працює (01.12).
+   */
+  published?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1448,6 +1452,7 @@ export interface PickupPointsSelect<T extends boolean = true> {
         lng?: T;
       };
   isDefault?: T;
+  published?: T;
   updatedAt?: T;
   createdAt?: T;
 }

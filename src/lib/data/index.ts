@@ -52,6 +52,7 @@ export const getPickupPoints = unstable_cache(
     const res = await payload.find({
       collection: 'pickup-points',
       locale,
+      where: { published: { equals: true } },
       limit: 100,
       sort: 'createdAt',
       depth: 0,

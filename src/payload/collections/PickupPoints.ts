@@ -4,9 +4,11 @@ import { anyone, isAdmin } from '../access'
 
 /**
  * Pickup points (DEV_CONTEXT §4): name, address, schedule, mapCoords, phone,
- * isDefault. `schedule` is structured (weekday range + open/close hour) so the
- * "Зараз відкрито" status can be computed in Europe/Kyiv (src/lib/hours).
- * Scales to N points. Dnipro values are placeholders until the client confirms.
+ * isDefault, published. `schedule` is structured (weekday range + open/close
+ * hour) so the "Зараз відкрито" status can be computed in Europe/Kyiv
+ * (src/lib/hours). Scales to N points. Only `published` points are shown on the
+ * site (`getPickupPoints`); Дніпро is unpublished — planned, not operating yet
+ * (ADR 0004 kept for the future, 01.12).
  */
 const WEEKDAYS = [
   { label: 'Понеділок', value: '1' },
@@ -94,6 +96,16 @@ export const PickupPoints: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       label: 'Пункт за замовчуванням',
+    },
+    {
+      name: 'published',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Опубліковано (показувати на сайті)',
+      admin: {
+        position: 'sidebar',
+        description: 'Лише опубліковані пункти видно на сайті. Дніпро — ще не працює (01.12).',
+      },
     },
   ],
 }
