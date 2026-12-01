@@ -7,6 +7,7 @@ import { addProductToCart } from '@/lib/cartAdd'
 import { openQuickView } from '@/lib/quickView'
 import { useSelectedCar } from '@/lib/selectedCar'
 import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
+import type { Product } from '@/payload-types'
 
 /**
  * ProductCard — the keystone card (DLSProductCard export). Fixed 4/5 photo with
@@ -60,6 +61,8 @@ export type ProductCardData = {
   specs: { k: string; v: string }[]
   /** Condition note (product.condition.text) — shown in the quick-view. */
   condition?: string | null
+  /** Rich-text description (product.description) — shown in the quick-view «Опис». */
+  description?: Product['description']
   /** Inspection video (mp4) — the extra quick-view gallery slide, if any. */
   video?: string | null
 }

@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { ProductCardData } from '@/components/ProductCard'
+import { RichText } from '@/components/ui/RichText'
 import { addProductToCart } from '@/lib/cartAdd'
+import { condTextToShow, hasRichText } from '@/lib/description'
 import { useSelectedCar } from '@/lib/selectedCar'
 import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
 
@@ -19,9 +21,6 @@ import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
  * Esc / scrim close, focus trapped and restored to the opener. "В кошик" adds
  * the part to the cart (toast + header badge); the heart writes the wishlist.
  */
-
-const GENERIC_CONDITION =
-  'Деталь перевірена, кріплення цілі. Дрібні сліди експлуатації позначені маркером на фото, на роботу не впливають.'
 
 type Slide = { type: 'photo' | 'video'; src: string }
 
@@ -607,32 +606,47 @@ export function QuickView({
                 </div>
               ) : null}
 
-              <div
-                aria-hidden="true"
-                style={{
-                  margin: 'var(--space-24) 0',
-                  height: 'var(--border-hairline)',
-                  background: 'var(--color-neutral-200)',
-                }}
-              />
-
-              <h3
-                className="text-15"
-                style={{ margin: 0, fontWeight: 600, color: 'var(--color-neutral-900)' }}
-              >
-                Опис
-              </h3>
-              <p
-                className="text-15"
-                style={{
+              {(() => {
+                // «Опис» (owner 01.12): description first, then condition text —
+                // unless it is a bare condition label. Both empty → no section.
+                const hasDesc = hasRichText(data.description)
+                const cond = condTextToShow(data.condition)
+                if (!hasDesc && !cond) return null
+                const textStyle = {
                   margin: 'var(--space-8) 0 0',
                   lineHeight: 1.5,
                   color: 'var(--color-neutral-900)',
-                  textWrap: 'pretty',
-                }}
-              >
-                {data.condition || GENERIC_CONDITION}
-              </p>
+                  textWrap: 'pretty' as const,
+                }
+                return (
+                  <>
+                    <div
+                      aria-hidden="true"
+                      style={{
+                        margin: 'var(--space-24) 0',
+                        height: 'var(--border-hairline)',
+                        background: 'var(--color-neutral-200)',
+                      }}
+                    />
+                    <h3
+                      className="text-15"
+                      style={{ margin: 0, fontWeight: 600, color: 'var(--color-neutral-900)' }}
+                    >
+                      Опис
+                    </h3>
+                    {hasDesc ? (
+                      <div className="text-15" style={textStyle}>
+                        <RichText content={data.description} />
+                      </div>
+                    ) : null}
+                    {cond ? (
+                      <p className="text-15" style={textStyle}>
+                        {cond}
+                      </p>
+                    ) : null}
+                  </>
+                )
+              })()}
 
               {data.specs.length ? (
                 <dl className="flex flex-col" style={{ margin: 'var(--space-24) 0 0' }}>

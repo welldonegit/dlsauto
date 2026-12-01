@@ -82,6 +82,7 @@ export function toProductCardData(
     city: pickup?.name ?? '',
     specs: [...(p.specValues ?? []), ...(p.specs ?? [])].map((s) => ({ k: s.label, v: s.value })),
     condition: p.conditionText ?? null,
+    description: p.description ?? null,
     video: videoUrl(p.photos),
   }
 }

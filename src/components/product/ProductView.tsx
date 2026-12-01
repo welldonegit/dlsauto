@@ -2,6 +2,8 @@ import Link from 'next/link'
 
 import type { ProductCardData } from '@/components/ProductCard'
 import { Container } from '@/components/ui/layout'
+import { RichText } from '@/components/ui/RichText'
+import { condTextToShow, hasRichText } from '@/lib/description'
 import type { Locale } from '@/i18n/config'
 import { toReco, relatedTypesOf } from '@/lib/reco'
 import { toProductCardData } from '@/lib/productCard'
@@ -182,6 +184,12 @@ export function ProductView({
   const defectImgs = (product.defectPhotos ?? [])
     .map((m) => (m && typeof m === 'object' ? (m.sizes?.card?.url ?? m.url ?? null) : null))
     .filter((u): u is string => !!u)
+  // «Опис» (owner 01.12): description first, then condition text (unless it is a
+  // bare condition label — the chip already shows that). Hide the section when
+  // both are empty.
+  const hasDesc = hasRichText(product.description)
+  const condText = condTextToShow(product.conditionText)
+  const showCond = hasDesc || !!condText || (isDefects && defectImgs.length > 0)
 
   // «Може знадобитися» (5a): alternatives (OEM/cross within type + model, Р44/Р52)
   // and the donor's other in-stock parts (fromSameCar, Р50). Mapped to card data
@@ -339,73 +347,80 @@ export function ProductView({
             </section>
 
             {/* condition */}
-            <section aria-labelledby="pd-cond" className="dls-pd__cond">
-              <div className="dls-pd__condHead">
-                <h2 id="pd-cond" className="dls-pd__h2">
-                  Опис
-                </h2>
-                {product.conditionLabel === 'used_checked' ? (
-                  <span className="dls-pd__condChip dls-pd__condChip--ok">
-                    <svg viewBox="0 0 24 24" aria-hidden>
-                      <path
-                        d="M20 6 9 17l-5-5"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    Перевірено
-                  </span>
-                ) : (
-                  <span className="dls-pd__condChip">{COND_LABEL[product.conditionLabel]}</span>
-                )}
-              </div>
-              {isDefects ? (
-                <>
-                  {product.conditionText ? (
-                    <div className="dls-pd__defect">
+            {showCond ? (
+              <section aria-labelledby="pd-cond" className="dls-pd__cond">
+                <div className="dls-pd__condHead">
+                  <h2 id="pd-cond" className="dls-pd__h2">
+                    Опис
+                  </h2>
+                  {product.conditionLabel === 'used_checked' ? (
+                    <span className="dls-pd__condChip dls-pd__condChip--ok">
                       <svg viewBox="0 0 24 24" aria-hidden>
-                        <circle
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                        />
                         <path
-                          d="M12 8v4"
+                          d="M20 6 9 17l-5-5"
                           fill="none"
                           stroke="currentColor"
                           strokeWidth={2}
                           strokeLinecap="round"
-                        />
-                        <path
-                          d="M12 16h.01"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth={2}
-                          strokeLinecap="round"
+                          strokeLinejoin="round"
                         />
                       </svg>
-                      <p>{product.conditionText}</p>
-                    </div>
-                  ) : null}
-                  {defectImgs.length ? (
-                    <div className="dls-pd__defectPhotos">
-                      {defectImgs.map((src) => (
-                        // eslint-disable-next-line @next/next/no-img-element -- defect thumbnail
-                        <img key={src} src={src} alt="Фото дефекту деталі" />
-                      ))}
-                    </div>
-                  ) : null}
-                </>
-              ) : product.conditionText ? (
-                <p className="dls-pd__condText">{product.conditionText}</p>
-              ) : null}
-            </section>
+                      Перевірено
+                    </span>
+                  ) : (
+                    <span className="dls-pd__condChip">{COND_LABEL[product.conditionLabel]}</span>
+                  )}
+                </div>
+                {hasDesc ? (
+                  <div className="dls-pd__desc">
+                    <RichText content={product.description} />
+                  </div>
+                ) : null}
+                {isDefects ? (
+                  <>
+                    {condText ? (
+                      <div className="dls-pd__defect">
+                        <svg viewBox="0 0 24 24" aria-hidden>
+                          <circle
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                          />
+                          <path
+                            d="M12 8v4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                            strokeLinecap="round"
+                          />
+                          <path
+                            d="M12 16h.01"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <p>{condText}</p>
+                      </div>
+                    ) : null}
+                    {defectImgs.length ? (
+                      <div className="dls-pd__defectPhotos">
+                        {defectImgs.map((src) => (
+                          // eslint-disable-next-line @next/next/no-img-element -- defect thumbnail
+                          <img key={src} src={src} alt="Фото дефекту деталі" />
+                        ))}
+                      </div>
+                    ) : null}
+                  </>
+                ) : condText ? (
+                  <p className="dls-pd__condText">{condText}</p>
+                ) : null}
+              </section>
+            ) : null}
 
             {/* characteristics list — Р52/Р53 live here (owner decision 25.11) */}
             <ProductSpecList rows={specRows} />

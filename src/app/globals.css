@@ -2335,6 +2335,11 @@
     line-height: 1.5;
     color: var(--color-neutral-900);
   }
+  .dls-pd__desc {
+    font-size: var(--text-15);
+    line-height: 1.5;
+    color: var(--color-neutral-900);
+  }
 
   /* defect box (Р34 / owner 25.11) — only for «Б/в, з дефектами» */
   .dls-pd__defect {
