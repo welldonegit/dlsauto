@@ -589,7 +589,14 @@ export const getSitemapPartTypeModels = unstable_cache(
         }
       }
     }
-    return [...agg.values()].filter((c) => c.n >= COMBO_INDEX_MIN).map(({ n: _n, ...c }) => c)
+    return [...agg.values()]
+      .filter((c) => c.n >= COMBO_INDEX_MIN)
+      .map((c) => ({
+        brandSlug: c.brandSlug,
+        modelSlug: c.modelSlug,
+        partTypeSlug: c.partTypeSlug,
+        updatedAt: c.updatedAt,
+      }))
   },
   ['sitemap-part-type-models'],
   { tags: [TAG.products] },
