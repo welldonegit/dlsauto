@@ -78,6 +78,23 @@ export const Seo: GlobalConfig = {
     },
     {
       type: 'collapsible',
+      label: 'Тип + модель',
+      admin: { initCollapsed: true },
+      fields: [
+        title(
+          'partTypeModelTitle',
+          'Тип + модель — title',
+          '{partType} {brand} {model} {years} {count}',
+        ),
+        desc(
+          'partTypeModelDescription',
+          'Тип + модель — description',
+          '{partType} {brand} {model} {years} {count}',
+        ),
+      ],
+    },
+    {
+      type: 'collapsible',
       label: 'Товар',
       admin: { initCollapsed: true },
       fields: [

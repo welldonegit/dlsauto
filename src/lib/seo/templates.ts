@@ -30,6 +30,8 @@ export const SEO_TEMPLATE_KEYS = [
   'brandDescription',
   'modelTitle',
   'modelDescription',
+  'partTypeModelTitle',
+  'partTypeModelDescription',
   'productTitle',
   'productDescription',
   'productSoldTitle',
@@ -59,6 +61,11 @@ export const SEO_DEFAULTS: Record<SeoTemplateKey, string> = {
   modelTitle: 'Запчастини {brand} {model} {years} б/в — DLSAuto',
   modelDescription:
     'Вживані запчастини на {brand} {model} {years} з власної розбірки. {count} у наявності, перевірені, з фото та гарантією.',
+  // Part type + model landing — {partType} {brand} {model} {years} {count}. Years
+  // are kept so two generations of one model get distinct titles (Stage 8c).
+  partTypeModelTitle: '{partType} {brand} {model} {years} б/в — DLSAuto',
+  partTypeModelDescription:
+    '{partType} на {brand} {model} {years} — вживані, {count} у наявності. Перевірені, з фото, гарантія, відправка в день замовлення.',
   // Product — {name} leads (it encodes type/brand/model/OEM); the {sku} that
   // follows is the unique discriminator. The catalog genuinely lists the same
   // used part as several units with an identical name+OEM, so without {sku}
@@ -234,6 +241,27 @@ export function modelMeta(seo: SeoGlobal, brand: Brand, model: Model, countLabel
   return {
     title: fill(pick('modelTitle', seo), vars, TITLE_MAX),
     description: fill(pick('modelDescription', seo), vars, DESC_MAX),
+  }
+}
+
+/** Part type + model landing (Stage 8c). Years kept so generations don't collide. */
+export function partTypeModelMeta(
+  seo: SeoGlobal,
+  partType: Pick<PartType, 'name'>,
+  brand: Brand,
+  model: Model,
+  countLabel: string,
+): Meta {
+  const vars = {
+    partType: partType.name,
+    brand: brand.name,
+    model: modelDisplayName(model),
+    years: modelYears(model),
+    count: countLabel,
+  }
+  return {
+    title: fill(pick('partTypeModelTitle', seo), vars, TITLE_MAX),
+    description: fill(pick('partTypeModelDescription', seo), vars, DESC_MAX),
   }
 }
 

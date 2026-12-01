@@ -2151,6 +2151,14 @@ export interface Seo {
    */
   modelDescription?: string | null;
   /**
+   * Заголовок (~60 знаків). Токени: {partType} {brand} {model} {years} {count}
+   */
+  partTypeModelTitle?: string | null;
+  /**
+   * Опис (~155 знаків). Токени: {partType} {brand} {model} {years} {count}
+   */
+  partTypeModelDescription?: string | null;
+  /**
    * Заголовок (~60 знаків). Токени: {name} {sku} {partType} {position} {brand} {model} {years} (прибрати {sku} = ризик дублів title)
    */
   productTitle?: string | null;
@@ -2288,6 +2296,8 @@ export interface SeoSelect<T extends boolean = true> {
   brandDescription?: T;
   modelTitle?: T;
   modelDescription?: T;
+  partTypeModelTitle?: T;
+  partTypeModelDescription?: T;
   productTitle?: T;
   productDescription?: T;
   productSoldTitle?: T;
