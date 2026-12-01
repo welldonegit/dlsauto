@@ -776,8 +776,10 @@ function CityField({
   pick: (c: ShippingCity) => void
 }) {
   const [focus, setFocus] = useState(false)
+  const [active, setActive] = useState(-1)
+  const [dismissed, setDismissed] = useState(false)
   const up = focus || !!value
-  const open = focus && sugg.length > 0
+  const open = focus && sugg.length > 0 && !dismissed
   return (
     <div className="dls-co__field dls-co__combo">
       <div
@@ -794,18 +796,54 @@ function CityField({
           role="combobox"
           aria-controls="co-city-list"
           aria-expanded={open}
+          aria-autocomplete="list"
+          aria-activedescendant={open && active >= 0 ? `co-city-opt-${active}` : undefined}
           className="dls-co__input"
           value={value}
-          onChange={(e) => onInput(e.target.value)}
+          onChange={(e) => {
+            setDismissed(false)
+            setActive(-1) // a new query invalidates the keyboard highlight
+            onInput(e.target.value)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              if (!open) {
+                setDismissed(false)
+                return
+              }
+              e.preventDefault()
+              setActive((i) => Math.min(i + 1, sugg.length - 1))
+            } else if (e.key === 'ArrowUp') {
+              if (!open) return
+              e.preventDefault()
+              setActive((i) => Math.max(i - 1, 0))
+            } else if (e.key === 'Enter') {
+              if (open && active >= 0 && active < sugg.length) {
+                e.preventDefault() // choose the option, don't submit the form
+                pick(sugg[active])
+              }
+            } else if (e.key === 'Escape') {
+              if (open) {
+                e.preventDefault()
+                setDismissed(true)
+                setActive(-1)
+              }
+            }
+          }}
           onFocus={() => setFocus(true)}
           onBlur={() => setTimeout(() => setFocus(false), 120)}
         />
       </div>
       {open ? (
         <ul id="co-city-list" role="listbox" className="dls-co__listbox">
-          {sugg.map((c) => (
-            <li key={c.ref} role="option" aria-selected={false}>
-              <button type="button" onMouseDown={() => pick(c)}>
+          {sugg.map((c, i) => (
+            <li key={c.ref} id={`co-city-opt-${i}`} role="option" aria-selected={i === active}>
+              <button
+                type="button"
+                data-active={i === active ? 'true' : undefined}
+                onMouseDown={() => pick(c)}
+                onMouseEnter={() => setActive(i)}
+              >
                 {c.name}
                 {c.area ? <span className="dls-co__suggArea"> · {c.area}</span> : null}
               </button>

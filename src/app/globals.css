@@ -4784,7 +4784,8 @@
     border-radius: var(--radius-sm);
     cursor: pointer;
   }
-  .dls-co__listbox button:hover {
+  .dls-co__listbox button:hover,
+  .dls-co__listbox button[data-active='true'] {
     background: var(--color-neutral-100);
   }
   .dls-co__suggArea {
