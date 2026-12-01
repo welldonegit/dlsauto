@@ -12,14 +12,22 @@ function npRes(data: unknown[]): Response {
 }
 
 describe('novaposhta', () => {
-  it('is not configured without a key', () => {
-    expect(novaposhta.isConfigured({ apiKey: '' })).toBe(false)
+  it('is always configured (public reference dictionaries, key optional)', () => {
+    expect(novaposhta.isConfigured({ apiKey: '' })).toBe(true)
     expect(novaposhta.isConfigured({ apiKey: 'k' })).toBe(true)
   })
 
-  it('returns [] for a short query or no key', async () => {
+  it('returns [] for a short query', async () => {
     expect(await novaposhta.searchCities('д', { apiKey: 'k' })).toEqual([])
-    expect(await novaposhta.searchCities('Дніпро', { apiKey: '' })).toEqual([])
+  })
+
+  it('searches with an empty key (reference method is public)', async () => {
+    const fetchImpl = vi.fn(async (_u: string, init?: RequestInit) => {
+      expect(JSON.parse(init?.body as string).apiKey).toBe('')
+      return npRes([{ Ref: 'c1', Description: 'Дніпро' }])
+    })
+    const cities = await novaposhta.searchCities('Дніпро', { apiKey: '', fetchImpl })
+    expect(cities).toEqual([{ ref: 'c1', name: 'Дніпро', area: undefined }])
   })
 
   it('maps getCities into ShippingCity[]', async () => {
