@@ -337,6 +337,10 @@ export interface Category {
 export interface PartType {
   id: number;
   name: string;
+  /**
+   * URL-адреса. Генерується з назви, можна змінити вручну.
+   */
+  slug?: string | null;
   category: number | Category;
   positionRule: 'lr' | 'fb' | 'any' | 'seat' | 'none';
   /**
@@ -1313,6 +1317,7 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface PartTypesSelect<T extends boolean = true> {
   name?: T;
+  slug?: T;
   category?: T;
   positionRule?: T;
   broad?: T;

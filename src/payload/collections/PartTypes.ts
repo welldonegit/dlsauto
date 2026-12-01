@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone, isAdmin } from '../access'
+import { slugField } from '../fields'
 
 /**
  * PartTypes (DEV_CONTEXT §4, CATALOG_PLAN §7) — the 107-type reference book.
@@ -23,6 +24,9 @@ export const PartTypes: CollectionConfig = {
   },
   fields: [
     { name: 'name', type: 'text', required: true, label: 'Тип деталі' },
+    // URL slug for the «тип + модель» landing page (§8); generated from the
+    // name, editable. Stage 8c.
+    slugField('name'),
     {
       type: 'row',
       fields: [
