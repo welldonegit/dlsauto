@@ -7,6 +7,7 @@ import { toReco, relatedTypesOf } from '@/lib/reco'
 import { toProductCardData } from '@/lib/productCard'
 import { alternatives, availability, boughtTogether, fromSameCar, modelYears } from '@/lib/rules'
 import { formatScheduleLabel } from '@/lib/schedule'
+import { productImageAlt } from '@/lib/seo/templates'
 import type { Brand, Donor, Media, Model, Product } from '@/payload-types'
 
 import { ProductBuyActions } from './ProductBuyActions'
@@ -262,7 +263,7 @@ export function ProductView({
 
         <div className="dls-pd__layout">
           <div className="dls-pd__galCol">
-            <ProductGallery slides={slides} name={product.name} />
+            <ProductGallery slides={slides} imageAlt={productImageAlt(product)} />
           </div>
 
           <div className="dls-pd__panel">

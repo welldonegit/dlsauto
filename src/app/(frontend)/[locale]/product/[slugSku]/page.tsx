@@ -62,7 +62,16 @@ export async function generateMetadata({
       inReserve: product.inReserve ?? 0,
     }) === 'sold'
   const m = productMeta(seo, product, { sold, pickupPoints })
-  return coreMetadata({ locale, path: canonical, title: m.title, description: m.description })
+  const mainPhoto = (product.photos ?? [])
+    .map((ph) => (ph && typeof ph === 'object' ? (ph.sizes?.card?.url ?? ph.url ?? null) : null))
+    .find((u): u is string => !!u)
+  return coreMetadata({
+    locale,
+    path: canonical,
+    title: m.title,
+    description: m.description,
+    image: mainPhoto,
+  })
 }
 
 export default async function ProductRoutePage({

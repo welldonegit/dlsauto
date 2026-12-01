@@ -41,26 +41,47 @@ export function metadataBase(): URL {
 
 /**
  * Core Metadata for a page: metadataBase + title/description + canonical and
- * hreflang for the given locale-less `path`. Open Graph / Twitter are layered on
- * by `socialMetadata` (Stage 8b §4). The one place title/description become a
- * Next `Metadata` object, so every page's `generateMetadata` stays a few lines.
+ * hreflang for the given locale-less `path`, plus Open Graph and Twitter Card
+ * (Stage 8b §4). `image` (e.g. a product's main photo, relative or absolute) is
+ * resolved against metadataBase by Next; without it the Twitter card is a plain
+ * summary. The one place title/description become a Next `Metadata` object, so
+ * every page's `generateMetadata` stays a few lines.
  */
 export function coreMetadata({
   locale,
   path,
   title,
   description,
+  image,
 }: {
   locale: Locale
   path: string
   title: string
   description: string
+  image?: string | null
 }): Metadata {
+  const url = locale === 'uk' ? path : ruPath(path)
+  const images = image ? [{ url: image }] : undefined
   return {
     metadataBase: metadataBase(),
     title,
     description,
     alternates: localeAlternates(locale, path),
+    openGraph: {
+      type: 'website',
+      siteName: 'DLSAuto',
+      title,
+      description,
+      url,
+      locale: locale === 'uk' ? 'uk_UA' : 'ru_RU',
+      ...(images ? { images } : {}),
+    },
+    twitter: {
+      card: image ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
   }
 }
 

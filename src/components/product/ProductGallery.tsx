@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Slide = { src: string; isVideo: boolean; videoSrc?: string | null }
 
-export function ProductGallery({ slides, name }: { slides: Slide[]; name: string }) {
+export function ProductGallery({ slides, imageAlt }: { slides: Slide[]; imageAlt: string }) {
   const list = slides.length ? slides : [{ src: '', isVideo: false }]
   const [idx, setIdx] = useState(0)
   const [hover, setHover] = useState(false)
@@ -80,7 +80,7 @@ export function ProductGallery({ slides, name }: { slides: Slide[]; name: string
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={cur.src}
-              alt={`${name} — фото ${idx + 1} з ${total}`}
+              alt={`${imageAlt} — фото ${idx + 1} з ${total}`}
               onClick={openLb}
               className="dls-pd-gallery__media dls-pd-gallery__media--zoom"
             />
@@ -170,7 +170,7 @@ export function ProductGallery({ slides, name }: { slides: Slide[]; name: string
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={cur.src}
-                alt={`${name} — фото ${idx + 1} з ${total}`}
+                alt={`${imageAlt} — фото ${idx + 1} з ${total}`}
                 className="dls-pd-lb__media"
               />
             )}
