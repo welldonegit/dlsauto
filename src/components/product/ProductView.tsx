@@ -5,12 +5,20 @@ import { Container } from '@/components/ui/layout'
 import { RichText } from '@/components/ui/RichText'
 import { condTextToShow, hasRichText } from '@/lib/description'
 import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { toReco, relatedTypesOf } from '@/lib/reco'
 import { toProductCardData } from '@/lib/productCard'
-import { alternatives, availability, boughtTogether, fromSameCar, modelYears } from '@/lib/rules'
+import {
+  alternatives,
+  availability,
+  boughtTogether,
+  fromSameCar,
+  isBulky,
+  modelYears,
+} from '@/lib/rules'
 import { formatScheduleLabel } from '@/lib/schedule'
 import { productImageAlt } from '@/lib/seo/templates'
-import type { Brand, Donor, Media, Model, Product } from '@/payload-types'
+import type { Brand, Donor, Media, Model, PartType, Product } from '@/payload-types'
 
 import { ProductBuyActions } from './ProductBuyActions'
 import { ProductCarFit, type BrandOpt } from './ProductCarFit'
@@ -64,6 +72,7 @@ export function ProductView({
   modelsByBrand,
   brandLogoById,
   delivery,
+  prepaymentAmount,
   locale,
 }: {
   product: Product
@@ -72,12 +81,25 @@ export function ProductView({
   /** «тип + модель» breadcrumb link, present only when that page is indexable (8c). */
   typeModelCrumb?: { name: string; href: string } | null
   delivery: DeliveryCopy
+  /** Prepayment amount (₴) for the bulky-part payment line (settings.payment.prepayment.amount). */
+  prepaymentAmount?: number | null
   brands: BrandOpt[]
   modelsByBrand: Record<string, BrandOpt[]>
   brandLogoById: Map<number, string | null>
   locale: Locale
 }) {
   const prefix = locale === 'uk' ? '' : '/ru'
+
+  // Payment benefit line (client 01.12): bulky parts need prepayment, small ones
+  // may pay on delivery. Bulkiness = product override over its part type (§5).
+  const partTypeBulky =
+    product.partType && typeof product.partType === 'object'
+      ? (product.partType as PartType).bulky
+      : null
+  const t = getDictionary(locale).product
+  const paymentLine = isBulky(product.bulkyOverride, partTypeBulky)
+    ? t.payLineBulky.replace('{amount}', group(prepaymentAmount ?? 3000))
+    : t.payLineSmall
 
   // Gallery slides: image photos first, inspection video (mp4) last.
   const photoImgs: string[] = []
@@ -343,6 +365,10 @@ export function ProductView({
                     <span>{b.text}</span>
                   </li>
                 ))}
+                <li>
+                  {PAYMENT_ICON}
+                  <span>{paymentLine}</span>
+                </li>
               </ul>
             </section>
 
@@ -585,34 +611,31 @@ const BENEFITS: { text: string; icon: React.ReactNode }[] = [
       </svg>
     ),
   },
-  {
-    // Payment copy follows PROJECT_CONTEXT §1/§3.1 (texts = PROJECT_CONTEXT, not
-    // the export): neutral, no cash-on-delivery promise until the client confirms
-    // it (open question №1). Export literal was «Оплата при отриманні або monoPay».
-    text: 'Картка онлайн (monoPay) або готівка при самовивозі',
-    icon: (
-      <svg viewBox="0 0 24 24" aria-hidden className="dls-pd__benIco">
-        <rect
-          x="2"
-          y="5"
-          width="20"
-          height="14"
-          rx="2"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.75}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M2 10h20"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.75}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    ),
-  },
 ]
+
+// Payment line is rendered separately — its copy is bulky-dependent (client
+// 01.12), so the text comes from the dictionary at render time, icon stays fixed.
+const PAYMENT_ICON = (
+  <svg viewBox="0 0 24 24" aria-hidden className="dls-pd__benIco">
+    <rect
+      x="2"
+      y="5"
+      width="20"
+      height="14"
+      rx="2"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M2 10h20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)

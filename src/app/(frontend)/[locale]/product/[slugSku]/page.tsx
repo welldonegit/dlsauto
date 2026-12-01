@@ -184,6 +184,7 @@ export default async function ProductRoutePage({
         modelsByBrand={modelsByBrand}
         brandLogoById={brandLogoById}
         delivery={settings.delivery ?? null}
+        prepaymentAmount={settings.payment?.prepayment?.amount ?? null}
         locale={loc}
       />
       <Footer />
