@@ -84,7 +84,7 @@ export const Seo: GlobalConfig = {
         title(
           'productTitle',
           'Товар — title',
-          '{name} {partType} {position} {brand} {model} {years}',
+          '{name} {sku} {partType} {position} {brand} {model} {years} (прибрати {sku} = ризик дублів title)',
         ),
         desc(
           'productDescription',
@@ -98,7 +98,7 @@ export const Seo: GlobalConfig = {
       label: 'Проданий товар',
       admin: { initCollapsed: true },
       fields: [
-        title('productSoldTitle', 'Продано — title', '{partType} {brand} {model} {name}'),
+        title('productSoldTitle', 'Продано — title', '{name} {sku} {partType} {brand} {model}'),
         desc('productSoldDescription', 'Продано — description', '{name} {brand} {model}'),
       ],
     },

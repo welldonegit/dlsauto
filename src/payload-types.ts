@@ -2132,7 +2132,7 @@ export interface Seo {
    */
   modelDescription?: string | null;
   /**
-   * Заголовок (~60 знаків). Токени: {name} {partType} {position} {brand} {model} {years}
+   * Заголовок (~60 знаків). Токени: {name} {sku} {partType} {position} {brand} {model} {years} (прибрати {sku} = ризик дублів title)
    */
   productTitle?: string | null;
   /**
@@ -2140,7 +2140,7 @@ export interface Seo {
    */
   productDescription?: string | null;
   /**
-   * Заголовок (~60 знаків). Токени: {partType} {brand} {model} {name}
+   * Заголовок (~60 знаків). Токени: {name} {sku} {partType} {brand} {model}
    */
   productSoldTitle?: string | null;
   /**

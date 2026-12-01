@@ -59,14 +59,16 @@ export const SEO_DEFAULTS: Record<SeoTemplateKey, string> = {
   modelTitle: 'Запчастини {brand} {model} {years} б/в — DLSAuto',
   modelDescription:
     'Вживані запчастини на {brand} {model} {years} з власної розбірки. {count} у наявності, перевірені, з фото та гарантією.',
-  // Product — the authored {name} already encodes type/brand/model/OEM and is
-  // unique per part, so it leads the title; the structured facts go in the
-  // description (a shared template across variants would collapse to duplicates).
-  productTitle: '{name} — DLSAuto',
+  // Product — {name} leads (it encodes type/brand/model/OEM); the {sku} that
+  // follows is the unique discriminator. The catalog genuinely lists the same
+  // used part as several units with an identical name+OEM, so without {sku}
+  // their titles collapse to duplicates (owner decision 01.12). productMeta
+  // shortens {name} so the full {sku} always survives the 60-char clamp.
+  productTitle: '{name} · {sku} — DLSAuto',
   productDescription:
     '{partType} {position} на {brand} {model} {years}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.',
   // Sold product — its own template (part sold, alternatives exist)
-  productSoldTitle: '{name} — продано — DLSAuto',
+  productSoldTitle: '{name} — продано · {sku} — DLSAuto',
   productSoldDescription:
     '{name} — продано. Подивіться схожі вживані запчастини {brand} {model} у наявності на DLSAuto.',
   // Static CMS page fallback — {title}
@@ -80,6 +82,7 @@ export function render(template: string, vars: Record<string, string | null | un
   return out
     .replace(/«\s*»/g, '') // empty «quotes» left by a missing token
     .replace(/\(\s*\)/g, '') // empty (parens)
+    .replace(/\s+на(?=\s*[.,;]|\s*$)/giu, '') // "{part} на {brand}" with no brand → drop dangling preposition
     .replace(/\s+([,.;:!?»])/g, '$1') // space before punctuation
     .replace(/([«(])\s+/g, '$1') // space after opening quote/paren
     .replace(/(?:[.!?]\s*){2,}/g, '. ') // ". ." → ". " (dropped sentence)
@@ -109,6 +112,25 @@ function fill(
   return clamp(render(template, vars), max)
 }
 
+/**
+ * Product title: like `fill`, but shortens `{name}` first so the rest of the
+ * rendered template (notably the unique `{sku}`) always survives the clamp.
+ * Without this a long name would push `{sku}` past `max` and get cut, letting
+ * two same-named units collide again.
+ */
+function fillProductTitle(
+  template: string,
+  vars: Record<string, string | null | undefined>,
+  max: number,
+): string {
+  const SENTINEL = '' // 1-char stand-in to measure the non-name overhead
+  const overhead = render(template, { ...vars, name: SENTINEL }).length - 1
+  // Leave a char of slack so a clamp ellipsis on the name can't crowd out {sku}.
+  const room = Math.max(0, max - overhead - 1)
+  const name = clamp(vars.name ?? '', room)
+  return clamp(render(template, { ...vars, name }), max)
+}
+
 // ---------------------------------------------------------------- extractors
 const obj = <T>(v: number | T | null | undefined): T | null =>
   v && typeof v === 'object' ? (v as T) : null
@@ -126,6 +148,12 @@ export function conditionLabel(value: Product['conditionLabel'] | null | undefin
     default:
       return 'Б/в'
   }
+}
+
+/** Position label for prose: '' instead of the '—' UI placeholder when unset. */
+function positionDisplay(value: Position | null | undefined): string {
+  const label = positionLabel(value)
+  return label === '—' ? '' : label
 }
 
 /** First OEM number as an "OEM 12345" phrase, or '' when none. */
@@ -223,8 +251,11 @@ export function productMeta(
   const partType = obj<PartType>(product.partType)
   const vars = {
     name: product.name,
+    sku: product.sku,
     partType: partType?.name ?? '',
-    position: positionLabel(product.position as Position | null | undefined),
+    // positionLabel yields '—' (a UI-table placeholder) when there is no
+    // position; in prose that would leave a stray dash, so drop it.
+    position: positionDisplay(product.position as Position | null | undefined),
     brand: brand?.name ?? '',
     model: model ? modelDisplayName(model) : '',
     years: model ? modelYears(model) : '',
@@ -238,7 +269,7 @@ export function productMeta(
   return {
     title: product.seoTitle?.trim()
       ? clamp(product.seoTitle.trim(), TITLE_MAX)
-      : fill(pick(titleKey, seo), vars, TITLE_MAX),
+      : fillProductTitle(pick(titleKey, seo), vars, TITLE_MAX),
     description: product.seoDescription?.trim()
       ? clamp(product.seoDescription.trim(), DESC_MAX)
       : fill(pick(descKey, seo), vars, DESC_MAX),

@@ -18,7 +18,8 @@
 | 5 | Кошик, чекаут, НП, Delivery, monoPay, передплата, email + скасування замовлення, лист менеджеру | 🟡 на перевірці (станом на 30.11.2026) | `docs/stages/STAGE_5_PROMPT.md` | `docs/stages/STAGE_5_REPORT.md` |
 | 6 | KeyCRM, Prom, Telegram, воркер, вебхуки, сверка (замовлення до цього етапу живе локально, `syncStatus: pending`; скасування — в адмінці) | ⬜ | — | — |
 | 7 | Аналітика в адмінці: дашборди по періодах | ⬜ | — | — |
-| 8 | SEO (вкл. Rich Results Test (Google) по живому URL: Organization + FAQPage — перенесено з 3b) | ⬜ | — | — |
+| 8b | SEO: шаблони title/description по типах, schema.org (Product/Offer, ItemList, Breadcrumbs, Organization/AutoPartsStore, FAQ, Review), один H1/сторінка, OG/Twitter/favicon/alt, автоперевірка всього каталогу (`pnpm check:seo`) | 🟡 на перевірці (станом на 01.12.2026) | `docs/stages/STAGE_8B_PROMPT.md` | `docs/stages/STAGE_8B_REPORT.md` |
+| 8 | SEO: решта — Rich Results Test (Google) по живому URL (Organization + FAQPage — перенесено з 3b), індексовані сторінки «тип+модель» (8c), SEO-тексти | ⬜ | — | — |
 | 9 | Продуктивність і кеш: перехід на **Cache Components** Next 16 (статична оболонка без БД на складанні + динамічні/особисті піддерева, скидання за подією — ADR 0009), картинки, бандл, Lighthouse mobile ≥ 90 на реальному залізі. Зняти `force-dynamic` (ADR 008) після зняття блокерів ADR 0009 | ⬜ | — | — |
 | 10 | Безпека: залежності, rate-limit, CSRF, підписи вебхуків, ролі, заголовки, 2FA | ⬜ | — | — |
 | 11 | Візуальний QA проти канваса, наповнення, запуск, моніторинг (вкл. сезонні наклейки карток: pumpkin/hat/easter по `settings.season` + `product.seasonalDecor` — відкладено з 3b) | ⬜ | — | — |

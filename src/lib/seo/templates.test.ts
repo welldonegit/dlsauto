@@ -118,6 +118,32 @@ describe('builders', () => {
     expect(m.description).toContain('продано')
   })
 
+  it('product title always carries the full sku, even when the name is long', () => {
+    const longName = 'Двері передні ліві Nissan NAVARA D40 / Pathfinder R51 2005-2015 2.5D комплект'
+    const a = productMeta(null, product({ name: longName, sku: 'PROM-3127371602' }), {
+      sold: false,
+    })
+    const b = productMeta(null, product({ name: longName, sku: 'PROM-3129571733' }), {
+      sold: false,
+    })
+    expect(a.title).toContain('PROM-3127371602')
+    expect(a.title.length).toBeLessThanOrEqual(TITLE_MAX)
+    // Same name, different unit → distinct titles (the dedup guarantee).
+    expect(a.title).not.toBe(b.title)
+  })
+
+  it('description drops the position placeholder and a dangling preposition', () => {
+    // No position and no model (e.g. universal wheels): "{partType} на ." must
+    // not leave a stray "—" or a hanging "на".
+    const m = productMeta(null, product({ position: null, model: undefined, oem: [] }), {
+      sold: false,
+    })
+    expect(m.description).not.toContain('—')
+    expect(m.description).not.toMatch(/\sна[.,;]/)
+    // partType leads, immediately followed by a period (no empty "{position} на {brand}").
+    expect(m.description).toMatch(/^Фара\./)
+  })
+
   it('product without OEM drops the OEM phrase cleanly', () => {
     const m = productMeta(null, product({ oem: [] }), { sold: false })
     expect(m.description).not.toContain('OEM')

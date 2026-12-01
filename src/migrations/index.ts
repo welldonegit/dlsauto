@@ -14,6 +14,7 @@ import * as migration_20261130_194331_order_idempotency from './20261130_194331_
 import * as migration_20261130_202301_order_item_qty from './20261130_202301_order_item_qty';
 import * as migration_20261130_203648_settings_notify_email from './20261130_203648_settings_notify_email';
 import * as migration_20261201_084618_seo_templates from './20261201_084618_seo_templates';
+import * as migration_20261201_094546_seo_sku_title from './20261201_094546_seo_sku_title';
 
 export const migrations = [
   {
@@ -94,6 +95,11 @@ export const migrations = [
   {
     up: migration_20261201_084618_seo_templates.up,
     down: migration_20261201_084618_seo_templates.down,
-    name: '20261201_084618_seo_templates'
+    name: '20261201_084618_seo_templates',
+  },
+  {
+    up: migration_20261201_094546_seo_sku_title.up,
+    down: migration_20261201_094546_seo_sku_title.down,
+    name: '20261201_094546_seo_sku_title'
   },
 ];
