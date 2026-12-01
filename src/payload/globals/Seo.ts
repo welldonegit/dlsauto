@@ -84,12 +84,12 @@ export const Seo: GlobalConfig = {
         title(
           'productTitle',
           'Товар — title',
-          '{partType} {position} {brand} {model} {years} {name} {condition}',
+          '{name} {partType} {position} {brand} {model} {years}',
         ),
         desc(
           'productDescription',
           'Товар — description',
-          '{name} {condition} {oem} {price} {city} {partType} {brand} {model} {years}',
+          '{partType} {position} {brand} {model} {years} {condition} {oem} {price} {city} {name}',
         ),
       ],
     },

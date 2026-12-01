@@ -59,12 +59,14 @@ export const SEO_DEFAULTS: Record<SeoTemplateKey, string> = {
   modelTitle: 'Запчастини {brand} {model} {years} б/в — DLSAuto',
   modelDescription:
     'Вживані запчастини на {brand} {model} {years} з власної розбірки. {count} у наявності, перевірені, з фото та гарантією.',
-  // Product — {partType} {position} {brand} {model} {years} / {name} {condition} {oem} {price} {city}
-  productTitle: '{partType} {position} {brand} {model} {years} б/в — DLSAuto',
+  // Product — the authored {name} already encodes type/brand/model/OEM and is
+  // unique per part, so it leads the title; the structured facts go in the
+  // description (a shared template across variants would collapse to duplicates).
+  productTitle: '{name} — DLSAuto',
   productDescription:
-    '{name}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.',
+    '{partType} {position} на {brand} {model} {years}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.',
   // Sold product — its own template (part sold, alternatives exist)
-  productSoldTitle: '{partType} {brand} {model} — продано — DLSAuto',
+  productSoldTitle: '{name} — продано — DLSAuto',
   productSoldDescription:
     '{name} — продано. Подивіться схожі вживані запчастини {brand} {model} у наявності на DLSAuto.',
   // Static CMS page fallback — {title}

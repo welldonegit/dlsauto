@@ -2132,11 +2132,11 @@ export interface Seo {
    */
   modelDescription?: string | null;
   /**
-   * Заголовок (~60 знаків). Токени: {partType} {position} {brand} {model} {years} {name} {condition}
+   * Заголовок (~60 знаків). Токени: {name} {partType} {position} {brand} {model} {years}
    */
   productTitle?: string | null;
   /**
-   * Опис (~155 знаків). Токени: {name} {condition} {oem} {price} {city} {partType} {brand} {model} {years}
+   * Опис (~155 знаків). Токени: {partType} {position} {brand} {model} {years} {condition} {oem} {price} {city} {name}
    */
   productDescription?: string | null;
   /**

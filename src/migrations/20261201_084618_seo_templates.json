@@ -13499,21 +13499,21 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": false,
-          "default": "'{partType} {position} {brand} {model} {years} б/в — DLSAuto'"
+          "default": "'{name} — DLSAuto'"
         },
         "product_description": {
           "name": "product_description",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false,
-          "default": "'{name}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.'"
+          "default": "'{partType} {position} на {brand} {model} {years}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.'"
         },
         "product_sold_title": {
           "name": "product_sold_title",
           "type": "varchar",
           "primaryKey": false,
           "notNull": false,
-          "default": "'{partType} {brand} {model} — продано — DLSAuto'"
+          "default": "'{name} — продано — DLSAuto'"
         },
         "product_sold_description": {
           "name": "product_sold_description",
@@ -13874,6 +13874,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "3ddb4e1d-1e3b-4da6-9f9c-dec50bc75c8e",
+  "id": "156f57d1-b6f4-431c-b0e3-37c7495f24c5",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

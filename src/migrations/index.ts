@@ -13,7 +13,7 @@ import * as migration_20261130_192447_settings_payment from './20261130_192447_s
 import * as migration_20261130_194331_order_idempotency from './20261130_194331_order_idempotency';
 import * as migration_20261130_202301_order_item_qty from './20261130_202301_order_item_qty';
 import * as migration_20261130_203648_settings_notify_email from './20261130_203648_settings_notify_email';
-import * as migration_20261201_075255_seo_templates from './20261201_075255_seo_templates';
+import * as migration_20261201_084618_seo_templates from './20261201_084618_seo_templates';
 
 export const migrations = [
   {
@@ -92,8 +92,8 @@ export const migrations = [
     name: '20261130_203648_settings_notify_email',
   },
   {
-    up: migration_20261201_075255_seo_templates.up,
-    down: migration_20261201_075255_seo_templates.down,
-    name: '20261201_075255_seo_templates'
+    up: migration_20261201_084618_seo_templates.up,
+    down: migration_20261201_084618_seo_templates.down,
+    name: '20261201_084618_seo_templates'
   },
 ];
