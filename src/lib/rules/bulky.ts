@@ -24,11 +24,12 @@ export function isBulky(
 export type PaymentConfig = { card: boolean; cod: boolean; prepayment: boolean }
 
 /**
- * Which payment methods to offer given the cart composition. With a bulky part
- * present, cash-on-delivery is dropped (prepayment / full card stay as
- * configured); otherwise the configured set is returned unchanged.
+ * Which payment methods to offer given the cart composition (DEV_CONTEXT §5):
+ * a small-only cart (до 5 кг) gets cash-on-delivery + card, never prepayment;
+ * a cart with a bulky part drops cash-on-delivery and offers prepayment (as
+ * configured) or full card. Prepayment is the bulky-only method either way.
  */
 export function paymentMethods(cfg: PaymentConfig, hasBulky: boolean): PaymentConfig {
-  if (!hasBulky) return cfg
+  if (!hasBulky) return { card: cfg.card, cod: cfg.cod, prepayment: false }
   return { card: cfg.card, cod: false, prepayment: cfg.prepayment }
 }

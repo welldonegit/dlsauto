@@ -53,6 +53,7 @@ export function Checkout({
   prepayment,
   npConfigured,
   deliveryConfigured,
+  monopayConfigured,
   dict,
   freeLabel,
 }: {
@@ -63,6 +64,8 @@ export function Checkout({
   prepayment: { amount: number | null; text: string }
   npConfigured: boolean
   deliveryConfigured: boolean
+  /** monoPay token present → show the card condition; otherwise the «manager sends a link» note. */
+  monopayConfigured: boolean
   dict: CheckoutDict
   freeLabel: string
 }) {
@@ -150,6 +153,12 @@ export function Checkout({
     ...(methods.prepayment ? (['prepayment'] as const) : []),
   ]
   const effPay: Payment = allowedPay.includes(pay) ? pay : (allowedPay[0] ?? pay)
+  // «Передплата від {сумма} грн» — the site never computes or charges this amount,
+  // it only shows it (DEV_CONTEXT §5). Grouped like other prices, fallback 3000 ₴.
+  const payPrepayName = dict.payPrepay.replace(
+    '{amount}',
+    String(Math.round(prepayment.amount ?? 3000)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '),
+  )
   const post = delivery !== 'pickup'
   const provider = delivery === 'np' ? 'np' : 'delivery'
   const configured = delivery === 'np' ? npConfigured : deliveryConfigured
@@ -583,6 +592,7 @@ export function Checkout({
             <h2 id="co-payment" className="dls-co__h2">
               {dict.payment}
             </h2>
+            {hasBulky ? <p className="dls-co__hint">{dict.payBulkyNote}</p> : null}
             <div
               role="radiogroup"
               aria-labelledby="co-payment"
@@ -592,7 +602,7 @@ export function Checkout({
                 <PayRadio
                   active={effPay === 'card'}
                   name={hasBulky ? dict.payCardFull : dict.payCard}
-                  cond={npConfigured || deliveryConfigured ? dict.payCardCond : dict.payCardNoKey}
+                  cond={monopayConfigured ? dict.payCardCond : dict.payCardNoKey}
                   onSelect={() => selectPay('card')}
                 />
               ) : null}
@@ -607,8 +617,8 @@ export function Checkout({
               {methods.prepayment ? (
                 <PayRadio
                   active={effPay === 'prepayment'}
-                  name={dict.payPrepay}
-                  cond={prepayment.text || dict.payPrepayCond}
+                  name={payPrepayName}
+                  cond={dict.payPrepayCond}
                   onSelect={() => selectPay('prepayment')}
                 />
               ) : null}

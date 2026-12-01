@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { delivery } from '@/integrations/delivery'
+import { isConfigured as monopayConfigured } from '@/integrations/monopay'
 import { novaposhta } from '@/integrations/novaposhta'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
@@ -84,6 +85,7 @@ export default async function CheckoutRoutePage({
         prepayment={prepayment}
         npConfigured={novaposhta.isConfigured()}
         deliveryConfigured={delivery.isConfigured()}
+        monopayConfigured={monopayConfigured()}
         dict={dict.checkout}
         freeLabel={dict.product.free}
       />

@@ -18,8 +18,8 @@ describe('isBulky (product override over part-type flag)', () => {
 describe('paymentMethods (bulky → no cash-on-delivery)', () => {
   const full = { card: true, cod: true, prepayment: true }
 
-  it('small-only cart keeps the configured methods (incl. cash on delivery)', () => {
-    expect(paymentMethods(full, false)).toEqual(full)
+  it('small-only cart offers cash-on-delivery + card, never prepayment (§5)', () => {
+    expect(paymentMethods(full, false)).toEqual({ card: true, cod: true, prepayment: false })
   })
   it('bulky present drops cash-on-delivery, keeps card + prepayment', () => {
     expect(paymentMethods(full, true)).toEqual({ card: true, cod: false, prepayment: true })
