@@ -15,10 +15,12 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { StatusDot } from '@/components/ui/StatusDot'
 import { Container, Section } from '@/components/ui/layout'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale } from '@/i18n/config'
 import { getPickupPoints, getSettings } from '@/lib/data'
-import { coreMetadata } from '@/lib/meta'
+import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
 import { formatScheduleLabel, pickupOpenStatus } from '@/lib/schedule'
+import { storeJsonLd } from '@/lib/seo/jsonld'
 
 // Live open/closed status depends on the current time → render per request.
 export const dynamic = 'force-dynamic'
@@ -87,8 +89,16 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
     },
   ].filter(Boolean) as Channel[]
 
+  const prefix = locale === 'uk' ? '' : '/ru'
+  const crumbs = breadcrumbJsonLd([
+    { name: 'Головна', path: `${prefix}/` },
+    { name: 'Контакти', path: `${prefix}/contacts` },
+  ])
+
   return (
     <>
+      <JsonLd data={storeJsonLd({ settings, points })} />
+      <JsonLd data={crumbs} />
       <SiteHeader locale={locale} />
       <main style={{ background: 'var(--color-neutral-0)', color: 'var(--color-neutral-900)' }}>
         {/* ----------------------------------- pickup points + channels + map */}

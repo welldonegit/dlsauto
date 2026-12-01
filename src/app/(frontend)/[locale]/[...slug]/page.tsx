@@ -5,6 +5,7 @@ import { BlockRenderer } from '@/components/blocks/BlockRenderer'
 import { LegalPage } from '@/components/blocks/LegalPage'
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getPage, getSeo, getSettings } from '@/lib/data'
@@ -72,14 +73,11 @@ export default async function CmsPage({ params }: { params: Promise<Params> }) {
 
   return (
     <>
+      <JsonLd data={crumbJsonLd} />
       <SiteHeader locale={loc} />
       <main style={{ background: 'var(--color-neutral-50)', color: 'var(--color-neutral-900)' }}>
         {legal ? (
           <>
-            <script
-              type="application/ld+json"
-              dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbJsonLd) }}
-            />
             <LegalPage
               title={page.title}
               content={legal}

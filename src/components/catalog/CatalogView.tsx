@@ -2,6 +2,7 @@ import { cookies } from 'next/headers'
 import Link from 'next/link'
 
 import { ProductCard } from '@/components/ProductCard'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import {
@@ -13,6 +14,7 @@ import {
 } from '@/lib/data'
 import { toProductCardData } from '@/lib/productCard'
 import { partsLabel } from '@/lib/rules'
+import { itemListJsonLd } from '@/lib/seo/jsonld'
 import type { Media, Model } from '@/payload-types'
 
 import { CatalogFilters, type BrandOpt } from './CatalogFilters'
@@ -210,8 +212,15 @@ export async function CatalogView({
       ? category.name
       : 'Каталог запчастин'
 
+  // ItemList schema for the shown listing (Stage 8b §3).
+  const listItems = products.map((p) => ({
+    name: p.name,
+    path: `${prefix}/product/${p.slug ?? p.id}-${p.sku}`,
+  }))
+
   return (
     <main className="dls-cat-page">
+      {listItems.length ? <JsonLd data={itemListJsonLd(listItems)} /> : null}
       <Container>
         <nav aria-label="Хлібні крихти" className="dls-cat-page__crumbs">
           <Link href={`${prefix}/`} className="dls-cat-page__crumbLink">

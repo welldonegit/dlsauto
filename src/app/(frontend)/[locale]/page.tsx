@@ -4,9 +4,11 @@ import { notFound } from 'next/navigation'
 import { BlockRenderer } from '@/components/blocks/BlockRenderer'
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale, type Locale } from '@/i18n/config'
-import { getPage, getSeo, getSettings } from '@/lib/data'
-import { coreMetadata, faqPageJsonLd, organizationJsonLd } from '@/lib/meta'
+import { getPage, getPickupPoints, getSeo, getSettings } from '@/lib/data'
+import { coreMetadata, faqPageJsonLd } from '@/lib/meta'
+import { storeJsonLd } from '@/lib/seo/jsonld'
 import { homeMeta } from '@/lib/seo/templates'
 
 /**
@@ -36,37 +38,24 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   if (!isLocale(locale)) notFound()
   const loc = locale as Locale
 
-  const [page, settings] = await Promise.all([getPage('home', loc), getSettings(loc)])
+  const [page, settings, points] = await Promise.all([
+    getPage('home', loc),
+    getSettings(loc),
+    getPickupPoints(loc),
+  ])
   if (!page) notFound()
 
-  // FAQPage from the home FAQ block; Organization from settings.
+  // FAQPage from the home FAQ block; Organization + AutoPartsStore from
+  // settings + pickup points (§8, §3).
   const faqBlock = (page.layout ?? []).find((b) => b.blockType === 'faq') as
     { items?: FaqItem[] | null } | undefined
   const faqLd = faqBlock?.items?.length ? faqPageJsonLd(faqBlock.items) : null
-  const orgLd = organizationJsonLd({
-    phone: settings.phones?.[0]?.number,
-    email: settings.email,
-    sameAs: [
-      settings.messengers?.telegram,
-      settings.socials?.telegram,
-      settings.socials?.instagram,
-      settings.socials?.facebook,
-      settings.socials?.tiktok,
-    ],
-  })
+  const storeLd = storeJsonLd({ settings, points })
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgLd) }}
-      />
-      {faqLd ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }}
-        />
-      ) : null}
+      <JsonLd data={storeLd} />
+      {faqLd ? <JsonLd data={faqLd} /> : null}
       <SiteHeader locale={loc} />
       <main style={{ background: 'var(--color-neutral-50)', color: 'var(--color-neutral-900)' }}>
         <BlockRenderer blocks={page.layout} locale={loc} />

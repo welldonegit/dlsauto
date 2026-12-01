@@ -4,12 +4,13 @@ import { notFound } from 'next/navigation'
 import { Checkout } from '@/components/checkout/Checkout'
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { delivery } from '@/integrations/delivery'
 import { novaposhta } from '@/integrations/novaposhta'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getPickupPoints, getSettings } from '@/lib/data'
-import { metadataBase } from '@/lib/meta'
+import { breadcrumbJsonLd, metadataBase } from '@/lib/meta'
 import { formatScheduleLabel } from '@/lib/schedule'
 
 /**
@@ -64,8 +65,16 @@ export default async function CheckoutRoutePage({
     text: settings.payment?.prepayment?.conditionText ?? '',
   }
 
+  const prefix = loc === 'uk' ? '' : '/ru'
+
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Головна', path: `${prefix}/` },
+          { name: 'Оформлення замовлення', path: `${prefix}/checkout` },
+        ])}
+      />
       <SiteHeader locale={loc} />
       <Checkout
         locale={loc}

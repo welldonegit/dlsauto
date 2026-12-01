@@ -5,6 +5,7 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { ProductView } from '@/components/product/ProductView'
 import type { BrandOpt } from '@/components/product/ProductCarFit'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale, type Locale } from '@/i18n/config'
 import {
   getBrands,
@@ -12,13 +13,15 @@ import {
   getPickupPoints,
   getProductBySku,
   getRecoPool,
+  getReviewsForProduct,
   getSeo,
   getSettings,
 } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata, metadataBase } from '@/lib/meta'
-import { productMeta } from '@/lib/seo/templates'
+import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
 import { availability } from '@/lib/rules'
-import type { Brand, Category, Media, Product } from '@/payload-types'
+import { productJsonLd } from '@/lib/seo/jsonld'
+import { productMeta } from '@/lib/seo/templates'
+import type { Category, Media, Product } from '@/payload-types'
 
 /**
  * Product page `/product/<slug>-<sku>` (§8). The SKU is the stable key; since both
@@ -39,8 +42,6 @@ async function resolveProduct(slugSku: string, locale: Locale): Promise<Product 
 
 const logoColor = (m: number | Media | null | undefined): string | null =>
   m && typeof m === 'object' ? (m.url ?? null) : null
-const img = (m: number | Media | null | undefined): string | null =>
-  m && typeof m === 'object' ? (m.sizes?.card?.url ?? m.url ?? null) : null
 
 export async function generateMetadata({
   params,
@@ -75,11 +76,12 @@ export default async function ProductRoutePage({
   const product = await resolveProduct(slugSku, loc)
   if (!product) notFound()
 
-  const [pool, brandsRaw, modelsByBrand, settings] = await Promise.all([
+  const [pool, brandsRaw, modelsByBrand, settings, reviews] = await Promise.all([
     getRecoPool(loc),
     getBrands(),
     getModelsGroupedByBrand(loc),
     getSettings(loc),
+    getReviewsForProduct(product.id),
   ])
 
   const brands: BrandOpt[] = brandsRaw
@@ -106,51 +108,17 @@ export default async function ProductRoutePage({
     { name: product.name, path: `${prefix}${canonicalPath}` },
   ])
 
-  const image = (product.photos ?? [])
-    .map(img)
-    .filter((u): u is string => !!u)
-    .slice(0, 4)
-  const brand =
-    product.model &&
-    typeof product.model === 'object' &&
-    product.model.brand &&
-    typeof product.model.brand === 'object'
-      ? (product.model.brand as Brand)
-      : null
-  const productLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    sku: product.sku,
-    ...(product.oem?.[0]?.number ? { mpn: product.oem[0].number } : {}),
-    ...(brand ? { brand: { '@type': 'Brand', name: brand.name } } : {}),
-    ...(image.length ? { image } : {}),
-    offers: {
-      '@type': 'Offer',
-      price: product.price,
-      priceCurrency: 'UAH',
-      // In stock → InStock; sold → SoldOut; reserved (and anything else) →
-      // OutOfStock (DEV_CONTEXT §5, Р39).
-      availability:
-        avail === 'in_stock'
-          ? 'https://schema.org/InStock'
-          : avail === 'sold'
-            ? 'https://schema.org/SoldOut'
-            : 'https://schema.org/OutOfStock',
-      url: `${metadataBase().origin}${prefix}${canonicalPath}`,
-    },
-  }
+  const productLd = productJsonLd({
+    product,
+    availability: avail,
+    canonicalPath: `${prefix}${canonicalPath}`,
+    reviews,
+  })
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productLd) }}
-      />
+      <JsonLd data={crumbs} />
+      <JsonLd data={productLd} />
       <SiteHeader locale={loc} />
       <ProductView
         product={product}

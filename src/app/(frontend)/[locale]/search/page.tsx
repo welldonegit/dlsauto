@@ -3,11 +3,12 @@ import { notFound, redirect } from 'next/navigation'
 
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { SearchView, type SearchSearch } from '@/components/search/SearchView'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getExactNumberMatches, getSearchRef } from '@/lib/data'
-import { localeAlternates, metadataBase } from '@/lib/meta'
+import { breadcrumbJsonLd, localeAlternates, metadataBase } from '@/lib/meta'
 import { parseQuery } from '@/lib/search/parse'
 
 /**
@@ -63,6 +64,12 @@ export default async function SearchRoutePage({
 
   return (
     <>
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: 'Головна', path: `${prefix}/` },
+          { name: 'Пошук', path: `${prefix}/search` },
+        ])}
+      />
       <SiteHeader locale={loc} />
       <SearchView locale={loc} search={search} />
       <Footer />

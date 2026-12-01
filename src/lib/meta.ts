@@ -10,8 +10,6 @@ import { getSiteUrl } from '@/lib/env'
  * locale-less path. uk lives at the bare path, ru under /ru.
  */
 
-const SITE = 'DLSAuto'
-
 /** uk path → ru path. "/" stays "/ru"; "/about" → "/ru/about". */
 function ruPath(path: string): string {
   return path === '/' ? '/ru' : `/ru${path}`
@@ -63,39 +61,6 @@ export function coreMetadata({
     title,
     description,
     alternates: localeAlternates(locale, path),
-  }
-}
-
-/**
- * schema.org Organization for the site (DEV_CONTEXT §8). Phone / email / social
- * links come from settings; the logo/url from DOMAIN. Rendered once on the home
- * page as JSON-LD.
- */
-export function organizationJsonLd(org: {
-  phone?: string | null
-  email?: string | null
-  sameAs?: (string | null | undefined)[]
-}): Record<string, unknown> {
-  const origin = getSiteUrl()
-  const sameAs = (org.sameAs ?? []).filter((u): u is string => !!u && /^https?:\/\//.test(u))
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: SITE,
-    url: origin,
-    ...(org.email ? { email: org.email } : {}),
-    ...(org.phone
-      ? {
-          contactPoint: {
-            '@type': 'ContactPoint',
-            telephone: org.phone,
-            contactType: 'customer service',
-            areaServed: 'UA',
-            availableLanguage: ['uk', 'ru'],
-          },
-        }
-      : {}),
-    ...(sameAs.length ? { sameAs } : {}),
   }
 }
 
