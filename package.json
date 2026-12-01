@@ -13,6 +13,7 @@
     "devsafe": "rm -rf .next && next dev",
     "build": "next build",
     "start": "next start",
+    "serve": "cp -rT public .next/standalone/public && cp -rT .next/static .next/standalone/.next/static && cross-env HOSTNAME=:: node --env-file=.env .next/standalone/server.js",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "typecheck": "tsc --noEmit",

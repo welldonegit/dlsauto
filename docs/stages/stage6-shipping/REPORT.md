@@ -68,11 +68,14 @@
 ## Примечание по окружению (прод-сборка)
 
 `pnpm quality` и прод-`pnpm build` зелёные. Эндпоинты `/api/shipping/*` отвечают 200 и на
-прод-сервере (standalone, `node --env-file`), и в dev. Рендер **страниц** в локальном
-standalone-раннере подвисал (инфра-особенность standalone+force-dynamic в devcontainer;
-API-роуты при этом работают) — поэтому скриншоты сняты на dev-сервере, где страница
-рендерится; проверяемая логика (клиентский fetch к рабочему `/api/shipping`) от режима
-не зависит. В CI/Docker прод-образ собирается штатно.
+прод-сервере, и в dev.
+
+> **Поправка (доводка):** «подвисание» страниц в standalone — не инфра-особенность, а
+> запуск сервера **IPv4-only** (`HOSTNAME=127.0.0.1`). i18n-rewrite uk → `/uk/*` в standalone
+> идёт через внутренний self-proxy на `localhost`, который резолвится в `::1` раньше IPv4;
+> без слушателя на `::1` страницы висят, а API-роуты (минуют middleware) отвечают. Фикс —
+> запускать dual-stack (`HOSTNAME=::`, так уже в Dockerfile и в новом `pnpm serve`). См.
+> `FOLLOWUP.md` и `RENDER_SPIKE_REPORT.md`. На прод-сборке `pnpm check:seo` зелёный (1338/1338).
 
 ## Коммиты
 - `feat(novaposhta): keyless city/warehouse autocomplete`
