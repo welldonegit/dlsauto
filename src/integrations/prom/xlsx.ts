@@ -74,6 +74,28 @@ const NAMED: Record<string, string> = {
   gt: '>',
   quot: '"',
   apos: "'",
+  // HTML punctuation seen in Prom descriptions/names (ndash/mdash/bull/rsquo/
+  // times are present in the current export; the rest are common and cheap to
+  // keep). fast-xml-parser decodes only the XML set + numeric refs; HTML names
+  // reach us literal, so they must be mapped here or they show up on the page.
+  ndash: '–',
+  mdash: '—',
+  bull: '•',
+  rsquo: '’',
+  lsquo: '‘',
+  rdquo: '”',
+  ldquo: '“',
+  laquo: '«',
+  raquo: '»',
+  hellip: '…',
+  times: '×',
+  middot: '·',
+  deg: '°',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  euro: '€',
+  minus: '−',
   nbsp: ' ',
 }
 /**
