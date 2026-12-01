@@ -16,7 +16,7 @@ import {
 import { cartRemove, cartTotal, useCartItems, type CartItem } from '@/lib/cart'
 import { pickupMajority } from '@/lib/cartRules'
 import type { ShippingCity, ShippingWarehouse } from '@/integrations/shipping/types'
-import { pluralUk } from '@/lib/rules'
+import { paymentMethods, pluralUk } from '@/lib/rules'
 import type { Availability } from '@/lib/rules'
 
 /**
@@ -70,6 +70,7 @@ export function Checkout({
   const prefix = locale === 'uk' ? '' : '/ru'
   const items = useCartItems()
   const [status, setStatus] = useState<Record<string, Availability>>({})
+  const [bulky, setBulky] = useState<Record<string, boolean>>({})
 
   const [v, setV] = useState({
     name: '',
@@ -110,12 +111,22 @@ export function Checkout({
     fetch(`/api/cart?skus=${encodeURIComponent(skus.join(','))}&locale=${locale}`, {
       cache: 'no-store',
     })
-      .then((r) => r.json() as Promise<{ lines: { sku: string; availability: Availability }[] }>)
+      .then(
+        (r) =>
+          r.json() as Promise<{
+            lines: { sku: string; availability: Availability; bulky?: boolean }[]
+          }>,
+      )
       .then((d) => {
         const next: Record<string, Availability> = {}
-        for (const l of d.lines) next[l.sku] = l.availability
+        const nextBulky: Record<string, boolean> = {}
+        for (const l of d.lines) {
+          next[l.sku] = l.availability
+          nextBulky[l.sku] = Boolean(l.bulky)
+        }
         for (const s of skus) if (!(s in next)) next[s] = 'sold'
         setStatus(next)
+        setBulky(nextBulky)
       })
       .catch(() => {})
     // Re-run only when the set of SKUs changes.
@@ -125,6 +136,20 @@ export function Checkout({
   const availOf = (sku: string): Availability => status[sku] ?? 'in_stock'
   const validItems = items.filter((it) => availOf(it.sku) === 'in_stock')
   const subtotal = cartTotal(validItems)
+  // Bulky part in the cart → cash-on-delivery drops out, only prepayment / full
+  // online payment remain (DEV_CONTEXT §5). Methods are recomputed from the
+  // server-checked `bulky` flags.
+  const hasBulky = validItems.some((it) => bulky[it.sku])
+  const methods = paymentMethods(payment, hasBulky)
+  // Effective choice: the user's pick while it is offered, else the first
+  // available method (a bulky part can remove cash-on-delivery mid-session).
+  // Derived, not stored — no setState in render/effect.
+  const allowedPay: Payment[] = [
+    ...(methods.card ? (['card'] as const) : []),
+    ...(methods.cod ? (['cod'] as const) : []),
+    ...(methods.prepayment ? (['prepayment'] as const) : []),
+  ]
+  const effPay: Payment = allowedPay.includes(pay) ? pay : (allowedPay[0] ?? pay)
   const post = delivery !== 'pickup'
   const provider = delivery === 'np' ? 'np' : 'delivery'
   const configured = delivery === 'np' ? npConfigured : deliveryConfigured
@@ -240,7 +265,7 @@ export function Checkout({
           branch: post ? (delivery === 'np' && npType === 'door' ? v.door : v.branch) : undefined,
           pointId: delivery === 'pickup' && selectedPt != null ? selectedPt : undefined,
         },
-        payment: pay,
+        payment: effPay,
         comment: v.comment.trim() || undefined,
         locale,
       })
@@ -341,7 +366,7 @@ export function Checkout({
           <span>{dict.rowDelivery}</span>
           <span>{shipText}</span>
         </div>
-        {pay === 'prepayment' && prepayment.amount ? (
+        {effPay === 'prepayment' && prepayment.amount ? (
           <div className="dls-co__sumRow">
             <span>{dict.rowPrepay}</span>
             <span>{uah(prepayment.amount)}</span>
@@ -563,25 +588,25 @@ export function Checkout({
               aria-labelledby="co-payment"
               className="dls-co__radios dls-co__radios--pay"
             >
-              {payment.card ? (
+              {methods.card ? (
                 <PayRadio
-                  active={pay === 'card'}
-                  name={dict.payCard}
+                  active={effPay === 'card'}
+                  name={hasBulky ? dict.payCardFull : dict.payCard}
                   cond={npConfigured || deliveryConfigured ? dict.payCardCond : dict.payCardNoKey}
                   onSelect={() => selectPay('card')}
                 />
               ) : null}
-              {payment.cod ? (
+              {methods.cod ? (
                 <PayRadio
-                  active={pay === 'cod'}
+                  active={effPay === 'cod'}
                   name={dict.payCod}
                   cond={dict.payCodCond}
                   onSelect={() => selectPay('cod')}
                 />
               ) : null}
-              {payment.prepayment ? (
+              {methods.prepayment ? (
                 <PayRadio
-                  active={pay === 'prepayment'}
+                  active={effPay === 'prepayment'}
                   name={dict.payPrepay}
                   cond={prepayment.text || dict.payPrepayCond}
                   onSelect={() => selectPay('prepayment')}

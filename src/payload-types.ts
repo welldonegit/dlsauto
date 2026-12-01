@@ -344,6 +344,10 @@ export interface PartType {
    */
   broad?: boolean | null;
   /**
+   * Великі/важкі деталі (двигун, КПП, мости, двері, капот, бампер тощо): у кошику з такою деталлю доступна лише передплата або повна оплата (DEV_CONTEXT §5). Поправка на товарі — поле «Габаритність».
+   */
+  bulky?: boolean | null;
+  /**
    * Р37/Р45: тип-кандидат та умова сторони (та сама / протилежна / будь-яка).
    */
   relatedTypes?:
@@ -529,6 +533,7 @@ export interface Product {
   featured?: boolean | null;
   pinnedNew?: boolean | null;
   seasonalDecor?: boolean | null;
+  bulkyOverride?: ('auto' | 'bulky' | 'small') | null;
   /**
    * Ручне закріплення поверх автопідбору.
    */
@@ -1311,6 +1316,7 @@ export interface PartTypesSelect<T extends boolean = true> {
   category?: T;
   positionRule?: T;
   broad?: T;
+  bulky?: T;
   relatedTypes?:
     | T
     | {
@@ -1406,6 +1412,7 @@ export interface ProductsSelect<T extends boolean = true> {
   featured?: T;
   pinnedNew?: T;
   seasonalDecor?: T;
+  bulkyOverride?: T;
   boughtTogether?: T;
   alternatives?: T;
   searchKeywords?: T;

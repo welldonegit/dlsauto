@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
-import { availability, modelYears, type Availability } from '@/lib/rules'
-import type { Media, Model, Product } from '@/payload-types'
+import { availability, isBulky, modelYears, type Availability } from '@/lib/rules'
+import type { Media, Model, PartType, Product } from '@/payload-types'
 
 /**
  * Server-authoritative cart lines (prompt §А). The cart lives in the browser,
@@ -35,6 +35,8 @@ export type CartLine = {
   availability: Availability
   /** Buyable quantity right now (0 when sold/reserved/hidden). */
   maxQty: number
+  /** Bulky part → prepayment rule at checkout (DEV_CONTEXT §5). */
+  bulky: boolean
 }
 
 export async function cartLines(skus: string[], locale: Locale = 'uk'): Promise<CartLine[]> {
@@ -53,6 +55,8 @@ export async function cartLines(skus: string[], locale: Locale = 'uk'): Promise<
       const p = bySku.get(sku) as Product | undefined
       if (!p) return null
       const model = p.model && typeof p.model === 'object' ? p.model : null
+      const partType =
+        p.partType && typeof p.partType === 'object' ? (p.partType as PartType) : null
       const pickup = p.pickupPoint && typeof p.pickupPoint === 'object' ? p.pickupPoint : null
       const photos = (p.photos ?? []).map(imageUrl).filter((u): u is string => !!u)
       const avail = availability({
@@ -70,6 +74,7 @@ export async function cartLines(skus: string[], locale: Locale = 'uk'): Promise<
         city: pickup?.name ?? '',
         availability: avail,
         maxQty: avail === 'in_stock' ? Math.max(0, p.quantity ?? 0) : 0,
+        bulky: isBulky(p.bulkyOverride, partType?.bulky),
       }
     })
     .filter((l): l is CartLine => l !== null)

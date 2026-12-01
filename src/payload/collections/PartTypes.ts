@@ -60,6 +60,17 @@ export const PartTypes: CollectionConfig = {
       },
     },
     {
+      name: 'bulky',
+      type: 'checkbox',
+      defaultValue: false,
+      label: 'Габаритна (потрібна передплата)',
+      admin: {
+        position: 'sidebar',
+        description:
+          'Великі/важкі деталі (двигун, КПП, мости, двері, капот, бампер тощо): у кошику з такою деталлю доступна лише передплата або повна оплата (DEV_CONTEXT §5). Поправка на товарі — поле «Габаритність».',
+      },
+    },
+    {
       name: 'relatedTypes',
       type: 'array',
       label: 'Звʼязки «З цим купують»',

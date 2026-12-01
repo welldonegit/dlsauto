@@ -417,6 +417,21 @@ export const Products: CollectionConfig = {
       label: 'Святкова наклейка',
       admin: { position: 'sidebar' },
     },
+    {
+      // Manual correction of the "bulky → prepayment" flag the part type sets
+      // (PROJECT_CONTEXT §1, DEV_CONTEXT §5). `auto` = use partTypes.bulky;
+      // `bulky`/`small` override it for this part. Read in src/lib/rules/bulky.ts.
+      name: 'bulkyOverride',
+      type: 'select',
+      defaultValue: 'auto',
+      label: 'Габаритність (поправка до типу)',
+      options: [
+        { label: 'За типом деталі', value: 'auto' },
+        { label: 'Габаритна (потрібна передплата)', value: 'bulky' },
+        { label: 'Невелика (до 5 кг)', value: 'small' },
+      ],
+      admin: { position: 'sidebar' },
+    },
     // ---------------------------------------------------------- manual picks
     {
       name: 'boughtTogether',

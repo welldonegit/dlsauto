@@ -241,6 +241,27 @@ async function run(): Promise<void> {
   // ---------------------------------------------------------------- part types
   // 107 types (dovidnyk). relatedTypes resolved in a second pass once all ids
   // exist. Natural key = name (unique in the reference).
+  //
+  // Default «bulky» set (client 01.12, pending confirmation): large body and
+  // drivetrain parts that ship separately → prepayment required (DEV_CONTEXT §5).
+  // The owner confirms/edits the list in the admin (part type → «Габаритна»).
+  const BULKY_TYPES = new Set<string>([
+    'Двигун у зборі',
+    'Блок циліндрів / ГБЦ',
+    'АКПП',
+    'МКПП',
+    'Роздатка',
+    'Міст у зборі',
+    'Редуктор / диференціал',
+    'Кардан',
+    'Піввісь',
+    'Двері',
+    'Капот',
+    'Бампер',
+    'Крило',
+    'Рама / кабіна / кузов',
+    'Балка / підрамник',
+  ])
   const ptId = new Map<string, number>() // name → id
   for (const t of PART_TYPES) {
     const id = await upsert(
@@ -251,6 +272,7 @@ async function run(): Promise<void> {
         category: catId.get(t.categorySlug),
         positionRule: t.positionRule,
         broad: t.broad,
+        bulky: BULKY_TYPES.has(t.name),
       },
     )
     ptId.set(t.name, id)
@@ -543,6 +565,18 @@ async function run(): Promise<void> {
         acceptWarrantyTemplate: 'Гарантія {days} днів',
         acceptReturnNote: 'Обмін або повернення, якщо не підійшла',
       },
+      // Payment (client 01.12): small parts (до 5 кг) — cash on delivery, no
+      // prepayment; a bulky part in the cart → prepayment from 3000 ₴ or full
+      // online payment (DEV_CONTEXT §5, src/lib/rules/bulky.ts). Amount lives here.
+      payment: {
+        cardOnline: true,
+        cashOnDelivery: true,
+        prepayment: {
+          enabled: true,
+          amount: 3000,
+          conditionText: 'Передплата від 3000 грн або повна оплата',
+        },
+      },
       fop: { name: 'ФОП [ПІБ]', edrpou: '[ЄДРПОУ]', address: '[адреса]' },
       keycrmBaseUrl: '',
       quickView: {
@@ -772,7 +806,7 @@ async function run(): Promise<void> {
         {
           question: 'Чи потрібна передплата?',
           answer:
-            'Для невеликих деталей можлива оплата при отриманні. Для габаритних і дорогих позицій (двигуни, КПП, кузовні елементи) просимо невелику передплату (орієнтовно 200 ₴) — вони відправляються окремим транспортом, і це наша страховка від невикуплених відправлень. Оплатити можна карткою через monoPay, усі деталі замовлення підтверджуємо письмово до оплати.',
+            'Невеликі деталі (до 5 кг) надсилаємо без передплати — накладеним платежем або готівкою при самовивозі. Габаритні позиції (двигуни, КПП, мости, двері, капот, бампер тощо) відправляються окремим транспортом, тому для них — передплата від 3000 грн або повна оплата. Оплатити можна карткою через monoPay; усі деталі замовлення підтверджуємо письмово до оплати.',
         },
         {
           question: 'Яка гарантія на б/в запчастини?',

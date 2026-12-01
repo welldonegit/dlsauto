@@ -42,4 +42,5 @@ export {
   type SideCond,
 } from './recommend'
 export { dispatchDay, dispatchLabel, DISPATCH_LABEL_UK, type Dispatch } from './shipping'
+export { isBulky, paymentMethods, type BulkyOverride, type PaymentConfig } from './bulky'
 export { pickupStatus, DEFAULT_SCHEDULE, type Schedule, type OpenStatus } from '@/lib/hours'
