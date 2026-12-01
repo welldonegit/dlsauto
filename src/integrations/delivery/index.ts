@@ -1,83 +1,71 @@
 /**
  * Delivery (delivery-auto.com) integration (DEV_CONTEXT §6, prompt §Б). Same
  * contract as Nova Poshta: city + warehouse autocomplete for the checkout,
- * through the shared HTTP helper. Key from env (`DELIVERY_API_KEY`); no key →
- * `isConfigured()` false → plain text fallback. Server-side only.
+ * through the shared HTTP helper.
  *
- * Delivery's public catalog API (`/api/v4/Public/...`) returns localized name
- * lists; the exact field names below mirror its documented shape and are
- * covered by mock tests. If the live payload differs, only this mapping changes
- * — callers depend on the shared ShippingCity/Warehouse shape, not the raw API.
+ * Public catalog API v4 (doc `API_Delivery_v3_5_3.pdf`, base
+ * `https://www.delivery-auto.com/api/v4`). The `/Public/*` methods need **no
+ * key** (verified live 2026-12-01), so `isConfigured()` is always true and the
+ * checkout autocomplete works without `DELIVERY_API_KEY`. In Delivery's model an
+ * "area" is a settlement/city: cities come from `GetAreasList` (filtered by name,
+ * country 1 = Ukraine, warehouse-bearing cities only — no `fl_all`), warehouses
+ * from `GetWarehousesList` by `CityId`. Envelope is `{ status, data }`.
+ * Server-side only. The raw field names are mapped to the shared
+ * ShippingCity/Warehouse shape; if the live payload differs, only this file
+ * changes — callers depend on the shared shape.
  */
 import { requestJson } from '@/integrations/http'
 import type {
-  ProviderCallOpts,
   ShippingCity,
   ShippingProvider,
   ShippingWarehouse,
 } from '@/integrations/shipping/types'
 
 const BASE_URL = 'https://www.delivery-auto.com/api/v4'
+const CULTURE = 'uk-UA'
+const COUNTRY = '1' // Ukraine
 
 type DeliveryEnvelope<T> = { status?: boolean; data?: T[] }
-type DeliveryCity = { id?: string; Id?: string; name?: string; Name?: string; area?: string }
-type DeliveryWarehouse = {
-  id?: string
-  Id?: string
-  name?: string
-  Name?: string
-  address?: string
-  number?: string
-}
-
-function apiKey(opts?: Pick<ProviderCallOpts, 'apiKey'>): string {
-  return opts?.apiKey ?? process.env.DELIVERY_API_KEY ?? ''
-}
-
-function authHeaders(key: string): Record<string, string> {
-  return key ? { Authorization: `Bearer ${key}` } : {}
-}
+type DeliveryArea = { id: string; name: string }
+type DeliveryWarehouse = { id: string; name?: string; address?: string; Number?: string }
 
 export const delivery: ShippingProvider = {
   id: 'delivery',
 
-  isConfigured(opts) {
-    return apiKey(opts).length > 0
+  isConfigured() {
+    // Public catalog API requires no key → always usable for autocomplete.
+    return true
   },
 
   async searchCities(query, opts) {
-    const key = apiKey(opts)
-    if (!key || query.trim().length < 2) return []
-    const url = `${BASE_URL}/Public/GetCitiesList?culture=uk&cityName=${encodeURIComponent(query.trim())}`
-    const res = await requestJson<DeliveryEnvelope<DeliveryCity>>('delivery', url, {
-      headers: authHeaders(key),
+    if (query.trim().length < 2) return []
+    const url =
+      `${BASE_URL}/Public/GetAreasList?culture=${CULTURE}&country=${COUNTRY}` +
+      `&cityName=${encodeURIComponent(query.trim())}`
+    const res = await requestJson<DeliveryEnvelope<DeliveryArea>>('delivery', url, {
       fetchImpl: opts?.fetchImpl,
     })
     return (res.data ?? [])
-      .map((c): ShippingCity => ({
-        ref: String(c.id ?? c.Id ?? ''),
-        name: c.name ?? c.Name ?? '',
-        area: c.area,
-      }))
+      .map((c): ShippingCity => ({ ref: String(c.id ?? ''), name: c.name ?? '' }))
       .filter((c) => c.ref && c.name)
       .slice(0, opts?.limit ?? 10)
   },
 
   async getWarehouses(cityRef, query, opts) {
-    const key = apiKey(opts)
-    if (!key || !cityRef) return []
-    const url = `${BASE_URL}/Public/GetWarehousesList?culture=uk&cityId=${encodeURIComponent(cityRef)}`
+    if (!cityRef) return []
+    const url =
+      `${BASE_URL}/Public/GetWarehousesList?culture=${CULTURE}&country=${COUNTRY}` +
+      `&CityId=${encodeURIComponent(cityRef)}`
     const res = await requestJson<DeliveryEnvelope<DeliveryWarehouse>>('delivery', url, {
-      headers: authHeaders(key),
       fetchImpl: opts?.fetchImpl,
     })
     const q = query?.trim().toLowerCase()
     return (res.data ?? [])
-      .map((w): ShippingWarehouse => ({
-        ref: String(w.id ?? w.Id ?? ''),
-        name: w.name ?? w.Name ?? w.address ?? '',
-        number: w.number,
-      }))
+      .map((w): ShippingWarehouse => {
+        const base = w.name ?? ''
+        const name = w.address && base ? `${base}, ${w.address}` : base || (w.address ?? '')
+        return { ref: String(w.id ?? ''), name, number: w.Number }
+      })
       .filter((w) => w.ref && w.name && (!q || w.name.toLowerCase().includes(q)))
       .slice(0, opts?.limit ?? 50)
   },

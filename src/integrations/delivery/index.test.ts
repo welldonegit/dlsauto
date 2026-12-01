@@ -12,34 +12,40 @@ function res(data: unknown[]): Response {
 }
 
 describe('delivery', () => {
-  it('is not configured without a key', () => {
-    expect(delivery.isConfigured({ apiKey: '' })).toBe(false)
+  it('is always configured (public catalog needs no key)', () => {
+    expect(delivery.isConfigured({ apiKey: '' })).toBe(true)
     expect(delivery.isConfigured({ apiKey: 'k' })).toBe(true)
   })
 
-  it('maps cities and carries the auth header', async () => {
+  it('returns [] for a short query', async () => {
+    expect(await delivery.searchCities('д')).toEqual([])
+  })
+
+  it('maps cities from GetAreasList (keyless)', async () => {
     const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
-      expect(url).toContain('GetCitiesList')
-      expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer key')
-      return res([{ id: '1', name: 'Дніпро' }])
+      expect(url).toContain('/Public/GetAreasList')
+      expect(url).toContain('cityName=')
+      expect((init?.headers as Record<string, string>)?.Authorization).toBeUndefined()
+      return res([{ id: 'c1', name: 'Дніпро', IsWarehouse: true }])
     })
-    const cities = await delivery.searchCities('Дніпро', { apiKey: 'key', fetchImpl })
-    expect(cities).toEqual([{ ref: '1', name: 'Дніпро', area: undefined }])
+    const cities = await delivery.searchCities('Дніпро', { fetchImpl })
+    expect(cities).toEqual([{ ref: 'c1', name: 'Дніпро' }])
   })
 
-  it('maps warehouses and filters by query', async () => {
-    const fetchImpl = vi.fn(async () =>
-      res([
-        { id: 'w1', name: 'Відділення №1 Центральна' },
-        { id: 'w2', name: 'Відділення №2 Перемоги' },
-      ]),
-    )
-    const whs = await delivery.getWarehouses('1', 'центр', { apiKey: 'key', fetchImpl })
-    expect(whs).toEqual([{ ref: 'w1', name: 'Відділення №1 Центральна', number: undefined }])
+  it('maps warehouses from GetWarehousesList and filters by query', async () => {
+    const fetchImpl = vi.fn(async (url: string) => {
+      expect(url).toContain('/Public/GetWarehousesList')
+      expect(url).toContain('CityId=c1')
+      return res([
+        { id: 'w1', name: 'Відділення Центр', address: 'вул. Центральна, 1', Number: '1' },
+        { id: 'w2', name: 'Відділення Перемоги', address: 'вул. Перемоги, 5' },
+      ])
+    })
+    const whs = await delivery.getWarehouses('c1', 'центр', { fetchImpl })
+    expect(whs).toEqual([{ ref: 'w1', name: 'Відділення Центр, вул. Центральна, 1', number: '1' }])
   })
 
-  it('returns [] without a key', async () => {
-    expect(await delivery.searchCities('Дніпро', { apiKey: '' })).toEqual([])
-    expect(await delivery.getWarehouses('1', undefined, { apiKey: '' })).toEqual([])
+  it('returns [] without a city ref', async () => {
+    expect(await delivery.getWarehouses('')).toEqual([])
   })
 })
