@@ -6,7 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getBrands, getModelsByBrand, getSeo } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { breadcrumbJsonLd, coreMetadata, pageParam } from '@/lib/meta'
 import { partsLabel } from '@/lib/rules'
 import { brandMeta } from '@/lib/seo/templates'
 
@@ -23,14 +23,20 @@ async function findBrand(slug: string) {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; brand: string }>
+  searchParams: Promise<CatalogSearch>
 }): Promise<Metadata> {
   const { locale, brand } = await params
   if (!isLocale(locale)) return {}
   const b = await findBrand(brand)
   if (!b || !b.slug) return {}
-  const [seo, models] = await Promise.all([getSeo(locale), getModelsByBrand(b.slug, locale)])
+  const [seo, models, sp] = await Promise.all([
+    getSeo(locale),
+    getModelsByBrand(b.slug, locale),
+    searchParams,
+  ])
   const count = models.reduce((s, m) => s + m.partsCount, 0)
   const m = brandMeta(seo, b, count > 0 ? partsLabel(count) : '')
   return coreMetadata({
@@ -38,6 +44,7 @@ export async function generateMetadata({
     path: `/brand/${b.slug}`,
     title: m.title,
     description: m.description,
+    page: pageParam(sp.page),
   })
 }
 

@@ -6,7 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getBrands, getModelsByBrand, getSeo } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { breadcrumbJsonLd, coreMetadata, pageParam } from '@/lib/meta'
 import { modelLabel, partsLabel } from '@/lib/rules'
 import { modelMeta } from '@/lib/seo/templates'
 
@@ -28,12 +28,18 @@ async function resolve(brandSlug: string, modelSlug: string, locale: Locale) {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; brand: string; model: string }>
+  searchParams: Promise<CatalogSearch>
 }): Promise<Metadata> {
   const { locale, brand, model } = await params
   if (!isLocale(locale)) return {}
-  const [r, seo] = await Promise.all([resolve(brand, model, locale as Locale), getSeo(locale)])
+  const [r, seo, sp] = await Promise.all([
+    resolve(brand, model, locale as Locale),
+    getSeo(locale),
+    searchParams,
+  ])
   if (!r) return {}
   const m = modelMeta(
     seo,
@@ -46,6 +52,7 @@ export async function generateMetadata({
     path: `/brand/${r.brand.slug}/${r.model.slug}`,
     title: m.title,
     description: m.description,
+    page: pageParam(sp.page),
   })
 }
 

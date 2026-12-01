@@ -40,12 +40,28 @@ export function metadataBase(): URL {
 }
 
 /**
+ * Parse the listing `?page` query value into a canonical page number, or
+ * `undefined` for page 1 / absent / invalid (so the canonical stays the clean
+ * path). Shared by every listing route's `generateMetadata` (Stage 8a §4).
+ */
+export function pageParam(value: string | string[] | undefined): number | undefined {
+  const raw = Array.isArray(value) ? value[0] : value
+  const n = raw != null ? parseInt(raw, 10) : NaN
+  return Number.isFinite(n) && n > 1 ? n : undefined
+}
+
+/**
  * Core Metadata for a page: metadataBase + title/description + canonical and
  * hreflang for the given locale-less `path`, plus Open Graph and Twitter Card
  * (Stage 8b §4). `image` (e.g. a product's main photo, relative or absolute) is
  * resolved against metadataBase by Next; without it the Twitter card is a plain
  * summary. The one place title/description become a Next `Metadata` object, so
  * every page's `generateMetadata` stays a few lines.
+ *
+ * `page` (Stage 8a §4): on a paginated listing, page 2+ gets its OWN canonical
+ * (`?page=N`, self-referencing) so deeper pages are indexable in their own right,
+ * while filter/sort params are still dropped from the canonical. A page-number
+ * suffix keeps the title distinct across the series.
  */
 export function coreMetadata({
   locale,
@@ -53,24 +69,29 @@ export function coreMetadata({
   title,
   description,
   image,
+  page,
 }: {
   locale: Locale
   path: string
   title: string
   description: string
   image?: string | null
+  page?: number
 }): Metadata {
-  const url = locale === 'uk' ? path : ruPath(path)
+  const paged = page != null && page > 1
+  const canonPath = paged ? `${path}?page=${page}` : path
+  const effTitle = paged ? `${title} — сторінка ${page}` : title
+  const url = locale === 'uk' ? canonPath : ruPath(canonPath)
   const images = image ? [{ url: image }] : undefined
   return {
     metadataBase: metadataBase(),
-    title,
+    title: effTitle,
     description,
-    alternates: localeAlternates(locale, path),
+    alternates: localeAlternates(locale, canonPath),
     openGraph: {
       type: 'website',
       siteName: 'DLSAuto',
-      title,
+      title: effTitle,
       description,
       url,
       locale: locale === 'uk' ? 'uk_UA' : 'ru_RU',
@@ -78,7 +99,7 @@ export function coreMetadata({
     },
     twitter: {
       card: image ? 'summary_large_image' : 'summary',
-      title,
+      title: effTitle,
       description,
       ...(image ? { images: [image] } : {}),
     },

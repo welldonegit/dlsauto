@@ -43,7 +43,7 @@ export type CatalogSearch = {
   car?: string // 'off' — opt out of the cookie car pre-filter for this view
   body?: string // 'pickup' | 'suv' | 'passenger' — home «на пікапи/позашляховики»
   sort?: string
-  shown?: string
+  page?: string // 1-based page; the listing shows page*PAGE items (cumulative «Показати ще»)
 }
 
 const arr = (v: string | string[] | undefined): string[] =>
@@ -101,7 +101,11 @@ export async function CatalogView({
   const cats = [...new Set([...(category ? [category.slug] : []), ...arr(search.cat)])]
   const priceFrom = num(search.pmin, PMIN)
   const priceTo = num(search.pmax, PMAX)
-  const shown = Math.max(PAGE, num(search.shown, PAGE))
+  // Pagination is a 1-based page number in the URL (§8) so each deeper page is a
+  // real, crawlable address with its own canonical. The grid stays cumulative
+  // («Показати ще» keeps appending): page N shows the first N·PAGE items.
+  const page = Math.max(1, num(search.page, 1))
+  const shown = page * PAGE
   const video = search.vid === '1'
 
   const [brandsRaw, tree, modelsByBrand] = await Promise.all([
@@ -331,7 +335,7 @@ export async function CatalogView({
                 <div className="dls-cat-page__more">
                   {shown < total ? (
                     <Link
-                      href={`${basePath}?${buildShownQuery(search, shown + PAGE)}`}
+                      href={`${basePath}?${buildPageQuery(search, page + 1)}`}
                       scroll={false}
                       className="dls-cat-page__moreBtn"
                     >
@@ -371,13 +375,13 @@ export async function CatalogView({
   )
 }
 
-function buildShownQuery(search: CatalogSearch, shown: number): string {
+function buildPageQuery(search: CatalogSearch, page: number): string {
   const p = new URLSearchParams()
   for (const [k, v] of Object.entries(search)) {
-    if (k === 'shown') continue
+    if (k === 'page') continue
     if (Array.isArray(v)) v.forEach((x) => p.append(k, x))
     else if (v != null) p.set(k, v)
   }
-  p.set('shown', String(shown))
+  p.set('page', String(page))
   return p.toString()
 }

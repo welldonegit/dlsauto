@@ -6,7 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getCategoryTree, getSeo } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { breadcrumbJsonLd, coreMetadata, pageParam } from '@/lib/meta'
 import { partsLabel } from '@/lib/rules'
 import { categoryMeta } from '@/lib/seo/templates'
 
@@ -22,12 +22,18 @@ async function findCategory(slug: string, locale: Locale) {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ locale: string; category: string }>
+  searchParams: Promise<CatalogSearch>
 }): Promise<Metadata> {
   const { locale, category } = await params
   if (!isLocale(locale)) return {}
-  const [cat, seo] = await Promise.all([findCategory(category, locale), getSeo(locale)])
+  const [cat, seo, sp] = await Promise.all([
+    findCategory(category, locale),
+    getSeo(locale),
+    searchParams,
+  ])
   if (!cat) return {}
   const m = categoryMeta(seo, cat, cat.partsCount > 0 ? partsLabel(cat.partsCount) : '')
   return coreMetadata({
@@ -35,6 +41,7 @@ export async function generateMetadata({
     path: `/catalog/${cat.slug}`,
     title: m.title,
     description: m.description,
+    page: pageParam(sp.page),
   })
 }
 

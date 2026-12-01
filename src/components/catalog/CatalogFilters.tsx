@@ -155,7 +155,7 @@ export function CatalogFilters({
         if (Array.isArray(v)) v.filter(Boolean).forEach((x) => p.append(k, x))
         else if (v != null && v !== '') p.set(k, v)
       }
-      p.delete('shown') // reset pagination on any filter change
+      p.delete('page') // reset pagination on any filter change
       const qs = p.toString()
       router.push(qs ? `${basePath}?${qs}` : basePath, { scroll: false })
     },
