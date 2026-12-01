@@ -62,6 +62,8 @@ services:
     environment:
       NODE_ENV: production
       DOMAIN: ${DOMAIN}
+      # Открывает сайт поисковикам (Stage 8a §2). Только `production` индексирует.
+      SITE_ENV: production
       # DATABASE_URL указывает на сервис postgres внутри compose-сети.
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
+import { isProductionSite } from '@/lib/env'
 import { defaultLocale, localeCookie } from '@/i18n/config'
 
 export function middleware(request: NextRequest) {
@@ -29,6 +30,13 @@ export function middleware(request: NextRequest) {
     maxAge: 60 * 60 * 24 * 365,
     sameSite: 'lax',
   })
+
+  // Non-production (stage, local): forbid indexing of every page as a header,
+  // alongside robots.txt `Disallow: /` (Stage 8a §2). Read at request time —
+  // one image serves stage and prod, so this can't be baked at build.
+  if (!isProductionSite()) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  }
   return response
 }
 

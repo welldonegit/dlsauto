@@ -62,6 +62,8 @@ services:
     environment:
       NODE_ENV: production
       DOMAIN: ${DOMAIN}
+      # stage ≠ production → сайт закрыт от индексации (robots Disallow:/ + noindex).
+      SITE_ENV: staging
       # DATABASE_URL указывает на сервис postgres внутри compose-сети.
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}

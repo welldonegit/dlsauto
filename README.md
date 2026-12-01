@@ -167,9 +167,9 @@ pnpm import:prom --write    # запись: создаёт товары и ка�
 
 Собранный образ сам не мигрирует и не наполняет базу — это делается один раз вручную/one-shot-сервисом:
 
-1. **Переменные окружения** (Dokploy env, не `.env`): `DOMAIN`, `DATABASE_URL`, `PAYLOAD_SECRET`
-   (длинный рандом), `PAYLOAD_ADMIN_EMAIL` / `PAYLOAD_ADMIN_PASSWORD` (первый админ на пустой БД),
-   `MEDIA_DIR`; интеграции — по мере подключения (`NOVAPOSHTA_API_KEY`, `DELIVERY_API_KEY`,
+1. **Переменные окружения** (Dokploy env, не `.env`): `DOMAIN`, `SITE_ENV`, `DATABASE_URL`,
+   `PAYLOAD_SECRET` (длинный рандом), `PAYLOAD_ADMIN_EMAIL` / `PAYLOAD_ADMIN_PASSWORD` (первый
+   админ на пустой БД), `MEDIA_DIR`; интеграции — по мере подключения (`NOVAPOSHTA_API_KEY`, `DELIVERY_API_KEY`,
    `MONOPAY_TOKEN`/`MONOPAY_WEBHOOK_PUBKEY`, `RESEND_API_KEY`/`EMAIL_FROM`, `KEYCRM_*`, `PROM_API_TOKEN`,
    `TELEGRAM_*`). Актуальный список — `.env.example`.
 2. **Порядок наполнения:** `pnpm db:migrate` → `pnpm db:seed` (справочники/страницы/настройки, без
@@ -208,6 +208,13 @@ tsconfig/eslint/prettier и из Docker-образа.
 `NEXT_LOCALE`; автоматического редиректа по `Accept-Language` нет (`src/middleware.ts`).
 Домен задаётся единственной переменной `DOMAIN` и используется в metadataBase, canonical,
 hreflang, sitemap и CSP.
+
+Индексация гейтится одной переменной `SITE_ENV` (Stage 8a §2): только значение `production`
+открывает сайт поисковикам (`robots.txt` открыт, карта сайта, без `noindex`). Любое другое
+значение или пусто (stage, локалка) закрывает весь сайт — `robots.txt` отдаёт `Disallow: /`,
+плюс заголовок `X-Robots-Tag: noindex` на каждой странице. Читается в рантайме (`robots.ts` —
+`force-dynamic`, middleware — по запросу), т.к. один образ обслуживает и stage, и прод.
+Прод-compose ставит `SITE_ENV=production`, stage — `staging`.
 
 ## Деплой
 
