@@ -10,6 +10,7 @@ import type { Locale } from '@/i18n/config'
 import { cartLines } from '@/lib/cart-data'
 import { TAG, getSettings } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
+import { ensureInvoiceForOrder } from '@/lib/order-payment'
 import { getPayloadClient } from '@/lib/payload'
 import { reserveLines } from '@/lib/reserve'
 
@@ -72,7 +73,7 @@ async function readUtm(): Promise<Record<string, string> | undefined> {
 }
 
 export type PlaceOrderResult =
-  | { ok: true; number: string }
+  | { ok: true; number: string; payUrl?: string }
   | { ok: false; error: 'sold'; soldSkus: string[] }
   | { ok: false; error: 'empty' | 'invalid' | 'server' }
 
@@ -115,7 +116,19 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
       depth: 0,
     })
     const prior = existing.docs[0]
-    if (prior?.number && prior.number !== 'pending') return { ok: true, number: prior.number }
+    if (prior?.number && prior.number !== 'pending') {
+      // Repeat submit — return the SAME order and its live payment link; never
+      // create a second invoice (STAGE_MONOPAY §1).
+      const pp = prior.payment ?? {}
+      const liveUntil = pp.monopayValidUntil ? Date.parse(pp.monopayValidUntil) : NaN
+      const live =
+        !pp.paid && pp.monopayPageUrl && (!Number.isFinite(liveUntil) || liveUntil > Date.now())
+      return {
+        ok: true,
+        number: prior.number,
+        ...(live ? { payUrl: pp.monopayPageUrl ?? undefined } : {}),
+      }
+    }
   }
 
   // Authoritative server snapshot: real price + availability + max qty per SKU.
@@ -198,6 +211,25 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     // Reserved parts are no longer buyable — refresh the cached listings now.
     revalidateTag(TAG.products, { expire: 0 })
 
+    const settings = await getSettings(input.locale).catch(() => null)
+
+    // monoPay invoice — ONE per order, created server-side only for full card
+    // payment (STAGE_MONOPAY §1). Failure/limit → order stands, manager sends link.
+    let payUrl: string | undefined
+    if (input.payment === 'card') {
+      const validityHours = Number(settings?.payment?.invoiceValidityHours) || 3
+      const inv = await ensureInvoiceForOrder({
+        payload,
+        orderId: created.id,
+        number,
+        amount: subtotal,
+        locale: input.locale,
+        validityHours,
+        paymentBase: { type: input.payment, paid: false },
+      })
+      if (inv.status === 'created' || inv.status === 'existing') payUrl = inv.pageUrl
+    }
+
     // Emails (uk). Never block or fail the order (log fallback).
     let pickupAddress: string | undefined
     if (input.delivery.type === 'pickup' && input.delivery.pointId != null) {
@@ -228,7 +260,6 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     }
 
     // Manager notification (owner 30.11) — recipient from settings; empty → log.
-    const settings = await getSettings(input.locale).catch(() => null)
     await sendOrderNotification({
       to: settings?.notifyEmail ?? '',
       number,
@@ -249,7 +280,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
       adminUrl: `${getSiteUrl()}/admin/collections/orders/${created.id}`,
     }).catch(() => {})
 
-    return { ok: true, number }
+    return { ok: true, number, ...(payUrl ? { payUrl } : {}) }
   } catch {
     return { ok: false, error: 'server' }
   }

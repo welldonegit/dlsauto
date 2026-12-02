@@ -281,6 +281,12 @@ export function Checkout({
       if (res.ok) {
         trackPurchase(res.number, validItems.map(toEvent))
         validItems.forEach((it) => cartRemove(it.sku))
+        // Full card payment with a live monoPay invoice → the monobank page.
+        // Otherwise the order-accepted page (which carries any payment fallback).
+        if (res.payUrl) {
+          window.location.assign(res.payUrl)
+          return
+        }
         router.push(`${prefix}/order/${res.number}`)
         return
       }

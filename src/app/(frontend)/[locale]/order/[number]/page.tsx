@@ -11,6 +11,8 @@ import { getDictionary } from '@/i18n/dictionaries'
 import { getSettings } from '@/lib/data'
 import { breadcrumbJsonLd, metadataBase } from '@/lib/meta'
 import { DEFAULT_SCHEDULE } from '@/lib/hours'
+import { getOrderPaymentState } from '@/lib/order-payment'
+import { getPayloadClient } from '@/lib/payload'
 import { dispatchDay } from '@/lib/rules/shipping'
 
 /**
@@ -49,6 +51,16 @@ export default async function OrderAcceptedPage({
   const dict = getDictionary(loc)
 
   const settings = await getSettings(loc)
+  // Payment state is read from OUR server only (STAGE_MONOPAY §3 — never monobank
+  // from the page). Only the payment line is revealed, no personal data.
+  const payload = await getPayloadClient()
+  const pay = await getOrderPaymentState(payload, number).catch(() => ({
+    exists: false,
+    paid: false,
+    expired: false,
+    type: null as string | null,
+    payUrl: null as string | null,
+  }))
   // Dispatch day is computed on the server from the current time (DEV_CONTEXT §5).
   const day = dispatchDay(new Date(), DEFAULT_SCHEDULE, settings.dispatchCutoffHour ?? 15)
   const dispatchText =
@@ -93,6 +105,27 @@ export default async function OrderAcceptedPage({
               <span className="dls-ok__dot" aria-hidden="true" />
               {dispatchText}
             </p>
+            {pay.exists && pay.type === 'card' ? (
+              <div className="dls-ok__pay">
+                {pay.paid ? (
+                  <p className="dls-ok__paid">
+                    <span className="dls-ok__dot" aria-hidden="true" />
+                    {dict.order.paid}
+                  </p>
+                ) : pay.payUrl ? (
+                  <>
+                    <p className="dls-ok__payText">{dict.order.payPrompt}</p>
+                    <a href={pay.payUrl} className="dls-ok__btn dls-fill" rel="nofollow">
+                      {dict.order.payButton}
+                    </a>
+                  </>
+                ) : pay.expired ? (
+                  <p className="dls-ok__payText">{dict.order.payExpired}</p>
+                ) : (
+                  <p className="dls-ok__payText">{dict.order.payManager}</p>
+                )}
+              </div>
+            ) : null}
             <div className="dls-ok__links">
               <Link href={`${prefix}/catalog`} className="dls-ok__btn dls-fill">
                 {dict.order.toCatalog}
