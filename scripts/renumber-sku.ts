@@ -41,20 +41,37 @@ const CLIENT_TIRES_SHEET = 'Шини та диски'
 const csvCell = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
 const log = (s: string) => console.log(s)
 
-/** Resolve a client «Авто» string to a model prefix (mirrors the import matcher). */
-function clientPrefix(auto: string): { prefix: string; modelSlug: string | null } {
-  const a = auto.toLowerCase().trim()
-  if (!a) return { prefix: SKU_PREFIX_UNI, modelSlug: null }
+/** Resolve one free-text string to a reference model (mirrors the import matcher). */
+function matchModel(text: string): (typeof MODELS)[number] | null {
+  const a = text.toLowerCase().trim()
+  if (!a) return null
   const pick = (cands: typeof MODELS) =>
     cands.length === 1
       ? cands[0]
       : (cands.find((m) => m.gen && a.includes(m.gen.toLowerCase())) ??
         cands.find((m) => m.from && a.includes(String(m.from))) ??
         cands[0])
-  let chosen = pick(
-    MODELS.filter((m) => a.includes(m.name.toLowerCase()) && a.includes(m.brand.toLowerCase())),
+  return (
+    pick(
+      MODELS.filter((m) => a.includes(m.name.toLowerCase()) && a.includes(m.brand.toLowerCase())),
+    ) ??
+    pick(MODELS.filter((m) => a.includes(m.name.toLowerCase()))) ??
+    null
   )
-  if (!chosen) chosen = pick(MODELS.filter((m) => a.includes(m.name.toLowerCase())))
+}
+
+/**
+ * Pick a client row's model prefix (owner 02.12): use «Авто» when filled; when it
+ * is empty, take the first «Також підходить на» model, else fall back to the
+ * product name; nothing resolves → UNI.
+ */
+function clientPrefix(
+  auto: string,
+  alsoFits: string,
+  name: string,
+): { prefix: string; modelSlug: string | null } {
+  const alsoFirst = alsoFits.split(';')[0] ?? ''
+  const chosen = auto.trim() ? matchModel(auto) : (matchModel(alsoFirst) ?? matchModel(name))
   return chosen
     ? { prefix: chosen.skuPrefix, modelSlug: chosen.slug }
     : { prefix: SKU_PREFIX_UNI, modelSlug: null }
@@ -185,6 +202,7 @@ async function main() {
         const article = (row[0] ?? '').trim()
         const name = (row[1] ?? '').trim()
         const auto = (row[2] ?? '').trim()
+        const alsoFits = (row[8] ?? '').trim()
         if (!article || !name) continue // blank template row
         clientStats.total++
         let prefix: string
@@ -192,7 +210,7 @@ async function main() {
           prefix = SKU_PREFIX_TD
           clientStats.td++
         } else {
-          const res = clientPrefix(auto)
+          const res = clientPrefix(auto, alsoFits, name)
           prefix = res.prefix
           if (res.modelSlug) clientStats.byModel++
           else clientStats.uni++
