@@ -1,10 +1,52 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
+import { evaluateBasicAuth } from '@/lib/basic-auth'
 import { isProductionSite } from '@/lib/env'
 import { defaultLocale, localeCookie } from '@/i18n/config'
 
+/**
+ * Non-page paths (API, admin, Next internals, files with an extension) are not
+ * rewritten onto the /[locale] segment. They still flow through middleware so
+ * the site-wide basic auth (below) can gate them.
+ */
+function isPageRoute(pathname: string): boolean {
+  if (
+    pathname.startsWith('/api') ||
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/_next')
+  ) {
+    return false
+  }
+  if (pathname === '/favicon.ico' || pathname === '/robots.txt' || pathname === '/sitemap.xml') {
+    return false
+  }
+  // Anything with a file extension (e.g. /sitemap/0.xml, /image.png).
+  if (/\.[^/]+$/.test(pathname)) return false
+  return true
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  // Site-wide basic auth for a closed (non-prod) environment. Enabled only when
+  // BASIC_AUTH_USER/PASSWORD are set; /api/health and /api/webhooks/* stay open;
+  // the Payload admin keeps its own login on top. See src/lib/basic-auth.ts.
+  const auth = evaluateBasicAuth({
+    pathname,
+    authorization: request.headers.get('authorization'),
+  })
+  if (auth === 'unauthorized') {
+    return new NextResponse('Authentication required.', {
+      status: 401,
+      headers: { 'WWW-Authenticate': 'Basic realm="DLSAuto", charset="UTF-8"' },
+    })
+  }
+
+  // API / admin / internals: let them through untouched (no locale rewrite).
+  if (!isPageRoute(pathname)) {
+    return NextResponse.next()
+  }
+
   const isRu = pathname === '/ru' || pathname.startsWith('/ru/')
   const locale = isRu ? 'ru' : defaultLocale
 
@@ -41,8 +83,7 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Page routes only — skip API, admin, Next internals and files with extensions.
-  matcher: [
-    '/((?!api|admin|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|.*\\..*).*)',
-  ],
+  // Run on everything except static assets, so basic auth can gate pages, the
+  // admin and the API. Non-page paths pass straight through (see isPageRoute).
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 }
