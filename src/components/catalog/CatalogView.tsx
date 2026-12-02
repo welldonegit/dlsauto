@@ -13,7 +13,7 @@ import {
   type CatalogSort,
 } from '@/lib/data'
 import { toProductCardData } from '@/lib/productCard'
-import { partsLabel } from '@/lib/rules'
+import { facetCountBySlug, partsLabel, railCategoryCount } from '@/lib/rules'
 import { itemListJsonLd } from '@/lib/seo/jsonld'
 import type { Media, Model } from '@/payload-types'
 
@@ -210,6 +210,12 @@ export async function CatalogView({
   })
 
   const facets = categoryFacets.map((f) => ({ value: f.slug, label: f.name, count: f.count }))
+  // On a brand/model page the category rail must count within that brand/model,
+  // matching the filter facets exactly (owner 02.12); the global tree count is
+  // kept only on the plain catalog. Both the rail and the filter read the same
+  // scoped `categoryFacets`, so their numbers can never diverge.
+  const railScoped = !!scope
+  const railCounts = facetCountBySlug(categoryFacets)
   const fullCar = !!effBrand && !!effModel
   const carBannerLabel = scope
     ? null // a brand/model page is already the scope — no cookie banner
@@ -325,7 +331,9 @@ export async function CatalogView({
                 ) : null}
               </div>
               <div className="dls-cat-page__railName">{c.name}</div>
-              <div className="dls-cat-page__railCount">{partsLabel(c.partsCount)}</div>
+              <div className="dls-cat-page__railCount">
+                {partsLabel(railCategoryCount(railScoped, c, railCounts))}
+              </div>
             </Link>
           ))}
         </div>

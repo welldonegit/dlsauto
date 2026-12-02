@@ -27,6 +27,7 @@ export {
   type ReviewReason,
 } from './review'
 export { pluralUk, partsWord, partsLabel } from './plural'
+export { facetCountBySlug, railCategoryCount, type RailCategory } from './railCounts'
 export { modelDisplayName, modelYears, modelLabel } from './modelName'
 export { isNew, NEW_WINDOW_DAYS } from './isNew'
 export {
