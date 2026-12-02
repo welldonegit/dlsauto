@@ -9,7 +9,7 @@
  */
 import { type FetchLike, log, requestJson } from '@/integrations/http'
 
-export type OrderEmailLine = { name: string; qty: number; price: number }
+export type OrderEmailLine = { name: string; sku: string; qty: number; price: number }
 export type OrderEmailData = {
   number: string
   customerName: string
@@ -40,7 +40,10 @@ export type SendResult = { delivered: boolean; transport: 'resend' | 'log' }
 
 const uah = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₴`
 const itemLines = (items: OrderEmailLine[]) =>
-  items.map((it) => `• ${it.name}${it.qty > 1 ? ` × ${it.qty}` : ''} — ${uah(it.price * it.qty)}`)
+  items.map(
+    (it) =>
+      `• ${it.name} (арт. ${it.sku})${it.qty > 1 ? ` × ${it.qty}` : ''} — ${uah(it.price * it.qty)}`,
+  )
 
 export function isConfigured(): boolean {
   return !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM

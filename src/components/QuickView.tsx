@@ -485,16 +485,20 @@ export function QuickView({
                   color: 'var(--color-neutral-600)',
                 }}
               >
-                <span>{data.oem ? `OEM ${data.oem}` : `Артикул: ${data.sku}`}</span>
-                <span
-                  aria-hidden="true"
-                  style={{
-                    width: 'var(--border-hairline)',
-                    height: '0.875rem',
-                    background: 'var(--color-neutral-300)',
-                  }}
-                />
-                <span>Код: {data.id}</span>
+                <span>Артикул: {data.sku}</span>
+                {data.oem ? (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        width: 'var(--border-hairline)',
+                        height: '0.875rem',
+                        background: 'var(--color-neutral-300)',
+                      }}
+                    />
+                    <span>OEM {data.oem}</span>
+                  </>
+                ) : null}
                 <button
                   type="button"
                   onClick={copy}

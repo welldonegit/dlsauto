@@ -17,9 +17,10 @@ export function ViewItemTracker({ item }: { item: ProductCardData }) {
   return null
 }
 
-/** Copy-the-article button next to the OEM (DLSProduct): copies the value, flips to a
- * check for 3s and toasts «Артикул скопійовано». */
-export function OemCopy({ value }: { value: string }) {
+/** Copy button next to a code (DLSProduct): copies the value, flips to a check
+ * for 3s and toasts «<label> скопійовано». `label` is the code's noun (owner
+ * 02.12 — «Артикул» and «OEM» each toast with their own word). */
+export function OemCopy({ value, label = 'Артикул' }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false)
   const t = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -40,7 +41,7 @@ export function OemCopy({ value }: { value: string }) {
       }
       ta.remove()
     }
-    showToast({ title: 'Артикул скопійовано' })
+    showToast({ title: `${label} скопійовано` })
     setCopied(true)
     clearTimeout(t.current)
     t.current = setTimeout(() => setCopied(false), 3000)
@@ -50,7 +51,7 @@ export function OemCopy({ value }: { value: string }) {
     <button
       type="button"
       onClick={copy}
-      aria-label={copied ? 'Артикул скопійовано' : 'Скопіювати артикул'}
+      aria-label={copied ? `${label} скопійовано` : `Скопіювати ${label}`}
       className="dls-pd-copy"
       data-copied={copied ? 'true' : 'false'}
     >

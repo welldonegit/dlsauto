@@ -350,6 +350,9 @@ export function Checkout({
             <img src={productImageSrc(it.photo).src} alt="" className="dls-co__sumThumb" />
             <div className="dls-co__sumBody">
               <p className="dls-co__sumName">{it.name}</p>
+              <p className="dls-co__sumSku">
+                {dict.article} {it.sku}
+              </p>
               {it.donor ? <p className="dls-co__sumDonor">{it.donor}</p> : null}
               {gone ? (
                 <p className="dls-co__sumGone">{dict.soldRemoved}</p>

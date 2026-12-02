@@ -8,8 +8,8 @@ const order = {
   email: 'ivan@example.com',
   total: 7800,
   items: [
-    { name: 'Фара ліва', qty: 1, price: 4500 },
-    { name: 'Амортизатор', qty: 2, price: 1650 },
+    { name: 'Фара ліва', sku: 'FR06-0002', qty: 1, price: 4500 },
+    { name: 'Амортизатор', sku: 'ND22-0007', qty: 2, price: 1650 },
   ],
   deliveryLabel: 'Нова пошта',
   paymentLabel: 'Карткою онлайн',
@@ -19,7 +19,8 @@ describe('email.buildText', () => {
   it('lists items, qty and total in uk', () => {
     const text = __test.buildText(order)
     expect(text).toContain('замовлення №DLS-1001')
-    expect(text).toContain('Амортизатор × 2')
+    expect(text).toContain('Амортизатор (арт. ND22-0007) × 2')
+    expect(text).toContain('(арт. FR06-0002)')
     expect(text).toContain('7 800 ₴')
     expect(__test.buildSubject(order)).toContain('DLS-1001')
   })
@@ -41,7 +42,7 @@ describe('email.buildNotifyText (manager notification)', () => {
   it('includes number, items, customer, delivery, payment, UTM and admin link', () => {
     const t = __test.buildNotifyText(notify)
     expect(t).toContain('Нове замовлення №DLS-1001')
-    expect(t).toContain('Амортизатор × 2')
+    expect(t).toContain('Амортизатор (арт. ND22-0007) × 2')
     expect(t).toContain('+380671234567')
     expect(t).toContain('Київ, Відділення №1')
     expect(t).toContain('source=google')
@@ -58,7 +59,7 @@ describe('email.sendOrderNotification', () => {
   const base = {
     number: 'DLS-1',
     total: 500,
-    items: [{ name: 'Деталь', qty: 1, price: 500 }],
+    items: [{ name: 'Деталь', sku: 'UNI-0001', qty: 1, price: 500 }],
     customer: { name: 'Т', phone: '+380670000000' },
     deliveryLabel: 'Самовивіз',
     paymentLabel: 'При отриманні',

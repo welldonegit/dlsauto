@@ -4942,7 +4942,8 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .dls-co__sumDonor {
+  .dls-co__sumDonor,
+  .dls-co__sumSku {
     margin: 2px 0 0;
     font-size: var(--text-13);
     line-height: var(--text-18);

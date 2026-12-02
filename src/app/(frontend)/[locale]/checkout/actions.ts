@@ -264,6 +264,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     }
     const emailItems = toReserve.map((r) => ({
       name: bySku.get(r.sku)?.name ?? r.sku,
+      sku: r.sku,
       qty: r.qty,
       price: r.price,
     }))

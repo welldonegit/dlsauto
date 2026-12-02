@@ -322,14 +322,21 @@ export function ProductView({
                 modelsByBrand={modelsByBrand}
               />
               <h1 className="dls-pd__title">{product.name}</h1>
-              {oem ? (
-                <div className="dls-pd__oem">
+              {/* Article first, then OEM (owner 02.12): both copyable, each with
+                  its own toast; the flex-wrap row stacks them on narrow screens.
+                  No OEM → article alone. */}
+              <div className="dls-pd__oem">
+                <span>
+                  Артикул {product.sku}
+                  <OemCopy value={product.sku} label="Артикул" />
+                </span>
+                {oem ? (
                   <span>
                     OEM {oem}
-                    <OemCopy value={oem} />
+                    <OemCopy value={oem} label="OEM" />
                   </span>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
               <div className="dls-pd__plates">
                 {avail === 'in_stock' ? (
                   <span className="dls-pd__stock dls-pd__stock--in">

@@ -210,7 +210,7 @@ export function CartHost({
                       ) : null}
                       {it.donor ? <p className="dls-cart__donor">{it.donor}</p> : null}
                       <p className="dls-cart__oem">
-                        {dict.oem} {it.oem ?? it.sku}
+                        {dict.article} {it.sku}
                       </p>
                       {gone ? (
                         <p className="dls-cart__gone" role="status">
