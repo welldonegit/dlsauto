@@ -59,6 +59,8 @@ export default async function CheckoutRoutePage({
   const payment = {
     card: settings.payment?.cardOnline ?? true,
     cod: settings.payment?.cashOnDelivery ?? true,
+    // Bank transfer «на рахунок» is always available (manager sends requisites).
+    account: true,
     prepayment: settings.payment?.prepayment?.enabled ?? false,
   }
   const prepayment = {

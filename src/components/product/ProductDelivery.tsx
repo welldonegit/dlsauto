@@ -4,13 +4,15 @@
  * settings (admin-editable); carrier/payment logos are static export assets in
  * /public/logos; the pickup row is built from the product's pickup point. The
  * «Приймаємо» card shows the payment-logo row (monoPay / Apple Pay / Google Pay
- * / Visa / Mastercard) and four term pills — the last two (Гарантія N днів from
+ * / Visa / Mastercard) — hidden until monoPay is configured (client 02.12) — and
+ * four term pills — the last two (Гарантія N днів from
  * the product's warrantyDays, Р14; Обмін або повернення) split off by a divider,
  * exactly as the export. The four «Приймаємо» pill texts come from settings
  * (localized, uk fallback); «безкоштовно» is an interface string from the
  * dictionary. Server component — no interactivity.
  */
 
+import { isConfigured as monopayConfigured } from '@/integrations/monopay'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 
@@ -202,29 +204,33 @@ export function ProductDelivery({
         <h2 id="pd-pay" className="dls-pd__h2">
           Приймаємо
         </h2>
-        <ul aria-label="Способи оплати" className="dls-pd__payChips">
-          {PAY.map((p) => (
-            <li key={p.kind === 'img' ? p.alt : p.kind} className="dls-pd__payChip">
-              {p.kind === 'img' ? (
-                // eslint-disable-next-line @next/next/no-img-element -- payment logo (static)
-                <img src={p.src} alt={p.alt} style={{ height: p.h }} />
-              ) : p.kind === 'apple' ? (
-                <span role="img" aria-label="Apple Pay" className="dls-pd__payApple">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- apple mark */}
-                  <img src="/logos/apple.png" alt="" />
-                  {/* eslint-disable-next-line @next/next/no-img-element -- Pay wordmark */}
-                  <img src="/logos/applepay.png" alt="" />
-                </span>
-              ) : (
-                <span role="img" aria-label="Google Pay" className="dls-pd__payGoogle">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- Google G mark */}
-                  <img src="/logos/google-g.svg" alt="" />
-                  <span>Pay</span>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+        {/* Payment-system logos (monoPay/Apple Pay/Google Pay/Visa/Mastercard) —
+            hidden until monoPay is configured (client 02.12); the term pills stay. */}
+        {monopayConfigured() ? (
+          <ul aria-label="Способи оплати" className="dls-pd__payChips">
+            {PAY.map((p) => (
+              <li key={p.kind === 'img' ? p.alt : p.kind} className="dls-pd__payChip">
+                {p.kind === 'img' ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- payment logo (static)
+                  <img src={p.src} alt={p.alt} style={{ height: p.h }} />
+                ) : p.kind === 'apple' ? (
+                  <span role="img" aria-label="Apple Pay" className="dls-pd__payApple">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- apple mark */}
+                    <img src="/logos/apple.png" alt="" />
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Pay wordmark */}
+                    <img src="/logos/applepay.png" alt="" />
+                  </span>
+                ) : (
+                  <span role="img" aria-label="Google Pay" className="dls-pd__payGoogle">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- Google G mark */}
+                    <img src="/logos/google-g.svg" alt="" />
+                    <span>Pay</span>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <ul className="dls-pd__payPills">
           <li className="dls-pd__payPill">
             <PayIconCash />

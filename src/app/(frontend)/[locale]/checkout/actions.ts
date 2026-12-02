@@ -40,7 +40,7 @@ export type PlaceOrderInput = {
     branch?: string
     pointId?: number
   }
-  payment: 'card' | 'cod' | 'prepayment'
+  payment: 'card' | 'cod' | 'account' | 'prepayment'
   comment?: string
   /** Generated once per checkout mount — guards against double submit (§В). */
   idempotencyKey?: string
@@ -55,7 +55,8 @@ const DELIVERY_LABEL: Record<PlaceOrderInput['delivery']['type'], string> = {
 const PAYMENT_LABEL: Record<PlaceOrderInput['payment'], string> = {
   card: 'Карткою онлайн',
   cod: 'При отриманні',
-  prepayment: 'Часткова передплата',
+  account: 'На рахунок',
+  prepayment: 'Передплата на рахунок',
 }
 
 /** First-touch UTM from the cookie (set client-side, 30 days). */

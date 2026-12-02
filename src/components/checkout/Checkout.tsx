@@ -43,7 +43,7 @@ function maskPhone(digits: string): string {
 type CheckoutDict = Dictionary['checkout']
 type PickupPoint = { id: number; city: string; address: string; hours: string }
 type Delivery = 'np' | 'delivery' | 'pickup'
-type Payment = 'card' | 'cod' | 'prepayment'
+type Payment = 'card' | 'cod' | 'account' | 'prepayment'
 
 export function Checkout({
   locale,
@@ -60,11 +60,11 @@ export function Checkout({
   locale: Locale
   minOrder: number
   pickupPoints: PickupPoint[]
-  payment: { card: boolean; cod: boolean; prepayment: boolean }
+  payment: { card: boolean; cod: boolean; account: boolean; prepayment: boolean }
   prepayment: { amount: number | null; text: string }
   npConfigured: boolean
   deliveryConfigured: boolean
-  /** monoPay token present → show the card condition; otherwise the «manager sends a link» note. */
+  /** monoPay token present → offer online card; otherwise «на рахунок» is the cashless method. */
   monopayConfigured: boolean
   dict: CheckoutDict
   freeLabel: string
@@ -88,7 +88,7 @@ export function Checkout({
   const [delivery, setDelivery] = useState<Delivery>('np')
   const [npType, setNpType] = useState<'branch' | 'door' | 'locker'>('branch')
   const [pickPt, setPickPt] = useState<number | null>(null)
-  const firstPay: Payment = payment.card ? 'card' : payment.cod ? 'cod' : 'prepayment'
+  const firstPay: Payment = payment.cod ? 'cod' : 'account'
   const [pay, setPay] = useState<Payment>(firstPay)
   const [agree, setAgree] = useState(false)
   const [errs, setErrs] = useState<Record<string, boolean>>({})
@@ -143,14 +143,16 @@ export function Checkout({
   // online payment remain (DEV_CONTEXT §5). Methods are recomputed from the
   // server-checked `bulky` flags.
   const hasBulky = validItems.some((it) => bulky[it.sku])
-  const methods = paymentMethods(payment, hasBulky)
+  const methods = paymentMethods(payment, hasBulky, monopayConfigured)
   // Effective choice: the user's pick while it is offered, else the first
   // available method (a bulky part can remove cash-on-delivery mid-session).
-  // Derived, not stored — no setState in render/effect.
+  // Derived, not stored — no setState in render/effect. Order = render order:
+  // cash-on-delivery (small), «на рахунок», prepayment (bulky), card (if monoPay).
   const allowedPay: Payment[] = [
-    ...(methods.card ? (['card'] as const) : []),
     ...(methods.cod ? (['cod'] as const) : []),
+    ...(methods.account ? (['account'] as const) : []),
     ...(methods.prepayment ? (['prepayment'] as const) : []),
+    ...(methods.card ? (['card'] as const) : []),
   ]
   const effPay: Payment = allowedPay.includes(pay) ? pay : (allowedPay[0] ?? pay)
   // «Передплата від {сумма} грн» — the site never computes or charges this amount,
@@ -604,14 +606,6 @@ export function Checkout({
               aria-labelledby="co-payment"
               className="dls-co__radios dls-co__radios--pay"
             >
-              {methods.card ? (
-                <PayRadio
-                  active={effPay === 'card'}
-                  name={hasBulky ? dict.payCardFull : dict.payCard}
-                  cond={monopayConfigured ? dict.payCardCond : dict.payCardNoKey}
-                  onSelect={() => selectPay('card')}
-                />
-              ) : null}
               {methods.cod ? (
                 <PayRadio
                   active={effPay === 'cod'}
@@ -620,12 +614,28 @@ export function Checkout({
                   onSelect={() => selectPay('cod')}
                 />
               ) : null}
+              {methods.account ? (
+                <PayRadio
+                  active={effPay === 'account'}
+                  name={hasBulky ? dict.payAccountFull : dict.payAccount}
+                  cond={dict.payAccountCond}
+                  onSelect={() => selectPay('account')}
+                />
+              ) : null}
               {methods.prepayment ? (
                 <PayRadio
                   active={effPay === 'prepayment'}
                   name={payPrepayName}
                   cond={dict.payPrepayCond}
                   onSelect={() => selectPay('prepayment')}
+                />
+              ) : null}
+              {methods.card ? (
+                <PayRadio
+                  active={effPay === 'card'}
+                  name={hasBulky ? dict.payCardFull : dict.payCard}
+                  cond={dict.payCardCond}
+                  onSelect={() => selectPay('card')}
                 />
               ) : null}
             </div>

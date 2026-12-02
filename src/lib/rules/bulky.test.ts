@@ -15,17 +15,41 @@ describe('isBulky (product override over part-type flag)', () => {
   })
 })
 
-describe('paymentMethods (bulky → no cash-on-delivery)', () => {
-  const full = { card: true, cod: true, prepayment: true }
+describe('paymentMethods (bulky → no cash-on-delivery; «на рахунок» always; card only with monoPay)', () => {
+  const full = { card: true, cod: true, account: true, prepayment: true }
 
-  it('small-only cart offers cash-on-delivery + card, never prepayment (§5)', () => {
-    expect(paymentMethods(full, false)).toEqual({ card: true, cod: true, prepayment: false })
+  it('small-only cart: cash-on-delivery + «на рахунок», never prepayment, no card without monoPay', () => {
+    expect(paymentMethods(full, false)).toEqual({
+      card: false,
+      cod: true,
+      account: true,
+      prepayment: false,
+    })
   })
-  it('bulky present drops cash-on-delivery, keeps card + prepayment', () => {
-    expect(paymentMethods(full, true)).toEqual({ card: true, cod: false, prepayment: true })
+  it('bulky present: drops cash-on-delivery, keeps «на рахунок» + prepayment', () => {
+    expect(paymentMethods(full, true)).toEqual({
+      card: false,
+      cod: false,
+      account: true,
+      prepayment: true,
+    })
+  })
+  it('online card is offered only when monoPay is configured', () => {
+    expect(paymentMethods(full, false, true)).toEqual({
+      card: true,
+      cod: true,
+      account: true,
+      prepayment: false,
+    })
+    expect(paymentMethods(full, true, true).card).toBe(true)
   })
   it('respects a disabled prepayment setting', () => {
-    const noPrepay = { card: true, cod: true, prepayment: false }
-    expect(paymentMethods(noPrepay, true)).toEqual({ card: true, cod: false, prepayment: false })
+    const noPrepay = { card: true, cod: true, account: true, prepayment: false }
+    expect(paymentMethods(noPrepay, true)).toEqual({
+      card: false,
+      cod: false,
+      account: true,
+      prepayment: false,
+    })
   })
 })

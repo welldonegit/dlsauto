@@ -21,15 +21,22 @@ export function isBulky(
   return Boolean(partTypeBulky)
 }
 
-export type PaymentConfig = { card: boolean; cod: boolean; prepayment: boolean }
+export type PaymentConfig = { card: boolean; cod: boolean; account: boolean; prepayment: boolean }
 
 /**
- * Which payment methods to offer given the cart composition (DEV_CONTEXT §5):
- * a small-only cart (до 5 кг) gets cash-on-delivery + card, never prepayment;
- * a cart with a bulky part drops cash-on-delivery and offers prepayment (as
- * configured) or full card. Prepayment is the bulky-only method either way.
+ * Which payment methods to offer given the cart composition (DEV_CONTEXT §5,
+ * client 02.12). Bank transfer «на рахунок» (`account`) is always offered; a
+ * small-only cart (до 5 кг) also gets cash-on-delivery, never prepayment; a cart
+ * with a bulky part drops cash-on-delivery and offers prepayment (as configured).
+ * Online card (`card`) is offered only while monoPay is configured — otherwise
+ * «на рахунок» is the cashless method and the manager sends the requisites.
  */
-export function paymentMethods(cfg: PaymentConfig, hasBulky: boolean): PaymentConfig {
-  if (!hasBulky) return { card: cfg.card, cod: cfg.cod, prepayment: false }
-  return { card: cfg.card, cod: false, prepayment: cfg.prepayment }
+export function paymentMethods(
+  cfg: PaymentConfig,
+  hasBulky: boolean,
+  monopayConfigured = false,
+): PaymentConfig {
+  const card = cfg.card && monopayConfigured
+  if (!hasBulky) return { card, cod: cfg.cod, account: cfg.account, prepayment: false }
+  return { card, cod: false, account: cfg.account, prepayment: cfg.prepayment }
 }
