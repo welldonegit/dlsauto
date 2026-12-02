@@ -70,6 +70,14 @@ services:
       PAYLOAD_ADMIN_EMAIL: ${PAYLOAD_ADMIN_EMAIL}
       PAYLOAD_ADMIN_PASSWORD: ${PAYLOAD_ADMIN_PASSWORD}
       NEXT_PUBLIC_BUILD_SHA: ${NEXT_PUBLIC_BUILD_SHA}
+      # Real visitor IP behind Cloudflare+Traefik (order rate-limit, logs). Only a
+      # trusted edge sets this header; without it forwarded headers are ignored.
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-cf-connecting-ip}
+      # Prod is public — no site-wide password (BASIC_AUTH_* unset = disabled).
+      # Uploaded media lives on a persistent named volume, not the container FS.
+      MEDIA_DIR: /data/media
+    volumes:
+      - dlsauto-prod-media:/data/media
     expose:
       - '3000'
     healthcheck:
@@ -109,6 +117,11 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
       WORKER_PORT: ${WORKER_PORT}
       NEXT_PUBLIC_BUILD_SHA: ${NEXT_PUBLIC_BUILD_SHA}
+      # Same media volume as web: the Prom import (run from the worker image)
+      # writes uploads here; web serves them from the same path.
+      MEDIA_DIR: /data/media
+    volumes:
+      - dlsauto-prod-media:/data/media
     # Без публичного маршрута — только внутренняя сеть.
     expose:
       - '3001'
@@ -128,6 +141,10 @@ services:
 volumes:
   dlsauto-prod-pgdata:
     name: dlsauto-prod-pgdata
+  # Uploaded media (/data/media). Survives container re-creation; backed up by
+  # deploy/backup.sh. Mounted into both web (serves) and worker (import writes).
+  dlsauto-prod-media:
+    name: dlsauto-prod-media
 
 networks:
   internal:

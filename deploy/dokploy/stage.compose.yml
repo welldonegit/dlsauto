@@ -70,6 +70,17 @@ services:
       PAYLOAD_ADMIN_EMAIL: ${PAYLOAD_ADMIN_EMAIL}
       PAYLOAD_ADMIN_PASSWORD: ${PAYLOAD_ADMIN_PASSWORD}
       NEXT_PUBLIC_BUILD_SHA: ${NEXT_PUBLIC_BUILD_SHA}
+      # Site-wide password for the closed stage (basic auth). Set both to enable;
+      # /api/health and /api/webhooks/* stay open. See src/lib/basic-auth.ts.
+      BASIC_AUTH_USER: ${BASIC_AUTH_USER}
+      BASIC_AUTH_PASSWORD: ${BASIC_AUTH_PASSWORD}
+      # Real visitor IP behind Cloudflare+Traefik (order rate-limit, logs). Only a
+      # trusted edge sets this header; without it forwarded headers are ignored.
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-cf-connecting-ip}
+      # Uploaded media lives on a persistent named volume, not the container FS.
+      MEDIA_DIR: /data/media
+    volumes:
+      - dlsauto-stage-media:/data/media
     expose:
       - '3000'
     healthcheck:
@@ -109,6 +120,11 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
       WORKER_PORT: ${WORKER_PORT}
       NEXT_PUBLIC_BUILD_SHA: ${NEXT_PUBLIC_BUILD_SHA}
+      # Same media volume as web: the Prom import (run from the worker image)
+      # writes uploads here; web serves them from the same path.
+      MEDIA_DIR: /data/media
+    volumes:
+      - dlsauto-stage-media:/data/media
     # Без публичного маршрута — только внутренняя сеть.
     expose:
       - '3001'
@@ -128,6 +144,10 @@ services:
 volumes:
   dlsauto-stage-pgdata:
     name: dlsauto-stage-pgdata
+  # Uploaded media (/data/media). Survives container re-creation; backed up by
+  # deploy/backup.sh. Mounted into both web (serves) and worker (import writes).
+  dlsauto-stage-media:
+    name: dlsauto-stage-media
 
 networks:
   internal:

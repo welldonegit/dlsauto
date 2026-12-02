@@ -80,6 +80,12 @@ ENV WORKER_PORT=3001
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --chown=node:node package.json tsconfig.json ./
 COPY --chown=node:node src ./src
+# Maintenance scripts (seed, Prom import) run from the worker image on the
+# server — the web standalone image has no CLI. tsx + their only runtime deps
+# (pg, sharp, fast-xml-parser) are in prod-deps, so `pnpm db:seed` /
+# `pnpm import:prom` work here. (docs/ with the Prom xlsx is .dockerignored and
+# mounted at run time — see deploy/README.md "Наполнение сервера".)
+COPY --chown=node:node scripts ./scripts
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
