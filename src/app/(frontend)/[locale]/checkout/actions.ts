@@ -8,6 +8,7 @@ import { cookies, headers } from 'next/headers'
 import { sendOrderConfirmation, sendOrderNotification } from '@/integrations/email'
 import type { Locale } from '@/i18n/config'
 import { cartLines } from '@/lib/cart-data'
+import { resolveClientIp } from '@/lib/client-ip'
 import { TAG, getSettings } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
 import { ensureInvoiceForOrder } from '@/lib/order-payment'
@@ -82,12 +83,13 @@ export type PlaceOrderResult =
 const ORDER_RATE_LIMIT = Number(process.env.ORDER_RATELIMIT_MAX) || 5
 const ORDER_RATE_WINDOW_MS = Number(process.env.ORDER_RATELIMIT_WINDOW_MS) || 10 * 60_000
 
-/** First client IP from the proxy headers (or 'unknown'). */
+/**
+ * Real visitor IP for the per-IP order rate limit. Trusts a forwarded header
+ * only when a trusted edge is configured (CLIENT_IP_HEADER) — otherwise a client
+ * could spoof X-Forwarded-For to dodge the limit (deploy prep §3).
+ */
 async function clientIp(): Promise<string> {
-  const h = await headers()
-  const fwd = h.get('x-forwarded-for')
-  if (fwd) return fwd.split(',')[0]!.trim()
-  return h.get('x-real-ip') || 'unknown'
+  return resolveClientIp(await headers())
 }
 
 function pool(payload: Awaited<ReturnType<typeof getPayloadClient>>): Pool {
