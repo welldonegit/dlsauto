@@ -52,3 +52,52 @@ export async function cancelOrder(
   }
   return 'ok'
 }
+
+type OrderItems = { items?: ({ product?: unknown; qty?: number | null } | null)[] | null }
+
+function orderLines(order: OrderItems): { productId: number; qty: number }[] {
+  return (order.items ?? [])
+    .map((it) => {
+      const prod = it?.product
+      const pid = typeof prod === 'object' && prod ? (prod as { id?: number }).id : prod
+      return { productId: Number(pid), qty: it?.qty ?? 1 }
+    })
+    .filter((l) => l.productId)
+}
+
+/**
+ * Expire an unpaid monoPay order (STAGE_MONOPAY §4, owner decision). When the
+ * invoice validity has lapsed and the last known status is not «success», the
+ * worker releases the reserve (parts become buyable again), marks the order
+ * «не оплачено» and the invoice `expired` — WITHOUT calling monobank. Idempotent:
+ * an order already «не оплачено» is a no-op. The manager email is sent by the
+ * caller (worker), which has the recipient from settings.
+ */
+export async function expireUnpaidOrder(
+  payload: PayloadClient,
+  order: OrderItems & { id: number | string; status?: string | null; payment?: unknown },
+): Promise<'ok' | 'already'> {
+  if (order.status === 'не оплачено') return 'already'
+
+  const pool = (payload.db as unknown as { pool: Pool }).pool
+  const client = await pool.connect()
+  try {
+    await restoreLines(client, orderLines(order))
+  } finally {
+    client.release()
+  }
+
+  const payment = (order.payment as Record<string, unknown>) ?? {}
+  await payload.update({
+    collection: 'orders',
+    id: order.id,
+    overrideAccess: true,
+    data: { status: 'не оплачено', payment: { ...payment, monopayStatus: 'expired' } },
+  })
+  try {
+    revalidateTag(TAG.products, { expire: 0 })
+  } catch {
+    // worker/CLI — no request scope (ADR 006)
+  }
+  return 'ok'
+}

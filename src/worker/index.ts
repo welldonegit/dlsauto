@@ -1,6 +1,10 @@
 import http from 'node:http'
 
+import { log } from '@/integrations/http'
+import { runMonopayReconcile } from '@/worker/monopay-reconcile'
+
 const PORT = Number(process.env.WORKER_PORT ?? 3001)
+const RECONCILE_INTERVAL_MS = Number(process.env.MONOPAY_RECONCILE_MS) || 5 * 60_000
 
 // Minimal healthcheck endpoint for the container orchestrator.
 const server = http.createServer((req, res) => {
@@ -17,11 +21,27 @@ server.listen(PORT, () => {
   console.log(`[worker] healthcheck listening on :${PORT}`)
 })
 
-// Empty scheduler. Background jobs — KeyCRM/Prom polling, nightly stock
-// reconciliation, Nova Poshta / Delivery dictionary refresh — are registered
-// here starting in stage 6.
+// Scheduler. The monoPay reconcile job (STAGE_MONOPAY §4) runs every 5 min over
+// OUR DB; it calls monobank only as a fallback (no webhook > 10 min, ≤ 3 times
+// per invoice) and releases expired reserves without any bank call. Other jobs —
+// KeyCRM/Prom polling, nightly stock reconciliation, dictionary refresh — land
+// here from stage 6. `void` + catch so a failed tick never crashes the worker.
+let reconcileRunning = false
+function tickReconcile(): void {
+  if (reconcileRunning) return // never overlap ticks
+  reconcileRunning = true
+  void runMonopayReconcile()
+    .catch((err) => log('monopay', 'error', `reconcile tick failed: ${String(err)}`))
+    .finally(() => {
+      reconcileRunning = false
+    })
+}
+
 function startScheduler(): void {
-  console.log('[worker] scheduler started (no jobs registered yet)')
+  // First run shortly after boot (not at import/startup — §7), then every 5 min.
+  setTimeout(tickReconcile, 30_000)
+  setInterval(tickReconcile, RECONCILE_INTERVAL_MS)
+  console.log(`[worker] scheduler started (monopay reconcile every ${RECONCILE_INTERVAL_MS}ms)`)
 }
 
 startScheduler()
