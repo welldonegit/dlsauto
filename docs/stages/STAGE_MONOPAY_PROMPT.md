@@ -102,3 +102,33 @@ DEV_CONTEXT §4 и миграция — в коммите M1.
 нет `MONOPAY_TOKEN` (ожидает тестовый ключ monobank). Поведение проверено юнит-тестами на
 моках. Эндпоинты API (`/invoice/create`, `/invoice/status`, `/pubkey`) и поля счёта взяты по
 структуре прежнего модуля; при подключении живого мерчанта сверить с актуальной докой acquiring.
+
+---
+
+## Сверка с документацией (02.12.2026)
+
+Источник: monobank.ua/api-docs/acquiring (+ .../dev/webhooks/verify). Расхождений не найдено —
+код и моки менять не потребовалось.
+
+| Пункт | В коде | В документации | Совпадает |
+|---|---|---|---|
+| Создание счёта | `POST /api/merchant/invoice/create` | то же | ✅ |
+| Статус счёта | `GET /api/merchant/invoice/status?invoiceId=` | то же | ✅ |
+| Публичный ключ | `GET /api/merchant/pubkey` | то же | ✅ |
+| Токен | заголовок `X-Token` | `X-Token` | ✅ |
+| Сумма | копейки (`amount*100`) | kopiykas | ✅ |
+| Валюта | `ccy: 980` (number) | integer ISO 4217 | ✅ |
+| merchantPaymInfo | reference, destination, basketOrder | то же | ✅ |
+| redirectUrl / webHookUrl | отправляются | то же | ✅ |
+| validity | секунды | секунды | ✅ |
+| Ответ create | invoiceId, pageUrl | то же | ✅ |
+| Статусы | created/processing/hold/success/failure/reversed/expired | тот же набор | ✅ |
+| Подпись | заголовок `X-Sign`, ECDSA-SHA256, сырое тело, base64 | то же | ✅ |
+| Поля вебхука | invoiceId, status, amount, ccy, reference, modifiedDate | надмножество (+finalAmount, failureReason, cancelList) — берём подмножество | ✅ |
+
+**§8 (лимит заказов по адресу).** Не было — добавлено: `src/lib/rate-limit.ts` (fixed-window),
+вызов в `placeOrder` после idempotency-возврата по ключу `order:<ip>` (IP из `x-forwarded-for`/
+`x-real-ip`), по умолчанию 5 заказов / 10 мин (`ORDER_RATELIMIT_MAX`/`_WINDOW_MS`), ошибка
+`rate_limited` → общий текст в чекауте. Тест `src/lib/rate-limit.test.ts`.
+
+**Живой запрос.** Пропущен — `MONOPAY_TOKEN` в `.env` пуст (не блокер).

@@ -3,7 +3,7 @@
 import type { Pool } from 'pg'
 
 import { revalidateTag } from 'next/cache'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 
 import { sendOrderConfirmation, sendOrderNotification } from '@/integrations/email'
 import type { Locale } from '@/i18n/config'
@@ -12,6 +12,7 @@ import { TAG, getSettings } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
 import { ensureInvoiceForOrder } from '@/lib/order-payment'
 import { getPayloadClient } from '@/lib/payload'
+import { checkRateLimit } from '@/lib/rate-limit'
 import { reserveLines } from '@/lib/reserve'
 
 /**
@@ -75,7 +76,19 @@ async function readUtm(): Promise<Record<string, string> | undefined> {
 export type PlaceOrderResult =
   | { ok: true; number: string; payUrl?: string }
   | { ok: false; error: 'sold'; soldSkus: string[] }
-  | { ok: false; error: 'empty' | 'invalid' | 'server' }
+  | { ok: false; error: 'empty' | 'invalid' | 'server' | 'rate_limited' }
+
+/** Max orders per client address in the window (STAGE_MONOPAY §8). */
+const ORDER_RATE_LIMIT = Number(process.env.ORDER_RATELIMIT_MAX) || 5
+const ORDER_RATE_WINDOW_MS = Number(process.env.ORDER_RATELIMIT_WINDOW_MS) || 10 * 60_000
+
+/** First client IP from the proxy headers (or 'unknown'). */
+async function clientIp(): Promise<string> {
+  const h = await headers()
+  const fwd = h.get('x-forwarded-for')
+  if (fwd) return fwd.split(',')[0]!.trim()
+  return h.get('x-real-ip') || 'unknown'
+}
 
 function pool(payload: Awaited<ReturnType<typeof getPayloadClient>>): Pool {
   // The postgres adapter exposes the node-postgres pool; typed loosely here.
@@ -129,6 +142,14 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
         ...(live ? { payUrl: pp.monopayPageUrl ?? undefined } : {}),
       }
     }
+  }
+
+  // Rate-limit order creation per client address (STAGE_MONOPAY §8). Placed after
+  // the idempotency early-return so a resubmit of the same order never burns the
+  // budget; a genuine burst of new orders from one IP is throttled.
+  const ip = await clientIp()
+  if (!checkRateLimit(`order:${ip}`, { limit: ORDER_RATE_LIMIT, windowMs: ORDER_RATE_WINDOW_MS })) {
+    return { ok: false, error: 'rate_limited' }
   }
 
   // Authoritative server snapshot: real price + availability + max qty per SKU.
