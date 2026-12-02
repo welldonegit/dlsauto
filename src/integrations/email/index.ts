@@ -146,4 +146,33 @@ export async function sendOrderNotification(
   )
 }
 
+/**
+ * Manager payment notification (STAGE_MONOPAY). Sent once when a monoPay webhook
+ * marks an order paid («письмо менеджеру это показывает»), or — with `paid:false`
+ * — when the invoice expires and the reserve is released (status «не оплачено»).
+ */
+export type OrderPaymentNotifyData = {
+  to: string
+  number: string
+  total: number
+  paid: boolean
+}
+
+export async function sendOrderPaymentNotification(
+  d: OrderPaymentNotifyData,
+  opts: { fetchImpl?: FetchLike } = {},
+): Promise<SendResult> {
+  const subject = d.paid
+    ? `DLSAuto — замовлення №${d.number} оплачено`
+    : `DLSAuto — замовлення №${d.number} не оплачено (термін минув)`
+  const text = d.paid
+    ? `Замовлення №${d.number} оплачено онлайн. Сума: ${uah(d.total)}.`
+    : [
+        `Замовлення №${d.number} — термін дії рахунку минув, оплату не отримано.`,
+        `Сума: ${uah(d.total)}. Резерв деталей знято, товар повернено в продаж.`,
+        'Звʼяжіться з покупцем за потреби.',
+      ].join('\n')
+  return deliver({ to: d.to, subject, text, tag: `order ${d.number} payment` }, opts.fetchImpl)
+}
+
 export const __test = { buildText, buildSubject, buildNotifyText }

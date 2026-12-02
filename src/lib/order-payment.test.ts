@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ensureInvoiceForOrder } from './order-payment'
+import { applyMonopayEvent, ensureInvoiceForOrder } from './order-payment'
 
 // Test group 1 (prompt §Проверка): a repeat click does NOT create a second
 // invoice — once the order has an invoiceId/pageUrl, the same link is reused
@@ -67,5 +67,53 @@ describe('ensureInvoiceForOrder — one invoice per order', () => {
     })
     expect(r).toEqual({ status: 'skipped' })
     expect(createInvoice).not.toHaveBeenCalled()
+  })
+})
+
+// Test group 2 (prompt §Проверка): a duplicate webhook is ignored and a reordered
+// (out-of-order) webhook never overwrites a newer state (STAGE_MONOPAY §2).
+describe('applyMonopayEvent — duplicate & out-of-order webhooks', () => {
+  const T1 = '2026-12-02T10:00:00.000Z'
+  const T2 = '2026-12-02T10:05:00.000Z'
+  const T3 = '2026-12-02T10:10:00.000Z'
+
+  it('applies the first success and flags becamePaid', () => {
+    const r = applyMonopayEvent(
+      { paid: false, monopayModifiedDate: null },
+      { status: 'success', modifiedDate: T2 },
+    )
+    expect(r).toEqual({
+      apply: true,
+      patch: { paid: true, monopayStatus: 'success', monopayModifiedDate: T2 },
+      becamePaid: true,
+    })
+  })
+
+  it('ignores a duplicate of the same event (same modifiedDate)', () => {
+    const r = applyMonopayEvent(
+      { paid: true, monopayModifiedDate: T2 },
+      { status: 'success', modifiedDate: T2 },
+    )
+    expect(r).toEqual({ apply: false })
+  })
+
+  it('ignores a reordered earlier event arriving after a newer one', () => {
+    const r = applyMonopayEvent(
+      { paid: true, monopayModifiedDate: T2 },
+      { status: 'processing', modifiedDate: T1 },
+    )
+    expect(r).toEqual({ apply: false })
+  })
+
+  it('applies a genuinely later refund after success (reversal wins)', () => {
+    const r = applyMonopayEvent(
+      { paid: true, monopayModifiedDate: T2 },
+      { status: 'reversed', modifiedDate: T3 },
+    )
+    expect(r).toEqual({
+      apply: true,
+      patch: { paid: false, monopayStatus: 'reversed', monopayModifiedDate: T3 },
+      becamePaid: false,
+    })
   })
 })

@@ -1,4 +1,11 @@
-import { createInvoice as realCreateInvoice, isConfigured } from '@/integrations/monopay'
+import {
+  createInvoice as realCreateInvoice,
+  isConfigured,
+  isPaidStatus,
+  type MonopayStatus,
+  type PubKeyStore,
+  shouldApplyWebhook,
+} from '@/integrations/monopay'
 import { log } from '@/integrations/http'
 import type { Locale } from '@/i18n/config'
 import { getSiteUrl } from '@/lib/env'
@@ -83,6 +90,66 @@ export async function ensureInvoiceForOrder(args: EnsureInvoiceArgs): Promise<En
     // 429 / network / API error — order stands, manager sends the link (§6).
     log('monopay', 'warn', `invoice create failed for ${args.number}: ${String(err)} — fallback`)
     return { status: 'unavailable' }
+  }
+}
+
+/**
+ * Signing-key store backed by settings (STAGE_MONOPAY §5): the key lives in the
+ * hidden settings fields; `setKey` writes them without resetting the page cache
+ * (the settings revalidate hook ignores a pubkey-only diff). Falls back to the
+ * `MONOPAY_WEBHOOK_PUBKEY` env seed when settings have no key yet.
+ */
+export function monopayPubKeyStore(payload: PayloadClient): PubKeyStore {
+  return {
+    getKey: async () => {
+      const s = (await payload
+        .findGlobal({ slug: 'settings', depth: 0, overrideAccess: true })
+        .catch(() => null)) as {
+        monopayWebhookPubKey?: string | null
+        monopayPubKeyFetchedAt?: string | null
+      } | null
+      return {
+        key: s?.monopayWebhookPubKey || process.env.MONOPAY_WEBHOOK_PUBKEY || null,
+        fetchedAt: s?.monopayPubKeyFetchedAt ?? null,
+      }
+    },
+    setKey: async (keyBase64, fetchedAtIso) => {
+      await payload.updateGlobal({
+        slug: 'settings',
+        overrideAccess: true,
+        data: { monopayWebhookPubKey: keyBase64, monopayPubKeyFetchedAt: fetchedAtIso },
+      })
+    },
+  }
+}
+
+export type MonopayEvent = { status: MonopayStatus; modifiedDate?: string | null }
+export type MonopayApply =
+  | { apply: false }
+  | {
+      apply: true
+      patch: { paid: boolean; monopayStatus: MonopayStatus; monopayModifiedDate: string | null }
+      becamePaid: boolean
+    }
+
+/**
+ * Decide how a webhook (or a safety status read) changes an order (STAGE_MONOPAY §2).
+ * Pure, so the duplicate / out-of-order cases are unit-tested without a DB. An event
+ * is applied only if its `modifiedDate` is strictly newer than the one on record —
+ * duplicates and reordered earlier events are ignored, a later refund/cancel after
+ * «success» still wins. `becamePaid` is true only on the success transition (used to
+ * notify the manager once).
+ */
+export function applyMonopayEvent(
+  current: { paid?: boolean | null; monopayModifiedDate?: string | null },
+  event: MonopayEvent,
+): MonopayApply {
+  if (!shouldApplyWebhook(event.modifiedDate, current.monopayModifiedDate)) return { apply: false }
+  const paid = isPaidStatus(event.status)
+  return {
+    apply: true,
+    patch: { paid, monopayStatus: event.status, monopayModifiedDate: event.modifiedDate ?? null },
+    becamePaid: paid && !current.paid,
   }
 }
 
