@@ -8,6 +8,12 @@ import { MODELS } from './seed/catalog-reference'
 
 import config from '../src/payload.config'
 import { formatSku, SKU_PREFIX_TD, SKU_PREFIX_UNI, skuPrefixFor } from '../src/lib/rules'
+import {
+  mergeRenumberRows,
+  parseSkuMap,
+  serializeSkuMap,
+  type SkuMapRow,
+} from '../src/integrations/prom/sku-map'
 import { readWorkbook } from '../src/integrations/prom/xlsx'
 
 /**
@@ -167,27 +173,18 @@ async function main() {
   log(`   ${prefixCounts.join('  ')}`)
 
   // ---- C. prom-sku-map.csv (promId → prom_code → temp_sku → new_sku) -------
-  const promMeta = new Map<string, { code: string; temp: string }>()
-  if (existsSync(PROM_MAP)) {
-    const lines = readFileSync(PROM_MAP, 'utf8').split(/\r?\n/).slice(1)
-    for (const line of lines) {
-      if (!line.trim()) continue
-      const f = line.split(',')
-      promMeta.set(f[0], { code: f[1] ?? '', temp: f[2] ?? '' })
-    }
-  }
-  const promRows: string[] = []
-  for (const r of rows) {
-    if (!r.promId) continue
-    const meta = promMeta.get(r.promId)
-    promRows.push(
-      [r.promId, meta?.code ?? '', meta?.temp ?? r.sku, newSkuById.get(r.id) ?? ''].join(','),
-    )
-  }
-  promRows.sort((a, b) => a.localeCompare(b))
+  // Unified schema shared with import:prom; PRESERVE prom_code/temp_sku written by
+  // import so renumbering never erases the Prom codes (owner 02.12).
+  const promMeta = existsSync(PROM_MAP)
+    ? parseSkuMap(readFileSync(PROM_MAP, 'utf8'))
+    : new Map<string, SkuMapRow>()
+  const promRows = mergeRenumberRows(
+    promMeta,
+    rows.map((r) => ({ promId: r.promId ?? '', sku: r.sku, newSku: newSkuById.get(r.id) ?? '' })),
+  )
+  promRows.sort((a, b) => a.promId.localeCompare(b.promId))
   log(`C. prom-sku-map: ${promRows.length} rows ${WRITE ? 'written' : '(dry)'}`)
-  if (WRITE)
-    writeFileSync(PROM_MAP, ['promId,prom_code,temp_sku,new_sku', ...promRows].join('\n') + '\n')
+  if (WRITE) writeFileSync(PROM_MAP, serializeSkuMap(promRows))
 
   // ---- D. client v4 table → client-sku-map.csv -----------------------------
   const clientOut = ['﻿old_article,new_sku,name']

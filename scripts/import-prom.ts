@@ -1,6 +1,6 @@
 import './load-env'
 
-import { mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import path from 'path'
 
 import { getPayload } from 'payload'
@@ -12,6 +12,12 @@ import { hidesUntilReview, normalizeOem } from '../src/lib/rules'
 import { resolveAvailability } from '../src/integrations/prom/availability'
 import { cleanDescriptionLines, linesToRichText } from '../src/integrations/prom/description'
 import { resolveModel } from '../src/integrations/prom/model'
+import {
+  mergeImportRows,
+  parseSkuMap,
+  serializeSkuMap,
+  type SkuMapRow,
+} from '../src/integrations/prom/sku-map'
 import {
   buildCodeTypeIndex,
   charValue,
@@ -206,15 +212,21 @@ function buildRecords(exportRows: string[][], markupRows: string[][]) {
   return { records, skipped }
 }
 
-/** Write the promId → old code → sku → reason map (private, for re-numbering). */
+/**
+ * Write the promId → prom_code → temp_sku → new_sku map (private, for re-numbering).
+ * Unified schema shared with renumber:sku; PRESERVES any new_sku already written by
+ * renumber:sku so a re-import never erases the renumbering map (owner 02.12).
+ */
 function writeSkuMap(records: Record_[]): void {
-  const lines = ['promId,old_kod,sku,reason,generated']
-  for (const r of records) {
-    const generated = r.skuReason !== 'kod_unique'
-    lines.push([r.promId, r.oldKod, r.sku, r.skuReason, generated].join(','))
-  }
+  const prev = existsSync(SKU_MAP_OUT)
+    ? parseSkuMap(readFileSync(SKU_MAP_OUT, 'utf8'))
+    : new Map<string, SkuMapRow>()
+  const rows = mergeImportRows(
+    prev,
+    records.map((r) => ({ promId: r.promId, prom_code: r.oldKod, temp_sku: r.sku })),
+  )
   mkdirSync(path.dirname(SKU_MAP_OUT), { recursive: true })
-  writeFileSync(SKU_MAP_OUT, lines.join('\n') + '\n', 'utf8')
+  writeFileSync(SKU_MAP_OUT, serializeSkuMap(rows), 'utf8')
 }
 
 function printReport(records: Record_[], skipped: { reason: string }[], label: string): void {
