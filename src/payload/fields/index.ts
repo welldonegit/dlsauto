@@ -7,11 +7,11 @@ import { slugify } from '@/lib/rules'
  * so the slug field is NOT localized; it is generated from a source field with
  * uk→latin transliteration and may be overridden by hand.
  */
-export const slugField = (from = 'name'): Field => ({
+export const slugField = (from = 'name', opts: { unique?: boolean } = {}): Field => ({
   name: 'slug',
   type: 'text',
   index: true,
-  unique: true,
+  unique: opts.unique ?? true,
   admin: {
     position: 'sidebar',
     description: 'URL-адреса. Генерується з назви, можна змінити вручну.',

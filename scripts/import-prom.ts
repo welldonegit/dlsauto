@@ -22,6 +22,7 @@ import {
   type ExportRow,
   type MarkupRow,
 } from '../src/integrations/prom/parse'
+import { productSlug } from '../src/integrations/prom/slug'
 import { countCodes, resolveSku } from '../src/integrations/prom/sku'
 import { readWorkbook } from '../src/integrations/prom/xlsx'
 
@@ -94,13 +95,6 @@ type Record_ = {
   reasons: string[]
   location: string
 }
-
-const slugify = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z0-9a-яіїєґ]+/giu, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 200)
 
 /** Build import records from the export + markup, plus skipped rows and stats. */
 function buildRecords(exportRows: string[][], markupRows: string[][]) {
@@ -187,7 +181,7 @@ function buildRecords(exportRows: string[][], markupRows: string[][]) {
       oldKod: ex.kod,
       nameUk: ex.nameUk || ex.nameRu || sku,
       nameRu: ex.nameRu || ex.nameUk || sku,
-      slug: slugify(`${ex.nameUk || sku}-${sku}`),
+      slug: productSlug(ex.nameUk || sku),
       partTypeName,
       position: positionFromLabel(mk?.position ?? ''),
       modelSlug: model.modelSlug,

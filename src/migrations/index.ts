@@ -21,6 +21,7 @@ import * as migration_20261201_154232_part_type_slug from './20261201_154232_par
 import * as migration_20261201_154509_seo_part_type_model from './20261201_154509_seo_part_type_model';
 import * as migration_20261202_082129_monopay_invoice_fields from './20261202_082129_monopay_invoice_fields';
 import * as migration_20261202_113410_sku_prefix from './20261202_113410_sku_prefix';
+import * as migration_20261202_163232_drop_product_slug_unique from './20261202_163232_drop_product_slug_unique';
 
 export const migrations = [
   {
@@ -136,6 +137,11 @@ export const migrations = [
   {
     up: migration_20261202_113410_sku_prefix.up,
     down: migration_20261202_113410_sku_prefix.down,
-    name: '20261202_113410_sku_prefix'
+    name: '20261202_113410_sku_prefix',
+  },
+  {
+    up: migration_20261202_163232_drop_product_slug_unique.up,
+    down: migration_20261202_163232_drop_product_slug_unique.down,
+    name: '20261202_163232_drop_product_slug_unique'
   },
 ];

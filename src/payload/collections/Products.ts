@@ -205,7 +205,9 @@ export const Products: CollectionConfig = {
     },
     // ---------------------------------------------------------- content
     { name: 'name', type: 'text', required: true, localized: true, label: 'Назва' },
-    slugField('name'),
+    // NOT unique (owner 02.12): the product is found by the sku in the URL tail,
+    // not by slug, and a slug built from the name alone can repeat across parts.
+    slugField('name', { unique: false }),
     {
       type: 'row',
       fields: [
