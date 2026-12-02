@@ -61,6 +61,7 @@ docker compose up -d                                   # Postgres
 pnpm db:migrate                                        # миграции (идемпотентно)
 pnpm db:seed                                           # справочники/страницы/настройки (без товаров)
 pnpm db:seed:demo                                      # + демо-товары для локалки (или pnpm import:prom --write)
+pnpm renumber:sku --write                              # артикулы по модели <префикс>-NNNN (SKU_PREFIXES.md); без --write — dry-run
 pnpm build                                             # прод-сборка (БД на билде не нужна)
 cp -r .next/static .next/standalone/.next/static       # ассеты рядом с server.js
 cp -r public .next/standalone/public

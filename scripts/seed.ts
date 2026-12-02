@@ -313,6 +313,7 @@ async function run(): Promise<void> {
         brand: brandId.get(m.brand),
         name: m.name,
         slug: m.slug,
+        skuPrefix: m.skuPrefix,
         ...(m.gen ? { generation: m.gen } : {}),
         ...(m.from ? { yearFrom: m.from } : {}),
         ...(m.to ? { yearTo: m.to } : {}),

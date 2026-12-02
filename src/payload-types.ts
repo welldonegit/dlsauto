@@ -243,6 +243,10 @@ export interface Model {
    */
   slug?: string | null;
   /**
+   * Латиниця/цифри, напр. «FR06». Нові товари цієї моделі отримують артикул <префікс>-NNNN автоматично (docs/products/SKU_PREFIXES.md).
+   */
+  skuPrefix?: string | null;
+  /**
    * Напр. «IV», «WK». Необовʼязково.
    */
   generation?: string | null;
@@ -1274,6 +1278,7 @@ export interface ModelsSelect<T extends boolean = true> {
   brand?: T;
   name?: T;
   slug?: T;
+  skuPrefix?: T;
   generation?: T;
   yearFrom?: T;
   yearTo?: T;

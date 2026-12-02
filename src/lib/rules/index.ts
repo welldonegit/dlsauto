@@ -6,6 +6,20 @@
 export { slugify, transliterate } from './slug'
 export { normalizeOem, normalizeOemList } from './oem'
 export {
+  SKU_PREFIX_TD,
+  SKU_PREFIX_UNI,
+  TIRES_WHEELS_CATEGORY,
+  SKU_PREFIX_RE,
+  SKU_RE,
+  isValidSkuPrefix,
+  isValidSku,
+  formatSku,
+  parseSku,
+  skuPrefixFor,
+  maxSkuSeq,
+  mergePreviousSkus,
+} from './sku'
+export {
   REVIEW_REASONS,
   REVIEW_REASON_OPTIONS,
   reviewReasonLabel,

@@ -20,6 +20,7 @@ import * as migration_20261201_151823_bulky_prepayment from './20261201_151823_b
 import * as migration_20261201_154232_part_type_slug from './20261201_154232_part_type_slug';
 import * as migration_20261201_154509_seo_part_type_model from './20261201_154509_seo_part_type_model';
 import * as migration_20261202_082129_monopay_invoice_fields from './20261202_082129_monopay_invoice_fields';
+import * as migration_20261202_113410_sku_prefix from './20261202_113410_sku_prefix';
 
 export const migrations = [
   {
@@ -130,6 +131,11 @@ export const migrations = [
   {
     up: migration_20261202_082129_monopay_invoice_fields.up,
     down: migration_20261202_082129_monopay_invoice_fields.down,
-    name: '20261202_082129_monopay_invoice_fields'
+    name: '20261202_082129_monopay_invoice_fields',
+  },
+  {
+    up: migration_20261202_113410_sku_prefix.up,
+    down: migration_20261202_113410_sku_prefix.down,
+    name: '20261202_113410_sku_prefix'
   },
 ];

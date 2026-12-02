@@ -30,6 +30,17 @@ export const Models: CollectionConfig = {
     },
     slugField('name'),
     {
+      name: 'skuPrefix',
+      type: 'text',
+      unique: true,
+      label: 'Префікс артикула',
+      admin: {
+        description:
+          'Латиниця/цифри, напр. «FR06». Нові товари цієї моделі отримують артикул ' +
+          '<префікс>-NNNN автоматично (docs/products/SKU_PREFIXES.md).',
+      },
+    },
+    {
       name: 'generation',
       type: 'text',
       label: 'Покоління',

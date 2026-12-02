@@ -1,0 +1,221 @@
+import './load-env'
+
+import { readFileSync, writeFileSync, existsSync } from 'fs'
+
+import { getPayload } from 'payload'
+
+import { MODELS } from './seed/catalog-reference'
+
+import config from '../src/payload.config'
+import { formatSku, SKU_PREFIX_TD, SKU_PREFIX_UNI, skuPrefixFor } from '../src/lib/rules'
+import { readWorkbook } from '../src/integrations/prom/xlsx'
+
+/**
+ * Renumber every product to the model-based article scheme (owner 02.12,
+ * docs/products/SKU_PREFIXES.md, Step 2).
+ *
+ *   pnpm renumber:sku           — dry run: report only, no DB writes, no files
+ *   pnpm renumber:sku --write   — set model prefixes, renumber products, write maps
+ *
+ * SKU = <prefix>-<4 digits>. Prefix from the model (`models.skuPrefix`); tyres/
+ * disks → TD, no model → UNI. Order within a prefix is stable (createdAt, then
+ * id), so a re-run assigns identical numbers and changes nothing. The old SKU is
+ * pushed into `previousSkus` by the product beforeChange hook, so the former
+ * /product/<slug>-<oldSku> URL 301s to the new one (Stage 8a).
+ *
+ * Also rewrites two maps in docs/products/private/:
+ *   prom-sku-map.csv   — promId, prom_code, temp_sku, new_sku
+ *   client-sku-map.csv — old_article, new_sku, name  (for the client's v4 table,
+ *                        numbered AFTER the Prom products in each prefix)
+ */
+
+const WRITE = process.argv.includes('--write')
+const PROM_MAP = 'docs/products/private/prom-sku-map.csv'
+const CLIENT_TABLE = 'docs/products/private/DLSAuto_tovary_shablon_v4.xlsx'
+const CLIENT_MAP_OUT = 'docs/products/private/client-sku-map.csv'
+
+// Helper sheets in the client template that carry no product rows.
+const CLIENT_HELPER_SHEETS = new Set(['Як заповнювати', 'Моделі', 'Приклад', 'lists'])
+const CLIENT_TIRES_SHEET = 'Шини та диски'
+
+const csvCell = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
+const log = (s: string) => console.log(s)
+
+/** Resolve a client «Авто» string to a model prefix (mirrors the import matcher). */
+function clientPrefix(auto: string): { prefix: string; modelSlug: string | null } {
+  const a = auto.toLowerCase().trim()
+  if (!a) return { prefix: SKU_PREFIX_UNI, modelSlug: null }
+  const pick = (cands: typeof MODELS) =>
+    cands.length === 1
+      ? cands[0]
+      : (cands.find((m) => m.gen && a.includes(m.gen.toLowerCase())) ??
+        cands.find((m) => m.from && a.includes(String(m.from))) ??
+        cands[0])
+  let chosen = pick(
+    MODELS.filter((m) => a.includes(m.name.toLowerCase()) && a.includes(m.brand.toLowerCase())),
+  )
+  if (!chosen) chosen = pick(MODELS.filter((m) => a.includes(m.name.toLowerCase())))
+  return chosen
+    ? { prefix: chosen.skuPrefix, modelSlug: chosen.slug }
+    : { prefix: SKU_PREFIX_UNI, modelSlug: null }
+}
+
+async function main() {
+  const payload = await getPayload({ config })
+
+  // ---- A. backfill model.skuPrefix from the reference ----------------------
+  const prefBySlug = new Map(MODELS.map((m) => [m.slug, m.skuPrefix]))
+  const models = await payload.find({
+    collection: 'models',
+    limit: 1000,
+    depth: 0,
+    pagination: false,
+  })
+  const modelPrefixById = new Map<number, string>()
+  let prefixUpdates = 0
+  for (const m of models.docs) {
+    const want = prefBySlug.get(m.slug as string)
+    if (!want) {
+      log(`⚠ model «${m.slug}» has no reference prefix — skipped`)
+      continue
+    }
+    modelPrefixById.set(m.id as number, want)
+    if (m.skuPrefix !== want) {
+      prefixUpdates++
+      if (WRITE) await payload.update({ collection: 'models', id: m.id, data: { skuPrefix: want } })
+    }
+  }
+  log(
+    `A. model prefixes: ${modelPrefixById.size} mapped, ${prefixUpdates} ${WRITE ? 'updated' : 'to update'}`,
+  )
+
+  // ---- B. renumber products ------------------------------------------------
+  const cats = await payload.find({
+    collection: 'categories',
+    limit: 1000,
+    depth: 0,
+    pagination: false,
+  })
+  const catSlugById = new Map(cats.docs.map((c) => [c.id as number, c.slug as string]))
+
+  const prods = await payload.find({
+    collection: 'products',
+    limit: 100000,
+    depth: 0,
+    pagination: false,
+  })
+  type Row = { id: number; createdAt: string; sku: string; promId: string | null; prefix: string }
+  const rows: Row[] = prods.docs.map((p) => {
+    const catId = (typeof p.category === 'object' && p.category ? p.category.id : p.category) as
+      number | null
+    const mdlId = (typeof p.model === 'object' && p.model ? p.model.id : p.model) as number | null
+    const prefix = skuPrefixFor({
+      categorySlug: catId != null ? catSlugById.get(catId) : null,
+      modelPrefix: mdlId != null ? (modelPrefixById.get(mdlId) ?? null) : null,
+    })
+    return {
+      id: p.id as number,
+      createdAt: String(p.createdAt),
+      sku: p.sku as string,
+      promId: (p.promId as string) ?? null,
+      prefix,
+    }
+  })
+
+  const byPrefix = new Map<string, Row[]>()
+  for (const r of rows)
+    (byPrefix.get(r.prefix) ?? byPrefix.set(r.prefix, []).get(r.prefix)!).push(r)
+
+  const newSkuById = new Map<number, string>()
+  const nextSeq = new Map<string, number>() // prefix → next free number (after Prom)
+  let changed = 0
+  for (const [prefix, group] of [...byPrefix.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    group.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id)
+    let seq = 0
+    for (const r of group) {
+      seq++
+      const newSku = formatSku(prefix, seq)
+      newSkuById.set(r.id, newSku)
+      if (r.sku !== newSku) {
+        changed++
+        if (WRITE) await payload.update({ collection: 'products', id: r.id, data: { sku: newSku } })
+      }
+    }
+    nextSeq.set(prefix, seq + 1)
+  }
+  const prefixCounts = [...byPrefix.entries()].map(([p, g]) => `${p}:${g.length}`).sort()
+  log(
+    `B. products: ${rows.length} total, ${byPrefix.size} prefixes, ${changed} ${WRITE ? 'renumbered' : 'to renumber'}`,
+  )
+  log(`   ${prefixCounts.join('  ')}`)
+
+  // ---- C. prom-sku-map.csv (promId → prom_code → temp_sku → new_sku) -------
+  const promMeta = new Map<string, { code: string; temp: string }>()
+  if (existsSync(PROM_MAP)) {
+    const lines = readFileSync(PROM_MAP, 'utf8').split(/\r?\n/).slice(1)
+    for (const line of lines) {
+      if (!line.trim()) continue
+      const f = line.split(',')
+      promMeta.set(f[0], { code: f[1] ?? '', temp: f[2] ?? '' })
+    }
+  }
+  const promRows: string[] = []
+  for (const r of rows) {
+    if (!r.promId) continue
+    const meta = promMeta.get(r.promId)
+    promRows.push(
+      [r.promId, meta?.code ?? '', meta?.temp ?? r.sku, newSkuById.get(r.id) ?? ''].join(','),
+    )
+  }
+  promRows.sort((a, b) => a.localeCompare(b))
+  log(`C. prom-sku-map: ${promRows.length} rows ${WRITE ? 'written' : '(dry)'}`)
+  if (WRITE)
+    writeFileSync(PROM_MAP, ['promId,prom_code,temp_sku,new_sku', ...promRows].join('\n') + '\n')
+
+  // ---- D. client v4 table → client-sku-map.csv -----------------------------
+  const clientOut = ['﻿old_article,new_sku,name']
+  const clientStats = { total: 0, uni: 0, td: 0, byModel: 0 }
+  if (existsSync(CLIENT_TABLE)) {
+    const sheets = readWorkbook(readFileSync(CLIENT_TABLE))
+    for (const sheet of sheets) {
+      if (CLIENT_HELPER_SHEETS.has(sheet.name)) continue
+      const hdrIdx = sheet.rows.findIndex((r) => (r[0] ?? '').trim() === 'Артикул')
+      if (hdrIdx < 0) continue
+      for (const row of sheet.rows.slice(hdrIdx + 1)) {
+        const article = (row[0] ?? '').trim()
+        const name = (row[1] ?? '').trim()
+        const auto = (row[2] ?? '').trim()
+        if (!article || !name) continue // blank template row
+        clientStats.total++
+        let prefix: string
+        if (sheet.name === CLIENT_TIRES_SHEET) {
+          prefix = SKU_PREFIX_TD
+          clientStats.td++
+        } else {
+          const res = clientPrefix(auto)
+          prefix = res.prefix
+          if (res.modelSlug) clientStats.byModel++
+          else clientStats.uni++
+        }
+        const seq = nextSeq.get(prefix) ?? 1
+        nextSeq.set(prefix, seq + 1)
+        clientOut.push([article, formatSku(prefix, seq), name].map(csvCell).join(','))
+      }
+    }
+    log(
+      `D. client v4: ${clientStats.total} rows (${clientStats.byModel} by model, ` +
+        `${clientStats.td} TD, ${clientStats.uni} UNI) ${WRITE ? 'written' : '(dry)'}`,
+    )
+    if (WRITE) writeFileSync(CLIENT_MAP_OUT, clientOut.join('\n') + '\n')
+  } else {
+    log(`D. client table ${CLIENT_TABLE} not found — skipped`)
+  }
+
+  log(WRITE ? '\n✓ written' : '\n(dry run — pass --write to apply)')
+  process.exit(0)
+}
+
+main().catch((e) => {
+  console.error(e)
+  process.exit(1)
+})

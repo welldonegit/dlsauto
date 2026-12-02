@@ -1,6 +1,13 @@
 import type { CollectionConfig } from 'payload'
 
-import { normalizeOemList, REVIEW_REASON_OPTIONS } from '@/lib/rules'
+import {
+  formatSku,
+  maxSkuSeq,
+  mergePreviousSkus,
+  normalizeOemList,
+  REVIEW_REASON_OPTIONS,
+  skuPrefixFor,
+} from '@/lib/rules'
 import { POSITION_OPTIONS, type PositionRule } from '@/lib/rules/position'
 
 import { isAdminOrManager } from '../access'
@@ -34,7 +41,7 @@ export const Products: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [
-      async ({ data, req }) => {
+      async ({ data, req, operation }) => {
         if (!data) return data
         // Keep a normalized OEM copy in sync for search.
         const oem = Array.isArray(data.oem)
@@ -73,6 +80,41 @@ export const Products: CollectionConfig = {
             )
           }
         }
+        // Auto-article for a new product with no SKU (admin create). Prefix comes
+        // from the model (`models.skuPrefix`); tyres/disks → TD, no model → UNI
+        // (docs/products/SKU_PREFIXES.md). The field stays editable afterwards.
+        if (operation === 'create' && !data.sku) {
+          let categorySlug: string | null = null
+          if (data.category != null) {
+            const cat = await req.payload.findByID({
+              collection: 'categories',
+              id: data.category as number,
+              depth: 0,
+            })
+            categorySlug = (cat?.slug as string) ?? null
+          }
+          let modelPrefix: string | null = null
+          const modelRel = data.model
+          const modelId = typeof modelRel === 'object' && modelRel ? modelRel.id : modelRel
+          if (modelId != null) {
+            const mdl = await req.payload.findByID({
+              collection: 'models',
+              id: modelId as number,
+              depth: 0,
+            })
+            modelPrefix = (mdl?.skuPrefix as string) ?? null
+          }
+          const prefix = skuPrefixFor({ categorySlug, modelPrefix })
+          const existing = await req.payload.find({
+            collection: 'products',
+            where: { sku: { like: `${prefix}-` } },
+            limit: 10000,
+            depth: 0,
+            pagination: false,
+          })
+          const skus = existing.docs.map((d) => d.sku as string).filter(Boolean)
+          data.sku = formatSku(prefix, maxSkuSeq(skus, prefix) + 1)
+        }
         return data
       },
     ],
@@ -86,12 +128,11 @@ export const Products: CollectionConfig = {
           data.sku &&
           data.sku !== originalDoc.sku
         ) {
-          const prev = new Set<string>([
-            ...(Array.isArray(data.previousSkus) ? (data.previousSkus as string[]) : []),
+          data.previousSkus = mergePreviousSkus(
+            Array.isArray(data.previousSkus) ? (data.previousSkus as string[]) : [],
             originalDoc.sku as string,
-          ])
-          prev.delete(data.sku as string) // a reused SKU is current again, not "previous"
-          data.previousSkus = [...prev]
+            data.sku as string,
+          )
         }
         return data
       },
