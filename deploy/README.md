@@ -71,12 +71,14 @@
 
 ## 4. Dokploy: первый вход и реестр GHCR
 
-1. Открой Dokploy UI:
-   ```
-   http://<server-ip>:3000
+1. Порт 3000 наружу закрыт ufw — открой панель через SSH-туннель с своей машины:
+   ```sh
+   ssh -L 3000:localhost:3000 deploy@<server-ip>
+   # затем в браузере: http://localhost:3000
    ```
    Создай админ-аккаунт.
-2. Подключи домен к самому Dokploy по желанию (необязательно для приложений).
+2. Привязать панель к домену (`panel.${DOMAIN}`, HTTPS) можно позже — Web Server
+   → Domain; порт 3000 при этом оставляем закрытым.
 3. **Registry → добавить GHCR**:
    - Registry URL: `ghcr.io`
    - Username: твой GitHub-логин (владелец образов)
@@ -85,9 +87,11 @@
 
 ## 5. Создание приложений (stage и prod)
 
-Создаём два приложения из compose-файлов в `deploy/dokploy/`.
+Создаём приложения из compose-файлов в `deploy/dokploy/`. **Сначала только
+stage** — его деплоим и проверяем; prod поднимаем позже, перед публичным
+запуском (`SITE_ENV=production` открывает индексацию). См. `docs/DEPLOY.md §16`.
 
-Для каждого (сначала **stage**, потом **prod**):
+Для каждого (stage сейчас, prod позже):
 
 1. New → **Compose** (Docker Compose).
 2. Источник compose:
@@ -137,8 +141,8 @@
 ## 7. Первый деплой
 
 1. В Dokploy нажми **Deploy** для stage, дождись, пока поднимутся
-   `postgres` (healthy) → `web` → `worker`.
-2. То же для prod.
+   `postgres` (healthy) → одноразовый `migrate` → `web` → `worker`.
+2. prod — позже (см. §5 и `docs/DEPLOY.md §16`), не на первом деплое.
 3. При пустой БД Payload автоматически создаст первого админа из
    `PAYLOAD_ADMIN_EMAIL` / `PAYLOAD_ADMIN_PASSWORD`.
 
