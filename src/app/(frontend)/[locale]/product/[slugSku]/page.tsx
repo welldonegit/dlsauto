@@ -57,6 +57,9 @@ async function resolveByPreviousSku(slugSku: string, locale: Locale): Promise<Pr
 /** Canonical `<slug>-<sku>` path segment for a product. */
 const canonicalSlugSku = (p: Product): string => `${p.slug ?? p.id}-${p.sku}`
 
+/** Site logo — OG fallback for a product with no photo (never the placeholder). */
+const SITE_OG_LOGO = '/images/welldone-logo.svg'
+
 const logoColor = (m: number | Media | null | undefined): string | null =>
   m && typeof m === 'object' ? (m.url ?? null) : null
 
@@ -82,12 +85,14 @@ export async function generateMetadata({
   const mainPhoto = (product.photos ?? [])
     .map((ph) => (ph && typeof ph === 'object' ? (ph.sizes?.card?.url ?? ph.url ?? null) : null))
     .find((u): u is string => !!u)
+  // No real photo → the placeholder is NOT emitted as the product image; the OG
+  // card falls back to the site logo instead (client 02.12, task point 4).
   return coreMetadata({
     locale,
     path: canonical,
     title: m.title,
     description: m.description,
-    image: mainPhoto,
+    image: mainPhoto ?? SITE_OG_LOGO,
   })
 }
 

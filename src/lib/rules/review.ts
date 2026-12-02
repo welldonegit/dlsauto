@@ -26,3 +26,15 @@ export const REVIEW_REASON_OPTIONS = REVIEW_REASONS.map((r) => ({
 export function reviewReasonLabel(value: ReviewReason): string {
   return REVIEW_REASONS.find((r) => r.value === value)?.label ?? value
 }
+
+/**
+ * Whether these review reasons should keep a product hidden until a human checks
+ * it. `no_photo` is NOT one of them (client 02.12): a part with no photo is
+ * published with the placeholder and stays flagged (`needsReview`, filter in the
+ * admin) so the manager knows it still needs a photo. A product hidden ONLY for
+ * `no_photo` becomes visible; any other reason still hides it.
+ */
+export function hidesUntilReview(reasons: Iterable<ReviewReason | string>): boolean {
+  for (const r of reasons) if (r !== 'no_photo') return true
+  return false
+}

@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { ProductCardData } from '@/components/ProductCard'
 import { RichText } from '@/components/ui/RichText'
+import { getDictionary } from '@/i18n/dictionaries'
 import { addProductToCart } from '@/lib/cartAdd'
+import { productImageSrc } from '@/lib/product-image'
 import { condTextToShow, hasRichText } from '@/lib/description'
 import { useSelectedCar } from '@/lib/selectedCar'
 import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
@@ -142,6 +144,8 @@ export function QuickView({
   const total = slides.length
   const k = Math.min(idx, total - 1)
   const slide = slides[k]
+  // Photo-or-placeholder for the main frame (same decision as every image slot).
+  const qvImg = productImageSrc(slide.type === 'photo' ? slide.src : null)
   const go = (n: number) => setIdx(((n % total) + total) % total)
 
   const fits = !!data.fits || (!!car && !!data.modelSlug && car.slug === data.modelSlug)
@@ -298,26 +302,33 @@ export function QuickView({
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element -- product gallery frame
                   <img
-                    src={slide.src}
-                    alt={`${data.name} — фото ${k + 1} з ${total}`}
+                    src={qvImg.src}
+                    alt={
+                      qvImg.isPlaceholder
+                        ? getDictionary('uk').product.photoMissingAlt
+                        : `${data.name} — фото ${k + 1} з ${total}`
+                    }
                     className="absolute inset-0 block h-full w-full"
                     style={{ objectFit: 'cover' }}
                   />
                 )}
-                <span
-                  className="absolute text-13"
-                  style={{
-                    top: 'var(--space-12)',
-                    left: 'var(--space-12)',
-                    padding: 'var(--space-4) 0.625rem',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--color-neutral-900)',
-                    fontWeight: 500,
-                    color: 'var(--color-neutral-0)',
-                  }}
-                >
-                  Фото реальної деталі
-                </span>
+                {/* No «реальна деталь» badge on the placeholder (client 02.12). */}
+                {slide.type === 'photo' && qvImg.isPlaceholder ? null : (
+                  <span
+                    className="absolute text-13"
+                    style={{
+                      top: 'var(--space-12)',
+                      left: 'var(--space-12)',
+                      padding: 'var(--space-4) 0.625rem',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'var(--color-neutral-900)',
+                      fontWeight: 500,
+                      color: 'var(--color-neutral-0)',
+                    }}
+                  >
+                    Фото реальної деталі
+                  </span>
+                )}
                 <span
                   className="absolute text-13"
                   style={{
@@ -372,7 +383,7 @@ export function QuickView({
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element -- gallery thumbnail */}
                       <img
-                        src={s.type === 'video' ? photos[0] : s.src}
+                        src={productImageSrc(s.type === 'video' ? photos[0] : s.src).src}
                         alt=""
                         className="absolute inset-0 block h-full w-full"
                         style={{ objectFit: 'cover' }}

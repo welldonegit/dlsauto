@@ -22,6 +22,7 @@ import {
   type CartItem,
 } from '@/lib/cart'
 import { amountLeft, minOrderReached, progressPct } from '@/lib/cartRules'
+import { productImageSrc } from '@/lib/product-image'
 import type { Availability } from '@/lib/rules'
 
 /**
@@ -196,10 +197,8 @@ export function CartHost({
                 return (
                   <div key={it.sku} className="dls-cart__item" data-gone={gone ? 'true' : 'false'}>
                     <div className="dls-cart__thumb">
-                      {it.photo ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={it.photo} alt="" />
-                      ) : null}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={productImageSrc(it.photo).src} alt="" />
                     </div>
                     <div className="dls-cart__body">
                       <p className="dls-cart__name">{it.name}</p>

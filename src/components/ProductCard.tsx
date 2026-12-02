@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 
+import { getDictionary } from '@/i18n/dictionaries'
 import { trackAddToWishlist, trackSelectItem } from '@/lib/analytics'
 import { addProductToCart } from '@/lib/cartAdd'
+import { productImageSrc } from '@/lib/product-image'
 import { openQuickView } from '@/lib/quickView'
 import { useSelectedCar } from '@/lib/selectedCar'
 import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
@@ -167,15 +169,24 @@ export function ProductCard({
             background: 'var(--color-neutral-white)',
           }}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- product photo carousel frame */}
-          <img
-            src={photos[k]}
-            alt={`Фото деталі: ${data.name.toLowerCase()} — ${k + 1} з ${photos.length}`}
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 block h-full w-full"
-            style={{ objectFit: 'cover', opacity: closed ? 0.5 : 1 }}
-          />
+          {/* Photo or placeholder — one decision shared with every image slot. */}
+          {(() => {
+            const img = productImageSrc(photos[k])
+            const alt = img.isPlaceholder
+              ? getDictionary('uk').product.photoMissingAlt
+              : `Фото деталі: ${data.name.toLowerCase()} — ${k + 1} з ${photos.length}`
+            return (
+              // eslint-disable-next-line @next/next/no-img-element -- product photo carousel frame
+              <img
+                src={img.src}
+                alt={alt}
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 block h-full w-full"
+                style={{ objectFit: 'cover', opacity: closed ? 0.5 : 1 }}
+              />
+            )
+          })()}
           {data.featured && !closed ? <RunningFrame /> : null}
 
           {promo ? (

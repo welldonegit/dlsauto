@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { productImageSrc } from '@/lib/product-image'
+
 /**
  * Product gallery (DLSProduct). Main 4:3 frame with the "Фото реальної деталі"
  * badge, zoom-to-lightbox, counter and prev/next arrows; a thumbnail rail
@@ -12,7 +14,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type Slide = { src: string; isVideo: boolean; videoSrc?: string | null }
 
-export function ProductGallery({ slides, imageAlt }: { slides: Slide[]; imageAlt: string }) {
+export function ProductGallery({
+  slides,
+  imageAlt,
+  missingAlt,
+}: {
+  slides: Slide[]
+  imageAlt: string
+  /** Alt for the placeholder when the product has no photo (dict). */
+  missingAlt: string
+}) {
   const list = slides.length ? slides : [{ src: '', isVideo: false }]
   const [idx, setIdx] = useState(0)
   const [hover, setHover] = useState(false)
@@ -25,6 +36,9 @@ export function ProductGallery({ slides, imageAlt }: { slides: Slide[]; imageAlt
   const total = list.length
   const go = useCallback((n: number) => setIdx((n + total) % total), [total])
   const cur = list[idx]
+  // Resolve photo-or-placeholder once (same decision as every other image slot).
+  const main = productImageSrc(cur.src)
+  const isPlaceholder = !cur.isVideo && main.isPlaceholder
 
   const openLb = useCallback(() => {
     lastFocus.current = document.activeElement as HTMLElement
@@ -79,21 +93,26 @@ export function ProductGallery({ slides, imageAlt }: { slides: Slide[]; imageAlt
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={cur.src}
-              alt={`${imageAlt} — фото ${idx + 1} з ${total}`}
-              onClick={openLb}
-              className="dls-pd-gallery__media dls-pd-gallery__media--zoom"
+              src={main.src}
+              alt={isPlaceholder ? missingAlt : `${imageAlt} — фото ${idx + 1} з ${total}`}
+              onClick={isPlaceholder ? undefined : openLb}
+              className={`dls-pd-gallery__media${isPlaceholder ? '' : ' dls-pd-gallery__media--zoom'}`}
             />
           )}
-          <span className="dls-pd-gallery__badge">Фото реальної деталі</span>
-          <button
-            type="button"
-            onClick={openLb}
-            aria-label="Збільшити фото"
-            className="dls-pd-gallery__zoom"
-          >
-            <Icon name="zoom" />
-          </button>
+          {/* No «реальна деталь» badge or zoom on the placeholder (client 02.12). */}
+          {isPlaceholder ? null : (
+            <>
+              <span className="dls-pd-gallery__badge">Фото реальної деталі</span>
+              <button
+                type="button"
+                onClick={openLb}
+                aria-label="Збільшити фото"
+                className="dls-pd-gallery__zoom"
+              >
+                <Icon name="zoom" />
+              </button>
+            </>
+          )}
           <span className="dls-pd-gallery__counter">{counter}</span>
           {total > 1 ? (
             <>
@@ -169,8 +188,8 @@ export function ProductGallery({ slides, imageAlt }: { slides: Slide[]; imageAlt
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={cur.src}
-                alt={`${imageAlt} — фото ${idx + 1} з ${total}`}
+                src={main.src}
+                alt={isPlaceholder ? missingAlt : `${imageAlt} — фото ${idx + 1} з ${total}`}
                 className="dls-pd-lb__media"
               />
             )}

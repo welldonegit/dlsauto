@@ -14,6 +14,7 @@ import {
   type CartEventItem,
 } from '@/lib/analytics'
 import { cartRemove, cartTotal, useCartItems, type CartItem } from '@/lib/cart'
+import { productImageSrc } from '@/lib/product-image'
 import { pickupMajority } from '@/lib/cartRules'
 import type { ShippingCity, ShippingWarehouse } from '@/integrations/shipping/types'
 import { paymentMethods, pluralUk } from '@/lib/rules'
@@ -345,12 +346,8 @@ export function Checkout({
         const gone = availOf(it.sku) !== 'in_stock'
         return (
           <div key={it.sku} className="dls-co__sumItem" data-gone={gone ? 'true' : 'false'}>
-            {it.photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={it.photo} alt="" className="dls-co__sumThumb" />
-            ) : (
-              <span className="dls-co__sumThumb" />
-            )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={productImageSrc(it.photo).src} alt="" className="dls-co__sumThumb" />
             <div className="dls-co__sumBody">
               <p className="dls-co__sumName">{it.name}</p>
               {it.donor ? <p className="dls-co__sumDonor">{it.donor}</p> : null}

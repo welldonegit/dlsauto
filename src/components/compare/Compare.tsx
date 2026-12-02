@@ -5,7 +5,9 @@ import { useEffect, useState } from 'react'
 
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { compareClear, compareItems, compareSet, useCompareCount } from '@/lib/compare'
+import { productImageSrc } from '@/lib/product-image'
 import { COMPARE_ROWS, type CompareColumn, type CompareData } from '@/lib/compareRows'
 import { partsLabel } from '@/lib/rules/plural'
 
@@ -118,10 +120,20 @@ export function Compare({ locale }: { locale: Locale }) {
                     <div key={c.id} className="dls-cmp__cell">
                       <div className="dls-cmp__card">
                         <div className="dls-cmp__photo" data-sold={c.sold ? 'true' : 'false'}>
-                          {c.photo ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- compare thumbnail
-                            <img src={c.photo} alt={c.name} />
-                          ) : null}
+                          {(() => {
+                            const img = productImageSrc(c.photo)
+                            return (
+                              // eslint-disable-next-line @next/next/no-img-element -- compare thumbnail
+                              <img
+                                src={img.src}
+                                alt={
+                                  img.isPlaceholder
+                                    ? getDictionary('uk').product.photoMissingAlt
+                                    : c.name
+                                }
+                              />
+                            )
+                          })()}
                           <button
                             type="button"
                             className="dls-cmp__remove"

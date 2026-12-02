@@ -304,7 +304,11 @@ export function ProductView({
 
         <div className="dls-pd__layout">
           <div className="dls-pd__galCol">
-            <ProductGallery slides={slides} imageAlt={productImageAlt(product)} />
+            <ProductGallery
+              slides={slides}
+              imageAlt={productImageAlt(product)}
+              missingAlt={t.photoMissingAlt}
+            />
           </div>
 
           <div className="dls-pd__panel">

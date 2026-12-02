@@ -6,7 +6,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ProductCard, type ProductCardData } from '@/components/ProductCard'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { addProductsToCart, addProductToCart } from '@/lib/cartAdd'
+import { productImageSrc } from '@/lib/product-image'
 import type { CarInfo, FavoritesData } from '@/lib/favorites'
 import { wishlistClear, wishlistItems, wishlistSet } from '@/lib/wishlist'
 
@@ -256,10 +258,17 @@ function FavoriteCard({
   return (
     <div className="dls-fav__cell">
       <div className="dls-fav__photo">
-        {card.photos[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={card.photos[0]} alt={card.name} data-sold={closed ? 'true' : 'false'} />
-        ) : null}
+        {(() => {
+          const img = productImageSrc(card.photos[0])
+          return (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={img.src}
+              alt={img.isPlaceholder ? getDictionary('uk').product.photoMissingAlt : card.name}
+              data-sold={closed ? 'true' : 'false'}
+            />
+          )
+        })()}
         {closed ? <span className="dls-fav__soldBadge">{statusLabel}</span> : null}
         <button
           type="button"

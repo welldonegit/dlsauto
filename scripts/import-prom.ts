@@ -8,7 +8,7 @@ import { getPayload } from 'payload'
 import { MODELS, PART_TYPES } from './seed/catalog-reference'
 
 import config from '../src/payload.config'
-import { normalizeOem } from '../src/lib/rules'
+import { hidesUntilReview, normalizeOem } from '../src/lib/rules'
 import { resolveAvailability } from '../src/integrations/prom/availability'
 import { cleanDescriptionLines, linesToRichText } from '../src/integrations/prom/description'
 import { resolveModel } from '../src/integrations/prom/model'
@@ -226,8 +226,11 @@ function writeSkuMap(records: Record_[]): void {
 function printReport(records: Record_[], skipped: { reason: string }[], label: string): void {
   const total = records.length
   const review = records.filter((r) => r.needsReview)
-  const sold = records.filter((r) => !r.needsReview && r.baseStatus === 'sold')
-  const published = records.filter((r) => !r.needsReview && r.baseStatus === 'in_stock')
+  const hidden = records.filter((r) => hidesUntilReview(r.reasons))
+  const sold = records.filter((r) => !hidesUntilReview(r.reasons) && r.baseStatus === 'sold')
+  const published = records.filter(
+    (r) => !hidesUntilReview(r.reasons) && r.baseStatus === 'in_stock',
+  )
 
   const byReason = new Map<string, number>()
   for (const r of review)
@@ -243,8 +246,9 @@ function printReport(records: Record_[], skipped: { reason: string }[], label: s
   out.push(`\n==================== ${label} ====================`)
   out.push(`всього записів:      ${total}  (+ пропущено ${skipped.length})`)
   out.push(`публікується:        ${published.length}`)
-  out.push(`на перевірці:        ${review.length}`)
-  out.push(`продано (не review): ${sold.length}`)
+  out.push(`приховано (review):  ${hidden.length}`)
+  out.push(`на перевірці (всього, вкл. опубліковані без фото): ${review.length}`)
+  out.push(`продано:             ${sold.length}`)
   out.push(`SKU згенеровано:     ${records.filter((r) => r.skuReason !== 'kod_unique').length}`)
   out.push('\nпричини перевірки:')
   for (const [reason, n] of [...byReason.entries()].sort((a, b) => b[1] - a[1])) {
@@ -436,7 +440,9 @@ async function writeAll(
     if (!opts.skipPhotos && photos.length < r.images.length) {
       photoSkipped += r.images.length - photos.length
     }
-    const status = r.needsReview ? 'hidden' : r.baseStatus
+    // Hidden only when a reason other than «no_photo» needs a human (client 02.12):
+    // a part with no photo is published with the placeholder, still flagged.
+    const status = hidesUntilReview(r.reasons) ? 'hidden' : r.baseStatus
 
     const data: Record<string, unknown> = {
       sku: r.sku,

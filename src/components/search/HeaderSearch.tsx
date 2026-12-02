@@ -7,6 +7,7 @@ import { SearchIcon } from '@/components/ui/icons'
 import { getDictionary } from '@/i18n/dictionaries'
 import type { Locale } from '@/i18n/config'
 import { trackSearch, trackSelectSuggestion } from '@/lib/analytics'
+import { productImageSrc } from '@/lib/product-image'
 
 /**
  * Header search field + autocomplete (DEV_CONTEXT §7). Suggestions from 3
@@ -193,10 +194,8 @@ export function HeaderSearch({ locale = 'uk' }: { locale?: Locale }) {
               >
                 {it.type === 'product' ? (
                   <span className="dls-hsearch__thumb" aria-hidden>
-                    {it.photo ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={it.photo} alt="" loading="lazy" />
-                    ) : null}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={productImageSrc(it.photo).src} alt="" loading="lazy" />
                   </span>
                 ) : (
                   <span className="dls-hsearch__kind" aria-hidden>

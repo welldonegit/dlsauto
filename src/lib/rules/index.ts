@@ -23,6 +23,7 @@ export {
   REVIEW_REASONS,
   REVIEW_REASON_OPTIONS,
   reviewReasonLabel,
+  hidesUntilReview,
   type ReviewReason,
 } from './review'
 export { pluralUk, partsWord, partsLabel } from './plural'
