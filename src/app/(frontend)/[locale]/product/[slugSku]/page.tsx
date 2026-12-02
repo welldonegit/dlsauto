@@ -14,12 +14,13 @@ import {
   getPickupPoints,
   getProductByPreviousSku,
   getProductBySku,
-  getRecoPool,
+  getRecoCandidates,
   getReviewsForProduct,
   getSeo,
   getSettings,
 } from '@/lib/data'
 import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { relatedTypesOf, toReco } from '@/lib/reco'
 import { availability } from '@/lib/rules'
 import { comboState } from '@/lib/seo/combo'
 import { productJsonLd } from '@/lib/seo/jsonld'
@@ -117,8 +118,26 @@ export default async function ProductRoutePage({
     permanentRedirect(`${prefix}/product/${canonicalSlugSku(product)}`)
   }
 
+  // Targeted recommendation pool: only candidates the matchers can use —
+  // same/related part type, or the car (donor / compatible model). Keeps the
+  // cached object small (ADR 0006 2 MB limit) vs loading the whole catalog.
+  const idOf = (v: unknown): number | null =>
+    v == null ? null : typeof v === 'object' ? ((v as { id?: number }).id ?? null) : (v as number)
+  const recoTarget = toReco(product)
+  const recoIds = {
+    partTypeIds: [
+      ...(recoTarget.partTypeId > 0 ? [recoTarget.partTypeId] : []),
+      ...relatedTypesOf(product).map((r) => r.typeId),
+    ],
+    modelIds: [
+      ...(recoTarget.modelId != null ? [recoTarget.modelId] : []),
+      ...recoTarget.alsoFitsIds,
+    ],
+    donorId: idOf(product.donor),
+  }
+
   const [pool, brandsRaw, modelsByBrand, settings, reviews] = await Promise.all([
-    getRecoPool(loc),
+    getRecoCandidates(recoIds, loc),
     getBrands(),
     getModelsGroupedByBrand(loc),
     getSettings(loc),

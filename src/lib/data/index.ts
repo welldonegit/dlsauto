@@ -221,19 +221,42 @@ export const getProductByPreviousSku = unstable_cache(
 /** In-stock pool for the on-the-fly recommendations (DEV_CONTEXT §5, Р25). depth 1
  * populates partType (broad), model, category, donor, alsoFits as objects; reserved and
  * sold are excluded (never recommended, Р39). The matching functions run over this pool. */
-export const getRecoPool = unstable_cache(
-  async (locale: Locale = 'uk'): Promise<Product[]> => {
+/**
+ * Candidate pool for a single product's recommendations (alternatives,
+ * «З цим купують», «Ще з цього авто» — §12–13). Only what the matchers can
+ * possibly use, selected in the DB (indexes: part_type / model / donor):
+ *   - same or related part type (any model) — alternatives (OEM/cross) + boughtTogether;
+ *   - same donor, or a model-compatible part (model/alsoFits ∩ the target's models)
+ *     — «Ще з цього авто» and the model-based alternatives/fromSameCar fallback.
+ * A superset of every candidate the pure matchers consider, so the output is
+ * identical to scanning the whole catalog — but a few dozen rows instead of ~1360,
+ * so the cached object stays well under Next's 2 MB unstable_cache limit (the full
+ * catalog was ~5 MB → never cached → rebuilt on every product request).
+ */
+export const getRecoCandidates = unstable_cache(
+  async (
+    opts: { partTypeIds: number[]; modelIds: number[]; donorId: number | null },
+    locale: Locale = 'uk',
+  ): Promise<Product[]> => {
+    const or: Where[] = []
+    if (opts.partTypeIds.length) or.push({ partType: { in: opts.partTypeIds } })
+    if (opts.modelIds.length) {
+      or.push({ model: { in: opts.modelIds } })
+      or.push({ alsoFits: { in: opts.modelIds } })
+    }
+    if (opts.donorId != null) or.push({ donor: { equals: opts.donorId } })
+    if (!or.length) return []
     const payload = await getPayloadClient()
     const res = await payload.find({
       collection: 'products',
       locale,
-      where: { and: [...IN_STOCK_WHERE] },
+      where: { and: [...IN_STOCK_WHERE, { or }] },
       limit: 2000,
       depth: 1,
     })
     return res.docs
   },
-  ['reco-pool'],
+  ['reco-candidates'],
   { tags: [TAG.products] },
 )
 
