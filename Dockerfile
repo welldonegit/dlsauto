@@ -61,6 +61,11 @@ ENV PORT=3000
 # before IPv4. On an IPv4-only bind that proxy hop ECONNRESETs and uk pages 500
 # (see ADR 0009 / RENDER_SPIKE_REPORT). Healthcheck on 127.0.0.1 still works.
 ENV HOSTNAME=::
+# Create the media mount point owned by `node` BEFORE dropping privileges: a
+# fresh named volume mounted at /data/media inherits this ownership, so the
+# non-root runtime can write uploads (admin, seed, import). Without it the empty
+# volume is root-owned and every upload fails with EACCES.
+RUN mkdir -p /data/media && chown -R node:node /data
 USER node
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
@@ -86,6 +91,9 @@ COPY --chown=node:node src ./src
 # `pnpm import:prom` work here. (docs/ with the Prom xlsx is .dockerignored and
 # mounted at run time — see deploy/README.md "Наполнение сервера".)
 COPY --chown=node:node scripts ./scripts
+# Same media mount point, owned by node, so a fresh volume is writable by the
+# non-root runtime (the Prom import run from this image writes here).
+RUN mkdir -p /data/media && chown -R node:node /data
 USER node
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

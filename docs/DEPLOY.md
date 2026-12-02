@@ -200,37 +200,43 @@
 
 ## 9. Наполнение: миграции → справочники → товары → сброс кэша
 
-Миграции уже применены (шаг 7). Остаётся наполнить данными. Все команды — из
-**контейнера worker** (в нём есть CLI). Откройте терминал worker-контейнера в
-Dokploy (**Containers → worker → Terminal**) или по SSH.
+Миграции уже применены (шаг 7). Остаётся наполнить данными. Наполнение делается
+**один раз** и запускается из образа **worker** (в нём есть CLI). Команды ниже
+выполняются по SSH из каталога приложения на сервере (там, где Dokploy держит
+исходники и `*.compose.yml`). Если это ваш первый сервер — этот один шаг удобно
+сделать вместе с разработчиком.
+
+> Почему с монтированием папок: редакционные ассеты (логотипы марок, картинки
+> страниц — в `docs/design-export`) и выгрузки Prom (`docs/products/*.xlsx`)
+> **намеренно не кладутся в образ** (он не должен тащить спецификацию/медиа).
+> Поэтому на время наполнения их подкладывают в контейнер через `-v` из
+> репозитория, который Dokploy уже склонировал на сервер.
 
 1. **Справочники, страницы, настройки** (без товаров, идемпотентно, безопасно):
 
    ```sh
-   pnpm db:seed
+   docker compose run --rm \
+     -v "$PWD/docs/design-export:/app/docs/design-export:ro" \
+     worker pnpm db:seed
    ```
 
 2. **Товары из выгрузки Prom.** Нужны два файла Excel: выгрузка Prom
-   (`export-products-*.xlsx`) и разметка (`DLSAuto_prom_rozmitka.xlsx`). Их нет
-   в образе — скопируйте на сервер и внутрь контейнера. С вашей машины:
+   (`export-products-*.xlsx`, лежит на сервере в репозитории под
+   `docs/products/private/`) и разметка (`DLSAuto_prom_rozmitka.xlsx`, в
+   репозитории). Монтируем папку `docs/products` и запускаем импорт; карту
+   SKU пишем в записываемый путь через `PROM_SKU_MAP_OUT`:
 
    ```sh
-   scp docs/products/private/export-products-*.xlsx deploy@<server-ip>:/tmp/
-   scp docs/products/DLSAuto_prom_rozmitka.xlsx       deploy@<server-ip>:/tmp/
-   ```
-
-   На сервере скопируйте оба файла в контейнер worker и запустите импорт:
-
-   ```sh
-   docker cp /tmp/export-products-*.xlsx     <worker-container>:/tmp/export.xlsx
-   docker cp /tmp/DLSAuto_prom_rozmitka.xlsx <worker-container>:/tmp/rozmitka.xlsx
-   docker exec -it <worker-container> pnpm import:prom --write \
-     /tmp/export.xlsx /tmp/rozmitka.xlsx
+   docker compose run --rm \
+     -e PROM_SKU_MAP_OUT=/data/media/prom-sku-map.csv \
+     -v "$PWD/docs/products:/app/docs/products:ro" \
+     worker pnpm import:prom --write
    ```
 
    Импорт **идемпотентен** по товару: повторный запуск не дублирует и не затирает
    ручные правки, только докачивает недостающие фото. Альтернатива скачиванию
-   фото на сервере — перенести готовую папку медиа (см. раздел 14).
+   фото на сервере — перенести готовую папку медиа (см. раздел 14); тогда импорт
+   можно гонять с `--skip-photos`.
 
 3. **Сброс кэша.** Сид и импорт пишут в базу в обход кэша сайта, поэтому сразу
    после них **перезапустите web** (Dokploy → web → Restart). Иначе страницы

@@ -41,7 +41,10 @@ import { readWorkbook } from '../src/integrations/prom/xlsx'
 
 const EXPORT_DEFAULT = 'docs/products/private/export-products-20-11-26_15-30-47.xlsx'
 const MARKUP_DEFAULT = 'docs/products/DLSAuto_prom_rozmitka.xlsx'
-const SKU_MAP_OUT = 'docs/products/private/prom-sku-map.csv'
+// Output path for the promId→sku map. Defaults to the repo's private folder
+// (local dev); override with PROM_SKU_MAP_OUT when running from the worker image
+// on the server, where the repo path is not writable (deploy prep §1).
+const SKU_MAP_OUT = process.env.PROM_SKU_MAP_OUT || 'docs/products/private/prom-sku-map.csv'
 const PHOTO_CONCURRENCY = 3
 const DEFAULT_WARRANTY_DAYS = 14
 
