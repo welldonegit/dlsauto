@@ -1,7 +1,12 @@
 import http from 'node:http'
 
+import { assertRequiredEnv } from '@/lib/env-validate'
 import { log } from '@/integrations/http'
 import { runMonopayReconcile } from '@/worker/monopay-reconcile'
+
+// Fail fast on missing DATABASE_URL / PAYLOAD_SECRET (deploy prep §5) before the
+// scheduler touches the DB.
+assertRequiredEnv()
 
 const PORT = Number(process.env.WORKER_PORT ?? 3001)
 const RECONCILE_INTERVAL_MS = Number(process.env.MONOPAY_RECONCILE_MS) || 5 * 60_000
