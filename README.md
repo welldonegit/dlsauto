@@ -132,6 +132,7 @@ pnpm db:migrate                      # применить (идемпотент�
 pnpm db:migrate                 # миграции (идемпотентно)
 pnpm db:seed                    # справочники, страницы, настройки (товаров НЕ создаёт)
 pnpm import:prom --write        # каталог Prom + фото (идемпотентно, промежуточные правки сохраняются)
+pnpm renumber:sku --write       # временные артикулы → <префикс>-NNNN (FR06-0001); переписывает адреса товаров
 ```
 
 `pnpm db:seed` повторно можно гонять в любой момент: он не трогает импортированные товары
@@ -145,7 +146,7 @@ pnpm import:prom --write        # каталог Prom + фото (идемпот
 - **прод:** перезапустить web-контейнер (`docker compose restart web` / рестарт в Dokploy);
 - **dev:** очистить `.next` (`find .next -mindepth 1 -delete`, см. грабли CLAUDE.md), рестарт.
 
-Порядок на сервере: `migrate → seed → import` (данные) → **рестарт web** (кэш).
+Порядок на сервере: `migrate → seed → import → renumber:sku` (данные) → **рестарт web** (кэш).
 
 ### Импорт каталога Prom (разовый, STAGE_IMPORT)
 
@@ -180,16 +181,19 @@ pnpm import:prom --write    # запись: создаёт товары и ка�
 1. **Переменные окружения** (Dokploy env, не `.env`): `DOMAIN`, `SITE_ENV`, `DATABASE_URL`,
    `PAYLOAD_SECRET` (длинный рандом), `PAYLOAD_ADMIN_EMAIL` / `PAYLOAD_ADMIN_PASSWORD` (первый
    админ на пустой БД), `MEDIA_DIR`; интеграции — по мере подключения (`NOVAPOSHTA_API_KEY`, `DELIVERY_API_KEY`,
-   `MONOPAY_TOKEN`/`MONOPAY_WEBHOOK_PUBKEY`, `RESEND_API_KEY`/`EMAIL_FROM`, `KEYCRM_*`, `PROM_API_TOKEN`,
-   `TELEGRAM_*`). Актуальный список — `.env.example`.
+   `MONOPAY_TOKEN`, `RESEND_API_KEY`/`EMAIL_FROM`, `KEYCRM_API_URL`/`KEYCRM_API_KEY`/`KEYCRM_WEBHOOK_SECRET`,
+   `PROM_API_TOKEN`, `TELEGRAM_*`). Ключ подписи вебхука monoPay как env **не нужен** — берётся
+   автоматически и хранится в БД (`settings`). Актуальный список — `.env.example`.
 2. **Порядок наполнения:** `pnpm db:migrate` → `pnpm db:seed` (справочники/страницы/настройки, без
-   товаров) → `pnpm import:prom --write` (каталог Prom + фото) → **рестарт web-контейнера** (сброс
-   кэша данных: сид/импорт пишут в обход хуков ревалидации — см. «Наполнение сервера»). Миграции —
-   из **worker-образа** (one-shot-сервис `migrate`); в web-образе CLI нет. `db:seed`/`import:prom`
-   тоже гоняются из **worker-образа** (в него теперь копируются `scripts/`), с монтированием
-   редакционных ассетов и выгрузок, которых нет в образе: `db:seed` — `-v docs/design-export`,
-   `import:prom` — `-v docs/products` + `PROM_SKU_MAP_OUT=/data/media/...` (пошагово — `docs/DEPLOY.md §9`).
-   `pnpm db:seed:demo` — **только** на деве/в тестах.
+   товаров) → `pnpm import:prom --write` (каталог Prom + фото) → `pnpm renumber:sku --write`
+   (временные артикулы → `FR06-0001`) → **рестарт web-контейнера** (сброс кэша данных: сид/импорт
+   пишут в обход хуков ревалидации — см. «Наполнение сервера»). Миграции — из **worker-образа**
+   (one-shot-сервис `migrate`); в web-образе CLI нет. `db:seed`/`import:prom`/`renumber:sku` тоже
+   гоняются из **worker-образа** (в него копируются `scripts/`). Редакционные ассеты и выгрузки,
+   которых нет в образе, доставляют в **работающий** worker-контейнер через `docker cp`
+   (`mkdir` — под `-u 0`, т.к. `/app` принадлежит root), а не `-v`: `db:seed` — `docs/design-export`,
+   `import:prom`/`renumber:sku` — `docs/products`, плюс `PROM_SKU_MAP_OUT=/data/media/...` (пошагово —
+   `docs/DEPLOY.md §9`). `pnpm db:seed:demo` — **только** на деве/в тестах.
 3. **Рантайм web-образа** слушает dual-stack — обязательно `HOSTNAME=::` (иначе uk-страницы отдают 500,
    см. «Прод-сборка локально»). Сборка идёт **без БД**, но рантайм читает данные — Postgres должен быть поднят.
 4. **`--reset` на рабочей базе — нельзя** (см. предупреждение выше).

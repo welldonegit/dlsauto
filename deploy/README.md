@@ -57,8 +57,10 @@
 
    Скрипт идемпотентный: обновит систему, создаст пользователя `deploy`,
    поставит ему SSH-ключ, настроит SSH-харденинг (только при наличии ключа),
-   ufw (22/80/443), fail2ban, автообновления безопасности, Docker + compose,
-   каталоги медиа `/data/stage/media` и `/data/prod/media`, установит Dokploy.
+   ufw (22/80/443; про Docker-порты в обход ufw — `docs/DEPLOY.md §5`), fail2ban,
+   автообновления безопасности, Docker + compose, каталоги медиа
+   `/data/stage/media` и `/data/prod/media`, каталог seed `/data/seed`, каталог
+   логов `/var/log/dlsauto` (владелец `deploy`), установит Dokploy.
 
 3. **Проверь вход под `deploy` в НОВОЙ сессии, не закрывая текущую** (root-вход
    по ключу остаётся запасным каналом):
@@ -192,19 +194,27 @@ postgres (версия pg_dump совпадает с сервером; хост�
    `PG_CONTAINER` (имя контейнера postgres из `docker ps`), `POSTGRES_USER`,
    `POSTGRES_DB` (те же, что в env приложения), `TELEGRAM_BOT_TOKEN`,
    `TELEGRAM_CHAT_ID`. Шаблон — в комментарии в конце `deploy/backup.sh`.
-3. Добавь строки в cron пользователя `deploy` (`crontab -e`) — разнеси по времени:
+3. Положи скрипт на хост и создай каталог логов (его создаёт и `server-setup.sh`):
+   ```sh
+   sudo mkdir -p /opt/dlsauto/deploy && sudo install -m 755 -o deploy -g deploy deploy/backup.sh /opt/dlsauto/deploy/backup.sh
+   sudo mkdir -p /var/log/dlsauto && sudo chown deploy:deploy /var/log/dlsauto
    ```
-   30 3 * * * set -a; . /etc/dlsauto/backup.prod.env;  set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-prod.log  2>&1
-   0  4 * * * set -a; . /etc/dlsauto/backup.stage.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-stage.log 2>&1
+4. Добавь строки в cron пользователя `deploy` (`crontab -e`) — разнеси по времени
+   (логи в `/var/log/dlsauto/`, т.к. `/var/log` принадлежит root):
    ```
-4. Прогони первый бэкап вручную и проверь, что в R2 появились объекты:
+   30 3 * * * set -a; . /etc/dlsauto/backup.prod.env;  set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto/backup-prod.log  2>&1
+   0  4 * * * set -a; . /etc/dlsauto/backup.stage.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto/backup-stage.log 2>&1
+   ```
+5. Прогони первый бэкап вручную и проверь, что в R2 появились объекты:
    ```sh
    set -a; . /etc/dlsauto/backup.prod.env; set +a; /opt/dlsauto/deploy/backup.sh
    rclone ls ${RCLONE_REMOTE}:${R2_BUCKET}/db/
    rclone ls ${RCLONE_REMOTE}:${R2_BUCKET}/media/ | head
    ```
-5. Восстановление (проверяй на stage, не на prod) — команды в конце
-   `deploy/backup.sh`: дамп `gunzip -c … | docker exec -i $PG_CONTAINER psql …`,
+6. Восстановление (проверяй на stage, не на prod) — команды в конце
+   `deploy/backup.sh`. В **непустую** базу нельзя лить дамп «поверх» (он без DROP →
+   `already exists`): сперва `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`,
+   затем `gunzip -c … | docker exec -i $PG_CONTAINER psql … --set ON_ERROR_STOP=1`;
    медиа `rclone copy …/media/ $MEDIA_DIR/` + `chown -R 1000:1000 $MEDIA_DIR`.
 
 ## 10. GitHub Secrets для workflow деплоя

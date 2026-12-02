@@ -28,6 +28,12 @@ DEPLOY_USER="deploy"
 # (uid 1000 == node внутри контейнера), поэтому и контейнер пишет, и бэкап читает.
 MEDIA_BASE="/data"
 MEDIA_DIRS=("/data/stage/media" "/data/prod/media")
+# Staging-каталог для разовой доставки seed-ассетов/выгрузок (docs/DEPLOY.md §9.0
+# rsync'ит сюда с локальной машины). Создаём заранее владельцем deploy.
+SEED_DIR="/data/seed"
+# Каталог логов бэкапа: /var/log принадлежит root, deploy туда писать не может,
+# поэтому свой каталог под deploy (docs/DEPLOY.md §15).
+LOG_DIR="/var/log/dlsauto"
 # Публичный ключ для deploy: путь к .pub или сам ключ. Если пусто — берём root.
 DEPLOY_PUBKEY="${DEPLOY_PUBKEY:-}"
 SSHD_HARDENING_FILE="/etc/ssh/sshd_config.d/99-hardening.conf"
@@ -240,6 +246,19 @@ step_media_dir() {
     chmod 755 "${d}"
   done
   chown "${DEPLOY_USER}:${DEPLOY_USER}" "${MEDIA_BASE}" 2>/dev/null || true
+
+  # /data/seed — приёмник для rsync seed-ассетов/выгрузок при наполнении (§9.0).
+  mkdir -p "${SEED_DIR}"
+  chown "${DEPLOY_USER}:${DEPLOY_USER}" "${SEED_DIR}"
+  chmod 755 "${SEED_DIR}"
+}
+
+step_log_dir() {
+  log "Создание каталога логов бэкапа ${LOG_DIR} (владелец ${DEPLOY_USER})"
+  # cron бэкапа пишет сюда из-под deploy; /var/log напрямую deploy недоступен.
+  mkdir -p "${LOG_DIR}"
+  chown "${DEPLOY_USER}:${DEPLOY_USER}" "${LOG_DIR}"
+  chmod 755 "${LOG_DIR}"
 }
 
 step_dokploy() {
@@ -310,6 +329,7 @@ main() {
   step_unattended_upgrades
   step_docker
   step_media_dir
+  step_log_dir
   step_dokploy
   print_summary
 }

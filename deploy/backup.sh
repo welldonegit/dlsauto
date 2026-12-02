@@ -172,20 +172,28 @@ main "$@"
 #   TELEGRAM_BOT_TOKEN=...
 #   TELEGRAM_CHAT_ID=...
 #
+# Логи — в /var/log/dlsauto/ (deploy им владеет; /var/log принадлежит root и
+# напрямую deploy туда писать не может). Каталог создаёт server-setup.sh.
 # Строки в crontab пользователя deploy (`crontab -e`):
 #
-#   30 3 * * * set -a; . /etc/dlsauto/backup.prod.env;  set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-prod.log  2>&1
-#   0  4 * * * set -a; . /etc/dlsauto/backup.stage.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-stage.log 2>&1
+#   30 3 * * * set -a; . /etc/dlsauto/backup.prod.env;  set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto/backup-prod.log  2>&1
+#   0  4 * * * set -a; . /etc/dlsauto/backup.stage.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto/backup-stage.log 2>&1
 #
-# `set -a` экспортирует переменные из env-файла в окружение скрипта. Пути
-# (/opt/dlsauto/...) приведите под фактическое расположение backup.sh. deploy
+# `set -a` экспортирует переменные из env-файла в окружение скрипта. Скрипт
+# кладётся в /opt/dlsauto/deploy/backup.sh (см. docs/DEPLOY.md §15, шаг 1). deploy
 # должен быть в группе docker (server-setup это делает).
 #
-# ВОССТАНОВЛЕНИЕ (dry-run проверку делайте на stage, не на prod):
+# ВОССТАНОВЛЕНИЕ (проверяйте на stage, не на prod). Дамп — плоский SQL без DROP,
+# поэтому в НЕПУСТУЮ базу его нельзя лить «поверх» (ERROR: … already exists, данные
+# не вернутся): сперва очищаем схему, затем грузим с ON_ERROR_STOP=1.
 #   # БД:
 #   rclone copy ${RCLONE_REMOTE}:${R2_BUCKET}/db/<файл>.sql.gz /tmp/
-#   gunzip -c /tmp/<файл>.sql.gz | docker exec -i ${PG_CONTAINER} psql -U ${POSTGRES_USER} ${POSTGRES_DB}
+#   docker exec -i ${PG_CONTAINER} psql -U ${POSTGRES_USER} -d ${POSTGRES_DB} \
+#     -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+#   gunzip -c /tmp/<файл>.sql.gz | docker exec -i ${PG_CONTAINER} \
+#     psql -U ${POSTGRES_USER} -d ${POSTGRES_DB} --set ON_ERROR_STOP=1
 #   # Медиа:
 #   rclone copy ${RCLONE_REMOTE}:${R2_BUCKET}/media/ ${MEDIA_DIR}/
 #   chown -R 1000:1000 ${MEDIA_DIR}   # вернуть владельца (node/deploy) после восстановления
+#   # после — перезапустите web (сброс кэша данных).
 # ===========================================================================

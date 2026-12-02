@@ -19,15 +19,23 @@
 - **[не проверено без сервера]** — зависит от живого VPS, DNS, Cloudflare или
   конкретной версии Dokploy; ниже сказано, что может пойти не так.
 
+«Проверено локально» ниже без оговорок — это прогон **на прод-образах** (`web`/
+`worker`/`postgres` + one-shot `migrate`), поднятых как отдельный compose-набор
+на этой машине, с реальными сидом, импортом (1405 товаров) и перенумерацией.
+
 | Раздел | Шаг | Статус |
 | ------ | --- | ------ |
 | 3 | Скрипт настройки, установка SSH-ключа до отключения паролей | [проверено локально] (синтаксис + логика ключа; сам VPS — не проверено) |
 | 4 | DNS/Cloudflare, сертификат | [не проверено без сервера] |
+| 5 | Порт 3000 обходит ufw; способ закрыть (DOCKER-USER) | [частично] способ описан; проверка `nc` и правило — не проверено без сервера |
 | 5 | Панель Dokploy через SSH-туннель | [не проверено без сервера] |
 | 6 | Доступ к приватному репо, создание приложений, вебхуки | [не проверено без сервера] |
-| 7 | Первый деплой (только stage), авто-миграции | [проверено локально] (цепочка миграций и порядок сервисов) |
-| 9 | Наполнение: seed/import в работающем контейнере | [проверено локально] (dump/exec механика; на реальных образах — не проверено) |
+| 7 | Первый деплой (только stage), авто-миграции | [проверено локально] на прод-образах: `postgres`→`migrate` (23 миграции, exit 0)→`web`/`worker` healthy |
+| 8 | Первый админ на пустой БД | [проверено локально] (вход в `/admin` 200 с заданными `PAYLOAD_ADMIN_*`) |
+| 9 | Наполнение: seed → import → **renumber:sku** → restart web, всё в работающем worker через `docker exec`/`docker cp` | [проверено локально] на прод-образах; `mkdir` требует `-u 0` (исправлено), артикулы `FR06-0001` |
+| 10 | Чек-лист 200 (stage — под basic auth) | [проверено локально] все адреса 200; без пароля открыт только `/api/health` |
 | 12/14 | Перенос медиа и бэкап (dump через `docker exec`) | [проверено локально] |
+| 15 | Бэкап + восстановление **в непустую базу** | [проверено локально] на прод-образах (reset схемы + `ON_ERROR_STOP`); заливка в R2 — не проверено |
 | прочее | DNS, домен, индексация, Traefik-серт | [не проверено без сервера] |
 
 ---
@@ -114,8 +122,10 @@
 
    Скрипт **идемпотентный** (можно запускать повторно) и делает: обновление
    системы, пользователя `deploy` + его SSH-ключ, усиление SSH, firewall
-   (открыты только 22/80/443), fail2ban, автообновления безопасности, Docker,
-   каталоги медиа `/data/stage/media` и `/data/prod/media`, установку Dokploy.
+   (открыты только 22/80/443; про Docker-порты в обход ufw — §5), fail2ban,
+   автообновления безопасности, Docker, каталоги медиа `/data/stage/media` и
+   `/data/prod/media`, каталог доставки seed `/data/seed`, каталог логов бэкапа
+   `/var/log/dlsauto` (все — владелец `deploy`), установку Dokploy.
 
 4. **Проверьте вход под `deploy` в НОВОМ окне терминала, НЕ закрывая текущее:**
 
@@ -151,23 +161,56 @@
 
 ## 5. Dokploy: вход (через SSH-туннель) и хранилище образов
 
-Порт панели Dokploy (3000) наружу **закрыт firewall** (ufw пускает только
-22/80/443) — и это правильно, админку сервера не стоит выставлять в интернет.
-Заходите в панель через **SSH-туннель** с вашей машины:
+Панель Dokploy слушает порт **3000**. Важно понимать: **ufw его НЕ закрывает.**
+Dokploy публикует 3000 через Docker (`-p 3000:3000`), а Docker вставляет свои
+правила в цепочки `DOCKER`/`DOCKER-USER` таблицы nat **раньше** правил ufw —
+поэтому «ufw пускает только 22/80/443» на опубликованные Docker'ом порты **не
+распространяется**. По умолчанию 3000, скорее всего, **открыт из интернета**.
+Поэтому в панель всё равно заходим через **SSH-туннель**, а сам порт — закрываем
+(ниже). Туннель с вашей машины:
 
 ```sh
 ssh -L 3000:localhost:3000 deploy@<server-ip>
 ```
 
 Пока это окно открыто — откройте в браузере `http://localhost:3000` и создайте
-админ-аккаунт Dokploy. Закрыли окно — туннель закрылся, панель снова недоступна
-снаружи (так и задумано).
+админ-аккаунт Dokploy. Закрыли окно — туннель закрылся.
+
+**Проверить снаружи, открыт ли 3000** (с ДРУГОЙ машины, не через туннель — туннель
+всегда покажет «открыто»):
+
+```sh
+# с вашего ноутбука, подставив IP сервера:
+nc -zv <server-ip> 3000     # «succeeded»/«open» = порт виден из интернета → закрыть
+```
+
+**Закрыть порт 3000 (один надёжный, версонезависимый способ).** Поскольку ufw
+бессилен против Docker-публикации, режем трафик в цепочке `DOCKER-USER` (её
+Docker оставляет для пользовательских правил и не перезатирает). Пускаем только
+loopback (его использует SSH-туннель) — весь остальной вход на 3000 дропаем:
+
+```sh
+sudo iptables  -I DOCKER-USER -p tcp --dport 3000 ! -i lo -j DROP
+sudo ip6tables -I DOCKER-USER -p tcp --dport 3000 ! -i lo -j DROP
+# сохранить правила между перезагрузками:
+sudo apt-get install -y iptables-persistent && sudo netfilter-persistent save
+```
+
+После этого повторите проверку `nc` снаружи — должно быть «timed out»/«refused»,
+а туннель продолжит работать (он идёт через loopback). Правило применяют и **до**
+привязки домена (сразу после установки Dokploy), и **после** — панель на домене
+ходит через Traefik на 443, прямой доступ к 3000 остаётся не нужен.
+
+> [не проверено без сервера] Точный способ Docker-публикации 3000 (на всех
+> интерфейсах или на loopback) зависит от версии `install.sh`; `DOCKER-USER`-
+> правило закрывает порт в любом случае. Проверку `nc` и правило выполните на
+> сервере.
 
 > **Позже — привязать панель к домену** (чтобы заходить по HTTPS без туннеля,
 > если захотите): в Dokploy **Web Server → Domain** укажите, например,
 > `panel.<DOMAIN>` и включите HTTPS (Let's Encrypt). Трафик пойдёт через тот же
-> Traefik на 443. Порт 3000 при этом можно оставить закрытым. [не проверено без
-> сервера — пункт меню зависит от версии Dokploy.]
+> Traefik на 443. Порт 3000 при этом держим закрытым правилом выше. [не проверено
+> без сервера — пункт меню зависит от версии Dokploy.]
 
 **Registry → Add → GHCR** (чтобы сервер мог скачивать приватные образы):
 
@@ -314,7 +357,9 @@ worker-контейнера** через `docker exec` — у него уже е
 - `docs/products/private/export-products-*.xlsx` — выгрузка Prom. Каталог
   `docs/products/private/` в `.gitignore`, в репозитории его нет вообще.
 
-Поэтому копируем оба с вашей (локальной) машины, где LFS-файлы уже настоящие:
+Поэтому копируем оба с вашей (локальной) машины, где LFS-файлы уже настоящие.
+Каталог `/data/seed` создаёт `server-setup.sh` (владелец `deploy`); если его нет
+(старый сервер) — создайте вручную один раз: `mkdir -p /data/seed`.
 
 ```sh
 # с вашей машины, из корня проекта
@@ -352,15 +397,23 @@ docker exec "$WK" printenv NODE_ENV DATABASE_URL
 ### 9.2. Справочники, страницы, настройки (идемпотентно, товаров не трогает)
 
 ```sh
-docker exec "$WK" mkdir -p /app/docs/design-export
+# mkdir — через -u 0 (root): контейнер работает под non-root `node`, а каталог
+# /app принадлежит root, поэтому обычный `docker exec … mkdir` даёт
+# «Permission denied». docker cp кладёт файлы доступными `node` на чтение.
+docker exec -u 0 "$WK" mkdir -p /app/docs/design-export
 docker cp /data/seed/design-export/. "$WK":/app/docs/design-export/
 docker exec "$WK" pnpm db:seed
 ```
 
+`db:seed` берёт логотипы и картинки из всего каталога `docs/design-export`
+(включая `uploads/`), поэтому на сервер (§9.0) и в контейнер копируем каталог
+**целиком**, а не выборочно — иначе сид падает `ENOENT … uploads/…`.
+
 ### 9.3. Товары из выгрузки Prom
 
 ```sh
-docker exec "$WK" mkdir -p /app/docs/products
+# mkdir — через -u 0 (root), как в 9.2 (каталог /app принадлежит root).
+docker exec -u 0 "$WK" mkdir -p /app/docs/products
 docker cp /data/seed/products/. "$WK":/app/docs/products/
 # карту SKU пишем в медиа (bind-mount → сохранится на хосте в /data/stage/media)
 docker exec -e PROM_SKU_MAP_OUT=/data/media/prom-sku-map.csv \
@@ -371,32 +424,55 @@ docker exec -e PROM_SKU_MAP_OUT=/data/media/prom-sku-map.csv \
 правки, только докачивает недостающие фото. Если готовую папку медиа вы уже
 перенесли (раздел 14) — добавьте `--skip-photos`, чтобы не качать фото заново.
 
-### 9.4. Сброс кэша
+### 9.4. Перенумерация артикулов (SKU)
 
-Сид и импорт пишут в базу в обход кэша сайта — сразу после них **перезапустите
-web** (Dokploy → web → Restart), иначе страницы будут отдавать старые данные.
+Импорт создаёт товары с **временными** артикулами (`PROM-<id>` и сырые коды).
+Их нужно привести к читаемым `<префикс>-NNNN` (напр. `FR06-0001`) — **один раз
+после импорта**:
+
+```sh
+docker exec "$WK" pnpm renumber:sku --write
+```
+
+Перенумерация читает товары из БД и карты в `/app/docs/products/private/`
+(скопированы в 9.3), проставляет SKU по модели и **переписывает адреса товаров**
+(`/product/<slug>-<SKU>`), так что артикул и ссылка согласованы. Без этого шага
+на сайте останутся временные артикулы.
+
+### 9.5. Сброс кэша
+
+Сид, импорт и перенумерация пишут в базу в обход кэша сайта — сразу после них
+**перезапустите web** (Dokploy → web → Restart), иначе страницы будут отдавать
+старые данные.
 
 Итог порядка: `migrate` (авто) → `pnpm db:seed` → `pnpm import:prom --write` →
-**Restart web**.
+`pnpm renumber:sku --write` → **Restart web**.
 
 ## 10. Проверка после деплоя (чек-лист)
 
 Подставьте `stage.<DOMAIN>` (или `<DOMAIN>` для prod). Всё должно отвечать
-**HTTP 200** (stage — после ввода пароля basic auth). Адреса ниже существуют в
-приложении (проверено по списку роутов).
+**HTTP 200**. Адреса ниже существуют в приложении (проверено по списку роутов).
+
+> **Про пароль на stage (basic auth).** Открыт без пароля **только**
+> `/api/health` (и входящие вебхуки `/api/webhooks/*`). **Все остальные адреса**
+> на stage без пароля дают **401** — включая `/robots.txt`. В браузере введёте
+> пароль один раз; в `curl` добавляйте `-u "$BASIC_AUTH_USER:$BASIC_AUTH_PASSWORD"`
+> (на prod пароля нет — `-u` не нужен).
 
 1. `curl -s https://<host>/api/health` → JSON `status: ok`, виден `version`
-   (SHA сборки), `db: true`.
+   (SHA сборки), `db: true`. (Без пароля — эндпоинт открыт.)
 2. Главная `https://<host>/` открывается (HTTP 200), не 500.
 3. Русская версия `https://<host>/ru` открывается.
 4. Каталог `https://<host>/catalog` показывает товары.
-5. Страница товара (перейти из каталога) открывается, видны фото и цена.
+5. Страница товара (перейти из каталога) открывается, видны фото и цена; артикул
+   вида `FR06-0001`, адрес — `/product/<slug>-<SKU>`.
 6. Поиск `https://<host>/search?q=…` возвращает результаты.
 7. Оформление `https://<host>/checkout` открывается.
 8. Админка `https://<host>/admin` — вход работает.
 9. HTTPS-замок в браузере валиден (сертификат Let's Encrypt); worker в Dokploy
    «healthy»; на stage сайт закрыт паролем и не индексируется
-   (`curl -s https://stage.<DOMAIN>/robots.txt` → `Disallow: /`).
+   (`curl -s -u "$BASIC_AUTH_USER:$BASIC_AUTH_PASSWORD" https://stage.<DOMAIN>/robots.txt`
+   → `Disallow: /`; без `-u` будет 401, а не текст robots).
 
 > Корзина (`/cart`) **отдельной страницы не имеет** — это клиентский островок
 > (localStorage), открывается кнопкой в шапке; проверяется вручную в браузере, в
@@ -514,23 +590,43 @@ postgres** (версия pg_dump совпадает с сервером; хос�
 
 Настройка (после первого деплоя):
 
-1. На хосте: `sudo apt-get install -y rclone`, затем `rclone config` — remote
+1. **Положите скрипт на хост.** Dokploy держит клон репозитория в своём служебном
+   каталоге, но cron удобнее указывать на стабильный путь `/opt/dlsauto`. Скрипт
+   самодостаточен (нужен только он сам), поэтому достаточно скопировать `deploy/`:
+
+   ```sh
+   sudo mkdir -p /opt/dlsauto/deploy
+   # с вашей машины, из корня проекта:
+   scp deploy/backup.sh deploy@<server-ip>:/tmp/backup.sh
+   # на сервере:
+   sudo install -m 755 -o deploy -g deploy /tmp/backup.sh /opt/dlsauto/deploy/backup.sh
+   ```
+
+   (Или `sudo git clone <repo> /opt/dlsauto`, если даёте серверу доступ к репо.)
+2. На хосте: `sudo apt-get install -y rclone`, затем `rclone config` — remote
    типа S3 → Cloudflare R2 с именем из `RCLONE_REMOTE` (напр. `r2`). `deploy`
    уже в группе docker (это сделал server-setup).
-2. Env-файлы `/etc/dlsauto/backup.prod.env` и `…/backup.stage.env` (chmod 600,
+3. Env-файлы `/etc/dlsauto/backup.prod.env` и `…/backup.stage.env` (chmod 600,
    owner deploy). Переменные: `RCLONE_REMOTE`, `R2_BUCKET`,
    `BACKUP_RETENTION_DAYS`, `MEDIA_DIR` (`/data/prod/media` или
    `/data/stage/media`), `PG_CONTAINER` (имя контейнера postgres из `docker ps`),
    `POSTGRES_USER`, `POSTGRES_DB` (как в env приложения), `TELEGRAM_BOT_TOKEN`,
    `TELEGRAM_CHAT_ID`. Шаблон — в конце `deploy/backup.sh`.
-3. Cron пользователя `deploy` (`crontab -e`), разнести по времени:
+4. **Каталог для логов.** `/var/log` принадлежит root — `deploy` писать туда не
+   может, поэтому логи кладём в `/var/log/dlsauto/` (его создаёт `server-setup.sh`
+   владельцем `deploy`; на старом сервере — один раз вручную):
+
+   ```sh
+   sudo mkdir -p /var/log/dlsauto && sudo chown deploy:deploy /var/log/dlsauto
+   ```
+5. Cron пользователя `deploy` (`crontab -e`), разнести по времени:
 
    ```
-   30 3 * * * set -a; . /etc/dlsauto/backup.prod.env;  set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-prod.log  2>&1
-   0  4 * * * set -a; . /etc/dlsauto/backup.stage.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-stage.log 2>&1
+   30 3 * * * set -a; . /etc/dlsauto/backup.prod.env;  set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto/backup-prod.log  2>&1
+   0  4 * * * set -a; . /etc/dlsauto/backup.stage.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto/backup-stage.log 2>&1
    ```
 
-4. **Проверьте первый бэкап вручную** и что в R2 появились объекты:
+6. **Проверьте первый бэкап вручную** и что в R2 появились объекты:
 
    ```sh
    set -a; . /etc/dlsauto/backup.prod.env; set +a; /opt/dlsauto/deploy/backup.sh
@@ -538,21 +634,32 @@ postgres** (версия pg_dump совпадает с сервером; хос�
    rclone ls ${RCLONE_REMOTE}:${R2_BUCKET}/media/ | head
    ```
 
-5. **Восстановление** (проверяйте на stage, не на prod):
+7. **Восстановление** (проверяйте на stage, не на prod). Дамп — плоский SQL с
+   `CREATE TABLE`/`CREATE EXTENSION` **без DROP**, поэтому в **непустую** базу его
+   нельзя лить «поверх» (будет `ERROR: … already exists`, и данные не
+   восстановятся). Сначала **очищаем схему**, потом грузим дамп с
+   `ON_ERROR_STOP=1` (упадёт на первом же конфликте, если что-то пошло не так):
 
    ```sh
    # база:
    rclone copy ${RCLONE_REMOTE}:${R2_BUCKET}/db/<файл>.sql.gz /tmp/
-   gunzip -c /tmp/<файл>.sql.gz | docker exec -i ${PG_CONTAINER} psql -U ${POSTGRES_USER} ${POSTGRES_DB}
+   # очистить схему (дамп заново создаст таблицы и расширения pg_trgm/unaccent):
+   docker exec -i ${PG_CONTAINER} psql -U ${POSTGRES_USER} -d ${POSTGRES_DB} \
+     -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+   gunzip -c /tmp/<файл>.sql.gz | docker exec -i ${PG_CONTAINER} \
+     psql -U ${POSTGRES_USER} -d ${POSTGRES_DB} --set ON_ERROR_STOP=1
    # медиа:
    rclone copy ${RCLONE_REMOTE}:${R2_BUCKET}/media/ ${MEDIA_DIR}/
    sudo chown -R 1000:1000 ${MEDIA_DIR}
+   # после восстановления — перезапустите web (сброс кэша данных).
    ```
 
-> **[проверено локально]** Дамп через `docker exec … pg_dump | gzip` и
-> восстановление `gunzip | docker exec -i … psql` прогнали на контейнере
-> `postgres:16-alpine`: 3 строки записали → дамп → drop → restore → 3 строки на
-> месте. Заливку в реальный R2 не проверяли (нужен аккаунт/remote).
+> **[проверено локально, этот прогон]** Дамп через `docker exec … pg_dump | gzip`
+> и восстановление в **непустую** базу (1405 товаров, затем 5 удалили) на наборе
+> из прод-образов: лить дамп «поверх» → `ERROR: … already exists`, данные не
+> вернулись; через `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` + загрузку
+> с `ON_ERROR_STOP=1` — 0 ошибок, 1405 товаров и расширения на месте, сайт отдаёт
+> 200. Заливку в реальный R2 не проверяли (нужен аккаунт/remote).
 
 ## 16. Прод — позже, перед запуском
 
