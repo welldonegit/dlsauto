@@ -1604,15 +1604,13 @@
   }
 
   /* gallery */
+  /* Single column at every width: main frame on top, thumbnails in a scrolling
+     row underneath (owner 02.12) — no left thumb rail, so the main photo takes
+     the full gallery-column width and a one-photo product has no empty column. */
   .dls-pd-gallery__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-12);
-  }
-  @media (min-width: 1280px) {
-    .dls-pd-gallery__grid {
-      grid-template-columns: var(--space-80) minmax(0, 1fr);
-    }
   }
   .dls-pd-gallery__frame {
     grid-column: 1;
@@ -1624,11 +1622,6 @@
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--color-neutral-100);
-  }
-  @media (min-width: 1280px) {
-    .dls-pd-gallery__frame {
-      grid-column: 2;
-    }
   }
   .dls-pd-gallery__media {
     position: absolute;
@@ -1713,15 +1706,12 @@
   }
   .dls-pd-gallery__thumbsWrap {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 2; /* always below the main frame (owner 02.12) */
     position: relative;
     min-width: 0;
   }
-  @media (min-width: 1280px) {
-    .dls-pd-gallery__thumbsWrap {
-      grid-row: 1;
-    }
-  }
+  /* A horizontal, fixed-height scrolling row at every width — many photos scroll,
+     the page height does not grow; one photo renders no row (JSX guard). */
   .dls-pd-gallery__thumbs {
     display: flex;
     flex-direction: row;
@@ -1729,15 +1719,6 @@
     overflow-x: auto;
     overflow-y: hidden;
     scrollbar-width: none;
-  }
-  @media (min-width: 1280px) {
-    .dls-pd-gallery__thumbs {
-      position: absolute;
-      inset: 0;
-      flex-direction: column;
-      overflow-x: hidden;
-      overflow-y: auto;
-    }
   }
   .dls-pd-gallery__thumb {
     position: relative;
