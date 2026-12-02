@@ -12,7 +12,7 @@ import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
 import type { Product } from '@/payload-types'
 
 /**
- * ProductCard — the keystone card (DLSProductCard export). Fixed 4/5 photo with
+ * ProductCard — the keystone card (DLSProductCard export). Fixed 1/1 photo with
  * a hover-revealed carousel (arrows + dots), wishlist heart and quick-view eye;
  * below it the fit/donor pill, name, OEM, stock line and price, then a cart
  * control. On hover the card lifts, a white backing card grows in behind it and
@@ -164,7 +164,7 @@ export function ProductCard({
         <div
           className="relative overflow-hidden"
           style={{
-            aspectRatio: '4 / 5',
+            aspectRatio: '1 / 1', // square photo everywhere (owner 02.12); object-fit:cover crops, no distortion
             borderRadius: 'var(--radius-sm)',
             background: 'var(--color-neutral-white)',
           }}

@@ -1618,9 +1618,9 @@
     grid-column: 1;
     grid-row: 1;
     position: relative;
-    /* Same ratio as the product-card photo (owner 27.11): one value for card,
-       gallery and thumbnails. */
-    aspect-ratio: 4 / 5;
+    /* Same ratio as the product-card photo: one value for card, gallery and
+       thumbnails — square since 02.12 (owner), object-fit:cover crops cleanly. */
+    aspect-ratio: 1 / 1;
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--color-neutral-100);
@@ -1742,7 +1742,7 @@
   .dls-pd-gallery__thumb {
     position: relative;
     width: var(--space-80);
-    aspect-ratio: 4 / 5; /* same ratio as the card photo + gallery (owner 27.11) */
+    aspect-ratio: 1 / 1; /* same ratio as the card photo + gallery — square (owner 02.12) */
     flex-shrink: 0;
     padding: 0;
     box-sizing: border-box;
@@ -3586,7 +3586,7 @@
   }
   .dls-cmp__photo {
     position: relative;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 1 / 1; /* square product photo everywhere (owner 02.12) */
     border-radius: var(--radius-sm);
     overflow: hidden;
     background: var(--color-neutral-100);
