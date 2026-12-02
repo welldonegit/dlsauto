@@ -3,13 +3,18 @@
 # DLSAuto — ежедневный бэкап (запускается из cron).
 #
 # Делает:
-#   1) pg_dump базы в gzip с таймстампом во временный каталог;
+#   1) pg_dump базы в gzip с таймстампом во временный каталог
+#      (через `docker exec` в контейнере postgres — версия pg_dump совпадает
+#      с сервером, хосту не нужны ни postgresql-client, ни открытый порт БД:
+#      postgres опубликован только во внутренней сети compose);
 #   2) заливает дамп и каталог медиа в Cloudflare R2 через rclone;
 #   3) ротация: удаляет из R2 бэкапы старше ${BACKUP_RETENTION_DAYS} дней;
 #   4) при ЛЮБОЙ ошибке шлёт алерт в Telegram и завершается с ненулевым кодом.
 #
 # Конфигурация берётся из окружения (переменные из .env.example). Запускать с
-# подгруженным env-файлом (см. crontab-блок внизу).
+# подгруженным env-файлом (см. crontab-блок внизу). На один набор (stage ИЛИ
+# prod) — свой env-файл и своя строка cron: у них разные PG_CONTAINER, БД,
+# MEDIA_DIR и префикс в R2.
 #
 set -euo pipefail
 
@@ -19,10 +24,15 @@ set -euo pipefail
 RCLONE_REMOTE="${RCLONE_REMOTE:-}"
 R2_BUCKET="${R2_BUCKET:-}"
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
-MEDIA_DIR="${MEDIA_DIR:-/data/media}"
+# Каталог медиа конкретного набора: /data/stage/media или /data/prod/media.
+MEDIA_DIR="${MEDIA_DIR:-/data/prod/media}"
 TELEGRAM_BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
 TELEGRAM_CHAT_ID="${TELEGRAM_CHAT_ID:-}"
-DATABASE_URL="${DATABASE_URL:-}"
+# Имя РАБОТАЮЩЕГО контейнера postgres набора (docker ps). pg_dump запускается
+# внутри него, поэтому доступ к БД не зависит от хоста.
+PG_CONTAINER="${PG_CONTAINER:-}"
+POSTGRES_USER="${POSTGRES_USER:-}"
+POSTGRES_DB="${POSTGRES_DB:-}"
 
 TMP_DIR=""
 
@@ -68,7 +78,7 @@ trap 'notify_failure "${LINENO}"' ERR
 require_vars() {
   local missing=""
   local v
-  for v in RCLONE_REMOTE R2_BUCKET DATABASE_URL MEDIA_DIR; do
+  for v in RCLONE_REMOTE R2_BUCKET MEDIA_DIR PG_CONTAINER POSTGRES_USER POSTGRES_DB; do
     if [ -z "${!v}" ]; then
       missing="${missing} ${v}"
     fi
@@ -81,8 +91,12 @@ require_vars() {
     log "rclone не установлен"
     exit 1
   fi
-  if ! command -v pg_dump >/dev/null 2>&1; then
-    log "pg_dump не установлен (нужен postgresql-client)"
+  if ! command -v docker >/dev/null 2>&1; then
+    log "docker не установлен"
+    exit 1
+  fi
+  if ! docker ps --format '{{.Names}}' | grep -qx "${PG_CONTAINER}"; then
+    log "Контейнер postgres '${PG_CONTAINER}' не запущен (проверьте docker ps)"
     exit 1
   fi
 }
@@ -96,8 +110,11 @@ do_dump() {
   TMP_DIR="$(mktemp -d /tmp/dlsauto-backup.XXXXXX)"
   dump_file="${TMP_DIR}/dlsauto-${ts}.sql.gz"
 
-  log "pg_dump → ${dump_file}"
-  pg_dump --no-owner --no-privileges "${DATABASE_URL}" | gzip -9 > "${dump_file}"
+  log "pg_dump (в контейнере ${PG_CONTAINER}) → ${dump_file}"
+  # Без -t/-i: чистый stdout, иначе псевдо-tty портит бинарный поток в gzip.
+  docker exec "${PG_CONTAINER}" \
+    pg_dump --no-owner --no-privileges -U "${POSTGRES_USER}" "${POSTGRES_DB}" \
+    | gzip -9 > "${dump_file}"
 
   # вернуть путь через глобал
   DUMP_FILE="${dump_file}"
@@ -139,16 +156,36 @@ main() {
 main "$@"
 
 # ===========================================================================
-# CRON: запуск ежедневно в 03:30.
+# CRON: запуск ежедневно (prod 03:30, stage 04:00 — чтобы не наложиться).
 #
 # backup.sh опирается на переменные окружения, поэтому env-файл нужно
-# подгрузить перед запуском. Положите секреты в /etc/dlsauto/backup.env
-# (chmod 600, owner deploy) и добавьте строку в crontab пользователя deploy:
+# подгрузить перед запуском. На КАЖДЫЙ набор — свой env-файл. Пример для prod,
+# /etc/dlsauto/backup.prod.env (chmod 600, owner deploy):
 #
-#   crontab -e
+#   RCLONE_REMOTE=r2
+#   R2_BUCKET=dlsauto-backups-prod
+#   BACKUP_RETENTION_DAYS=30
+#   MEDIA_DIR=/data/prod/media
+#   PG_CONTAINER=<имя контейнера postgres prod из `docker ps`>
+#   POSTGRES_USER=<тот же, что в env приложения prod>
+#   POSTGRES_DB=<та же БД, что в env приложения prod>
+#   TELEGRAM_BOT_TOKEN=...
+#   TELEGRAM_CHAT_ID=...
 #
-#   30 3 * * * set -a; . /etc/dlsauto/backup.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup.log 2>&1
+# Строки в crontab пользователя deploy (`crontab -e`):
 #
-# Пояснение: `set -a` экспортирует все переменные из backup.env в окружение
-# скрипта. Пути (/opt/dlsauto/...) приведите под фактическое расположение репо.
+#   30 3 * * * set -a; . /etc/dlsauto/backup.prod.env;  set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-prod.log  2>&1
+#   0  4 * * * set -a; . /etc/dlsauto/backup.stage.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-stage.log 2>&1
+#
+# `set -a` экспортирует переменные из env-файла в окружение скрипта. Пути
+# (/opt/dlsauto/...) приведите под фактическое расположение backup.sh. deploy
+# должен быть в группе docker (server-setup это делает).
+#
+# ВОССТАНОВЛЕНИЕ (dry-run проверку делайте на stage, не на prod):
+#   # БД:
+#   rclone copy ${RCLONE_REMOTE}:${R2_BUCKET}/db/<файл>.sql.gz /tmp/
+#   gunzip -c /tmp/<файл>.sql.gz | docker exec -i ${PG_CONTAINER} psql -U ${POSTGRES_USER} ${POSTGRES_DB}
+#   # Медиа:
+#   rclone copy ${RCLONE_REMOTE}:${R2_BUCKET}/media/ ${MEDIA_DIR}/
+#   chown -R 1000:1000 ${MEDIA_DIR}   # вернуть владельца (node/deploy) после восстановления
 # ===========================================================================

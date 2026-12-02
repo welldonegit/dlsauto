@@ -80,7 +80,10 @@ services:
       # Uploaded media lives on a persistent named volume, not the container FS.
       MEDIA_DIR: /data/media
     volumes:
-      - dlsauto-stage-media:/data/media
+      # Медиа — bind-mount в каталог хоста (одно место: сюда же пишет импорт,
+      # отсюда читает бэкап, сюда кладёт rsync готовую папку). Каталог создаёт
+      # server-setup.sh владельцем deploy (uid 1000 == node в контейнере).
+      - /data/stage/media:/data/media
     expose:
       - '3000'
     healthcheck:
@@ -124,7 +127,10 @@ services:
       # writes uploads here; web serves them from the same path.
       MEDIA_DIR: /data/media
     volumes:
-      - dlsauto-stage-media:/data/media
+      # Медиа — bind-mount в каталог хоста (одно место: сюда же пишет импорт,
+      # отсюда читает бэкап, сюда кладёт rsync готовую папку). Каталог создаёт
+      # server-setup.sh владельцем deploy (uid 1000 == node в контейнере).
+      - /data/stage/media:/data/media
     # Без публичного маршрута — только внутренняя сеть.
     expose:
       - '3001'
@@ -144,10 +150,9 @@ services:
 volumes:
   dlsauto-stage-pgdata:
     name: dlsauto-stage-pgdata
-  # Uploaded media (/data/media). Survives container re-creation; backed up by
-  # deploy/backup.sh. Mounted into both web (serves) and worker (import writes).
-  dlsauto-stage-media:
-    name: dlsauto-stage-media
+  # Медиа не именованным томом, а bind-mount'ом в /data/stage/media на хосте
+  # (см. volumes у web/worker) — чтобы перенос rsync'ом и бэкап работали с тем
+  # же каталогом без обёрток над docker volume.
 
 networks:
   internal:

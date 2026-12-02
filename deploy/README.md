@@ -44,26 +44,30 @@
    ```sh
    scp deploy/server-setup.sh root@<server-ip>:/root/
    ```
-2. Запусти от root:
+2. Запусти от root, передав свой публичный ключ для `deploy` (скрипт поставит
+   его ДО отключения паролей; без ключа харденинг пропускается, чтобы не
+   закрыть вход):
 
    ```sh
    ssh root@<server-ip>
-   bash /root/server-setup.sh
+   DEPLOY_PUBKEY="$(cat ~/.ssh/your_key.pub)" bash /root/server-setup.sh
+   # если ключ уже лежит в root authorized_keys (хостер), можно без переменной:
+   # bash /root/server-setup.sh
    ```
 
    Скрипт идемпотентный: обновит систему, создаст пользователя `deploy`,
-   настроит SSH-харденинг, ufw (22/80/443), fail2ban, автообновления
-   безопасности, Docker + compose, каталог `/data/media`, установит Dokploy.
+   поставит ему SSH-ключ, настроит SSH-харденинг (только при наличии ключа),
+   ufw (22/80/443), fail2ban, автообновления безопасности, Docker + compose,
+   каталоги медиа `/data/stage/media` и `/data/prod/media`, установит Dokploy.
 
-3. **КРИТИЧНО — сразу установи SSH-ключ для `deploy`**, т.к. парольный вход
-   уже отключён:
-   ```sh
-   ssh-copy-id -i ~/.ssh/your_key.pub deploy@<server-ip>
-   ```
-   Проверь вход в **новой** сессии, не закрывая текущую:
+3. **Проверь вход под `deploy` в НОВОЙ сессии, не закрывая текущую** (root-вход
+   по ключу остаётся запасным каналом):
    ```sh
    ssh deploy@<server-ip>
    ```
+   Только убедившись, что новый вход работает, закрывай текущее окно. Если
+   харденинг был пропущен (скрипт сообщит «нет ключа») — поставь ключ и запусти
+   скрипт повторно. Дальше команды выполняй под `deploy` (sudo для привилегий).
 
 ## 4. Dokploy: первый вход и реестр GHCR
 
@@ -126,8 +130,9 @@
   `latest`). Базы и тома тоже раздельные (`dlsauto-stage-pgdata` /
   `dlsauto-prod-pgdata`).
 - Backup-переменные (`RCLONE_REMOTE`, `R2_BUCKET`, `BACKUP_RETENTION_DAYS`,
-  `MEDIA_DIR`, `TELEGRAM_*`) нужны только скрипту бэкапа на хосте (см. шаг 9),
-  в приложениях Dokploy они не требуются.
+  `MEDIA_DIR`, `PG_CONTAINER`, `POSTGRES_USER`, `POSTGRES_DB`, `TELEGRAM_*`)
+  нужны только скрипту бэкапа на хосте (см. шаг 9), в приложениях Dokploy они не
+  требуются.
 
 ## 7. Первый деплой
 
@@ -163,28 +168,40 @@
 
 ## 9. Бэкапы (cron + R2)
 
-1. Установи `rclone` и `postgresql-client` на хост, настрой rclone-remote для
-   Cloudflare R2 с именем из `RCLONE_REMOTE` (например `r2`):
+Скрипт `deploy/backup.sh` делает `pg_dump` через `docker exec` в контейнере
+postgres (версия pg_dump совпадает с сервером; хосту не нужны ни
+`postgresql-client`, ни открытый порт БД — postgres живёт только во внутренней
+сети compose), заливает дамп (в `db/`) и каталог медиа (в `media/`) в R2,
+ротирует дампы старше `BACKUP_RETENTION_DAYS` и шлёт алерт в Telegram при ошибке.
+На каждый набор (stage/prod) — свой env-файл и своя строка cron.
+
+1. Установи `rclone` на хост, настрой remote для Cloudflare R2 с именем из
+   `RCLONE_REMOTE` (например `r2`). Убедись, что `deploy` в группе docker
+   (server-setup это делает):
    ```sh
-   sudo apt-get install -y rclone postgresql-client
+   sudo apt-get install -y rclone
    rclone config   # создать remote типа S3 → Cloudflare R2
    ```
-2. Положи env для бэкапа в `/etc/dlsauto/backup.env` (chmod 600, owner deploy):
-   нужны `DATABASE_URL`, `RCLONE_REMOTE`, `R2_BUCKET`, `BACKUP_RETENTION_DAYS`,
-   `MEDIA_DIR`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
-3. Добавь скрипт `deploy/backup.sh` (см. файл) в cron пользователя `deploy`.
-   Готовая crontab-строка (запуск ежедневно в 03:30) приведена в комментарии
-   в конце `deploy/backup.sh`:
+2. Положи env в `/etc/dlsauto/backup.prod.env` и `/etc/dlsauto/backup.stage.env`
+   (chmod 600, owner deploy). Для каждого: `RCLONE_REMOTE`, `R2_BUCKET`,
+   `BACKUP_RETENTION_DAYS`, `MEDIA_DIR` (`/data/prod/media` или `/data/stage/media`),
+   `PG_CONTAINER` (имя контейнера postgres из `docker ps`), `POSTGRES_USER`,
+   `POSTGRES_DB` (те же, что в env приложения), `TELEGRAM_BOT_TOKEN`,
+   `TELEGRAM_CHAT_ID`. Шаблон — в комментарии в конце `deploy/backup.sh`.
+3. Добавь строки в cron пользователя `deploy` (`crontab -e`) — разнеси по времени:
    ```
-   30 3 * * * set -a; . /etc/dlsauto/backup.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup.log 2>&1
+   30 3 * * * set -a; . /etc/dlsauto/backup.prod.env;  set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-prod.log  2>&1
+   0  4 * * * set -a; . /etc/dlsauto/backup.stage.env; set +a; /opt/dlsauto/deploy/backup.sh >> /var/log/dlsauto-backup-stage.log 2>&1
    ```
-   Скрипт делает `pg_dump` → gzip, заливает дамп (в `db/`) и медиа (в `media/`)
-   в R2, удаляет дампы старше `BACKUP_RETENTION_DAYS` дней и шлёт алерт в
-   Telegram при любой ошибке.
-4. Прогони вручную для проверки:
+4. Прогони первый бэкап вручную и проверь, что в R2 появились объекты:
    ```sh
-   set -a; . /etc/dlsauto/backup.env; set +a; deploy/backup.sh
+   set -a; . /etc/dlsauto/backup.prod.env; set +a; /opt/dlsauto/deploy/backup.sh
+   rclone ls ${RCLONE_REMOTE}:${R2_BUCKET}/db/
+   rclone ls ${RCLONE_REMOTE}:${R2_BUCKET}/media/ | head
    ```
+5. Восстановление (проверяй на stage, не на prod) — команды в конце
+   `deploy/backup.sh`: дамп `gunzip -c … | docker exec -i $PG_CONTAINER psql …`,
+   медиа `rclone copy …/media/ $MEDIA_DIR/` + `chown -R 1000:1000 $MEDIA_DIR`.
 
 ## 10. GitHub Secrets для workflow деплоя
 

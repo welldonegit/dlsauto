@@ -8,16 +8,31 @@
 # Скрипт идемпотентный: каждый шаг проверяет «уже сделано» перед действием,
 # повторный запуск безопасен.
 #
-# ВАЖНО (безопасность SSH):
-#   Перед тем как скрипт отключит парольную аутентификацию, у пользователя
-#   `deploy` УЖЕ должен быть установлен SSH-ключ в ~deploy/.ssh/authorized_keys,
-#   иначе вы потеряете доступ к серверу. См. финальную сводку.
+# БЕЗОПАСНОСТЬ SSH (важно):
+#   Скрипт САМ ставит SSH-ключ пользователю `deploy` ПЕРЕД отключением
+#   парольного входа и отключает пароли ТОЛЬКО если ключ реально появился —
+#   иначе харденинг пропускается, чтобы не закрыть вам вход. Источник ключа:
+#     1) переменная DEPLOY_PUBKEY (путь к .pub или сам ключ), либо
+#     2) /root/.ssh/authorized_keys (хостер обычно кладёт ваш ключ сюда).
+#   Примеры:
+#     DEPLOY_PUBKEY=~/.ssh/id_ed25519.pub bash server-setup.sh
+#     bash server-setup.sh            # возьмёт ключ из root authorized_keys
+#   Вход под root остаётся по ключу (PermitRootLogin prohibit-password) как
+#   запасной канал; штатно дальше работаем под `deploy` через sudo.
 #
 set -euo pipefail
 
 DEPLOY_USER="deploy"
-MEDIA_DIR="/data/media"
+# Медиа каждого набора лежит в своём каталоге на хосте (bind-mount в compose):
+# stage → /data/stage/media, prod → /data/prod/media. Оба владеет deploy
+# (uid 1000 == node внутри контейнера), поэтому и контейнер пишет, и бэкап читает.
+MEDIA_BASE="/data"
+MEDIA_DIRS=("/data/stage/media" "/data/prod/media")
+# Публичный ключ для deploy: путь к .pub или сам ключ. Если пусто — берём root.
+DEPLOY_PUBKEY="${DEPLOY_PUBKEY:-}"
 SSHD_HARDENING_FILE="/etc/ssh/sshd_config.d/99-hardening.conf"
+# Выставляется в step_ssh_hardening, читается в print_summary.
+HARDENING_APPLIED=0
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -74,9 +89,54 @@ step_create_deploy_user() {
   chown -R "${DEPLOY_USER}:${DEPLOY_USER}" "${ssh_dir}"
 }
 
+step_install_deploy_key() {
+  log "Установка SSH-ключа пользователю '${DEPLOY_USER}' (до отключения паролей)"
+  local auth="/home/${DEPLOY_USER}/.ssh/authorized_keys"
+
+  # Источник 1 — DEPLOY_PUBKEY (путь к файлу .pub или сам ключ строкой).
+  if [ -n "${DEPLOY_PUBKEY}" ]; then
+    if [ -f "${DEPLOY_PUBKEY}" ]; then
+      log "Беру ключ из файла ${DEPLOY_PUBKEY}"
+      cat "${DEPLOY_PUBKEY}" >> "${auth}"
+    else
+      log "Беру ключ из переменной DEPLOY_PUBKEY (значение-строка)"
+      printf '%s\n' "${DEPLOY_PUBKEY}" >> "${auth}"
+    fi
+  # Источник 2 — authorized_keys пользователя root (ключ от хостера).
+  elif [ -s /root/.ssh/authorized_keys ]; then
+    log "DEPLOY_PUBKEY не задан — копирую authorized_keys от root"
+    cat /root/.ssh/authorized_keys >> "${auth}"
+  fi
+
+  # Убираем дубликаты и пустые строки, фиксируем права.
+  if [ -s "${auth}" ]; then
+    grep -v '^[[:space:]]*$' "${auth}" | sort -u > "${auth}.tmp" && mv "${auth}.tmp" "${auth}"
+  fi
+  chmod 600 "${auth}"
+  chown "${DEPLOY_USER}:${DEPLOY_USER}" "${auth}"
+
+  if [ -s "${auth}" ]; then
+    log "У '${DEPLOY_USER}' установлено ключей: $(wc -l < "${auth}")"
+  else
+    warn "У '${DEPLOY_USER}' НЕТ SSH-ключа. Передайте ключ так:"
+    warn "  DEPLOY_PUBKEY=~/.ssh/ваш_ключ.pub bash server-setup.sh"
+    warn "или добавьте свой публичный ключ в ${auth}. Парольный вход НЕ будет"
+    warn "отключён, пока ключа нет (иначе вы потеряете доступ к серверу)."
+  fi
+}
+
 step_ssh_hardening() {
+  local auth="/home/${DEPLOY_USER}/.ssh/authorized_keys"
+  # Защита от самоблокировки: не отключаем пароли, пока у deploy нет ключа.
+  if [ ! -s "${auth}" ]; then
+    warn "Пропуск SSH-харденинга: у '${DEPLOY_USER}' нет ключа в ${auth}."
+    warn "Поставьте ключ (см. выше) и запустите скрипт повторно — он идемпотентен."
+    HARDENING_APPLIED=0
+    return 0
+  fi
+
   log "Настройка SSH-харденинга (${SSHD_HARDENING_FILE})"
-  # Напоминание: ключ для deploy должен быть установлен ДО отключения паролей.
+  HARDENING_APPLIED=1
   mkdir -p "$(dirname "${SSHD_HARDENING_FILE}")"
 
   local desired
@@ -89,6 +149,7 @@ EOF
 
   if [ -f "${SSHD_HARDENING_FILE}" ] && [ "$(cat "${SSHD_HARDENING_FILE}")" = "${desired}" ]; then
     log "SSH-харденинг уже применён — пропуск"
+    HARDENING_APPLIED=1
     return 0
   fi
 
@@ -167,10 +228,18 @@ step_docker() {
 }
 
 step_media_dir() {
-  log "Создание каталога для медиа: ${MEDIA_DIR}"
-  mkdir -p "${MEDIA_DIR}"
-  chown -R "${DEPLOY_USER}:${DEPLOY_USER}" "${MEDIA_DIR}"
-  chmod 755 "${MEDIA_DIR}"
+  log "Создание каталогов медиа: ${MEDIA_DIRS[*]}"
+  # Каталоги должны существовать и принадлежать deploy (uid 1000) ДО первого
+  # деплоя: compose монтирует их bind-mount'ом в контейнер (node, uid 1000).
+  # Если каталог создаст сам Docker при первом mount, он будет root:root и
+  # контейнер не сможет писать.
+  local d
+  for d in "${MEDIA_DIRS[@]}"; do
+    mkdir -p "${d}"
+    chown -R "${DEPLOY_USER}:${DEPLOY_USER}" "${d}"
+    chmod 755 "${d}"
+  done
+  chown "${DEPLOY_USER}:${DEPLOY_USER}" "${MEDIA_BASE}" 2>/dev/null || true
 }
 
 step_dokploy() {
@@ -189,28 +258,35 @@ step_dokploy() {
 }
 
 print_summary() {
+  local hardening_line
+  if [ "${HARDENING_APPLIED}" -eq 1 ]; then
+    hardening_line="Парольный вход по SSH ОТКЛЮЧЁН (ключ deploy установлен)."
+  else
+    hardening_line="Парольный вход по SSH пока ВКЛЮЧЁН — ключа deploy не было; поставьте ключ и запустите скрипт ещё раз."
+  fi
+
   cat <<EOF
 
 \033[1;32m====================================================================\033[0m
 \033[1;32m DLSAuto — первичная настройка сервера завершена.\033[0m
 \033[1;32m====================================================================\033[0m
 
+  SSH: ${hardening_line}
+  Вход под root остаётся по ключу (prohibit-password) как запасной канал.
+  Штатно дальше работаем под '${DEPLOY_USER}' (sudo для привилегий).
+
 Что сделать дальше:
 
-  1. УСТАНОВИТЬ SSH-КЛЮЧ для пользователя '${DEPLOY_USER}' (критично!):
-       ssh-copy-id -i ~/.ssh/your_key.pub ${DEPLOY_USER}@<server-ip>
-     или вручную добавьте публичный ключ в
-       /home/${DEPLOY_USER}/.ssh/authorized_keys
-     Парольный вход по SSH уже ОТКЛЮЧЁН — без ключа вы не войдёте.
-
-  2. Проверить вход под '${DEPLOY_USER}' в НОВОЙ сессии (не закрывая текущую!):
+  1. ПРОВЕРИТЬ вход под '${DEPLOY_USER}' в НОВОЙ сессии, НЕ закрывая текущую:
        ssh ${DEPLOY_USER}@<server-ip>
+     Только убедившись, что новый вход работает, закрывайте текущее окно.
 
-  3. Открыть Dokploy UI в браузере:
-       http://<server-ip>:3000
-     и создать админ-аккаунт.
+  2. Открыть Dokploy UI. Порт 3000 наружу не открыт (ufw) — заходите через
+     SSH-туннель с вашей машины:
+       ssh -L 3000:localhost:3000 ${DEPLOY_USER}@<server-ip>
+     затем в браузере: http://localhost:3000  (создать админ-аккаунт Dokploy).
 
-  4. Дальше — по инструкции deploy/README.md:
+  3. Дальше — по инструкции docs/DEPLOY.md / deploy/README.md:
      подключить реестр GHCR, создать приложения stage/prod из
      deploy/dokploy/*.compose.yml, задать env, задеплоить.
 
@@ -227,6 +303,7 @@ main() {
   require_root
   step_apt_update
   step_create_deploy_user
+  step_install_deploy_key
   step_ssh_hardening
   step_ufw
   step_fail2ban
