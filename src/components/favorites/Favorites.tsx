@@ -6,22 +6,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ProductCard, type ProductCardData } from '@/components/ProductCard'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
-import { getDictionary } from '@/i18n/dictionaries'
-import { addProductsToCart, addProductToCart } from '@/lib/cartAdd'
-import { productImageSrc } from '@/lib/product-image'
+import { addProductsToCart } from '@/lib/cartAdd'
 import type { CarInfo, FavoritesData } from '@/lib/favorites'
-import { wishlistClear, wishlistItems, wishlistSet } from '@/lib/wishlist'
+import { useWishlistIds, wishlistClear, wishlistItems } from '@/lib/wishlist'
 
 /**
  * «Обране» page (DLSFavorites). The wishlist lives in localStorage, so on mount we
  * read the SKUs + selected car and ask the server (one action) for their card data
- * plus a few more parts for the car. The list is then managed locally: removing a
- * card writes the wishlist and offers an undo toast; clearing empties it. The buy
- * buttons add to the cart («Додати все в кошик» skips sold). noindex (set by the route).
+ * plus a few more parts for the car. The list then renders the same grid and the
+ * same ProductCard as the catalog (owner 02.12): its heart removes a card (the list
+ * drops it via the live wishlist set), «Очистити список» empties it, «Додати все в
+ * кошик» skips sold. noindex (set by the route).
  */
-
-const group = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
-const uah = (n: number) => `${group(n)} ₴`
 
 /** Read the selected-car model slug straight from the cookie (the hook's value lags
  * one render behind hydration, which would make the mount-time load miss the car). */
@@ -41,15 +37,8 @@ export function Favorites({ locale }: { locale: Locale }) {
   const [cards, setCards] = useState<ProductCardData[]>([])
   const [more, setMore] = useState<ProductCardData[]>([])
   const [carInfo, setCarInfo] = useState<CarInfo | null>(null)
-  const [toast, setToast] = useState<{ title: string; undo?: () => void } | null>(null)
-  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-
-  const fireToast = useCallback((t: { title: string; undo?: () => void }) => {
-    setToast(t)
-    clearTimeout(toastTimer.current)
-    toastTimer.current = setTimeout(() => setToast(null), 5000)
-  }, [])
-  useEffect(() => () => clearTimeout(toastTimer.current), [])
+  // Live wishlist membership: hearting off a card (via ProductCard) drops it here.
+  const wishlisted = useWishlistIds()
 
   // Load once on mount from the wishlist SKUs + the car cookie.
   useEffect(() => {
@@ -77,37 +66,15 @@ export function Favorites({ locale }: { locale: Locale }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const remove = useCallback(
-    (card: ProductCardData, index: number) => {
-      wishlistSet(card.id, false)
-      setCards((cs) => cs.filter((c) => c.id !== card.id))
-      fireToast({
-        title: 'Видалено з обраного',
-        undo: () => {
-          wishlistSet(card.id, true)
-          setToast(null)
-          setCards((cs) => {
-            if (cs.some((c) => c.id === card.id)) return cs
-            const next = [...cs]
-            next.splice(Math.min(index, next.length), 0, card)
-            return next
-          })
-        },
-      })
-    },
-    [fireToast],
-  )
+  const clearAll = () => wishlistClear()
 
-  const clearAll = () => {
-    wishlistClear()
-    setCards([])
-  }
-
-  const addAll = () => addProductsToCart(cards)
+  // Only cards still in the wishlist are shown (the heart removes them live).
+  const visible = cards.filter((c) => wishlisted.has(c.id))
+  const addAll = () => addProductsToCart(visible)
 
   if (!ready) return <main className="dls-fav" aria-busy="true" />
 
-  const isEmpty = cards.length === 0
+  const isEmpty = visible.length === 0
 
   return (
     <main className="dls-fav">
@@ -123,7 +90,7 @@ export function Favorites({ locale }: { locale: Locale }) {
         <div className="dls-fav__head">
           <h1 className="dls-fav__h1">
             Обране
-            {!isEmpty ? <span className="dls-fav__count">{cards.length}</span> : null}
+            {!isEmpty ? <span className="dls-fav__count">{visible.length}</span> : null}
           </h1>
           {!isEmpty ? (
             <div className="dls-fav__actions">
@@ -151,18 +118,12 @@ export function Favorites({ locale }: { locale: Locale }) {
             </Link>
           </div>
         ) : (
-          <div className="dls-fav__gridWrap">
-            <div className="dls-fav__grid" data-count={Math.min(cards.length, 5)}>
-              {cards.map((c, i) => (
-                <FavoriteCard
-                  key={c.id}
-                  card={c}
-                  prefix={prefix}
-                  onRemove={() => remove(c, i)}
-                  onCart={() => addProductToCart(c)}
-                />
-              ))}
-            </div>
+          <div className="dls-cat-page__grid">
+            {visible.map((c) => (
+              <div key={c.id} className="dls-cat-page__cell">
+                <ProductCard data={c} listId="favorites" listName="Обране" />
+              </div>
+            ))}
           </div>
         )}
       </Container>
@@ -186,145 +147,7 @@ export function Favorites({ locale }: { locale: Locale }) {
           <MoreRail items={more} />
         </section>
       ) : null}
-
-      <div
-        role="status"
-        aria-live="polite"
-        className="dls-fav__toast"
-        data-show={toast ? 'true' : 'false'}
-      >
-        {toast ? (
-          <>
-            <svg viewBox="0 0 24 24" aria-hidden className="dls-fav__toastIco">
-              <path
-                d="M20 6 9 17l-5-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="dls-fav__toastText">{toast.title}</span>
-            {toast.undo ? (
-              <button type="button" onClick={toast.undo} className="dls-fav__toastUndo">
-                Повернути
-              </button>
-            ) : null}
-            <button
-              type="button"
-              aria-label="Закрити"
-              onClick={() => setToast(null)}
-              className="dls-fav__toastClose"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-            </button>
-          </>
-        ) : null}
-      </div>
     </main>
-  )
-}
-
-function FavoriteCard({
-  card,
-  prefix,
-  onRemove,
-  onCart,
-}: {
-  card: ProductCardData
-  prefix: string
-  onRemove: () => void
-  onCart: () => void
-}) {
-  // Availability drives the closed state (Р39): both sold and reserved close the
-  // purchase and show a status badge. `card.status` collapses reserved → in_stock,
-  // so key off the richer `card.availability`.
-  const avail = card.availability ?? (card.status === 'sold' ? 'sold' : 'in_stock')
-  const closed = avail === 'sold' || avail === 'reserved'
-  const statusLabel = avail === 'reserved' ? 'Заброньовано' : 'Продано'
-  const similar = card.modelSlug ? `${prefix}/catalog?model=${card.modelSlug}` : `${prefix}/catalog`
-  return (
-    <div className="dls-fav__cell">
-      <div className="dls-fav__photo">
-        {(() => {
-          const img = productImageSrc(card.photos[0])
-          return (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={img.src}
-              alt={img.isPlaceholder ? getDictionary('uk').product.photoMissingAlt : card.name}
-              data-sold={closed ? 'true' : 'false'}
-            />
-          )
-        })()}
-        {closed ? <span className="dls-fav__soldBadge">{statusLabel}</span> : null}
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label="Прибрати з обраного"
-          aria-pressed="true"
-          className="dls-fav__unfav"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden>
-            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-          </svg>
-        </button>
-      </div>
-      {card.model ? (
-        <span className="dls-fav__donor" title={card.model}>
-          {card.brandLogo ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={card.brandLogo} alt="" />
-          ) : null}
-          <span>{card.model}</span>
-        </span>
-      ) : null}
-      <p className="dls-fav__name">
-        <Link href={card.href}>{card.name}</Link>
-      </p>
-      <p className="dls-fav__oem">{card.oem ? `OEM ${card.oem}` : `Артикул: ${card.sku}`}</p>
-      <div className="dls-fav__priceRow">
-        {closed ? (
-          <p className="dls-fav__gone">Деталі вже немає</p>
-        ) : (
-          <p className="dls-fav__price">{uah(card.price)}</p>
-        )}
-      </div>
-      {closed ? (
-        <Link href={similar} className="dls-fav__similar">
-          Знайти схожу
-        </Link>
-      ) : (
-        <button type="button" onClick={onCart} className="dls-fav__cart">
-          <svg
-            viewBox="0 0 24 24"
-            aria-hidden
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="8" cy="21" r="1" />
-            <circle cx="19" cy="21" r="1" />
-            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-          </svg>
-          <span>В кошик</span>
-        </button>
-      )}
-    </div>
   )
 }
 

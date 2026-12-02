@@ -96,6 +96,25 @@ export function useWishlisted(id: string): boolean {
   )
 }
 
+const EMPTY_IDS: ReadonlySet<string> = new Set<string>()
+let idsSnapshot: ReadonlySet<string> = EMPTY_IDS
+let idsSnapshotVersion = -1
+/** Stable snapshot of the id set, rebuilt only when the store mutates, so
+ * `useSyncExternalStore` sees a constant reference between unrelated renders. */
+function readIds(): ReadonlySet<string> {
+  if (idsSnapshotVersion !== version) {
+    idsSnapshot = new Set(load())
+    idsSnapshotVersion = version
+  }
+  return idsSnapshot
+}
+
+/** Reactive set of all wishlisted ids — lets the «Обране» page drop a card the
+ * moment its ProductCard heart removes it (same-tab writes notify via `subscribe`). */
+export function useWishlistIds(): ReadonlySet<string> {
+  return useSyncExternalStore(subscribe, readIds, () => EMPTY_IDS)
+}
+
 /** Reactive count for the header badge. */
 export function useWishlistCount(): number {
   return useSyncExternalStore(
