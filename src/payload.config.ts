@@ -86,7 +86,12 @@ export default buildConfig({
       ...Settings,
       hooks: {
         ...Settings.hooks,
-        afterChange: [...(Settings.hooks?.afterChange ?? []), globalRevalidate(TAG.settings)],
+        afterChange: [
+          ...(Settings.hooks?.afterChange ?? []),
+          // A pubkey-only write (monoPay signing key, server-side) must not reset
+          // the page cache (owner decision, STAGE_MONOPAY).
+          globalRevalidate(TAG.settings, ['monopayWebhookPubKey', 'monopayPubKeyFetchedAt']),
+        ],
       },
     },
     {

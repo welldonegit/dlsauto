@@ -29,7 +29,11 @@ import { pageTag, productTag, TAG } from './revalidate'
 export const getSettings = unstable_cache(
   async (locale: Locale = 'uk'): Promise<Setting> => {
     const payload = await getPayloadClient()
-    return payload.findGlobal({ slug: 'settings', locale, depth: 1 })
+    const settings = await payload.findGlobal({ slug: 'settings', locale, depth: 1 })
+    // Never hand the monoPay signing key to pages/frontend (STAGE_MONOPAY). Local
+    // API ignores field-level `access.read`, so strip it here explicitly.
+    const { monopayWebhookPubKey: _k, monopayPubKeyFetchedAt: _f, ...safe } = settings
+    return safe as Setting
   },
   ['settings'],
   { tags: [TAG.settings] },

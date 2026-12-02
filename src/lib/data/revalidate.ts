@@ -69,9 +69,33 @@ export function afterWriteRevalidate(
   }
 }
 
-/** Global (settings) afterChange hook. */
-export function globalRevalidate(tag: string): GlobalAfterChangeHook {
-  return ({ doc }) => {
+/**
+ * Global (settings) afterChange hook. `ignoreFieldsOnly` — top-level field names
+ * whose change alone must NOT invalidate the cache (the monoPay signing key is
+ * written server-side and owner-mandated not to reset the page cache, STAGE_MONOPAY):
+ * if every differing top-level field is in this list, revalidation is skipped.
+ */
+export function globalRevalidate(
+  tag: string,
+  ignoreFieldsOnly: readonly string[] = [],
+): GlobalAfterChangeHook {
+  // `updatedAt` bumps on every write — never counts as a meaningful change.
+  const ignored = new Set([...ignoreFieldsOnly, 'updatedAt'])
+  return ({ doc, previousDoc }) => {
+    if (ignoreFieldsOnly.length && previousDoc) {
+      const cur = doc as Record<string, unknown>
+      const prev = previousDoc as Record<string, unknown>
+      const keys = new Set([...Object.keys(cur), ...Object.keys(prev)])
+      let changedMeaningful = false
+      for (const key of keys) {
+        if (JSON.stringify(cur[key]) === JSON.stringify(prev[key])) continue
+        if (!ignored.has(key)) {
+          changedMeaningful = true
+          break
+        }
+      }
+      if (!changedMeaningful) return doc
+    }
     safeRevalidate(tag)
     return doc
   }

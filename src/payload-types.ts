@@ -1021,6 +1021,12 @@ export interface Order {
     prepaymentAmount?: number | null;
     monopayInvoiceId?: string | null;
     paid?: boolean | null;
+    monopayPageUrl?: string | null;
+    monopayValidUntil?: string | null;
+    monopayModifiedDate?: string | null;
+    monopayStatus?: ('created' | 'processing' | 'hold' | 'success' | 'failure' | 'reversed' | 'expired') | null;
+    monopayStatusChecks?: number | null;
+    monopayLastCheckAt?: string | null;
   };
   totals?: {
     subtotal?: number | null;
@@ -1880,6 +1886,12 @@ export interface OrdersSelect<T extends boolean = true> {
         prepaymentAmount?: T;
         monopayInvoiceId?: T;
         paid?: T;
+        monopayPageUrl?: T;
+        monopayValidUntil?: T;
+        monopayModifiedDate?: T;
+        monopayStatus?: T;
+        monopayStatusChecks?: T;
+        monopayLastCheckAt?: T;
       };
   totals?:
     | T
@@ -2074,6 +2086,10 @@ export interface Setting {
     cardOnline?: boolean | null;
     cashOnDelivery?: boolean | null;
     /**
+     * Скільки діє посилання на оплату (STAGE_MONOPAY, рішення власника — 3 год). Після закінчення: резерв знімається, деталь повертається в продаж, замовлення отримує статус «не оплачено», менеджеру йде лист.
+     */
+    invoiceValidityHours?: number | null;
+    /**
      * Лише показ умови — логіка розрахунку не вводиться (DEV_CONTEXT §5, питання клієнту №1).
      */
     prepayment?: {
@@ -2107,6 +2123,8 @@ export interface Setting {
     dateFrom?: string | null;
     dateTo?: string | null;
   };
+  monopayWebhookPubKey?: string | null;
+  monopayPubKeyFetchedAt?: string | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -2249,6 +2267,7 @@ export interface SettingsSelect<T extends boolean = true> {
     | {
         cardOnline?: T;
         cashOnDelivery?: T;
+        invoiceValidityHours?: T;
         prepayment?:
           | T
           | {
@@ -2279,6 +2298,8 @@ export interface SettingsSelect<T extends boolean = true> {
         dateFrom?: T;
         dateTo?: T;
       };
+  monopayWebhookPubKey?: T;
+  monopayPubKeyFetchedAt?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

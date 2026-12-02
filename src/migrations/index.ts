@@ -19,6 +19,7 @@ import * as migration_20261201_151141_pickup_point_published from './20261201_15
 import * as migration_20261201_151823_bulky_prepayment from './20261201_151823_bulky_prepayment';
 import * as migration_20261201_154232_part_type_slug from './20261201_154232_part_type_slug';
 import * as migration_20261201_154509_seo_part_type_model from './20261201_154509_seo_part_type_model';
+import * as migration_20261202_082129_monopay_invoice_fields from './20261202_082129_monopay_invoice_fields';
 
 export const migrations = [
   {
@@ -124,6 +125,11 @@ export const migrations = [
   {
     up: migration_20261201_154509_seo_part_type_model.up,
     down: migration_20261201_154509_seo_part_type_model.down,
-    name: '20261201_154509_seo_part_type_model'
+    name: '20261201_154509_seo_part_type_model',
+  },
+  {
+    up: migration_20261202_082129_monopay_invoice_fields.up,
+    down: migration_20261202_082129_monopay_invoice_fields.down,
+    name: '20261202_082129_monopay_invoice_fields'
   },
 ];

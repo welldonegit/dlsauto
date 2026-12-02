@@ -104,6 +104,41 @@ export const Orders: CollectionConfig = {
         { name: 'prepaymentAmount', type: 'number', label: 'Сума передоплати, ₴' },
         { name: 'monopayInvoiceId', type: 'text', label: 'monoPay invoice ID' },
         { name: 'paid', type: 'checkbox', defaultValue: false, label: 'Оплачено' },
+        // monoPay invoice lifecycle (STAGE_MONOPAY). One invoice per order: the URL
+        // and validity are stored so a repeat click / reload / back returns the same
+        // link until it expires or is paid. `monopayModifiedDate` is the webhook's own
+        // timestamp — the webhook handler applies an event only if it is newer than the
+        // one on record (out-of-order protection; a refund/cancel may arrive after
+        // «success»). `monopayStatusChecks`/`monopayLastCheckAt` drive the worker's
+        // safety status check (at most a few tries, growing pause) when no webhook came.
+        { name: 'monopayPageUrl', type: 'text', label: 'monoPay сторінка оплати' },
+        { name: 'monopayValidUntil', type: 'date', label: 'Рахунок дійсний до' },
+        { name: 'monopayModifiedDate', type: 'date', label: 'monoPay — дата останньої події' },
+        {
+          name: 'monopayStatus',
+          type: 'select',
+          label: 'monoPay статус',
+          options: [
+            { label: 'Створено', value: 'created' },
+            { label: 'Обробка', value: 'processing' },
+            { label: 'Заморожено', value: 'hold' },
+            { label: 'Успішно', value: 'success' },
+            { label: 'Відмова', value: 'failure' },
+            { label: 'Повернено', value: 'reversed' },
+            { label: 'Протерміновано', value: 'expired' },
+          ],
+        },
+        {
+          name: 'monopayStatusChecks',
+          type: 'number',
+          defaultValue: 0,
+          label: 'К-ть страхувальних перевірок статусу',
+        },
+        {
+          name: 'monopayLastCheckAt',
+          type: 'date',
+          label: 'Остання страхувальна перевірка статусу',
+        },
       ],
     },
     {

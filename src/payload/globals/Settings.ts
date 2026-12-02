@@ -208,6 +208,17 @@ export const Settings: GlobalConfig = {
                   ],
                 },
                 {
+                  name: 'invoiceValidityHours',
+                  type: 'number',
+                  defaultValue: 3,
+                  min: 1,
+                  label: 'Термін дії рахунку monoPay, годин',
+                  admin: {
+                    description:
+                      'Скільки діє посилання на оплату (STAGE_MONOPAY, рішення власника — 3 год). Після закінчення: резерв знімається, деталь повертається в продаж, замовлення отримує статус «не оплачено», менеджеру йде лист.',
+                  },
+                },
+                {
                   name: 'prepayment',
                   type: 'group',
                   label: 'Передплата (габаритні)',
@@ -324,6 +335,27 @@ export const Settings: GlobalConfig = {
           ],
         },
       ],
+    },
+    // monoPay webhook signing key (STAGE_MONOPAY, owner decision). Stored here so
+    // the worker/webhook can read it without a network call, but kept out of the
+    // admin UI and out of the data sent to the frontend: `access.read` is false
+    // (REST/GraphQL never return it) and `getSettings` strips both keys before
+    // handing settings to pages. Written only by the integration when a signature
+    // fails to verify (at most once / 10 min) — that write must NOT bust the page
+    // cache (the settings revalidate hook ignores a diff limited to these fields).
+    {
+      name: 'monopayWebhookPubKey',
+      type: 'text',
+      label: 'monoPay public key (base64 PEM)',
+      access: { read: () => false },
+      admin: { hidden: true, readOnly: true, disableListColumn: true },
+    },
+    {
+      name: 'monopayPubKeyFetchedAt',
+      type: 'date',
+      label: 'monoPay public key — коли отримано',
+      access: { read: () => false },
+      admin: { hidden: true, readOnly: true, disableListColumn: true },
     },
   ],
 }
