@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { facetCountBySlug, railCategoryCount, type RailCategory } from './railCounts'
+import { facetCountBySlug, railCategoryCount, railIsScoped, type RailCategory } from './railCounts'
 
 // The category tree carries GLOBAL per-category totals; the filter facets carry
 // the counts scoped to the current brand/model. On a brand/model page the rail
@@ -46,5 +46,34 @@ describe('railCategoryCount — rail numbers equal the filter facets on scoped p
     const bySlug = facetCountBySlug(nissanFacets)
     expect(railCategoryCount(true, { slug: 'glass', partsCount: 9 }, bySlug)).toBe(0)
     expect(railCategoryCount(true, { slug: null, partsCount: 9 }, bySlug)).toBe(0)
+  })
+})
+
+describe('railIsScoped — when the rail switches to filter (scoped) counts', () => {
+  it('brand/model page is always scoped', () => {
+    expect(railIsScoped({ hasScope: true })).toBe(true)
+  })
+
+  it('/catalog narrowed by the «моє авто» cookie (brand+model resolved) is scoped', () => {
+    expect(railIsScoped({ hasScope: false, brand: 'nissan', model: 'navara-d40' })).toBe(true)
+  })
+
+  it('/catalog narrowed by an explicit Авто filter is scoped', () => {
+    expect(railIsScoped({ hasScope: false, brand: 'nissan' })).toBe(true)
+    expect(railIsScoped({ hasScope: false, model: 'navara-d40' })).toBe(true)
+  })
+
+  it('plain /catalog with no car/brand/model keeps the global tree totals', () => {
+    expect(railIsScoped({ hasScope: false })).toBe(false)
+    expect(railIsScoped({ hasScope: false, brand: null, model: undefined })).toBe(false)
+  })
+
+  it('on a car-prefiltered catalog the rail count then equals the filter facet', () => {
+    // scoped flag → railCategoryCount reads the (scoped) facet the filter also shows
+    const bySlug = facetCountBySlug(nissanFacets)
+    const scoped = railIsScoped({ hasScope: false, brand: 'nissan', model: 'navara-d40' })
+    for (const f of nissanFacets) {
+      expect(railCategoryCount(scoped, { slug: f.slug, partsCount: 999 }, bySlug)).toBe(f.count)
+    }
   })
 })

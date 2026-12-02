@@ -11,6 +11,21 @@
 
 export type RailCategory = { slug?: string | null; partsCount: number }
 
+/**
+ * Whether the category rail should show the scoped facet counts instead of the
+ * global tree totals. True on a brand/model page (`hasScope`) and also on the
+ * plain /catalog once it is narrowed to a brand or model — including the «моє
+ * авто» cookie pre-filter, whose resolved brand/model is passed here (owner
+ * 02.12). When nothing narrows the listing the rail keeps the global totals.
+ */
+export function railIsScoped(p: {
+  hasScope: boolean
+  brand?: string | null
+  model?: string | null
+}): boolean {
+  return p.hasScope || !!p.brand || !!p.model
+}
+
 /** Map category slug → scoped facet count, from getCatalog's categoryFacets. */
 export function facetCountBySlug(
   facets: readonly { slug: string; count: number }[],

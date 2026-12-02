@@ -13,7 +13,7 @@ import {
   type CatalogSort,
 } from '@/lib/data'
 import { toProductCardData } from '@/lib/productCard'
-import { facetCountBySlug, partsLabel, railCategoryCount } from '@/lib/rules'
+import { facetCountBySlug, partsLabel, railCategoryCount, railIsScoped } from '@/lib/rules'
 import { itemListJsonLd } from '@/lib/seo/jsonld'
 import type { Media, Model } from '@/payload-types'
 
@@ -210,11 +210,13 @@ export async function CatalogView({
   })
 
   const facets = categoryFacets.map((f) => ({ value: f.slug, label: f.name, count: f.count }))
-  // On a brand/model page the category rail must count within that brand/model,
-  // matching the filter facets exactly (owner 02.12); the global tree count is
-  // kept only on the plain catalog. Both the rail and the filter read the same
-  // scoped `categoryFacets`, so their numbers can never diverge.
-  const railScoped = !!scope
+  // The category rail must match the filter facets whenever the listing is
+  // narrowed to a brand/model — a brand/model page, an explicit Авто filter, or
+  // the «моє авто» cookie pre-filter (effBrand/effModel resolve it) — else the
+  // top cards show global totals that disagree with the filter (owner 02.12).
+  // On the plain, un-narrowed catalog the rail keeps the global tree totals.
+  // Both the rail and the filter read the same scoped `categoryFacets` here.
+  const railScoped = railIsScoped({ hasScope: !!scope, brand: effBrand, model: effModel })
   const railCounts = facetCountBySlug(categoryFacets)
   const fullCar = !!effBrand && !!effModel
   const carBannerLabel = scope
