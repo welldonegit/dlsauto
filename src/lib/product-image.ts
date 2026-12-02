@@ -10,20 +10,31 @@
  * The file is a static asset the owner placed in the repo (public/images/).
  */
 
-/** Static placeholder asset (owner-supplied). */
+// Static placeholder assets (owner-supplied original, kept for the large gallery
+// frame; a lighter card-sized copy for the many small slots — cards, thumbs,
+// cart, search). Both generated from public/images/product-placeholder.jpg.
 export const PRODUCT_PLACEHOLDER = '/images/product-placeholder.jpg'
+export const PRODUCT_PLACEHOLDER_CARD = '/images/product-placeholder-card.jpg'
 
 /**
  * Resolve a product image URL to what should actually be rendered: the real
  * photo, or the placeholder when there is none. `isPlaceholder` lets the caller
- * drop the «реальна деталь» badge / zoom and swap the alt.
+ * drop the «реальна деталь» badge / zoom and swap the alt. `variant` picks the
+ * placeholder size — `card` (default, small slots) or `gallery` (main frame).
  */
-export function productImageSrc(url: string | null | undefined): {
+export function productImageSrc(
+  url: string | null | undefined,
+  variant: 'card' | 'gallery' = 'card',
+): {
   src: string
   isPlaceholder: boolean
 } {
   const u = (url ?? '').trim()
-  return u ? { src: u, isPlaceholder: false } : { src: PRODUCT_PLACEHOLDER, isPlaceholder: true }
+  if (u) return { src: u, isPlaceholder: false }
+  return {
+    src: variant === 'gallery' ? PRODUCT_PLACEHOLDER : PRODUCT_PLACEHOLDER_CARD,
+    isPlaceholder: true,
+  }
 }
 
 /** True when the product has at least one real (non-empty) photo URL. */

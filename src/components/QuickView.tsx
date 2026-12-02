@@ -145,7 +145,7 @@ export function QuickView({
   const k = Math.min(idx, total - 1)
   const slide = slides[k]
   // Photo-or-placeholder for the main frame (same decision as every image slot).
-  const qvImg = productImageSrc(slide.type === 'photo' ? slide.src : null)
+  const qvImg = productImageSrc(slide.type === 'photo' ? slide.src : null, 'gallery')
   const go = (n: number) => setIdx(((n % total) + total) % total)
 
   const fits = !!data.fits || (!!car && !!data.modelSlug && car.slug === data.modelSlug)

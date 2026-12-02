@@ -37,7 +37,7 @@ export function ProductGallery({
   const go = useCallback((n: number) => setIdx((n + total) % total), [total])
   const cur = list[idx]
   // Resolve photo-or-placeholder once (same decision as every other image slot).
-  const main = productImageSrc(cur.src)
+  const main = productImageSrc(cur.src, 'gallery')
   const isPlaceholder = !cur.isVideo && main.isPlaceholder
 
   const openLb = useCallback(() => {
