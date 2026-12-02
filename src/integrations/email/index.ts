@@ -17,7 +17,12 @@ export type OrderEmailData = {
   total: number
   items: OrderEmailLine[]
   deliveryLabel: string
+  /** Destination city for Nova Poshta / Delivery (empty for pickup). */
+  city?: string
+  /** Branch / warehouse («Відділення») for Nova Poshta / Delivery. */
+  warehouse?: string
   paymentLabel: string
+  /** Pickup point address (self-pickup only). */
   pickupAddress?: string
 }
 
@@ -85,6 +90,8 @@ function buildText(d: OrderEmailData): string {
     '',
     `Разом: ${uah(d.total)}`,
     `Доставка: ${d.deliveryLabel}`,
+    d.city ? `Місто: ${d.city}` : '',
+    d.warehouse ? `Відділення: ${d.warehouse}` : '',
     d.pickupAddress ? `Пункт видачі: ${d.pickupAddress}` : '',
     `Оплата: ${d.paymentLabel}`,
     '',

@@ -279,6 +279,9 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
         total: subtotal,
         items: emailItems,
         deliveryLabel,
+        city: input.delivery.type === 'pickup' ? undefined : input.delivery.city || undefined,
+        warehouse:
+          input.delivery.type === 'pickup' ? undefined : input.delivery.branch || undefined,
         paymentLabel,
         pickupAddress,
       }).catch(() => {})

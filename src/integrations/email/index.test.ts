@@ -24,6 +24,30 @@ describe('email.buildText', () => {
     expect(text).toContain('7 800 ₴')
     expect(__test.buildSubject(order)).toContain('DLS-1001')
   })
+
+  it('shows method, city and branch for a carrier delivery (owner 02.12)', () => {
+    const text = __test.buildText({
+      ...order,
+      deliveryLabel: 'Нова пошта',
+      city: 'Дніпро',
+      warehouse: 'Відділення №12',
+    })
+    expect(text).toContain('Доставка: Нова пошта')
+    expect(text).toContain('Місто: Дніпро')
+    expect(text).toContain('Відділення: Відділення №12')
+  })
+
+  it('shows the pickup point address for self-pickup', () => {
+    const text = __test.buildText({
+      ...order,
+      deliveryLabel: 'Самовивіз',
+      pickupAddress: 'DLSAuto, Запоріжжя, вул. Складська 1',
+    })
+    expect(text).toContain('Доставка: Самовивіз')
+    expect(text).toContain('Пункт видачі: DLSAuto, Запоріжжя, вул. Складська 1')
+    expect(text).not.toContain('Місто:')
+    expect(text).not.toContain('Відділення:')
+  })
 })
 
 describe('email.buildNotifyText (manager notification)', () => {
