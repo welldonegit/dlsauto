@@ -10,6 +10,7 @@ import { delivery } from '@/integrations/delivery'
 import { novaposhta } from '@/integrations/novaposhta'
 import { getPayloadClient } from '@/lib/payload'
 
+import { normalizeShippingQuery } from './normalize'
 import type { ShippingCity, ShippingProvider, ShippingWarehouse } from './types'
 
 export type ShippingProviderId = 'np' | 'delivery'
@@ -69,13 +70,16 @@ export async function searchCitiesCached(
 ): Promise<ShippingCity[]> {
   const provider = providers[id]
   if (!provider.isConfigured()) return []
-  const q = query.trim().toLowerCase()
+  const q = normalizeShippingQuery(query)
   if (q.length < 2) return []
   const key = `${id}:cities:${q}`
   const row = await readCache(key)
   if (isFresh(row)) return (row!.data as ShippingCity[]) ?? []
   try {
-    const cities = await provider.searchCities(query)
+    // Send the normalized query (not the raw one) so a cache miss fetches the
+    // same casing the key was built from — otherwise "ДНІПРО" and "дніпро" share
+    // a key but the first fetched casing decides the stored result (owner 02.12).
+    const cities = await provider.searchCities(q)
     await writeCache(key, id, 'cities', cities, row?.id)
     return cities
   } catch {
@@ -104,8 +108,8 @@ export async function getWarehousesCached(
       all = (row?.data as ShippingWarehouse[]) ?? []
     }
   }
-  const q = query?.trim().toLowerCase()
-  return q ? all.filter((w) => w.name.toLowerCase().includes(q)) : all
+  const q = query ? normalizeShippingQuery(query) : ''
+  return q ? all.filter((w) => normalizeShippingQuery(w.name).includes(q)) : all
 }
 
 export type { ShippingCity, ShippingWarehouse } from './types'
