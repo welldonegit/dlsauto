@@ -3,8 +3,10 @@ import type { Endpoint, Field, GlobalConfig, PayloadRequest } from 'payload'
 import {
   FEED_PLATFORM_LABEL,
   FEED_PLATFORMS,
+  feedPath,
   generateFeedKey,
   isFeedPlatform,
+  isLinkPlatform,
   isStaff,
   type FeedPlatform,
 } from '@/lib/feeds/platforms'
@@ -76,8 +78,33 @@ const rotateKey: Endpoint = {
     if (denied) return denied
     const { platform } = await readJson(req)
     if (!isFeedPlatform(platform)) return Response.json({ error: 'bad platform' }, { status: 400 })
-    await updatePlatform(req, platform, { key: generateFeedKey() })
-    return Response.json({ ok: true })
+    const key = generateFeedKey()
+    await updatePlatform(req, platform, { key })
+    // The link page shows the new address right away (staff only).
+    return Response.json(
+      { ok: true, path: isLinkPlatform(platform) ? feedPath(platform, key) : null },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  },
+}
+
+/**
+ * Number of products in a link feed right now (STAGE_FEEDS_2 §1) — the same
+ * document the link serves, built and counted.
+ */
+const linkCount: Endpoint = {
+  path: '/link-count',
+  method: 'get',
+  handler: async (req) => {
+    const denied = forbidUnlessStaff(req)
+    if (denied) return denied
+    const platform = req.searchParams?.get('platform')
+    if (!isLinkPlatform(platform)) return Response.json({ error: 'bad platform' }, { status: 400 })
+    // Lazy: the data layer imports the Payload config, which imports this global.
+    const { getFeedDocument, getFeedLinkSettings } = await import('@/lib/data/feeds')
+    const settings = await getFeedLinkSettings(platform)
+    const { count } = await getFeedDocument(platform, settings)
+    return Response.json({ count }, { headers: { 'Cache-Control': 'no-store' } })
   },
 }
 
@@ -243,5 +270,5 @@ export const Feeds: GlobalConfig = {
     },
   },
   fields: FEED_PLATFORMS.map(platformGroup),
-  endpoints: [rotateKey, setNewSince, keycrmCatalog, keycrmStocks, promCodes],
+  endpoints: [rotateKey, setNewSince, linkCount, keycrmCatalog, keycrmStocks, promCodes],
 }

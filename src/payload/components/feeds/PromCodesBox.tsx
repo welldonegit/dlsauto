@@ -5,12 +5,15 @@ import { useState } from 'react'
 
 import {
   base64ToBlob,
+  CheckboxRow,
   errorStyle,
+  HowItWorks,
   IdList,
   MatchSummaryBlock,
   mutedStyle,
   postExport,
   saveBlob,
+  Steps,
   XLSX_MIME,
   type MatchSummaryView,
 } from './ui'
@@ -65,24 +68,32 @@ export function PromCodesBox() {
 
   return (
     <div style={{ display: 'grid', gap: '1rem' }}>
-      <p style={mutedStyle}>
-        Свіже вивантаження товарів з кабінету Prom (.xlsx) → той самий файл, у якому змінено тільки
-        «Код_товару» та «Ідентифікатор_товару» = артикул сайту (зіставлення за
-        «Унікальний_ідентифікатор»). Решта клітинок, колонок, порядок і вкладка груп — без змін;
-        рядки без товару на сайті — як були. Файл обробляється в пам’яті й ніде не зберігається.
+      <p style={{ margin: 0 }}>
+        Свіже вивантаження Prom → той самий файл, де «Код_товару» та «Ідентифікатор_товару» =
+        артикул сайту.
       </p>
-      <ul style={{ ...mutedStyle, paddingLeft: '1.25rem', display: 'grid', gap: '.25rem' }}>
-        <li>Перед заміною — повне вивантаження каталогу Prom як точка відкату.</li>
-        <li>
-          Імпорт — одразу після вивантаження, у тихий час: файл несе наявність, кількість і ціни на
-          момент вивантаження.
-        </li>
-        <li>У налаштуваннях імпорту Prom прапорець «Переклади» — вимкнути.</li>
-        <li>
-          Спершу 5–10 рядків; перевірити в кабінеті: немає копій, не змінились наявність, ціна,
-          фото; товар шукається за новим кодом.
-        </li>
-      </ul>
+      <Steps
+        items={[
+          'Зробіть повне вивантаження каталогу Prom і збережіть — це точка відкату.',
+          'Одразу зробіть свіже вивантаження, оберіть його тут і сформуйте файл — спершу пробу на 5–10 рядків.',
+          'Імпортуйте файл у Prom одразу, у тихий час; прапорець «Переклади» — вимкнути.',
+          'Перевірте в кабінеті: немає копій, не змінились наявність, ціна, фото; товар шукається за новим кодом. Потім — «Усі рядки».',
+        ]}
+      />
+      <HowItWorks>
+        <p style={mutedStyle}>
+          Зіставлення — за «Унікальний_ідентифікатор». Решта клітинок, колонок, порядок і вкладка
+          груп — без змін; рядки без товару на сайті — як були.
+        </p>
+        <p style={mutedStyle}>
+          Файл несе наявність, кількість і ціни на момент вивантаження — тому імпорт одразу після
+          нього.
+        </p>
+        <p style={mutedStyle}>
+          «Ідентифікатор_групи» потрібен посиланню Prom: фід посилається на групи за їхнім номером.
+        </p>
+        <p style={mutedStyle}>Файл обробляється в пам’яті й ніде не зберігається.</p>
+      </HowItWorks>
       <input
         type="file"
         accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -118,11 +129,10 @@ export function PromCodesBox() {
           <input type="radio" checked={mode === 'all'} onChange={() => setMode('all')} />
           Усі рядки
         </label>
-        <label style={row}>
-          <input type="checkbox" checked={groups} onChange={(e) => setGroups(e.target.checked)} />
+        <CheckboxRow checked={groups} onChange={setGroups}>
           На вкладці «Export Groups Sheet» проставити «Ідентифікатор_групи» = «Номер_групи» (лише
           порожні)
-        </label>
+        </CheckboxRow>
       </div>
       <div>
         <Button buttonStyle="primary" size="small" disabled={!file || busy} onClick={run}>

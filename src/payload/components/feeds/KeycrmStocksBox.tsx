@@ -6,11 +6,13 @@ import { useState } from 'react'
 import {
   base64ToBlob,
   errorStyle,
+  HowItWorks,
   MatchSummaryBlock,
   mutedStyle,
   postExport,
   saveBlob,
   Section,
+  Steps,
   XLSX_MIME,
   type MatchSummaryView,
 } from './ui'
@@ -44,14 +46,24 @@ export function KeycrmStocksBox() {
   }
 
   return (
-    <Section title="Файл залишків (зі свіжого вивантаження Prom)">
-      <p style={mutedStyle}>
-        Завантажте щойно зроблене вивантаження товарів з кабінету Prom (.xlsx). Правило: «+» або «!»
-        → «Кількість» (порожньо чи 0 → 1); «-» і «під замовлення» → 0. Кількість сайту не
-        використовується. Файл обробляється в пам’яті й ніде не зберігається. У KeyCRM: «Імпорт
-        залишків із файлу» (потрібен увімкнений складський облік і вже завантажений каталог), спершу
-        5–10 рядків.
+    <Section title="2. Файл залишків (зі свіжого вивантаження Prom)">
+      <p style={{ margin: 0 }}>
+        Початкові залишки для KeyCRM — зі щойно зробленого вивантаження Prom.
       </p>
+      <Steps
+        items={[
+          'Зробіть вивантаження товарів у кабінеті Prom (.xlsx).',
+          'Оберіть його тут і натисніть «Сформувати файл залишків».',
+          'У KeyCRM: «Імпорт залишків із файлу» — потрібен увімкнений складський облік і вже завантажений каталог (крок 1); спершу 5–10 рядків.',
+        ]}
+      />
+      <HowItWorks>
+        <p style={mutedStyle}>
+          Правило: «+» або «!» → «Кількість» (порожньо чи 0 → 1); «-» і «під замовлення» → 0.
+          Кількість сайту не використовується.
+        </p>
+        <p style={mutedStyle}>Файл обробляється в пам’яті й ніде не зберігається.</p>
+      </HowItWorks>
       <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <input
           type="file"

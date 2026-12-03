@@ -1,37 +1,44 @@
 'use client'
 
 import { Button, Gutter } from '@payloadcms/ui'
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
-import { FEED_PLATFORM_LABEL, type FeedPlatform } from '@/lib/feeds/platforms'
+import { FEED_PLATFORM_LABEL, type LinkPlatform } from '@/lib/feeds/platforms'
 
 import { KeycrmCatalogBox } from './KeycrmCatalogBox'
 import { KeycrmStocksBox } from './KeycrmStocksBox'
 import { PromCodesBox } from './PromCodesBox'
-import { Card, mutedStyle, Section, warnStyle } from './ui'
+import { Card, HowItWorks, mutedStyle, Section, Steps, warnStyle } from './ui'
 
-export type PlatformState = { hasKey: boolean; newSince: string | null }
+/** A link platform as the server view hands it: path with the key (or none yet), «нові з». */
+export type LinkState = { path: string | null; newSince: string | null }
 
 type Props = {
-  platforms: Record<FeedPlatform, PlatformState>
+  links: Record<LinkPlatform, LinkState>
   siteUrl: string
   siteIsLocal: boolean
 }
 
 /**
- * «Фіди» page body (STAGE_FEEDS_1). Cards per platform. Part 1: KeyCRM (catalog
- * and stock files) and «Заміна кодів Prom» work; the Prom / Google link cards are
- * stubs — only the key («Змінити ключ») and «нові з дати» are stored now.
+ * «Фіди» page body (STAGE_FEEDS_1/2). Cards: KeyCRM (catalog and stock files),
+ * «Заміна кодів Prom», and the permanent links of Prom and Google. Each card:
+ * one line of what it is, numbered steps, details under «Як це працює».
  */
-export function FeedsClient({ platforms, siteUrl, siteIsLocal }: Props) {
+export function FeedsClient({ links, siteUrl, siteIsLocal }: Props) {
+  const localWarning = (what: string) =>
+    siteIsLocal ? (
+      <p style={warnStyle}>
+        Адреса сайту — localhost або не задана: {what} Працюватиме лише на постійному домені.
+      </p>
+    ) : null
+
   return (
     <Gutter>
       <div style={{ display: 'grid', gap: '1.5rem', padding: '2rem 0 4rem' }}>
         <header style={{ display: 'grid', gap: '.5rem' }}>
           <h1 style={{ margin: 0 }}>Фіди</h1>
           <p style={mutedStyle}>
-            Файли й посилання для Prom, KeyCRM і Google Merchant Center. Фід не змінює наявність і
-            кількість — їх веде тільки KeyCRM. Адреса сайту: {siteUrl}
+            Файли й посилання для Prom, KeyCRM і Google Merchant Center. Адреса сайту: {siteUrl}
           </p>
         </header>
 
@@ -43,6 +50,7 @@ export function FeedsClient({ platforms, siteUrl, siteIsLocal }: Props) {
           }}
         >
           <Card title="KeyCRM">
+            <p style={{ margin: 0 }}>Первинне завантаження товарів і залишків у KeyCRM файлами.</p>
             {siteIsLocal && (
               <p style={warnStyle}>
                 Адреса сайту — localhost або не задана: посилання на фото у файлі каталогу неробочі.
@@ -51,7 +59,6 @@ export function FeedsClient({ platforms, siteUrl, siteIsLocal }: Props) {
             )}
             <KeycrmCatalogBox />
             <KeycrmStocksBox />
-            <PlatformKey platform="keycrm" state={platforms.keycrm} />
           </Card>
 
           <Card title="Заміна кодів Prom">
@@ -59,13 +66,59 @@ export function FeedsClient({ platforms, siteUrl, siteIsLocal }: Props) {
           </Card>
 
           <Card title="Prom — посилання">
-            <p style={mutedStyle}>Буде у наступній частині.</p>
-            <PlatformKey platform="prom" state={platforms.prom} />
+            <p style={{ margin: 0 }}>
+              Постійне посилання YML: нові товари сайту для імпорту в Prom за посиланням.
+            </p>
+            {localWarning('посилання на фото у фіді неробочі.')}
+            <Steps
+              items={[
+                'Спершу — «Заміна кодів Prom» з галочкою «Ідентифікатор_групи».',
+                'Створіть ключ; за потреби задайте «Нові товари з дати».',
+                'Скопіюйте посилання і вставте в кабінеті Prom: імпорт за посиланням. Товари, яких немає у файлі, — не змінювати.',
+              ]}
+            />
+            <HowItWorks>
+              <p style={mutedStyle}>
+                У фіді — тільки нові товари: без зв’язку з Prom (не з імпорту) і створені від дати
+                «Нові товари з», якщо вона задана. Приховані й без фото — не потрапляють. Продані й
+                заброньовані лишаються з «немає в наявності»: наявність нового товару несе фід, поки
+                KeyCRM не зв’язав оголошення. Тексти й фото старих оголошень фід не чіпає.
+              </p>
+              <p style={mutedStyle}>
+                Група на сайті Prom — за моделлю товару (немає групи — коренева), рубрика
+                маркетплейсу — за типом деталі. Опис — як секція «Опис» на сайті; російський — з
+                ru-шаблону (порожній — український).
+              </p>
+              <p style={mutedStyle}>
+                Новий ключ одразу робить старе посилання недійсним — нове треба вставити в кабінет.
+              </p>
+            </HowItWorks>
+            <LinkBox platform="prom" state={links.prom} siteUrl={siteUrl} withDate />
           </Card>
 
           <Card title="Google Merchant Center — посилання">
-            <p style={mutedStyle}>Буде у наступній частині.</p>
-            <PlatformKey platform="google" state={platforms.google} />
+            <p style={{ margin: 0 }}>Постійне посилання для Google Merchant Center.</p>
+            {localWarning('посилання на товари й фото у фіді неробочі.')}
+            <Steps
+              items={[
+                'Створіть ключ.',
+                'Скопіюйте посилання і додайте в Merchant Center як джерело даних за посиланням (заплановане завантаження).',
+              ]}
+            />
+            <HowItWorks>
+              <p style={mutedStyle}>
+                У фіді — товари в наявності й заброньовані («out_of_stock»), не приховані, з фото.
+                Продані — не потрапляють.
+              </p>
+              <p style={mutedStyle}>
+                Бренд і MPN — лише в оригінальних деталей. Опис — авто-опис без речення про
+                відправку. Стан: «Новий» → new, решта → used.
+              </p>
+              <p style={mutedStyle}>
+                Новий ключ одразу робить старе посилання недійсним — нове треба вставити в кабінет.
+              </p>
+            </HowItWorks>
+            <LinkBox platform="google" state={links.google} siteUrl={siteUrl} />
           </Card>
         </div>
       </div>
@@ -73,24 +126,63 @@ export function FeedsClient({ platforms, siteUrl, siteIsLocal }: Props) {
   )
 }
 
-/** Key status + «Змінити ключ» and the «нові з дати» field of one platform. */
-function PlatformKey({ platform, state }: { platform: FeedPlatform; state: PlatformState }) {
-  const [hasKey, setHasKey] = useState(state.hasKey)
+const rowStyle = {
+  display: 'flex',
+  gap: '.75rem',
+  flexWrap: 'wrap',
+  alignItems: 'center',
+} as const
+
+/**
+ * The link of one platform: full address + «Скопіювати», «Завантажити файл»,
+ * number of products in the feed; «Змінити ключ»; «Нові товари з дати» (Prom).
+ */
+function LinkBox({
+  platform,
+  state,
+  siteUrl,
+  withDate = false,
+}: {
+  platform: LinkPlatform
+  state: LinkState
+  siteUrl: string
+  withDate?: boolean
+}) {
+  const [path, setPath] = useState(state.path)
   const [date, setDate] = useState(state.newSince ? state.newSince.slice(0, 10) : '')
+  const [count, setCount] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+  const url = path ? siteUrl.replace(/\/+$/, '') + path : null
 
-  const post = async (path: string, body: Record<string, unknown>) => {
+  // Bumped to re-count after «нові з» changes.
+  const [countRun, setCountRun] = useState(0)
+  useEffect(() => {
+    let live = true
+    fetch(`/api/globals/feeds/link-count?platform=${platform}`, { credentials: 'include' })
+      .then((res) => (res.ok ? (res.json() as Promise<{ count?: number }>) : null))
+      .then((body) => {
+        if (live && typeof body?.count === 'number') setCount(body.count)
+      })
+      .catch(() => {
+        // The count is informative only.
+      })
+    return () => {
+      live = false
+    }
+  }, [platform, countRun])
+
+  const post = async (endpoint: string, body: Record<string, unknown>) => {
     setBusy(true)
     setNote(null)
     try {
-      const res = await fetch(`/api/globals/feeds${path}`, {
+      const res = await fetch(`/api/globals/feeds${endpoint}`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ platform, ...body }),
       })
-      return res.ok
+      return res.ok ? ((await res.json()) as { path?: string | null }) : null
     } finally {
       setBusy(false)
     }
@@ -98,39 +190,79 @@ function PlatformKey({ platform, state }: { platform: FeedPlatform; state: Platf
 
   const rotate = async () => {
     if (
-      hasKey &&
+      path &&
       !window.confirm(
         `Змінити ключ ${FEED_PLATFORM_LABEL[platform]}? Старе посилання перестане працювати — нове треба буде вставити в кабінет платформи.`,
       )
     )
       return
-    const ok = await post('/rotate-key', {})
-    if (ok) setHasKey(true)
-    setNote(ok ? 'Новий ключ збережено.' : 'Не вдалося змінити ключ.')
+    const res = await post('/rotate-key', {})
+    if (res?.path) setPath(res.path)
+    setNote(res ? 'Новий ключ збережено.' : 'Не вдалося змінити ключ.')
   }
 
   const saveDate = async () => {
-    const ok = await post('/new-since', { date })
-    setNote(ok ? 'Дату збережено.' : 'Не вдалося зберегти дату.')
+    const res = await post('/new-since', { date })
+    setNote(res ? 'Дату збережено.' : 'Не вдалося зберегти дату.')
+    if (res) {
+      setCount(null)
+      setCountRun((n) => n + 1)
+    }
+  }
+
+  const copy = async () => {
+    if (!url) return
+    try {
+      await navigator.clipboard.writeText(url)
+      setNote('Посилання скопійовано.')
+    } catch {
+      setNote('Не вдалося скопіювати — виділіть посилання вручну.')
+    }
+  }
+
+  let body: ReactNode
+  if (url) {
+    body = (
+      <>
+        <input
+          readOnly
+          value={url}
+          onFocus={(e) => e.currentTarget.select()}
+          style={{ width: '100%', fontFamily: 'monospace', fontSize: '.8125rem' }}
+          aria-label="Посилання на фід"
+        />
+        <div style={rowStyle}>
+          <Button buttonStyle="primary" size="small" onClick={copy}>
+            Скопіювати
+          </Button>
+          <Button buttonStyle="secondary" size="small" el="anchor" url={`${path}?download=1`}>
+            Завантажити файл
+          </Button>
+          <span style={mutedStyle}>Товарів у фіді: {count === null ? '…' : count}</span>
+        </div>
+      </>
+    )
+  } else {
+    body = <p style={mutedStyle}>Ключ ще не створено — посилання немає.</p>
   }
 
   return (
     <Section title="Посилання">
-      <p style={mutedStyle}>
-        Секретний ключ: {hasKey ? 'задано' : 'не задано'}. Саме посилання — у наступній частині.
-      </p>
-      <div style={{ display: 'flex', gap: '.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+      {body}
+      <div style={rowStyle}>
         <Button buttonStyle="secondary" size="small" disabled={busy} onClick={rotate}>
-          {hasKey ? 'Змінити ключ' : 'Створити ключ'}
+          {path ? 'Змінити ключ' : 'Створити ключ'}
         </Button>
       </div>
-      <label style={{ display: 'flex', gap: '.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-        <span>Нові товари з дати</span>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        <Button buttonStyle="secondary" size="small" disabled={busy} onClick={saveDate}>
-          Зберегти дату
-        </Button>
-      </label>
+      {withDate && (
+        <label style={rowStyle}>
+          <span>Нові товари з дати</span>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Button buttonStyle="secondary" size="small" disabled={busy} onClick={saveDate}>
+            Зберегти дату
+          </Button>
+        </label>
+      )}
       {note && <p style={mutedStyle}>{note}</p>}
     </Section>
   )

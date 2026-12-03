@@ -55,6 +55,52 @@ export function Section({ title, children }: { title: string; children: ReactNod
   )
 }
 
+/** Numbered action steps of a card (STAGE_FEEDS_2 §4). */
+export function Steps({ items }: { items: ReactNode[] }) {
+  return (
+    <ol style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '.25rem' }}>
+      {items.map((item, i) => (
+        <li key={i}>{item}</li>
+      ))}
+    </ol>
+  )
+}
+
+/** Details of a card, collapsed under «Як це працює». */
+export function HowItWorks({ children }: { children: ReactNode }) {
+  return (
+    <details>
+      <summary style={{ cursor: 'pointer' }}>Як це працює</summary>
+      <div style={{ ...mutedStyle, display: 'grid', gap: '.5rem', marginTop: '.5rem' }}>
+        {children}
+      </div>
+    </details>
+  )
+}
+
+/** A checkbox with its label on one line (the label wraps beside the box, not under it). */
+export function CheckboxRow({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  children: ReactNode
+}) {
+  return (
+    <label style={{ display: 'flex', gap: '.5rem', alignItems: 'baseline', cursor: 'pointer' }}>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        style={{ flex: 'none', width: 'auto', margin: 0 }}
+      />
+      <span>{children}</span>
+    </label>
+  )
+}
+
 /** Save a Blob as a file in the browser. */
 export function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob)

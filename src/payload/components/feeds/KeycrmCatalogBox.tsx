@@ -3,7 +3,7 @@
 import { Button } from '@payloadcms/ui'
 import { useState } from 'react'
 
-import { errorStyle, filenameFrom, mutedStyle, saveBlob, Section } from './ui'
+import { errorStyle, filenameFrom, HowItWorks, mutedStyle, saveBlob, Section, Steps } from './ui'
 
 /**
  * «Файл каталогу» (STAGE_FEEDS_1 §2): downloads the KeyCRM catalog .xlsx — all
@@ -34,12 +34,24 @@ export function KeycrmCatalogBox() {
   }
 
   return (
-    <Section title="Файл каталогу">
-      <p style={mutedStyle}>
-        Усі товари сайту, зокрема приховані й продані: KeyCRM має зв’язати й їхні оголошення Prom.
-        Наявність задає файл залишків, не каталог. Колонки — як у прикладі KeyCRM; ключ — «Артикул».
-        Категорія — «Категорія;Тип». У KeyCRM: «Імпорт товарів із файлу», спершу 5–10 товарів.
-      </p>
+    <Section title="1. Файл каталогу">
+      <p style={{ margin: 0 }}>Усі товари сайту — файлом для імпорту товарів у KeyCRM.</p>
+      <Steps
+        items={[
+          'Для проби оберіть «Перші» 5–10, потім — «Усі».',
+          'Натисніть «Завантажити файл каталогу».',
+          'У KeyCRM: «Імпорт товарів із файлу», спершу 5–10 товарів.',
+        ]}
+      />
+      <HowItWorks>
+        <p style={mutedStyle}>
+          Усі товари сайту, зокрема приховані й продані: KeyCRM має зв’язати й їхні оголошення Prom.
+          Наявність задає файл залишків, не каталог.
+        </p>
+        <p style={mutedStyle}>
+          Колонки — як у прикладі KeyCRM; ключ — «Артикул». Категорія — «Категорія;Тип».
+        </p>
+      </HowItWorks>
       <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
           <input type="radio" checked={mode === 'first'} onChange={() => setMode('first')} />
