@@ -48,6 +48,16 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
+      # Read while loading payload.config (first admin, site origin, media path) —
+      # pnpm check:env. Migrate writes no files, so no media mount is needed.
+      DOMAIN: ${DOMAIN}
+      SITE_ENV: production
+      PAYLOAD_ADMIN_EMAIL: ${PAYLOAD_ADMIN_EMAIL}
+      PAYLOAD_ADMIN_PASSWORD: ${PAYLOAD_ADMIN_PASSWORD}
+      MEDIA_DIR: /data/media
+      # Optional tuning (defaults in src/payload/migrate.ts).
+      MIGRATE_DB_WAIT_RETRIES: ${MIGRATE_DB_WAIT_RETRIES:-}
+      MIGRATE_DB_WAIT_INTERVAL_MS: ${MIGRATE_DB_WAIT_INTERVAL_MS:-}
     networks:
       - internal
 
@@ -74,15 +84,36 @@ services:
       # trusted edge sets this header; without it forwarded headers are ignored.
       CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-cf-connecting-ip}
       # Prod is public — no site-wide password (BASIC_AUTH_* unset = disabled).
-      # Uploaded media lives on a persistent named volume, not the container FS.
+      # Uploaded media: a bind-mount of a host directory (see volumes below), not
+      # a named volume and not the container FS.
       MEDIA_DIR: /data/media
-      # KeyCRM (stage 6, .env.example). Off by default; turn on in ONE environment
-      # only — stage and prod would share the same live KeyCRM account.
+      # ---- Integrations. Compose passes ONLY the variables listed here into the
+      # container — a new variable in code = a line in .env.example and here
+      # (pnpm check:env). Empty = the integration is off / uses its default.
+      # monoPay (empty token → «менеджер надішле посилання») + optional tuning.
+      MONOPAY_TOKEN: ${MONOPAY_TOKEN:-}
+      MONOPAY_MIN_INTERVAL_MS: ${MONOPAY_MIN_INTERVAL_MS:-}
+      MONOPAY_COOLDOWN_MS: ${MONOPAY_COOLDOWN_MS:-}
+      # Order rate limit per IP (optional, defaults in checkout/actions.ts).
+      ORDER_RATELIMIT_MAX: ${ORDER_RATELIMIT_MAX:-}
+      ORDER_RATELIMIT_WINDOW_MS: ${ORDER_RATELIMIT_WINDOW_MS:-}
+      # Email (Resend): both empty → emails go to the log.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      # Nova Poshta (optional — the reference API works without a key).
+      NOVAPOSHTA_API_KEY: ${NOVAPOSHTA_API_KEY:-}
+      # KeyCRM (stage 6). Off by default; KEYCRM_ENABLED=true in ONE environment
+      # only — stage and prod share the same live KeyCRM account (DEPLOY §6.3).
       KEYCRM_ENABLED: ${KEYCRM_ENABLED:-false}
       KEYCRM_API_URL: ${KEYCRM_API_URL:-}
       KEYCRM_API_KEY: ${KEYCRM_API_KEY:-}
+      KEYCRM_SOURCE_ID: ${KEYCRM_SOURCE_ID:-}
+      KEYCRM_WAREHOUSE_ID: ${KEYCRM_WAREHOUSE_ID:-}
       KEYCRM_STOCK_WEBHOOK_SECRET: ${KEYCRM_STOCK_WEBHOOK_SECRET:-}
       KEYCRM_ORDER_WEBHOOK_SECRET: ${KEYCRM_ORDER_WEBHOOK_SECRET:-}
+      KEYCRM_MIN_INTERVAL_MS: ${KEYCRM_MIN_INTERVAL_MS:-}
+      # Read by the shared revalidate module; only the worker actually calls it.
+      WEB_INTERNAL_URL: http://web:3000
     volumes:
       # Медиа — bind-mount в каталог хоста (одно место: сюда же пишет импорт,
       # отсюда читает бэкап, сюда кладёт rsync готовую папку). Каталог создаёт
@@ -127,15 +158,31 @@ services:
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
       WORKER_PORT: ${WORKER_PORT}
       NEXT_PUBLIC_BUILD_SHA: ${NEXT_PUBLIC_BUILD_SHA}
-      # Same media volume as web: the Prom import (run from the worker image)
-      # writes uploads here; web serves them from the same path.
+      # Same media bind-mount as web: the Prom import (run in the worker
+      # container) writes uploads here; web serves them from the same path.
       MEDIA_DIR: /data/media
+      # Read while loading payload.config / shared env helpers (pnpm check:env).
+      SITE_ENV: production
+      PAYLOAD_ADMIN_EMAIL: ${PAYLOAD_ADMIN_EMAIL}
+      PAYLOAD_ADMIN_PASSWORD: ${PAYLOAD_ADMIN_PASSWORD}
+      # ---- Integrations (same rule as web: only listed variables get in).
+      # monoPay reconcile (status checks) + optional tuning.
+      MONOPAY_TOKEN: ${MONOPAY_TOKEN:-}
+      MONOPAY_MIN_INTERVAL_MS: ${MONOPAY_MIN_INTERVAL_MS:-}
+      MONOPAY_COOLDOWN_MS: ${MONOPAY_COOLDOWN_MS:-}
+      MONOPAY_RECONCILE_MS: ${MONOPAY_RECONCILE_MS:-}
+      # Manager emails from the worker (expired invoice, paid).
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
       # KeyCRM jobs (stage 6): order sync, stock reconcile, new products.
       KEYCRM_ENABLED: ${KEYCRM_ENABLED:-false}
       KEYCRM_API_URL: ${KEYCRM_API_URL:-}
       KEYCRM_API_KEY: ${KEYCRM_API_KEY:-}
       KEYCRM_SOURCE_ID: ${KEYCRM_SOURCE_ID:-}
       KEYCRM_WAREHOUSE_ID: ${KEYCRM_WAREHOUSE_ID:-}
+      KEYCRM_STOCK_WEBHOOK_SECRET: ${KEYCRM_STOCK_WEBHOOK_SECRET:-}
+      KEYCRM_ORDER_WEBHOOK_SECRET: ${KEYCRM_ORDER_WEBHOOK_SECRET:-}
+      KEYCRM_MIN_INTERVAL_MS: ${KEYCRM_MIN_INTERVAL_MS:-}
       # The worker drops the web cache after stock changes (ADR 0009) via the
       # internal network.
       WEB_INTERNAL_URL: http://web:3000
