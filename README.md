@@ -99,6 +99,8 @@ HOSTNAME=:: PORT=3000 node .next/standalone/server.js  # http://localhost:3000 (
 | `pnpm db:seed:demo`                            | то же + демо-товары `DLS-3C-…` (доноры, отзывы) — **только для разработки/тестов**                                                                |
 | `pnpm import:prom`                             | разовый импорт Prom — **пробный прогон** (отчёт, без БД и фото)                                                                                   |
 | `pnpm import:prom --write`                     | импорт Prom — запись в БД и загрузка фото (идемпотентно)                                                                                          |
+| `pnpm renumber:sku` / `--write`                | артикулы по модели `<префикс>-NNNN` (`FR06-0001`, SKU_PREFIXES.md); без `--write` — dry-run; идемпотентно, старый артикул → `previousSkus` (301)  |
+| `pnpm resync:slug` / `--write`                 | пересобрать slug товаров из названия (без старого кода в хвосте, 02.12); без `--write` — dry-run; идемпотентно, URL резолвится по sku в хвосте    |
 | `pnpm check:seed`                              | сид-товары проходят валидацию формы (нужен БД)                                                                                                    |
 | `pnpm worker` / `pnpm worker:dev`              | фоновый воркер (healthcheck + пустой планировщик)                                                                                                 |
 
