@@ -7,6 +7,7 @@ import { FEED_PLATFORM_LABEL, type FeedPlatform } from '@/lib/feeds/platforms'
 
 import { KeycrmCatalogBox } from './KeycrmCatalogBox'
 import { KeycrmStocksBox } from './KeycrmStocksBox'
+import { PromCodesBox } from './PromCodesBox'
 import { Card, mutedStyle, Section, warnStyle } from './ui'
 
 export type PlatformState = { hasKey: boolean; newSince: string | null }
@@ -54,7 +55,7 @@ export function FeedsClient({ platforms, siteUrl, siteIsLocal }: Props) {
           </Card>
 
           <Card title="Заміна кодів Prom">
-            <p style={mutedStyle}>Буде на наступному кроці.</p>
+            <PromCodesBox />
           </Card>
 
           <Card title="Prom — посилання">

@@ -9,6 +9,7 @@ import {
   type FeedPlatform,
 } from '@/lib/feeds/platforms'
 
+import { replacePromCodes } from '@/integrations/prom/code-replace'
 import { PromExportError } from '@/integrations/prom/export-match'
 import { buildKeycrmCatalog } from '@/lib/feeds/keycrm-catalog'
 import { buildKeycrmStocks } from '@/lib/feeds/keycrm-stocks'
@@ -189,6 +190,45 @@ const keycrmStocks: Endpoint = {
   },
 }
 
+/** promIds typed by hand: any run of digits, separated by anything. */
+export function parsePromIdList(text: string): string[] {
+  return [...new Set(text.match(/\d+/g) ?? [])]
+}
+
+/**
+ * Prom code replacement (Р70, STAGE_FEEDS_1 §4): the same export with only
+ * «Код_товару» and «Ідентифікатор_товару» = sku. Form: `file`, `mode`
+ * (`all` | `first` | `ids`), `first`, `promIds`, `fillGroupIds` (`1`).
+ */
+const promCodes: Endpoint = {
+  path: '/prom-codes',
+  method: 'post',
+  handler: async (req) => {
+    const denied = forbidUnlessStaff(req)
+    if (denied) return denied
+    try {
+      const { file, form } = await readUpload(req)
+      const mode = String(form.get('mode') ?? 'all')
+      const first = positiveInt(form.get('first'))
+      const promIds = parsePromIdList(String(form.get('promIds') ?? ''))
+      if (mode === 'first' && !first)
+        throw new PromExportError('Вкажіть кількість рядків для проби.')
+      if (mode === 'ids' && promIds.length === 0)
+        throw new PromExportError('Вкажіть promId для проби.')
+      const trial = mode === 'first' ? { first } : mode === 'ids' ? { promIds } : undefined
+      const products = await loadSiteProductRefs(req.payload)
+      const result = replacePromCodes(file, products, {
+        trial,
+        fillGroupIds: form.get('fillGroupIds') === '1',
+      })
+      const suffix = trial ? `-proba-${result.summary.rowsInFile}` : ''
+      return fileJson(result.file, `prom-codes-${today()}${suffix}.xlsx`, result.summary)
+    } catch (e) {
+      return badFile(e)
+    }
+  },
+}
+
 export const Feeds: GlobalConfig = {
   slug: 'feeds',
   label: 'Фіди',
@@ -203,5 +243,5 @@ export const Feeds: GlobalConfig = {
     },
   },
   fields: FEED_PLATFORMS.map(platformGroup),
-  endpoints: [rotateKey, setNewSince, keycrmCatalog, keycrmStocks],
+  endpoints: [rotateKey, setNewSince, keycrmCatalog, keycrmStocks, promCodes],
 }
