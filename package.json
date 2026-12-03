@@ -41,6 +41,7 @@
     "check:revalidation": "node scripts/check-revalidation.mjs",
     "check:seo": "node scripts/check-seo.mjs",
     "import:prom": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import-prom.ts",
+    "fix:model-gen": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/fix-model-gen.ts",
     "renumber:sku": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/renumber-sku.ts",
     "resync:slug": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/resync-slug.ts",
     "fix:no-photo": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/publish-no-photo.ts",

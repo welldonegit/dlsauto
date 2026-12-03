@@ -7,7 +7,13 @@ import { getPayload } from 'payload'
 import { MODELS } from './seed/catalog-reference'
 
 import config from '../src/payload.config'
-import { formatSku, SKU_PREFIX_TD, SKU_PREFIX_UNI, skuPrefixFor } from '../src/lib/rules'
+import {
+  formatSku,
+  mergePreviousSkus,
+  SKU_PREFIX_TD,
+  SKU_PREFIX_UNI,
+  skuPrefixFor,
+} from '../src/lib/rules'
 import {
   mergeRenumberRows,
   parseSkuMap,
@@ -83,6 +89,66 @@ function clientPrefix(
     : { prefix: SKU_PREFIX_UNI, modelSlug: null }
 }
 
+const TMP_PREFIX = 'RENUM-TMP-'
+
+/**
+ * Write the new SKUs without tripping the unique sku index: one-by-one updates
+ * collide as soon as numbers shift (a product's target is still held by the
+ * next one). A product moves once its target is free, so chains are walked from
+ * their free end; a cycle (generation swaps between prefixes) is broken by
+ * parking one product on a temporary code, later dropped from its previousSkus.
+ * previousSkus is sent explicitly, so every old article is kept (§5 301s).
+ * Returns how many products were parked.
+ */
+async function applySkus(
+  rows: { id: number; sku: string; prev: string[] }[],
+  newSkuById: Map<number, string>,
+): Promise<number> {
+  const payload = await getPayload({ config })
+  const cur = new Map(rows.map((r) => [r.id, r.sku]))
+  const prev = new Map(rows.map((r) => [r.id, r.prev]))
+  const holder = new Map(rows.map((r) => [r.sku, r.id]))
+  const move = async (id: number, sku: string) => {
+    const from = cur.get(id) as string
+    const nextPrev = mergePreviousSkus(prev.get(id), from, sku)
+    await payload.update({
+      collection: 'products',
+      id,
+      depth: 0,
+      data: { sku, previousSkus: nextPrev },
+    })
+    holder.delete(from)
+    holder.set(sku, id)
+    cur.set(id, sku)
+    prev.set(id, nextPrev)
+  }
+  const parked = new Set<number>()
+  let pending = rows.filter((r) => newSkuById.get(r.id) !== r.sku).map((r) => r.id)
+  while (pending.length) {
+    const blocked: number[] = []
+    for (const id of pending) {
+      const target = newSkuById.get(id) as string
+      const h = holder.get(target)
+      if (h != null && h !== id) blocked.push(id)
+      else await move(id, target)
+    }
+    if (blocked.length && blocked.length === pending.length) {
+      parked.add(blocked[0])
+      await move(blocked[0], `${TMP_PREFIX}${blocked[0]}`)
+    }
+    pending = blocked
+  }
+  for (const id of parked) {
+    await payload.update({
+      collection: 'products',
+      id,
+      depth: 0,
+      data: { previousSkus: (prev.get(id) ?? []).filter((s) => !s.startsWith(TMP_PREFIX)) },
+    })
+  }
+  return parked.size
+}
+
 async function main() {
   const payload = await getPayload({ config })
 
@@ -127,7 +193,14 @@ async function main() {
     depth: 0,
     pagination: false,
   })
-  type Row = { id: number; createdAt: string; sku: string; promId: string | null; prefix: string }
+  type Row = {
+    id: number
+    createdAt: string
+    sku: string
+    promId: string | null
+    prefix: string
+    prev: string[]
+  }
   const rows: Row[] = prods.docs.map((p) => {
     const catId = (typeof p.category === 'object' && p.category ? p.category.id : p.category) as
       number | null
@@ -142,6 +215,7 @@ async function main() {
       sku: p.sku as string,
       promId: (p.promId as string) ?? null,
       prefix,
+      prev: Array.isArray(p.previousSkus) ? (p.previousSkus as string[]) : [],
     }
   })
 
@@ -159,16 +233,15 @@ async function main() {
       seq++
       const newSku = formatSku(prefix, seq)
       newSkuById.set(r.id, newSku)
-      if (r.sku !== newSku) {
-        changed++
-        if (WRITE) await payload.update({ collection: 'products', id: r.id, data: { sku: newSku } })
-      }
+      if (r.sku !== newSku) changed++
     }
     nextSeq.set(prefix, seq + 1)
   }
+  const parked = WRITE ? await applySkus(rows, newSkuById) : 0
   const prefixCounts = [...byPrefix.entries()].map(([p, g]) => `${p}:${g.length}`).sort()
   log(
-    `B. products: ${rows.length} total, ${byPrefix.size} prefixes, ${changed} ${WRITE ? 'renumbered' : 'to renumber'}`,
+    `B. products: ${rows.length} total, ${byPrefix.size} prefixes, ${changed} ${WRITE ? 'renumbered' : 'to renumber'}` +
+      (parked ? ` (${parked} parked on a temporary code to break cycles)` : ''),
   )
   log(`   ${prefixCounts.join('  ')}`)
 
