@@ -30,7 +30,7 @@ export type AutoDescKey = (typeof AUTO_DESC_KEYS)[number]
 
 /** The starter / default in-stock template (also the global's defaultValue). */
 export const AUTO_DESC_DEFAULT = [
-  '{partType} для {car}. | {partType}.',
+  '{partType} для {car}. | {name}.',
   'Розташування: {position}.',
   'Підходить також на: {alsoFits}.',
   'Характеристики: {specs}.',
@@ -45,7 +45,7 @@ export const AUTO_DESC_DEFAULT = [
 
 /** Sold-part template: the same sentences without warranty, warehouse, dispatch. */
 export const AUTO_DESC_SOLD_DEFAULT = [
-  '{partType} для {car}. | {partType}.',
+  '{partType} для {car}. | {name}.',
   'Розташування: {position}.',
   'Підходить також на: {alsoFits}.',
   'Характеристики: {specs}.',
@@ -166,6 +166,7 @@ export function buildProductAutoDescVars(
 
   return {
     partType: obj<{ name?: string }>(product.partType)?.name ?? '',
+    name: product.name ?? '',
     car: carLabel(model),
     position: positionDisplay(product.position as Position | null | undefined),
     alsoFits,

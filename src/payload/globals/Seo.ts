@@ -139,7 +139,7 @@ export const Seo: GlobalConfig = {
           label: 'Опис товару (в наявності)',
           admin: {
             description:
-              'По реченню в рядку; рядок із порожньою підстановкою зникає; « | » — запасний варіант рядка. Токени: {partType} {car} {position} {alsoFits} {specs} {condition} {donorYear} {donorMileage} {oem} {sku} {warranty} {city} {shipTime}',
+              'По реченню в рядку; рядок із порожньою підстановкою зникає; « | » — запасний варіант рядка. Токени: {partType} {name} {car} {position} {alsoFits} {specs} {condition} {donorYear} {donorMileage} {oem} {sku} {warranty} {city} {shipTime}',
           },
         },
         {

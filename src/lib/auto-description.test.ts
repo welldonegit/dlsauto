@@ -103,6 +103,24 @@ describe('productAutoDescription', () => {
     expect(sold).toContain('Артикул: FR06-0002.')
   })
 
+  it('first line: «{partType} для {car}.» with a model, the product name without one', () => {
+    const withModel = product({
+      name: 'Рейка рульова Ford Ranger',
+      partType: { name: 'Рейка рульова' } as never,
+      model: { name: 'Ranger', brand: { name: 'Ford' } } as never,
+    })
+    const noModel = product({
+      name: 'Диски R16 6x139.7',
+      partType: { name: 'Диски' } as never,
+    })
+    for (const sold of [false, true]) {
+      expect(productAutoDescription(null, withModel, { sold })).toMatch(
+        /^Рейка рульова для Ford Ranger\. /,
+      )
+      expect(productAutoDescription(null, noModel, { sold })).toMatch(/^Диски R16 6x139\.7\. /)
+    }
+  })
+
   it('falls back to the code default when the template is empty', () => {
     const p = product({})
     expect(productAutoDescription({ productAutoDescription: '' }, p, { sold: false })).toBe(
