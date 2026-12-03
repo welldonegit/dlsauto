@@ -2,6 +2,8 @@ import http from 'node:http'
 
 import { assertRequiredEnv } from '@/lib/env-validate'
 import { log } from '@/integrations/http'
+import { isKeycrmEnabled } from '@/integrations/keycrm'
+import { runKeycrmNewProducts, runKeycrmOrderSync, runKeycrmReconcile } from '@/worker/keycrm'
 import { runMonopayReconcile } from '@/worker/monopay-reconcile'
 
 // Fail fast on missing DATABASE_URL / PAYLOAD_SECRET (deploy prep §5) before the
@@ -28,9 +30,8 @@ server.listen(PORT, () => {
 
 // Scheduler. The monoPay reconcile job (STAGE_MONOPAY §4) runs every 5 min over
 // OUR DB; it calls monobank only as a fallback (no webhook > 10 min, ≤ 3 times
-// per invoice) and releases expired reserves without any bank call. Other jobs —
-// KeyCRM/Prom polling, nightly stock reconciliation, dictionary refresh — land
-// here from stage 6. `void` + catch so a failed tick never crashes the worker.
+// per invoice) and releases expired reserves without any bank call. KeyCRM jobs
+// (stage 6) are below; Prom polling and dictionary refresh — later. `void` + catch so a failed tick never crashes the worker.
 let reconcileRunning = false
 function tickReconcile(): void {
   if (reconcileRunning) return // never overlap ticks
@@ -42,11 +43,64 @@ function tickReconcile(): void {
     })
 }
 
+/** Run `job` unless its previous run is still going (ticks never overlap). */
+function guarded(name: string, job: () => Promise<unknown>): () => void {
+  let running = false
+  return () => {
+    if (running) return
+    running = true
+    void job()
+      .catch((err) => log('keycrm', 'error', `${name} tick failed: ${String(err)}`))
+      .finally(() => {
+        running = false
+      })
+  }
+}
+
+/** Kyiv calendar date + hour (nightly full reconcile at 03:00 local). */
+function kyivNow(d = new Date()): { date: string; hour: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Kyiv',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(d)
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? ''
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) }
+}
+
+// KeyCRM (stage 6 §6). Off (`KEYCRM_ENABLED` ≠ true) → the jobs return at once.
+const KEYCRM_ORDER_SYNC_MS = 60_000
+const KEYCRM_RECONCILE_MS = 30 * 60_000
+const KEYCRM_NEW_PRODUCTS_MS = 10 * 60_000
+let lastFullReconcile = ''
+const tickOrderSync = guarded('order sync', () => runKeycrmOrderSync())
+const tickNewProducts = guarded('new products', () => runKeycrmNewProducts())
+const tickStock = guarded('stock reconcile', () => {
+  const k = kyivNow()
+  const full = k.hour === 3 && lastFullReconcile !== k.date
+  if (full) lastFullReconcile = k.date
+  return runKeycrmReconcile(full)
+})
+
 function startScheduler(): void {
   // First run shortly after boot (not at import/startup — §7), then every 5 min.
   setTimeout(tickReconcile, 30_000)
   setInterval(tickReconcile, RECONCILE_INTERVAL_MS)
   console.log(`[worker] scheduler started (monopay reconcile every ${RECONCILE_INTERVAL_MS}ms)`)
+
+  setTimeout(tickOrderSync, 45_000)
+  setInterval(tickOrderSync, KEYCRM_ORDER_SYNC_MS)
+  setTimeout(tickNewProducts, 90_000)
+  setInterval(tickNewProducts, KEYCRM_NEW_PRODUCTS_MS)
+  setTimeout(tickStock, 120_000)
+  // The 30-min tick also catches the 03:00 Kyiv hour for the nightly full pass.
+  setInterval(tickStock, KEYCRM_RECONCILE_MS)
+  console.log(
+    `[worker] keycrm jobs ${isKeycrmEnabled() ? 'ON' : 'off (KEYCRM_ENABLED≠true)'}: orders 1 min, new products 10 min, stock 30 min + nightly full`,
+  )
 }
 
 startScheduler()

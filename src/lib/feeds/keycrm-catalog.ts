@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import type { Payload, Where } from 'payload'
 
 import { productAutoDescription } from '@/lib/auto-description'
 import { getSiteUrl } from '@/lib/env'
@@ -26,7 +26,7 @@ export function productPhotoUrls(product: Product, siteUrl: string): string[] {
  */
 export async function loadKeycrmCatalogItems(
   payload: Payload,
-  opts: { first?: number } = {},
+  opts: { first?: number; where?: Where } = {},
 ): Promise<KeycrmCatalogItem[]> {
   const siteUrl = getSiteUrl()
   const [seo, settings, pickups] = await Promise.all([
@@ -43,6 +43,7 @@ export async function loadKeycrmCatalogItems(
       locale: 'uk',
       depth: 2,
       sort: 'sku',
+      ...(opts.where ? { where: opts.where } : {}),
       limit: Math.min(PAGE, want),
       page,
       overrideAccess: true,
