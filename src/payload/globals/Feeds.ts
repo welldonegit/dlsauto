@@ -9,6 +9,7 @@ import {
   type FeedPlatform,
 } from '@/lib/feeds/platforms'
 
+import { buildKeycrmCatalog } from '@/lib/feeds/keycrm-catalog'
 import type { Feed } from '@/payload-types'
 
 import { isAdminOrManager } from '../access'
@@ -95,6 +96,45 @@ const setNewSince: Endpoint = {
   },
 }
 
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+
+/** Today as YYYY-MM-DD (Kyiv) for file names. */
+function today(): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' }).format(new Date())
+}
+
+/** Positive integer from a query/form value, else undefined. */
+export function positiveInt(v: unknown): number | undefined {
+  const n = typeof v === 'string' ? Number(v.trim()) : typeof v === 'number' ? v : NaN
+  return Number.isInteger(n) && n > 0 ? n : undefined
+}
+
+export function xlsxResponse(file: Buffer, filename: string, extra: Record<string, string> = {}) {
+  return new Response(new Uint8Array(file), {
+    status: 200,
+    headers: {
+      'Content-Type': XLSX_MIME,
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'no-store',
+      ...extra,
+    },
+  })
+}
+
+/** KeyCRM catalog file: all products, or the first N (`?first=5`) for a trial. */
+const keycrmCatalog: Endpoint = {
+  path: '/keycrm-catalog',
+  method: 'get',
+  handler: async (req) => {
+    const denied = forbidUnlessStaff(req)
+    if (denied) return denied
+    const first = positiveInt(req.searchParams?.get('first') ?? undefined)
+    const { file, count } = await buildKeycrmCatalog(req.payload, { first })
+    const name = `keycrm-catalog-${today()}${first ? `-first-${first}` : ''}.xlsx`
+    return xlsxResponse(file, name, { 'X-Rows': String(count) })
+  },
+}
+
 export const Feeds: GlobalConfig = {
   slug: 'feeds',
   label: 'Фіди',
@@ -109,5 +149,5 @@ export const Feeds: GlobalConfig = {
     },
   },
   fields: FEED_PLATFORMS.map(platformGroup),
-  endpoints: [rotateKey, setNewSince],
+  endpoints: [rotateKey, setNewSince, keycrmCatalog],
 }

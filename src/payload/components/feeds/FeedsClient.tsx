@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { FEED_PLATFORM_LABEL, type FeedPlatform } from '@/lib/feeds/platforms'
 
+import { KeycrmCatalogBox } from './KeycrmCatalogBox'
 import { Card, mutedStyle, Section, warnStyle } from './ui'
 
 export type PlatformState = { hasKey: boolean; newSince: string | null }
@@ -46,6 +47,7 @@ export function FeedsClient({ platforms, siteUrl, siteIsLocal }: Props) {
                 Завантажувати такий файл у KeyCRM не можна (KeyCRM зберігає посилання, а не файли).
               </p>
             )}
+            <KeycrmCatalogBox />
             <PlatformKey platform="keycrm" state={platforms.keycrm} />
           </Card>
 
