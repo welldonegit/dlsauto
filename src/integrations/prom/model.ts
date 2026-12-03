@@ -2,8 +2,9 @@
  * Model (generation) resolution for the Prom import (Р60, Р48, Р11, Р49).
  *
  * Products have no model column; the generation is inferred from the Prom group
- * («Назва_групи») plus the compatibility characteristic («Сумісність з моделлю»)
- * and the years in the product name. Most groups map 1:1 (or twin / two-gen) to
+ * («Назва_групи») plus the compatibility characteristic («Сумісність з моделлю»);
+ * the product name (body index, twin, year span) picks the generation and beats
+ * the group (Р79). Most groups map 1:1 (or twin / two-gen) to
  * reference models via GROUP_MODEL. The 5 category-groups (disks, axles, gearbox,
  * engines, root) carry no model in the group name — resolved from compatibility,
  * always flagged for review (Р48). Tyres/disks don't need a model (Р49).
@@ -16,6 +17,8 @@ export type ModelLite = {
   gen?: string
   from?: number
   to?: number
+  /** Twin model slug (other brand, same car — Р11). */
+  twin?: string
 }
 
 export type ModelResolution = {
@@ -77,40 +80,138 @@ export function yearsIn(text: string): number[] {
   return out
 }
 
-/** Pick, among same-name generations, the one whose [from,to] covers a year. */
-function genByYear(cands: ModelLite[], name: string): ModelLite | null {
-  const years = yearsIn(name)
-  if (!years.length) return null
-  for (const y of years) {
-    const hit = cands.find((m) => m.from != null && y >= m.from && y <= (m.to ?? 9999))
-    if (hit) return hit
+const twoDigitYear = (yy: number) => (yy >= 50 ? 1900 + yy : 2000 + yy)
+
+/**
+ * Year span named in a text: 4-digit years plus short ranges «06-12», «98–06»
+ * and «2006-12». A short range counts only when it reads as model years
+ * (1985–2030, ascending, ≤ 20 years); «46/13», «3.692» or «R16-17» never do.
+ */
+export function yearSpan(text: string): { lo: number; hi: number } | null {
+  const ys = yearsIn(text)
+  for (const m of text.matchAll(
+    /(?<![\d.,/\p{L}-])((?:19|20)?\d{2})\s?[-–—]\s?(\d{2})(?![\d.,/-])/gu,
+  )) {
+    const a = m[1]
+    const b = Number(m[2])
+    let lo: number
+    let hi: number
+    if (a.length === 4) {
+      lo = Number(a)
+      hi = Math.floor(lo / 100) * 100 + b
+      if (hi < lo) hi += 100
+    } else {
+      lo = twoDigitYear(Number(a))
+      hi = twoDigitYear(b)
+    }
+    if (lo < 1985 || hi > 2030 || hi < lo || hi - lo > 20) continue
+    ys.push(lo, hi)
   }
-  return null
+  return ys.length ? { lo: Math.min(...ys), hi: Math.max(...ys) } : null
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Body index of a generation (D22, T31, III) as a whole word of the text. */
+function mentionsGen(text: string, gen: string): boolean {
+  // Indexes with a digit (D22, T31, E53) match in any case («d40»); Roman ones
+  // (III, IV) only in capitals, so lower-case words never count.
+  return /\d/.test(gen)
+    ? new RegExp(`(?<![\\p{L}\\d])${escapeRe(gen)}(?!\\d)`, 'iu').test(text)
+    : new RegExp(`(?<![\\p{L}\\d])${escapeRe(gen)}(?![\\p{L}\\d])`, 'u').test(text)
+}
+
+/** Model name as a word of the text; «BT-50» also matches «BT50» / «BT 50». */
+function mentionsName(text: string, name: string): boolean {
+  const body = name
+    .split(/[-\s]+/)
+    .map(escapeRe)
+    .join('[-\\s]?')
+  return new RegExp(`(?<![\\p{L}\\d])${body}(?![\\p{L}\\d])`, 'iu').test(text)
+}
+
+/** Twin models of a generation (other brand, same car — Р11), both directions. */
+function twinsOf(gen: ModelLite, models: ModelLite[]): ModelLite[] {
+  return models.filter((m) => m.slug !== gen.slug && (m.twin === gen.slug || gen.twin === m.slug))
+}
+
+/** Generations of the same model as `m` (same brand + name), reference order. */
+function generationsOf(m: ModelLite, models: ModelLite[]): ModelLite[] {
+  return models.filter((x) => x.brand === m.brand && x.name === m.name)
+}
+
+export type GenDecision = { gen: ModelLite | null; mixed: boolean }
+
+/** One name's verdict: decided generation, mixed signs, or nothing. */
+function decideInName(gens: ModelLite[], text: string, models: ModelLite[]): GenDecision {
+  const none: GenDecision = { gen: null, mixed: false }
+  const byIndex = gens.filter((g) => g.gen && mentionsGen(text, g.gen))
+  if (byIndex.length === 1) return { gen: byIndex[0], mixed: false }
+
+  // Twins of several generations named («B2500 BT-50») = fits them all.
+  const byTwin = gens.filter((g) =>
+    twinsOf(g, models).some((t) => t.name !== g.name && mentionsName(text, t.name)),
+  )
+  if (byTwin.length > 1) return none
+  const soft = new Set<ModelLite>(byTwin)
+
+  const span = yearSpan(text)
+  if (span) {
+    const fit = gens.filter(
+      (g) => g.from != null && span.lo >= g.from - 1 && span.hi <= (g.to ?? 9999) + 1,
+    )
+    if (fit.length === 1) soft.add(fit[0])
+    else {
+      // A span over several generations («1998–2012») or one boundary year
+      // («2006») = fits them all, decides nothing.
+      const overlap = gens.filter(
+        (g) => g.from != null && span.hi >= g.from && span.lo <= (g.to ?? 9999),
+      )
+      if (overlap.length > 1) return none
+    }
+  }
+  if (soft.size === 1) return { gen: [...soft][0], mixed: false }
+  return { gen: null, mixed: soft.size > 1 }
 }
 
 /**
- * Resolve the X-Trail-style two-generation group: a single gen token (T30/T31)
- * or a decisive year pins one; otherwise primary + the rest as alsoFits.
+ * Which of several generations of one model the product names point to
+ * (owner 03.12, STAGE_MODEL_GEN_FIX, Р79). Per name (uk, ru):
+ * 1. a body index (D22/D40, T30/T31…) of exactly one generation decides — over
+ *    years, twins and the Prom group;
+ * 2. otherwise the softer signs: a twin name (B2500 → old Ranger, BT-50 → new)
+ *    and a year span lying wholly inside one generation (±1 year). Twins or a
+ *    span of several generations, or a single boundary year (2005, 2006),
+ *    decide nothing. Twin and years for different generations → mixed.
+ * Names that decide differently (uk new, ru old) → mixed: keep the default,
+ * send to review.
  */
-function resolveGenSplit(slugs: string[], name: string, models: ModelLite[]): ModelResolution {
-  const cands = slugs.map((s) => models.find((m) => m.slug === s)).filter(Boolean) as ModelLite[]
-  const lower = name.toLowerCase()
-  // Pin by a gen token only when exactly one of the candidate gens is mentioned
-  // (a "T30-T31" name mentions both → ambiguous, fall through to the year range).
-  const tokenHits = cands.filter((m) => m.gen && lower.includes(m.gen.toLowerCase()))
-  if (tokenHits.length === 1) {
-    return { modelSlug: tokenHits[0].slug, alsoFitsSlugs: [], reasons: [] }
+export function decideGeneration(
+  gens: ModelLite[],
+  names: string[],
+  models: ModelLite[],
+): GenDecision {
+  const verdicts = names.filter(Boolean).map((n) => decideInName(gens, n, models))
+  if (verdicts.some((v) => v.mixed)) return { gen: null, mixed: true }
+  const decided = [...new Set(verdicts.map((v) => v.gen).filter((g): g is ModelLite => !!g))]
+  if (decided.length === 1) return { gen: decided[0], mixed: false }
+  return { gen: null, mixed: decided.length > 1 }
+}
+
+/**
+ * alsoFits once the generation is decided: the source list without the other
+ * generations and their twins, plus the decided generation's own twins
+ * (D22 keeps no Pathfinder R51; the new Ranger gets BT-50, not B2500).
+ */
+function alsoFitsFor(gen: ModelLite, source: string[], models: ModelLite[]): string[] {
+  const own = twinsOf(gen, models)
+  const drop = new Set<string>([gen.slug])
+  for (const o of generationsOf(gen, models)) {
+    if (o.slug === gen.slug) continue
+    drop.add(o.slug)
+    for (const t of twinsOf(o, models)) if (!own.includes(t)) drop.add(t.slug)
   }
-  // A year range fully inside one generation (±1y tolerance) pins it; a range
-  // that spans both (e.g. 2000–2014) stays primary + alsoFits.
-  const ys = yearsIn(name)
-  if (ys.length) {
-    const lo = Math.min(...ys)
-    const hi = Math.max(...ys)
-    const within = cands.find((m) => m.from != null && lo >= m.from - 1 && hi <= (m.to ?? 9999) + 1)
-    if (within) return { modelSlug: within.slug, alsoFitsSlugs: [], reasons: [] }
-  }
-  return { modelSlug: slugs[0], alsoFitsSlugs: slugs.slice(1), reasons: [] }
+  return [...new Set([...source.filter((s) => !drop.has(s)), ...own.map((t) => t.slug)])]
 }
 
 /** Match compatibility tokens («A|B|C») to reference models by name. */
@@ -130,7 +231,8 @@ function modelsFromCompat(compat: string, models: ModelLite[]): ModelLite[][] {
 /**
  * Resolve a product's model. `group` is «Назва_групи», `name` the uk name,
  * `compat` the «Сумісність з моделлю» value, `models` the reference list,
- * `partTypeName` the markup type (to skip model for tyres/disks).
+ * `partTypeName` the markup type (to skip model for tyres/disks), `nameAlt`
+ * the ru name (its index / twins / years count too).
  */
 export function resolveModel(
   group: string,
@@ -138,16 +240,31 @@ export function resolveModel(
   compat: string,
   models: ModelLite[],
   partTypeName = '',
+  nameAlt = '',
 ): ModelResolution {
   const g = group.trim()
+  const names = [name, nameAlt]
 
-  // 1. Known model-group.
+  // 1. Known model-group (Р60). The group gives the default; a name pointing to
+  //    another generation of the same model wins (Р79).
   const mapped = GROUP_MODEL[g]
   if (mapped) {
-    if (mapped.length > 1 && isTwoGenerationGroup(mapped, models)) {
-      return resolveGenSplit(mapped, name, models)
+    const primary = models.find((m) => m.slug === mapped[0])
+    const gens = primary ? generationsOf(primary, models) : []
+    if (gens.length > 1) {
+      const d = decideGeneration(gens, names, models)
+      if (d.gen) {
+        return {
+          modelSlug: d.gen.slug,
+          alsoFitsSlugs: alsoFitsFor(d.gen, mapped, models),
+          reasons: [],
+        }
+      }
+      if (d.mixed) {
+        return { modelSlug: mapped[0], alsoFitsSlugs: mapped.slice(1), reasons: ['model'] }
+      }
     }
-    // Twin pair (different models): primary + alsoFits, no review.
+    // Twin pair, single generation or a span over both: primary + rest.
     return { modelSlug: mapped[0], alsoFitsSlugs: mapped.slice(1), reasons: [] }
   }
 
@@ -158,26 +275,22 @@ export function resolveModel(
 
   // 3. Category-group or unknown group — resolve from compatibility, review (Р48).
   const groups = modelsFromCompat(compat, models)
-  const flat = groups.flat()
+  const flat = [...new Set(groups.flat().map((m) => m.slug))]
   if (!flat.length) {
     return { modelSlug: null, alsoFitsSlugs: [], reasons: ['model'] }
   }
-  // Primary: first token; disambiguate its generation by year when needed.
+  // Primary: first token; when it names several generations, the name decides.
   const first = groups.find((cands) => cands.length > 0) ?? []
-  let primary: ModelLite | null = null
-  if (first.length === 1) primary = first[0]
-  else if (first.length > 1) primary = genByYear(first, name) ?? first[0]
-  const alsoFits = flat.filter((m) => m.slug !== primary?.slug).map((m) => m.slug)
+  const decided = first.length > 1 ? decideGeneration(first, names, models).gen : null
+  const primary = decided ?? first[0] ?? null
+  // alsoFits is recomputed only when the name moved the generation off the default.
+  const moved = decided && decided.slug !== first[0]?.slug ? decided : null
   return {
     modelSlug: primary?.slug ?? null,
-    alsoFitsSlugs: [...new Set(alsoFits)],
+    alsoFitsSlugs: moved
+      ? alsoFitsFor(moved, flat, models)
+      : flat.filter((s) => s !== primary?.slug),
     // Category-group model is always a best guess → human confirms (Р48).
     reasons: ['model'],
   }
-}
-
-/** True when the mapped slugs are generations of the SAME model (X-Trail). */
-function isTwoGenerationGroup(slugs: string[], models: ModelLite[]): boolean {
-  const names = slugs.map((s) => models.find((m) => m.slug === s)?.name)
-  return names.every((n) => n && n === names[0])
 }

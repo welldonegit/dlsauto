@@ -150,6 +150,7 @@ function buildRecords(exportRows: string[][], markupRows: string[][]) {
       charValue(ex, 'Сумісність з моделлю'),
       MODELS,
       partTypeName,
+      ex.nameRu,
     )
     model.reasons.forEach((r) => reasons.add(r))
 

@@ -22,10 +22,16 @@ const MODELS: ModelLite[] = [
   },
   { brand: 'Nissan', name: 'X-Trail', slug: 'x-trail-t30-2001', gen: 'T30', from: 2001, to: 2007 },
   { brand: 'Nissan', name: 'X-Trail', slug: 'x-trail-t31-2007', gen: 'T31', from: 2007, to: 2014 },
-  { brand: 'Ford', name: 'Ranger', slug: 'ranger-1998', from: 1998, to: 2006 },
-  { brand: 'Ford', name: 'Ranger', slug: 'ranger-2006', from: 2006, to: 2012 },
-  { brand: 'Mazda', name: 'B2500', slug: 'b2500-1998', from: 1998, to: 2006 },
+  { brand: 'Ford', name: 'Ranger', slug: 'ranger-1998', from: 1998, to: 2006, twin: 'b2500-1998' },
+  { brand: 'Ford', name: 'Ranger', slug: 'ranger-2006', from: 2006, to: 2012, twin: 'bt-50-2006' },
+  { brand: 'Mazda', name: 'B2500', slug: 'b2500-1998', from: 1998, to: 2006, twin: 'ranger-1998' },
+  { brand: 'Mazda', name: 'BT-50', slug: 'bt-50-2006', from: 2006, to: 2012, twin: 'ranger-2006' },
+  { brand: 'Mitsubishi', name: 'L200', slug: 'l200-iii-1996', gen: 'III', from: 1996, to: 2005 },
+  { brand: 'Mitsubishi', name: 'L200', slug: 'l200-iv-2005', gen: 'IV', from: 2005, to: 2015 },
 ]
+// Twins as in the reference (Р11): D40 ↔ Pathfinder R51.
+MODELS[1].twin = 'pathfinder-r51-2005'
+MODELS[2].twin = 'navara-d40-2005'
 
 describe('resolveAvailability (Р57/Р58)', () => {
   it('«+» and «!» are in stock', () => {
@@ -136,6 +142,103 @@ describe('resolveModel (Р60)', () => {
     const r = resolveModel('Корневая группа', 'Якась деталь', '', MODELS)
     expect(r.modelSlug).toBeNull()
     expect(r.reasons).toContain('model')
+  })
+})
+
+describe('resolveModel — generation from the name (Р79, owner 03.12)', () => {
+  it('body index beats years: «D22» with D40 years → D22', () => {
+    const r = resolveModel(
+      'Nissan navara pathfinder r51',
+      'Капот Nissan NAVARA D22 2005-2015',
+      '',
+      MODELS,
+    )
+    expect(r.modelSlug).toBe('navara-d22-1997')
+  })
+  it('a single boundary year decides nothing (2005 is both D22 and D40)', () => {
+    const r = resolveModel('Мосты,Редукторы', 'Міст задній Nissan Navara 2005', 'Navara', MODELS)
+    expect(r.modelSlug).toBe('navara-d22-1997') // the compat default, not «by year»
+    expect(r.alsoFitsSlugs).toEqual(['navara-d40-2005'])
+  })
+  it('two-digit years count: «L-200 05-15» → L200 IV', () => {
+    const r = resolveModel('АКПП/МКПП', 'КПП механічна Mitsubishi L-200 05-15', 'L200', MODELS)
+    expect(r.modelSlug).toBe('l200-iv-2005')
+    expect(r.alsoFitsSlugs).toEqual([])
+  })
+  it('the name beats the Prom model-group; alsoFits follows the new generation', () => {
+    const r = resolveModel(
+      'Nissan navara pathfinder r51',
+      'Рульовий редуктор Nissan NAVARA D22 49200VK91B',
+      '',
+      MODELS,
+    )
+    expect(r.modelSlug).toBe('navara-d22-1997')
+    expect(r.alsoFitsSlugs).toEqual([]) // no Pathfinder R51 on a D22
+    expect(r.reasons).toEqual([])
+  })
+  it('mixed signs (B2500 = old, 2006–2012 = new) keep the group model → review', () => {
+    const r = resolveModel(
+      'Ford Ranger / Mazda B2500 1998–2006',
+      'Маточина передня Ford Ranger Mazda B2500 2.5 DTi 2006-2012 3666526',
+      '',
+      MODELS,
+    )
+    expect(r.modelSlug).toBe('ranger-1998')
+    expect(r.alsoFitsSlugs).toEqual(['b2500-1998'])
+    expect(r.reasons).toEqual(['model'])
+  })
+  it('uk and ru names pointing to different generations → mixed', () => {
+    const r = resolveModel(
+      'Ford Ranger / Mazda B2500 1998–2006',
+      'Фара ліва Ford Ranger Mazda BT-50 2006-2012',
+      '',
+      MODELS,
+      '',
+      'Фара левая Ford Ranger Mazda B2500 2.5 DTi 1998-2006',
+    )
+    expect(r.modelSlug).toBe('ranger-1998')
+    expect(r.reasons).toEqual(['model'])
+  })
+  it('no signs (or signs for both generations) → as before', () => {
+    const plain = resolveModel(
+      'Ford Ranger / Mazda B2500 1998–2006',
+      'Стартер Ford Ranger',
+      '',
+      MODELS,
+    )
+    expect(plain).toEqual({
+      modelSlug: 'ranger-1998',
+      alsoFitsSlugs: ['b2500-1998'],
+      reasons: [],
+    })
+    const both = resolveModel(
+      'Ford Ranger / Mazda B2500 1998–2006',
+      'Стартер Ford Ranger Mazda B2500 BT-50 2.5D 1998–2012 4348654',
+      '',
+      MODELS,
+    )
+    expect(both).toEqual(plain)
+  })
+  it('ND22-0001 (investigation 03.12): D40 axle in «Мосты,Редукторы» → D40, not D22', () => {
+    const r = resolveModel(
+      'Мосты,Редукторы',
+      'Задній міст Nissan Navara D40 2.5 YD25DDTi 2005–2015 3.692 46/13 сумісний з Nissan Pathfinder R51',
+      'Navara|Pathfinder',
+      MODELS,
+    )
+    expect(r.modelSlug).toBe('navara-d40-2005')
+    expect(r.alsoFitsSlugs).toEqual(['pathfinder-r51-2005'])
+    expect(r.reasons).toEqual(['model']) // category group stays on review (Р48)
+  })
+  it('FR98-0001 (investigation 03.12): 2006–2012 gearbox → new Ranger + BT-50', () => {
+    const r = resolveModel(
+      'АКПП/МКПП',
+      'Механічна КПП Ford Ranger 2.5 DiTDCi / Mazda BT-50 2.5D 2006–2012 1490758',
+      'Ranger',
+      MODELS,
+    )
+    expect(r.modelSlug).toBe('ranger-2006')
+    expect(r.alsoFitsSlugs).toEqual(['bt-50-2006'])
   })
 })
 
