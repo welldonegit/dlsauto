@@ -76,6 +76,13 @@ services:
       # Prod is public — no site-wide password (BASIC_AUTH_* unset = disabled).
       # Uploaded media lives on a persistent named volume, not the container FS.
       MEDIA_DIR: /data/media
+      # KeyCRM (stage 6, .env.example). Off by default; turn on in ONE environment
+      # only — stage and prod would share the same live KeyCRM account.
+      KEYCRM_ENABLED: ${KEYCRM_ENABLED:-false}
+      KEYCRM_API_URL: ${KEYCRM_API_URL:-}
+      KEYCRM_API_KEY: ${KEYCRM_API_KEY:-}
+      KEYCRM_STOCK_WEBHOOK_SECRET: ${KEYCRM_STOCK_WEBHOOK_SECRET:-}
+      KEYCRM_ORDER_WEBHOOK_SECRET: ${KEYCRM_ORDER_WEBHOOK_SECRET:-}
     volumes:
       # Медиа — bind-mount в каталог хоста (одно место: сюда же пишет импорт,
       # отсюда читает бэкап, сюда кладёт rsync готовую папку). Каталог создаёт
@@ -123,6 +130,15 @@ services:
       # Same media volume as web: the Prom import (run from the worker image)
       # writes uploads here; web serves them from the same path.
       MEDIA_DIR: /data/media
+      # KeyCRM jobs (stage 6): order sync, stock reconcile, new products.
+      KEYCRM_ENABLED: ${KEYCRM_ENABLED:-false}
+      KEYCRM_API_URL: ${KEYCRM_API_URL:-}
+      KEYCRM_API_KEY: ${KEYCRM_API_KEY:-}
+      KEYCRM_SOURCE_ID: ${KEYCRM_SOURCE_ID:-}
+      KEYCRM_WAREHOUSE_ID: ${KEYCRM_WAREHOUSE_ID:-}
+      # The worker drops the web cache after stock changes (ADR 0009) via the
+      # internal network.
+      WEB_INTERNAL_URL: http://web:3000
     volumes:
       # Медиа — bind-mount в каталог хоста (одно место: сюда же пишет импорт,
       # отсюда читает бэкап, сюда кладёт rsync готовую папку). Каталог создаёт
