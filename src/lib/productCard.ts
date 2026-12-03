@@ -1,5 +1,6 @@
 import type { ProductCardData } from '@/components/ProductCard'
 import type { Locale } from '@/i18n/config'
+import { hasRichText, showManualDescription } from '@/lib/description'
 import { availability, modelYears } from '@/lib/rules'
 import type { Media, Model, Product } from '@/payload-types'
 
@@ -112,7 +113,12 @@ export function toProductCardData(
     specs: categorySpecRows(p),
     condition: p.conditionText ?? null,
     conditionLabel: p.conditionLabel ? (COND_LABEL[p.conditionLabel] ?? null) : null,
-    description: p.description ?? null,
+    // Only what the quick view renders: the manual description travels with the
+    // card only when the product opts in (showDescription). Hidden Prom texts stay
+    // in the DB/search, never in the page's card data (03.12).
+    description: showManualDescription(p.showDescription, hasRichText(p.description))
+      ? p.description
+      : null,
     showDescription: p.showDescription ?? true,
     video: videoUrl(p.photos),
   }

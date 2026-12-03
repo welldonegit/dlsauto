@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { categorySpecRows } from './productCard'
+import { categorySpecRows, toProductCardData } from './productCard'
 import type { Product } from '@/payload-types'
 
 // `categorySpecRows` is the single source of the «Характеристики» rows for both
@@ -82,5 +82,35 @@ describe('categorySpecRows — shared «Характеристики» list', ()
     // `specs: categorySpecRows(p)` — same call, same input → same list.
     expect(categorySpecRows(product)).toEqual(categorySpecRows(product))
     expect(categorySpecRows(product)).toEqual([{ k: 'Розмір шини', v: '245/75 R16' }])
+  })
+})
+
+describe('toProductCardData — description travels only when shown (03.12)', () => {
+  const doc = {
+    root: {
+      children: [{ type: 'paragraph', children: [{ type: 'text', text: 'Маємо в Наявності' }] }],
+    },
+  } as unknown as Product['description']
+  const prod = (showDescription: boolean | null): Product =>
+    ({
+      id: 1,
+      sku: 'TD-0001',
+      name: 'Диски',
+      price: 1,
+      status: 'in_stock',
+      quantity: 1,
+      description: doc,
+      showDescription,
+    }) as unknown as Product
+
+  it('omits description when the product hides it (Prom imports)', () => {
+    const card = toProductCardData(prod(false), 'uk', () => null)
+    expect(card.description).toBeNull()
+    expect(JSON.stringify(card)).not.toContain('Маємо в Наявності')
+  })
+
+  it('keeps description when shown (flag on or unset)', () => {
+    expect(toProductCardData(prod(true), 'uk', () => null).description).toBe(doc)
+    expect(toProductCardData(prod(null), 'uk', () => null).description).toBe(doc)
   })
 })
