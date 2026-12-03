@@ -183,45 +183,53 @@ describe('Prom code replacement (STAGE_FEEDS_1 §4)', () => {
       .map((l) => l.split(','))
       .map(([promId, , , sku]) => ({ promId, sku }))
 
-  it.skipIf(!real)('20.11 export: only the two columns change, 2 rows untouched', () => {
-    const src = readFileSync(EXPORT)
-    const { file, summary } = replacePromCodes(src, realProducts())
-    expect(summary.rowsTotal).toBe(1407)
-    expect(summary.matched).toBe(1405)
-    expect(summary.rowsChanged).toBe(1405)
-    expect(summary.unmatchedPromIds).toEqual(['3038399837', '3228188941'])
-    // Code column A, «Ідентифікатор_товару» column Z (this export's layout).
-    assertOnlyColumnsChanged(src, file, ['A', 'Z'])
-    const entries = readZip(src)
-    const shared = readSharedStrings(entries)
-    const part = sheetPartByName(entries, 'Export Products Sheet') as string
-    const before = cellsByRow(
-      entryContent(entries.find((e) => e.name === part) as ZipEntry).toString('utf8'),
-    )
-    const afterEntries = readZip(file)
-    const after = cellsByRow(
-      entryContent(afterEntries.find((e) => e.name === part) as ZipEntry).toString('utf8'),
-    )
-    // Unmatched rows are byte-identical; matched rows carry the sku in A and Z.
-    let changed = 0
-    for (const [r, cells] of after) {
-      if (r === 1) continue
-      const id = cellValue(rowCells(`<row>${cells.get('Y')}</row>`)[0], shared)
-      const sku = realProducts().find((p) => p.promId === id)?.sku
-      if (!sku) {
-        expect([...cells.entries()]).toEqual([...(before.get(r) as Map<string, string>).entries()])
-        continue
+  it.skipIf(!real)(
+    '20.11 export: only the two columns change, 2 rows untouched',
+    () => {
+      const src = readFileSync(EXPORT)
+      const { file, summary } = replacePromCodes(src, realProducts())
+      expect(summary.rowsTotal).toBe(1407)
+      expect(summary.matched).toBe(1405)
+      expect(summary.rowsChanged).toBe(1405)
+      expect(summary.unmatchedPromIds).toEqual(['3038399837', '3228188941'])
+      // Code column A, «Ідентифікатор_товару» column Z (this export's layout).
+      assertOnlyColumnsChanged(src, file, ['A', 'Z'])
+      const entries = readZip(src)
+      const shared = readSharedStrings(entries)
+      const part = sheetPartByName(entries, 'Export Products Sheet') as string
+      const before = cellsByRow(
+        entryContent(entries.find((e) => e.name === part) as ZipEntry).toString('utf8'),
+      )
+      const afterEntries = readZip(file)
+      const after = cellsByRow(
+        entryContent(afterEntries.find((e) => e.name === part) as ZipEntry).toString('utf8'),
+      )
+      // Unmatched rows are byte-identical; matched rows carry the sku in A and Z.
+      let changed = 0
+      for (const [r, cells] of after) {
+        if (r === 1) continue
+        const id = cellValue(rowCells(`<row>${cells.get('Y')}</row>`)[0], shared)
+        const sku = realProducts().find((p) => p.promId === id)?.sku
+        if (!sku) {
+          expect([...cells.entries()]).toEqual([
+            ...(before.get(r) as Map<string, string>).entries(),
+          ])
+          continue
+        }
+        for (const col of ['A', 'Z']) {
+          expect(cellValue(rowCells(`<row>${cells.get(col)}</row>`)[0], shared)).toBe(sku)
+          const old = before.get(r)?.get(col)
+          if ((old ? cellValue(rowCells(`<row>${old}</row>`)[0], shared) : '') !== sku) changed++
+        }
       }
-      for (const col of ['A', 'Z']) {
-        expect(cellValue(rowCells(`<row>${cells.get(col)}</row>`)[0], shared)).toBe(sku)
-        const old = before.get(r)?.get(col)
-        if ((old ? cellValue(rowCells(`<row>${old}</row>`)[0], shared) : '') !== sku) changed++
-      }
-    }
-    expect(summary.changedCells).toBe(changed)
-    console.info(`[code-replace] 20.11 export: ${summary.changedCells} cells changed`)
+      expect(summary.changedCells).toBe(changed)
+      console.info(`[code-replace] 20.11 export: ${summary.changedCells} cells changed`)
 
-    const trial = replacePromCodes(src, realProducts(), { trial: { first: 5 } })
-    expect(readWorkbook(trial.file)[0].rows).toHaveLength(6)
-  })
+      const trial = replacePromCodes(src, realProducts(), { trial: { first: 5 } })
+      expect(readWorkbook(trial.file)[0].rows).toHaveLength(6)
+      // Own limit: the full 1407-row file takes ~3 s alone and ~14 s with the
+      // whole suite running in parallel (default 5 s is not enough).
+    },
+    60_000,
+  )
 })
