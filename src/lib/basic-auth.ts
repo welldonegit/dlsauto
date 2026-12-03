@@ -5,10 +5,11 @@
  * everything else — the Payload admin keeps its own login on top.
  *
  * Enabled purely by presence of both env vars: prod leaves them unset, so this
- * is a no-op there. Two paths stay open so the deployment keeps working:
+ * is a no-op there. These paths stay open so the deployment keeps working:
  *   - /api/health          — container/uptime monitoring,
- *   - /api/webhooks/*       — inbound callbacks (monoPay, …) from external callers
- *                            that cannot send our basic-auth credentials.
+ *   - /api/webhooks/*       — inbound callbacks (monoPay, KeyCRM) from external callers
+ *                            that cannot send our basic-auth credentials,
+ *   - /api/internal/revalidate — worker → web cache drop (own token, stage 6).
  *
  * Pure and env-injectable so it unit-tests without a request object; the
  * middleware builds the 401 response from the decision.
@@ -16,12 +17,16 @@
 
 export type BasicAuthDecision =
   | 'disabled' // not configured → site is open
-  | 'exempt' // path is always-open (health, webhooks)
+  | 'exempt' // path is always-open (health, webhooks, internal revalidate)
   | 'ok' // valid credentials
   | 'unauthorized' // missing/wrong credentials → challenge
 
 export function isBasicAuthExempt(pathname: string): boolean {
-  return pathname === '/api/health' || pathname.startsWith('/api/webhooks/')
+  return (
+    pathname === '/api/health' ||
+    pathname.startsWith('/api/webhooks/') ||
+    pathname === '/api/internal/revalidate'
+  )
 }
 
 /** Decode a `Basic base64(user:pass)` Authorization header. */

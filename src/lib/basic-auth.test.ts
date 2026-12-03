@@ -56,9 +56,12 @@ describe('evaluateBasicAuth', () => {
 })
 
 describe('isBasicAuthExempt', () => {
-  it('matches only health and webhooks', () => {
+  it('matches only health, webhooks and the internal revalidate', () => {
     expect(isBasicAuthExempt('/api/health')).toBe(true)
     expect(isBasicAuthExempt('/api/webhooks/monopay')).toBe(true)
+    expect(isBasicAuthExempt('/api/webhooks/keycrm/stock/x')).toBe(true)
+    expect(isBasicAuthExempt('/api/internal/revalidate')).toBe(true)
+    expect(isBasicAuthExempt('/api/internal/other')).toBe(false)
     expect(isBasicAuthExempt('/api/novaposhta')).toBe(false)
     expect(isBasicAuthExempt('/')).toBe(false)
   })
