@@ -282,7 +282,7 @@ Prod создаётся так же, но из `deploy/dokploy/prod.compose.yml`
 
 Интеграции (по мере подключения, можно позже — сайт работает и без них):
 `MONOPAY_TOKEN`, `RESEND_API_KEY`, `EMAIL_FROM`,
-`KEYCRM_API_URL`/`KEYCRM_API_KEY`/`KEYCRM_WEBHOOK_SECRET`, `PROM_API_TOKEN`,
+`KEYCRM_ENABLED`/`KEYCRM_API_URL`/`KEYCRM_API_KEY`/`KEYCRM_SOURCE_ID`/`KEYCRM_WAREHOUSE_ID`/`KEYCRM_STOCK_WEBHOOK_SECRET`/`KEYCRM_ORDER_WEBHOOK_SECRET`, `PROM_API_TOKEN`,
 `NOVAPOSHTA_API_KEY`, `DELIVERY_API_KEY`, `SENTRY_DSN`.
 
 > **Чего задавать НЕ нужно:**

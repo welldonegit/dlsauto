@@ -25,6 +25,7 @@ import * as migration_20261202_163232_drop_product_slug_unique from './20261202_
 import * as migration_20261203_082124_auto_description from './20261203_082124_auto_description';
 import * as migration_20261203_122910_desc_name_fallback from './20261203_122910_desc_name_fallback';
 import * as migration_20261203_161022_feeds_global from './20261203_161022_feeds_global';
+import * as migration_20261203_203829_keycrm_sync_fields from './20261203_203829_keycrm_sync_fields';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20261203_161022_feeds_global.up,
     down: migration_20261203_161022_feeds_global.down,
-    name: '20261203_161022_feeds_global'
+    name: '20261203_161022_feeds_global',
+  },
+  {
+    up: migration_20261203_203829_keycrm_sync_fields.up,
+    down: migration_20261203_203829_keycrm_sync_fields.down,
+    name: '20261203_203829_keycrm_sync_fields'
   },
 ];

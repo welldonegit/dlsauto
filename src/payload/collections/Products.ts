@@ -163,6 +163,22 @@ export const Products: CollectionConfig = {
       ],
     },
     {
+      // KeyCRM ids (stage 6, KEYCRM_PLAN §3.4 п. 1). The stock webhook carries the
+      // offer id; our sku can change (previousSkus), while KeyCRM changes a sku only
+      // by product id. Filled by the worker (new product) or `keycrm:link-ids`.
+      name: 'keycrmOfferId',
+      type: 'number',
+      index: true,
+      admin: { hidden: true, readOnly: true },
+      label: 'KeyCRM offer ID',
+    },
+    {
+      name: 'keycrmProductId',
+      type: 'number',
+      admin: { hidden: true, readOnly: true },
+      label: 'KeyCRM product ID',
+    },
+    {
       name: 'oem',
       type: 'array',
       label: 'OEM-номери',

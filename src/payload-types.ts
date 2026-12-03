@@ -414,6 +414,8 @@ export interface Product {
    * Необовʼязково.
    */
   promId?: string | null;
+  keycrmOfferId?: number | null;
+  keycrmProductId?: number | null;
   oem?:
     | {
         number: string;
@@ -1007,6 +1009,11 @@ export interface Order {
   keycrmId?: string | null;
   status?: string | null;
   syncStatus?: ('pending' | 'synced' | 'failed') | null;
+  syncAttempts?: number | null;
+  syncedAt?: string | null;
+  keycrmStatusId?: number | null;
+  keycrmStatusChangedAt?: string | null;
+  syncError?: string | null;
   items?:
     | {
         product?: (number | null) | Product;
@@ -1025,6 +1032,8 @@ export interface Order {
     warehouse?: string | null;
     point?: (number | null) | PickupPoint;
     address?: string | null;
+    cityRef?: string | null;
+    warehouseRef?: string | null;
   };
   payment?: {
     type?: string | null;
@@ -1377,6 +1386,8 @@ export interface ProductsSelect<T extends boolean = true> {
   _order?: T;
   sku?: T;
   promId?: T;
+  keycrmOfferId?: T;
+  keycrmProductId?: T;
   oem?:
     | T
     | {
@@ -1868,6 +1879,11 @@ export interface OrdersSelect<T extends boolean = true> {
   keycrmId?: T;
   status?: T;
   syncStatus?: T;
+  syncAttempts?: T;
+  syncedAt?: T;
+  keycrmStatusId?: T;
+  keycrmStatusChangedAt?: T;
+  syncError?: T;
   items?:
     | T
     | {
@@ -1890,6 +1906,8 @@ export interface OrdersSelect<T extends boolean = true> {
         warehouse?: T;
         point?: T;
         address?: T;
+        cityRef?: T;
+        warehouseRef?: T;
       };
   payment?:
     | T

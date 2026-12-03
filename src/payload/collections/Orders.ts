@@ -51,6 +51,25 @@ export const Orders: CollectionConfig = {
       ],
     },
     {
+      // KeyCRM sync state (stage 6, KEYCRM_PLAN §3.4 п. 3–4). The worker retries
+      // pending/failed orders with a growing pause; the last error is shown here.
+      // `keycrmStatusChangedAt` = status_changed_at of the last applied status
+      // webhook — an older retry is ignored (Р87).
+      type: 'row',
+      fields: [
+        { name: 'syncAttempts', type: 'number', defaultValue: 0, label: 'Спроб синхронізації' },
+        { name: 'syncedAt', type: 'date', label: 'Синхронізовано (дата)' },
+        { name: 'keycrmStatusId', type: 'number', label: 'KeyCRM status ID' },
+        {
+          name: 'keycrmStatusChangedAt',
+          type: 'date',
+          admin: { hidden: true },
+          label: 'KeyCRM — час останньої зміни статусу',
+        },
+      ],
+    },
+    { name: 'syncError', type: 'text', label: 'Помилка синхронізації' },
+    {
       name: 'items',
       type: 'array',
       label: 'Позиції',
@@ -93,6 +112,10 @@ export const Orders: CollectionConfig = {
           label: 'Пункт самовивозу',
         },
         { name: 'address', type: 'text', label: 'Адреса' },
+        // Carrier refs from the checkout autocomplete (stage 6, KEYCRM_PLAN §3.4 п. 2):
+        // a Nova Poshta warehouse ref goes to KeyCRM as `shipping.warehouse_ref`.
+        { name: 'cityRef', type: 'text', label: 'Ref міста перевізника' },
+        { name: 'warehouseRef', type: 'text', label: 'Ref відділення перевізника' },
       ],
     },
     {

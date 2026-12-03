@@ -198,7 +198,7 @@ pnpm import:prom --write    # запись: создаёт товары и ка�
 1. **Переменные окружения** (Dokploy env, не `.env`): `DOMAIN`, `SITE_ENV`, `DATABASE_URL`,
    `PAYLOAD_SECRET` (длинный рандом), `PAYLOAD_ADMIN_EMAIL` / `PAYLOAD_ADMIN_PASSWORD` (первый
    админ на пустой БД), `MEDIA_DIR`; интеграции — по мере подключения (`NOVAPOSHTA_API_KEY`, `DELIVERY_API_KEY`,
-   `MONOPAY_TOKEN`, `RESEND_API_KEY`/`EMAIL_FROM`, `KEYCRM_API_URL`/`KEYCRM_API_KEY`/`KEYCRM_WEBHOOK_SECRET`,
+   `MONOPAY_TOKEN`, `RESEND_API_KEY`/`EMAIL_FROM`, `KEYCRM_ENABLED`/`KEYCRM_API_URL`/`KEYCRM_API_KEY`/`KEYCRM_SOURCE_ID`/`KEYCRM_WAREHOUSE_ID`/`KEYCRM_STOCK_WEBHOOK_SECRET`/`KEYCRM_ORDER_WEBHOOK_SECRET`,
    `PROM_API_TOKEN`, `TELEGRAM_*`). Ключ подписи вебхука monoPay как env **не нужен** — берётся
    автоматически и хранится в БД (`settings`). Актуальный список — `.env.example`.
 2. **Порядок наполнения:** `pnpm db:migrate` → `pnpm db:seed` (справочники/страницы/настройки, без
