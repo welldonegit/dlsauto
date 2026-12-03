@@ -463,6 +463,9 @@ async function writeAll(
         : {}),
       ...(r.oem.length ? { oem: r.oem.map((number) => ({ number })) } : {}),
       ...(r.descUk.length ? { description: linesToRichText(r.descUk) } : {}),
+      // Prom descriptions are chopped; the site builds the «Опис» from data. Keep
+      // the imported text in the DB/search but hide it (owner 03.12).
+      showDescription: false,
       conditionLabel: 'used',
       conditionText: r.conditionText,
       ...(r.isOriginal ? { isOriginal: r.isOriginal } : {}),

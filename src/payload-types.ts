@@ -481,6 +481,10 @@ export interface Product {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Автоматичний абзац будується з даних товару завжди. Увімкніть, щоб під ним показати ще й цей ручний опис.
+   */
+  showDescription?: boolean | null;
   conditionLabel: 'used_checked' | 'used' | 'used_defects' | 'new';
   isOriginal?: ('original' | 'analog') | null;
   /**
@@ -1395,6 +1399,7 @@ export interface ProductsSelect<T extends boolean = true> {
   alsoFits?: T;
   donor?: T;
   description?: T;
+  showDescription?: T;
   conditionLabel?: T;
   isOriginal?: T;
   conditionText?: T;
@@ -2198,6 +2203,14 @@ export interface Seo {
    */
   productSoldDescription?: string | null;
   /**
+   * По реченню в рядку; рядок із порожньою підстановкою зникає; « | » — запасний варіант рядка. Токени: {partType} {car} {position} {alsoFits} {specs} {condition} {donorYear} {donorMileage} {oem} {sku} {warranty} {city} {shipTime}
+   */
+  productAutoDescription?: string | null;
+  /**
+   * Ті самі рядки без гарантії, складу й відправки. Токени — як вище.
+   */
+  productAutoDescriptionSold?: string | null;
+  /**
    * Заголовок (~60 знаків). Токени: {title}
    */
   pageTitle?: string | null;
@@ -2328,6 +2341,8 @@ export interface SeoSelect<T extends boolean = true> {
   productDescription?: T;
   productSoldTitle?: T;
   productSoldDescription?: T;
+  productAutoDescription?: T;
+  productAutoDescriptionSold?: T;
   pageTitle?: T;
   pageDescription?: T;
   updatedAt?: T;

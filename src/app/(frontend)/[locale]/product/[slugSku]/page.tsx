@@ -19,6 +19,8 @@ import {
   getSeo,
   getSettings,
 } from '@/lib/data'
+import { productAutoDescription, richTextToText } from '@/lib/auto-description'
+import { hasRichText, showManualDescription } from '@/lib/description'
 import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
 import { relatedTypesOf, toReco } from '@/lib/reco'
 import { availability } from '@/lib/rules'
@@ -136,12 +138,14 @@ export default async function ProductRoutePage({
     donorId: idOf(product.donor),
   }
 
-  const [pool, brandsRaw, modelsByBrand, settings, reviews] = await Promise.all([
+  const [pool, brandsRaw, modelsByBrand, settings, reviews, seo, pickupPoints] = await Promise.all([
     getRecoCandidates(recoIds, loc),
     getBrands(),
     getModelsGroupedByBrand(loc),
     getSettings(loc),
     getReviewsForProduct(product.id),
+    getSeo(loc),
+    getPickupPoints(loc),
   ])
 
   const brands: BrandOpt[] = brandsRaw
@@ -159,6 +163,23 @@ export default async function ProductRoutePage({
     quantity: product.quantity,
     inReserve: product.inReserve ?? 0,
   })
+
+  // «Опис» built from the product data (owner 03.12): auto paragraph, then the
+  // manual description only when the product opts in. The same text feeds the
+  // schema.org `description` (the Prom text is no longer used there).
+  const defaultCity = (pickupPoints.find((p) => p.isDefault) ?? pickupPoints[0])?.name ?? null
+  const autoDescription = productAutoDescription(seo, product, {
+    sold: avail === 'sold',
+    cutoffHour: settings.dispatchCutoffHour ?? null,
+    defaultCity,
+  })
+  const showManual = showManualDescription(
+    product.showDescription,
+    hasRichText(product.description),
+  )
+  const ldDescription = [autoDescription, showManual ? richTextToText(product.description) : '']
+    .filter(Boolean)
+    .join(' ')
 
   // «тип + модель» breadcrumb link — only when that landing page is indexable
   // (≥ COMBO_INDEX_MIN in stock, Stage 8c). Based on the product's primary model.
@@ -191,6 +212,7 @@ export default async function ProductRoutePage({
     product,
     availability: avail,
     canonicalPath: `${prefix}${canonicalPath}`,
+    description: ldDescription,
     reviews,
   })
 
@@ -202,6 +224,8 @@ export default async function ProductRoutePage({
       <ProductView
         product={product}
         pool={pool}
+        autoDescription={autoDescription}
+        showManualDescription={showManual}
         category={cat}
         typeModelCrumb={typeModelCrumb}
         brands={brands}

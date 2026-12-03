@@ -35,6 +35,9 @@ export function productJsonLd(args: {
   product: Product
   availability: Availability
   canonicalPath: string
+  /** The site's «Опис» text (auto paragraph + shown manual description) — used
+   * as schema.org `description` instead of the raw Prom text (owner 03.12). */
+  description?: string | null
   reviews?: { reviews: Review[]; average: number; count: number }
 }): Record<string, unknown> {
   const { product, availability, canonicalPath } = args
@@ -54,6 +57,7 @@ export function productJsonLd(args: {
     '@type': 'Product',
     name: product.name,
     sku: product.sku,
+    ...(args.description?.trim() ? { description: args.description.trim() } : {}),
     ...(mpn ? { mpn } : {}),
     ...(brand ? { brand: { '@type': 'Brand', name: brand.name } } : {}),
     ...(images.length ? { image: images } : {}),

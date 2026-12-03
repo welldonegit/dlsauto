@@ -63,8 +63,12 @@ export type ProductCardData = {
   specs: { k: string; v: string }[]
   /** Condition note (product.condition.text) — shown in the quick-view. */
   condition?: string | null
+  /** Displayed «Стан» value — used to suppress a condition note that just echoes it. */
+  conditionLabel?: string | null
   /** Rich-text description (product.description) — shown in the quick-view «Опис». */
   description?: Product['description']
+  /** Whether the manual `description` may be shown (product.showDescription, owner 03.12). */
+  showDescription?: boolean | null
   /** Inspection video (mp4) — the extra quick-view gallery slide, if any. */
   video?: string | null
 }

@@ -261,6 +261,21 @@ export const Products: CollectionConfig = {
       ],
     },
     { name: 'description', type: 'richText', localized: true, label: 'Опис' },
+    {
+      // Whether to show the manual `description` on the site (owner 03.12). The
+      // site builds the «Опис» paragraph from the product data itself, so this
+      // field is extra. Default on; the Prom import creates products with it OFF
+      // (their text is chopped) and the migration turns it off for every existing
+      // product with a promId. The text stays in the DB and in search regardless.
+      name: 'showDescription',
+      type: 'checkbox',
+      defaultValue: true,
+      label: 'Показувати ручний опис на сайті',
+      admin: {
+        description:
+          'Автоматичний абзац будується з даних товару завжди. Увімкніть, щоб під ним показати ще й цей ручний опис.',
+      },
+    },
     // ---------------------------------------------------------- condition
     {
       type: 'row',

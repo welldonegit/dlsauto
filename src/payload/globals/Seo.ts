@@ -1,5 +1,6 @@
 import type { Field, GlobalConfig } from 'payload'
 
+import { AUTO_DESC_DEFAULTS } from '@/lib/auto-description'
 import { SEO_DEFAULTS } from '@/lib/seo/templates'
 
 import { anyone, isAdmin } from '../access'
@@ -117,6 +118,40 @@ export const Seo: GlobalConfig = {
       fields: [
         title('productSoldTitle', 'Продано — title', '{name} {sku} {partType} {brand} {model}'),
         desc('productSoldDescription', 'Продано — description', '{name} {brand} {model}'),
+      ],
+    },
+    {
+      // Auto product «Опис» templates (owner 03.12). Same token mechanism as the
+      // SEO templates, but the render is line-based: one sentence per line, a line
+      // with any empty token drops whole, ` | ` gives per-line fallbacks, result is
+      // one paragraph. The text is built from the product at render time — never
+      // stored on the product (src/lib/auto-description.ts). Avoid wording that
+      // must agree in gender/case with the part name («вживана/вживаний»).
+      type: 'collapsible',
+      label: 'Опис товару (авто)',
+      admin: { initCollapsed: true },
+      fields: [
+        {
+          name: 'productAutoDescription',
+          type: 'textarea',
+          localized: true,
+          defaultValue: AUTO_DESC_DEFAULTS.productAutoDescription,
+          label: 'Опис товару (в наявності)',
+          admin: {
+            description:
+              'По реченню в рядку; рядок із порожньою підстановкою зникає; « | » — запасний варіант рядка. Токени: {partType} {car} {position} {alsoFits} {specs} {condition} {donorYear} {donorMileage} {oem} {sku} {warranty} {city} {shipTime}',
+          },
+        },
+        {
+          name: 'productAutoDescriptionSold',
+          type: 'textarea',
+          localized: true,
+          defaultValue: AUTO_DESC_DEFAULTS.productAutoDescriptionSold,
+          label: 'Опис товару (продано)',
+          admin: {
+            description: 'Ті самі рядки без гарантії, складу й відправки. Токени — як вище.',
+          },
+        },
       ],
     },
     {

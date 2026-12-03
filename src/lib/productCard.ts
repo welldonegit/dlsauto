@@ -24,6 +24,13 @@ function videoUrl(photos: Product['photos']): string | null {
   return null
 }
 
+const COND_LABEL: Record<string, string> = {
+  used_checked: 'Б/в, перевірений',
+  used: 'Б/в',
+  used_defects: 'Б/в, з дефектами',
+  new: 'Новий',
+}
+
 /** Donor pill label: "Ranger 2006–2012" (name + years, no twin/generation). */
 function modelShort(model: Model): string {
   const years = modelYears(model)
@@ -82,7 +89,9 @@ export function toProductCardData(
     city: pickup?.name ?? '',
     specs: [...(p.specValues ?? []), ...(p.specs ?? [])].map((s) => ({ k: s.label, v: s.value })),
     condition: p.conditionText ?? null,
+    conditionLabel: p.conditionLabel ? (COND_LABEL[p.conditionLabel] ?? null) : null,
     description: p.description ?? null,
+    showDescription: p.showDescription ?? true,
     video: videoUrl(p.photos),
   }
 }

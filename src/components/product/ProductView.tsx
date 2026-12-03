@@ -66,6 +66,8 @@ function modelFull(model: Model): string {
 export function ProductView({
   product,
   pool,
+  autoDescription,
+  showManualDescription,
   category,
   typeModelCrumb = null,
   brands,
@@ -77,6 +79,10 @@ export function ProductView({
 }: {
   product: Product
   pool: Product[]
+  /** «Опис» paragraph built from the product data (owner 03.12). */
+  autoDescription: string
+  /** Whether the manual richText `description` is shown (flag on + has content). */
+  showManualDescription: boolean
   category: { slug: string; name: string } | null
   /** «тип + модель» breadcrumb link, present only when that page is indexable (8c). */
   typeModelCrumb?: { name: string; href: string } | null
@@ -206,12 +212,14 @@ export function ProductView({
   const defectImgs = (product.defectPhotos ?? [])
     .map((m) => (m && typeof m === 'object' ? (m.sizes?.card?.url ?? m.url ?? null) : null))
     .filter((u): u is string => !!u)
-  // «Опис» (owner 01.12): description first, then condition text (unless it is a
-  // bare condition label — the chip already shows that). Hide the section when
-  // both are empty.
-  const hasDesc = hasRichText(product.description)
-  const condText = condTextToShow(product.conditionText)
-  const showCond = hasDesc || !!condText || (isDefects && defectImgs.length > 0)
+  // «Опис» (owner 03.12): auto paragraph built from the product data, then the
+  // condition text (unless it is a bare label / the «Стан» value — the chip
+  // already shows that), then the manual description only when the product opts
+  // in. The section is shown whenever any of them has content.
+  const hasDesc = showManualDescription && hasRichText(product.description)
+  const condText = condTextToShow(product.conditionText, COND_LABEL[product.conditionLabel])
+  const showCond =
+    !!autoDescription || hasDesc || !!condText || (isDefects && defectImgs.length > 0)
 
   // «Може знадобитися» (5a): alternatives (OEM/cross within type + model, Р44/Р52)
   // and the donor's other in-stock parts (fromSameCar, Р50). Mapped to card data
@@ -408,11 +416,9 @@ export function ProductView({
                     <span className="dls-pd__condChip">{COND_LABEL[product.conditionLabel]}</span>
                   )}
                 </div>
-                {hasDesc ? (
-                  <div className="dls-pd__desc">
-                    <RichText content={product.description} />
-                  </div>
-                ) : null}
+                {/* Auto paragraph from the product data (owner 03.12) — server
+                    rendered, server HTML, no name repeat. */}
+                {autoDescription ? <p className="dls-pd__condText">{autoDescription}</p> : null}
                 {isDefects ? (
                   <>
                     {condText ? (
@@ -455,6 +461,12 @@ export function ProductView({
                   </>
                 ) : condText ? (
                   <p className="dls-pd__condText">{condText}</p>
+                ) : null}
+                {/* Manual richText description last, only when the product opts in. */}
+                {hasDesc ? (
+                  <div className="dls-pd__desc">
+                    <RichText content={product.description} />
+                  </div>
                 ) : null}
               </section>
             ) : null}
