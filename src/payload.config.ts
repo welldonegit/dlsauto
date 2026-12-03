@@ -30,6 +30,7 @@ import { Reviews } from './payload/collections/Reviews'
 import { SearchSynonyms } from './payload/collections/SearchSynonyms'
 import { ShippingCache } from './payload/collections/ShippingCache'
 import { Users } from './payload/collections/Users'
+import { Feeds } from './payload/globals/Feeds'
 import { Seo } from './payload/globals/Seo'
 import { Settings } from './payload/globals/Settings'
 
@@ -101,6 +102,9 @@ export default buildConfig({
         afterChange: [...(Seo.hooks?.afterChange ?? []), globalRevalidate(TAG.seo)],
       },
     },
+    // Staff-only feed settings (STAGE_FEEDS_1): not read by the storefront, so no
+    // revalidation hook.
+    Feeds,
   ],
   // Content localization — fields are localized starting in stage 2.
   localization: {

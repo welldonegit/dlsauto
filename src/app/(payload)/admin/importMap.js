@@ -23,6 +23,7 @@ import { BoldFeatureClient as BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864
 import { ItalicFeatureClient as ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { SiteDescriptionPreview as SiteDescriptionPreview_c1b3f922122a583da534b0e41a6b27b5 } from '../../../payload/components/SiteDescriptionPreview'
 import { CancelOrderButton as CancelOrderButton_2c08caacb69295b27eefb44a7c131371 } from '../../../payload/components/CancelOrderButton'
+import { FeedsView as FeedsView_132f941c0ae03d9af50c2aaa034fc0f9 } from '../../../payload/components/feeds/FeedsView'
 import { default as default_6bf288f4387b1ea5c71ce14579a9098c } from '../../../payload/components/BeforeDashboard'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -53,6 +54,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient": ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/payload/components/SiteDescriptionPreview#SiteDescriptionPreview": SiteDescriptionPreview_c1b3f922122a583da534b0e41a6b27b5,
   "/payload/components/CancelOrderButton#CancelOrderButton": CancelOrderButton_2c08caacb69295b27eefb44a7c131371,
+  "/payload/components/feeds/FeedsView#FeedsView": FeedsView_132f941c0ae03d9af50c2aaa034fc0f9,
   "/payload/components/BeforeDashboard#default": default_6bf288f4387b1ea5c71ce14579a9098c,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

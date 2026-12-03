@@ -118,10 +118,12 @@ export interface Config {
   globals: {
     settings: Setting;
     seo: Seo;
+    feeds: Feed;
   };
   globalsSelect: {
     settings: SettingsSelect<false> | SettingsSelect<true>;
     seo: SeoSelect<false> | SeoSelect<true>;
+    feeds: FeedsSelect<false> | FeedsSelect<true>;
   };
   locale: 'uk' | 'ru';
   widgets: {
@@ -2223,6 +2225,27 @@ export interface Seo {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feeds".
+ */
+export interface Feed {
+  id: number;
+  prom?: {
+    key?: string | null;
+    newSince?: string | null;
+  };
+  google?: {
+    key?: string | null;
+    newSince?: string | null;
+  };
+  keycrm?: {
+    key?: string | null;
+    newSince?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings_select".
  */
 export interface SettingsSelect<T extends boolean = true> {
@@ -2345,6 +2368,33 @@ export interface SeoSelect<T extends boolean = true> {
   productAutoDescriptionSold?: T;
   pageTitle?: T;
   pageDescription?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "feeds_select".
+ */
+export interface FeedsSelect<T extends boolean = true> {
+  prom?:
+    | T
+    | {
+        key?: T;
+        newSince?: T;
+      };
+  google?:
+    | T
+    | {
+        key?: T;
+        newSince?: T;
+      };
+  keycrm?:
+    | T
+    | {
+        key?: T;
+        newSince?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;
