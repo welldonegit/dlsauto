@@ -7,7 +7,7 @@ import { condTextToShow, hasRichText } from '@/lib/description'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { toReco, relatedTypesOf } from '@/lib/reco'
-import { toProductCardData } from '@/lib/productCard'
+import { categorySpecRows, toProductCardData } from '@/lib/productCard'
 import {
   alternatives,
   availability,
@@ -192,19 +192,22 @@ export function ProductView({
       }
     })
 
-  // «Характеристики» list (owner decision 25.11): Стан → характеристики категорії →
-  // Пробіг донора → Сумісність → Крос-номери → Авто-донор. Empty rows dropped by
-  // ProductSpecList. Placed under «Стан деталі».
+  // «Характеристики» list (owner decision 25.11, 03.12): Стан → Пробіг донора →
+  // Сумісність → Крос-номери → Авто-донор → характеристики категорії + «Додатково».
+  // The last block is `categorySpecRows` — the single source shared with the
+  // quick-view (productCard.ts) so the two never diverge; it appends the Prom
+  // «Додатково» rows after the existing rows, dropping «Стан»/category-field
+  // duplicates. Empty rows dropped by ProductSpecList. Placed under «Стан деталі».
   const donorObj =
     product.donor && typeof product.donor === 'object' ? (product.donor as Donor) : null
   const donorMileage = donorObj?.mileage ? `${group(donorObj.mileage)} км` : null
   const specRows: SpecRow[] = [
     { k: 'Стан', v: COND_LABEL[product.conditionLabel] },
-    ...(product.specValues ?? []).map((s) => ({ k: s.label, v: s.value })),
     ...(donorMileage ? [{ k: 'Пробіг донора', v: donorMileage }] : []),
     ...(compatModels.length ? [{ k: 'Сумісність', v: <CompatValue models={compatModels} /> }] : []),
     ...(crossNums.length ? [{ k: 'Крос-номери', v: crossNums.join(', ') }] : []),
     ...(donorObj ? [{ k: 'Авто-донор', v: donorLabel }] : []),
+    ...categorySpecRows(product),
   ]
   // Defect box (owner decision): shown only for «Б/в, з дефектами» — text from
   // conditionText, photos from defectPhotos. No new field (export `critical` was demo).

@@ -37,6 +37,28 @@ function modelShort(model: Model): string {
   return years ? `${model.name} ${years}` : model.name
 }
 
+/**
+ * Characteristics rows = category values (`specValues`) followed by the free
+ * «Додатково» rows (`specs`). The single source used by both the product page
+ * «Характеристики» list and the quick-view so the two never diverge (03.12:
+ * specValues empty everywhere, Prom chars live in specs). A «Додатково» row is
+ * dropped when it repeats something already shown: «Стан» in any casing (the
+ * page/quick-view render condition on their own) or a label that matches a
+ * category-template field. Labels/values arrive already localized (ru→uk
+ * fallback handled by Payload), like the rest of the product fields.
+ */
+export function categorySpecRows(
+  p: Pick<Product, 'specValues' | 'specs'>,
+): { k: string; v: string }[] {
+  const norm = (s?: string | null) => (s ?? '').trim().toLowerCase()
+  const categoryLabels = new Set((p.specValues ?? []).map((s) => norm(s.label)))
+  const extra = (p.specs ?? []).filter((s) => {
+    const l = norm(s.label)
+    return l !== 'стан' && !categoryLabels.has(l)
+  })
+  return [...(p.specValues ?? []), ...extra].map((s) => ({ k: s.label, v: s.value }))
+}
+
 export function toProductCardData(
   p: Product,
   locale: Locale,
@@ -87,7 +109,7 @@ export function toProductCardData(
     fits: false, // "Підходить на ваше авто" — wired when the car cookie exists
     photos: photos.length ? photos : [''],
     city: pickup?.name ?? '',
-    specs: [...(p.specValues ?? []), ...(p.specs ?? [])].map((s) => ({ k: s.label, v: s.value })),
+    specs: categorySpecRows(p),
     condition: p.conditionText ?? null,
     conditionLabel: p.conditionLabel ? (COND_LABEL[p.conditionLabel] ?? null) : null,
     description: p.description ?? null,
