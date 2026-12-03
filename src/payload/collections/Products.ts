@@ -1,6 +1,8 @@
 import type { CollectionConfig } from 'payload'
 
+import { productAutoDescription } from '@/lib/auto-description'
 import {
+  availability,
   formatSku,
   maxSkuSeq,
   mergePreviousSkus,
@@ -274,6 +276,18 @@ export const Products: CollectionConfig = {
       admin: {
         description:
           'Автоматичний абзац будується з даних товару завжди. Увімкніть, щоб під ним показати ще й цей ручний опис.',
+      },
+    },
+    {
+      // Read-only preview of the auto «Опис» paragraph the site builds from this
+      // product (owner 03.12, commit 2). Not a stored field — the component fetches
+      // the server-built uk text from the collection endpoint below.
+      name: 'siteDescriptionPreview',
+      type: 'ui',
+      admin: {
+        components: {
+          Field: '/payload/components/SiteDescriptionPreview#SiteDescriptionPreview',
+        },
       },
     },
     // ---------------------------------------------------------- condition
@@ -553,6 +567,44 @@ export const Products: CollectionConfig = {
         position: 'sidebar',
         condition: (data) => Boolean(data?.needsReview),
         description: 'Чому товар на перевірці (проставляє імпорт Prom).',
+      },
+    },
+  ],
+  endpoints: [
+    {
+      // Server-built uk «Опис» paragraph for the admin preview (owner 03.12,
+      // commit 2). Same builder as the product page; read-only, staff only.
+      path: '/:id/site-description',
+      method: 'get',
+      handler: async (req) => {
+        const user = req.user
+        if (!user || (user.role !== 'admin' && user.role !== 'manager')) {
+          return Response.json({ error: 'forbidden' }, { status: 403 })
+        }
+        const id = (req.routeParams as { id?: string } | undefined)?.id
+        if (!id) return Response.json({ error: 'bad request' }, { status: 400 })
+        const product = await req.payload
+          .findByID({ collection: 'products', id, locale: 'uk', depth: 2 })
+          .catch(() => null)
+        if (!product) return Response.json({ error: 'not found' }, { status: 404 })
+        const [seo, settings, pickups] = await Promise.all([
+          req.payload.findGlobal({ slug: 'seo', locale: 'uk', depth: 0 }),
+          req.payload.findGlobal({ slug: 'settings', locale: 'uk', depth: 1 }),
+          req.payload.find({ collection: 'pickup-points', locale: 'uk', depth: 0, limit: 50 }),
+        ])
+        const defaultCity = (pickups.docs.find((p) => p.isDefault) ?? pickups.docs[0])?.name ?? null
+        const sold =
+          availability({
+            status: product.status,
+            quantity: product.quantity,
+            inReserve: product.inReserve ?? 0,
+          }) === 'sold'
+        const text = productAutoDescription(seo, product, {
+          sold,
+          cutoffHour: settings.dispatchCutoffHour ?? null,
+          defaultCity,
+        })
+        return Response.json({ text })
       },
     },
   ],
