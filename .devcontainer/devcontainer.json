@@ -9,7 +9,11 @@
   "forwardPorts": [5173, 3000, 5432],
   "mounts": [
     "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume",
-    "source=npm-cache-${devcontainerId},target=/home/node/.npm,type=volume"
+    "source=npm-cache-${devcontainerId},target=/home/node/.npm,type=volume",
+    // Uploaded media lives OUTSIDE the repo tree so `next build` (Turbopack)
+    // does not scan thousands of upload files and OOM. Named volume survives
+    // rebuilds; MEDIA_DIR in .env points the app/import/seed here.
+    "source=dls-media-${devcontainerId},target=/home/node/dls-media,type=volume"
   ],
   "postCreateCommand": "sudo corepack enable && pnpm install",
   "customizations": {
