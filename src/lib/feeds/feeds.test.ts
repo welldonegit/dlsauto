@@ -330,7 +330,10 @@ describe('Prom feed — values', () => {
 
   it('escapes names and params; categories hold only the groups in use', () => {
     const a = product({ promId: null, name: 'A & <B>' })
-    const b = product({ promId: null, model: { id: 99, name: 'X', slug: 'unknown-model' } })
+    const b = product({
+      promId: null,
+      model: { id: 99, name: 'X', slug: 'unknown-model' },
+    } as Partial<Product>)
     const c = product({ promId: null })
     const { xml } = promFeed([a, b, c], new Map(), { uk: ctx, ru: ctx }, { newSince: null })
     valid(xml)
