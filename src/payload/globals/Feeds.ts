@@ -9,7 +9,10 @@ import {
   type FeedPlatform,
 } from '@/lib/feeds/platforms'
 
+import { PromExportError } from '@/integrations/prom/export-match'
 import { buildKeycrmCatalog } from '@/lib/feeds/keycrm-catalog'
+import { buildKeycrmStocks } from '@/lib/feeds/keycrm-stocks'
+import { loadSiteProductRefs } from '@/lib/feeds/site-products'
 import type { Feed } from '@/payload-types'
 
 import { isAdminOrManager } from '../access'
@@ -135,6 +138,57 @@ const keycrmCatalog: Endpoint = {
   },
 }
 
+/** Upload limit for a Prom export (the 20.11 file is ~1 MB). */
+const MAX_UPLOAD = 25 * 1024 * 1024
+
+/**
+ * The uploaded file of a multipart form (field `file`), read into memory only —
+ * never written to disk or logged (STAGE_FEEDS_1 §4).
+ */
+export async function readUpload(req: PayloadRequest): Promise<{ file: Buffer; form: FormData }> {
+  let form: FormData
+  try {
+    form = (await req.formData?.()) as FormData
+  } catch {
+    throw new PromExportError('Не вдалося прочитати форму.')
+  }
+  const f = form?.get('file')
+  if (!f || typeof f === 'string') throw new PromExportError('Оберіть файл вивантаження Prom.')
+  if (f.size > MAX_UPLOAD) throw new PromExportError('Файл завеликий (понад 25 МБ).')
+  return { file: Buffer.from(await f.arrayBuffer()), form }
+}
+
+/** JSON reply of an upload tool: the summary plus the produced file inline. */
+function fileJson(file: Buffer, filename: string, summary: unknown): Response {
+  return Response.json(
+    { summary, filename, file: file.toString('base64') },
+    { headers: { 'Cache-Control': 'no-store' } },
+  )
+}
+
+function badFile(e: unknown): Response {
+  if (e instanceof PromExportError) return Response.json({ error: e.message }, { status: 400 })
+  throw e
+}
+
+/** KeyCRM stock file from a fresh Prom export (owner 03.12; «Артикул, Кількість»). */
+const keycrmStocks: Endpoint = {
+  path: '/keycrm-stocks',
+  method: 'post',
+  handler: async (req) => {
+    const denied = forbidUnlessStaff(req)
+    if (denied) return denied
+    try {
+      const { file } = await readUpload(req)
+      const products = await loadSiteProductRefs(req.payload)
+      const result = buildKeycrmStocks(file, products)
+      return fileJson(result.file, `keycrm-stocks-${today()}.xlsx`, result.summary)
+    } catch (e) {
+      return badFile(e)
+    }
+  },
+}
+
 export const Feeds: GlobalConfig = {
   slug: 'feeds',
   label: 'Фіди',
@@ -149,5 +203,5 @@ export const Feeds: GlobalConfig = {
     },
   },
   fields: FEED_PLATFORMS.map(platformGroup),
-  endpoints: [rotateKey, setNewSince, keycrmCatalog],
+  endpoints: [rotateKey, setNewSince, keycrmCatalog, keycrmStocks],
 }

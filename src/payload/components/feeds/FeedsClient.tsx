@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { FEED_PLATFORM_LABEL, type FeedPlatform } from '@/lib/feeds/platforms'
 
 import { KeycrmCatalogBox } from './KeycrmCatalogBox'
+import { KeycrmStocksBox } from './KeycrmStocksBox'
 import { Card, mutedStyle, Section, warnStyle } from './ui'
 
 export type PlatformState = { hasKey: boolean; newSince: string | null }
@@ -48,6 +49,7 @@ export function FeedsClient({ platforms, siteUrl, siteIsLocal }: Props) {
               </p>
             )}
             <KeycrmCatalogBox />
+            <KeycrmStocksBox />
             <PlatformKey platform="keycrm" state={platforms.keycrm} />
           </Card>
 

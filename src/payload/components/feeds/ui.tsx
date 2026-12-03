@@ -100,3 +100,62 @@ export function IdList({ label, items }: { label: string; items: string[] }) {
     </details>
   )
 }
+
+export type MatchSummaryView = {
+  rowsTotal: number
+  matched: number
+  unmatchedPromIds: string[]
+  siteNotInFile: string[]
+}
+
+/** Summary of a processed Prom export (rows, matched, the two «missing» lists). */
+export function MatchSummaryBlock({
+  summary,
+  extra,
+}: {
+  summary: MatchSummaryView
+  extra?: ReactNode
+}) {
+  return (
+    <div style={{ display: 'grid', gap: '.5rem' }}>
+      <p style={{ margin: 0 }}>
+        Рядків у файлі: {summary.rowsTotal}. Зіставлено з товарами сайту: {summary.matched}.
+      </p>
+      {extra}
+      <IdList label="Без товару на сайті (promId)" items={summary.unmatchedPromIds} />
+      <IdList
+        label="Товари сайту, яких немає у вивантаженні (артикул)"
+        items={summary.siteNotInFile}
+      />
+    </div>
+  )
+}
+
+/**
+ * POST a Prom export (plus extra form fields) to an upload tool; returns the
+ * parsed reply or throws the server's message.
+ */
+export async function postExport<T>(
+  path: string,
+  file: File,
+  fields: Record<string, string> = {},
+): Promise<{ summary: T; filename: string; file: string }> {
+  const form = new FormData()
+  form.append('file', file)
+  for (const [k, v] of Object.entries(fields)) form.append(k, v)
+  const res = await fetch(`/api/globals/feeds${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    body: form,
+  })
+  const body = (await res.json().catch(() => ({}))) as {
+    error?: string
+    summary?: T
+    filename?: string
+    file?: string
+  }
+  if (!res.ok || !body.summary || !body.file) {
+    throw new Error(body.error ?? 'Не вдалося обробити файл.')
+  }
+  return { summary: body.summary, filename: body.filename ?? 'file.xlsx', file: body.file }
+}
