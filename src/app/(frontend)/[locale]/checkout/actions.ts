@@ -11,10 +11,13 @@ import { cartLines } from '@/lib/cart-data'
 import { resolveClientIp } from '@/lib/client-ip'
 import { TAG, getSettings } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
+import { applyStockRows } from '@/integrations/keycrm'
+import { checkKeycrmAvailability } from '@/lib/keycrm/checkout-check'
+import { pgStockStore } from '@/lib/keycrm/db'
 import { ensureInvoiceForOrder } from '@/lib/order-payment'
 import { getPayloadClient } from '@/lib/payload'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { reserveLines } from '@/lib/reserve'
+import { reserveLines, restoreLines } from '@/lib/reserve'
 
 /**
  * Place an order (prompt §В). Atomically reserves the parts in the DB so two
@@ -22,8 +25,10 @@ import { reserveLines } from '@/lib/reserve'
  * `quantity` (and bumps `in_reserve`) only `WHERE quantity >= qty` — if any row
  * is already gone the whole transaction rolls back and the order is not created
  * («Цю деталь щойно забрали»). Prices are snapshotted from the server, not the
- * client. The order is saved locally with `syncStatus: 'pending'`; KeyCRM sync
- * lands in stage 6. Reserved parts immediately stop being buyable on the site
+ * client. With KeyCRM on (stage 6, Р85) the reserved skus are then checked in
+ * KeyCRM (one GET, 3 s): a definite «gone there» releases the reserve and answers
+ * «щойно забрали»; any KeyCRM failure lets the order through. The order is saved
+ * locally with `syncStatus: 'pending'`; the worker sends it to KeyCRM. Reserved parts immediately stop being buyable on the site
  * (products tag revalidated). First-touch UTM is read from the cookie; the buyer
  * confirmation email is sent (log fallback). A repeated submit with the same
  * idempotency key returns the first order instead of creating a second.
@@ -38,6 +43,8 @@ export type PlaceOrderInput = {
     city?: string
     cityRef?: string
     branch?: string
+    /** Carrier ref of the picked branch (autocomplete), → KeyCRM warehouse_ref. */
+    branchRef?: string
     pointId?: number
   }
   payment: 'card' | 'cod' | 'account' | 'prepayment'
@@ -198,6 +205,37 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   })
   for (const p of prodRes.docs) idBySku.set(p.sku, p.id)
 
+  // KeyCRM availability (Р85). Off / slow / failing → the order goes on.
+  const kc = await checkKeycrmAvailability(toReserve)
+  if (kc.checked && kc.soldSkus.length) {
+    try {
+      const client = await pool(payload).connect()
+      try {
+        await restoreLines(
+          client,
+          toReserve.map((r) => ({ productId: idBySku.get(r.sku) ?? 0, qty: r.qty })),
+        )
+      } finally {
+        client.release()
+      }
+      // Take KeyCRM's numbers for these parts so the site shows them as gone.
+      await applyStockRows(pgStockStore(pool(payload)), kc.rows)
+      revalidateTag(TAG.products, { expire: 0 })
+    } catch {
+      // best effort — the reserve release is what matters; reconcile fixes the rest
+    }
+    return { ok: false, error: 'sold', soldSkus: kc.soldSkus }
+  }
+
+  // Prepayment amount from settings (bulky parts, §5) — stored for KeyCRM's two
+  // payments (Р81). Capped by the total.
+  let prepaymentAmount: number | undefined
+  if (input.payment === 'prepayment') {
+    const s = await getSettings(input.locale).catch(() => null)
+    const amt = Number(s?.payment?.prepayment?.amount)
+    if (Number.isFinite(amt) && amt > 0) prepaymentAmount = Math.min(amt, subtotal)
+  }
+
   const utm = await readUtm()
 
   try {
@@ -221,8 +259,16 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
           warehouse: input.delivery.branch || undefined,
           point: input.delivery.pointId ?? undefined,
           address: input.delivery.city || undefined,
+          cityRef:
+            input.delivery.type !== 'pickup' ? input.delivery.cityRef || undefined : undefined,
+          warehouseRef:
+            input.delivery.type !== 'pickup' ? input.delivery.branchRef || undefined : undefined,
         },
-        payment: { type: input.payment, paid: false },
+        payment: {
+          type: input.payment,
+          paid: false,
+          ...(prepaymentAmount ? { prepaymentAmount } : {}),
+        },
         totals: { subtotal, total: subtotal },
         comment: input.comment || undefined,
         ...(utm ? { utm } : {}),

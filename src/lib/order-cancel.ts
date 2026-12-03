@@ -11,8 +11,11 @@ import { restoreLines } from '@/lib/reserve'
  * and sets status «скасовано»; the products cache is invalidated so the parts are
  * buyable again on the next request. Idempotent — a second cancel is a no-op
  * (`already`). Called from the admin «Скасувати замовлення» action (manager+).
+ * Only for an order KeyCRM does not have yet (Р82): a synced order is cancelled
+ * in KeyCRM — the status comes back by webhook, the stock by the stock webhook
+ * (`synced`, nothing changed here).
  */
-export type CancelResult = 'ok' | 'already' | 'notfound'
+export type CancelResult = 'ok' | 'already' | 'notfound' | 'synced'
 
 type PayloadClient = Awaited<ReturnType<typeof getPayloadClient>>
 
@@ -23,6 +26,7 @@ export async function cancelOrder(
   const order = await payload.findByID({ collection: 'orders', id, depth: 0 }).catch(() => null)
   if (!order) return 'notfound'
   if (order.status === 'скасовано') return 'already'
+  if (order.syncStatus === 'synced') return 'synced'
 
   const lines = (order.items ?? [])
     .map((it) => {
@@ -72,12 +76,29 @@ function orderLines(order: OrderItems): { productId: number; qty: number }[] {
  * «не оплачено» and the invoice `expired` — WITHOUT calling monobank. Idempotent:
  * an order already «не оплачено» is a no-op. The manager email is sent by the
  * caller (worker), which has the recipient from settings.
+ * An order already in KeyCRM (Р83) keeps its reserve and status — only the invoice
+ * is marked `expired` (`kept`); the manager decides in KeyCRM.
  */
 export async function expireUnpaidOrder(
   payload: PayloadClient,
-  order: OrderItems & { id: number | string; status?: string | null; payment?: unknown },
-): Promise<'ok' | 'already'> {
+  order: OrderItems & {
+    id: number | string
+    status?: string | null
+    syncStatus?: string | null
+    payment?: unknown
+  },
+): Promise<'ok' | 'already' | 'kept'> {
   if (order.status === 'не оплачено') return 'already'
+  if (order.syncStatus === 'synced') {
+    const payment = (order.payment as Record<string, unknown>) ?? {}
+    await payload.update({
+      collection: 'orders',
+      id: order.id,
+      overrideAccess: true,
+      data: { payment: { ...payment, monopayStatus: 'expired' } },
+    })
+    return 'kept'
+  }
 
   const pool = (payload.db as unknown as { pool: Pool }).pool
   const client = await pool.connect()

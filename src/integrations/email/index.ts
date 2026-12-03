@@ -166,6 +166,8 @@ export type OrderPaymentNotifyData = {
   number: string
   total: number
   paid: boolean
+  /** Expired, but the order is already in KeyCRM — the reserve stays (Р83). */
+  reserveKept?: boolean
 }
 
 export async function sendOrderPaymentNotification(
@@ -179,7 +181,9 @@ export async function sendOrderPaymentNotification(
     ? `Замовлення №${d.number} оплачено онлайн. Сума: ${uah(d.total)}.`
     : [
         `Замовлення №${d.number} — термін дії рахунку минув, оплату не отримано.`,
-        `Сума: ${uah(d.total)}. Резерв деталей знято, товар повернено в продаж.`,
+        d.reserveKept
+          ? `Сума: ${uah(d.total)}. Замовлення вже в KeyCRM — резерв НЕ знято, рішення в KeyCRM.`
+          : `Сума: ${uah(d.total)}. Резерв деталей знято, товар повернено в продаж.`,
         'Звʼяжіться з покупцем за потреби.',
       ].join('\n')
   return deliver({ to: d.to, subject, text, tag: `order ${d.number} payment` }, opts.fetchImpl)

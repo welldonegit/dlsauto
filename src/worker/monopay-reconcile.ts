@@ -75,13 +75,16 @@ export async function runMonopayReconcile(deps: ReconcileDeps = {}): Promise<{
     // Expiry — no bank call (unless the last known status is «success»).
     if (isInvoiceExpired(now, validUntil) && p.monopayStatus !== 'success') {
       const r = await expireUnpaidOrder(payload, order).catch(() => 'already' as const)
-      if (r === 'ok') {
+      if (r === 'ok' || r === 'kept') {
         expired += 1
+        // Р83: for an order already in KeyCRM the manager is told the reserve is
+        // kept (Telegram is not wired yet — the manager email carries it).
         await sendOrderPaymentNotification({
           to: notifyTo,
           number: order.number,
           total,
           paid: false,
+          reserveKept: r === 'kept',
         }).catch(() => {})
       }
       continue

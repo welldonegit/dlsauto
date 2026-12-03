@@ -275,6 +275,12 @@ export function Checkout({
           city: post ? v.city : undefined,
           cityRef: cityRef ?? undefined,
           branch: post ? (delivery === 'np' && npType === 'door' ? v.door : v.branch) : undefined,
+          // Ref of the branch picked from the autocomplete (exact name match) → KeyCRM
+          // warehouse_ref (stage 6). Typed text / door delivery → no ref.
+          branchRef:
+            post && !(delivery === 'np' && npType === 'door')
+              ? branches.find((b) => b.name === v.branch)?.ref
+              : undefined,
           pointId: delivery === 'pickup' && selectedPt != null ? selectedPt : undefined,
         },
         payment: effPay,

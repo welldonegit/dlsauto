@@ -218,6 +218,8 @@ export const Orders: CollectionConfig = {
         if (!id) return Response.json({ error: 'bad request' }, { status: 400 })
         const result = await cancelOrder(req.payload, id)
         if (result === 'notfound') return Response.json({ error: 'not found' }, { status: 404 })
+        // Р82: an order KeyCRM already has is cancelled there, not on the site.
+        if (result === 'synced') return Response.json({ error: 'synced' }, { status: 409 })
         return Response.json({ ok: true, result })
       },
     },
