@@ -1,0 +1,96 @@
+{
+  "width": {
+    "360 /": {
+      "sw": 360,
+      "cw": 360,
+      "off": [
+        "a.dls-hot__card \"Двигуни та навісне\nПеревірені на стенді \"",
+        "span.dls-hot__ph \"Двигуни та навісне\nПеревірені на стенді \"",
+        "span.dls-hot__phTitle \"Двигуни та навісне\""
+      ]
+    },
+    "360 /catalog": {
+      "sw": 360,
+      "cw": 360,
+      "off": [
+        "a.dls-cat-page__railCard \"Підвіска та ходова\n2 деталі\"",
+        "div.dls-cat-page__railPhoto \"\"",
+        "img. \"\""
+      ]
+    },
+    "360 /product/…": {
+      "sw": 360,
+      "cw": 360,
+      "off": [
+        "button.dls-pd-gallery__thumb \"\"",
+        "img. \"\"",
+        "a. \"Турбіна Ford Ranger 2.5 DiTC 16V / Mazda\""
+      ]
+    },
+    "360 /checkout": {
+      "sw": 360,
+      "cw": 360,
+      "off": []
+    },
+    "360 /contacts": {
+      "sw": 360,
+      "cw": 360,
+      "off": []
+    },
+    "360 /about": {
+      "sw": 360,
+      "cw": 360,
+      "off": [
+        "div. \"\"",
+        "div. \"\"",
+        "div. \"\""
+      ]
+    },
+    "390 /": {
+      "sw": 390,
+      "cw": 390,
+      "off": [
+        "a.dls-hot__card \"Двигуни та навісне\nПеревірені на стенді \"",
+        "span.dls-hot__ph \"Двигуни та навісне\nПеревірені на стенді \"",
+        "span.dls-hot__phTitle \"Двигуни та навісне\""
+      ]
+    },
+    "390 /catalog": {
+      "sw": 390,
+      "cw": 390,
+      "off": [
+        "a.dls-cat-page__railCard \"Підвіска та ходова\n2 деталі\"",
+        "div.dls-cat-page__railPhoto \"\"",
+        "img. \"\""
+      ]
+    },
+    "390 /product/…": {
+      "sw": 390,
+      "cw": 390,
+      "off": [
+        "button.dls-pd-gallery__thumb \"\"",
+        "img. \"\"",
+        "a. \"Турбіна Ford Ranger 2.5 DiTC 16V / Mazda\""
+      ]
+    },
+    "390 /checkout": {
+      "sw": 390,
+      "cw": 390,
+      "off": []
+    },
+    "390 /contacts": {
+      "sw": 390,
+      "cw": 390,
+      "off": []
+    },
+    "390 /about": {
+      "sw": 390,
+      "cw": 390,
+      "off": [
+        "div. \"\"",
+        "div. \"\"",
+        "div. \"\""
+      ]
+    }
+  }
+}

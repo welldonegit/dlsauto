@@ -1,0 +1,191 @@
+{
+  "footer": {
+    "input": 20,
+    "button": 48
+  },
+  "contactsFields": [
+    "input:text 56/54",
+    "input:text 56/54",
+    "input:tel 56/54",
+    "input:file 142/1",
+    "button:submit 485/56"
+  ],
+  "checkoutFields": [
+    "input:text 48/46",
+    "input:tel 48/46",
+    "input:text 48/46",
+    "input:text 48/46"
+  ],
+  "menuLinks": [
+    "Паливна апаратура\n2",
+    "Двигуни\n1",
+    "Кузовні деталі\n1",
+    "Навісні агрегати\n1",
+    "КПП та роздатки\n1",
+    "Інше\n1",
+    "Навісне обладнання\n0",
+    "Шини та диски\n0"
+  ],
+  "menuIconSvg": "20x20",
+  "qv": {
+    "390": {
+      "buttons": 1,
+      "copies": [
+        {
+          "clip": "5062907",
+          "toast": "(no toast)"
+        }
+      ],
+      "row": "Артикул: 5062907 OEM 5062907 Скопійовано"
+    },
+    "1280": {
+      "buttons": 1,
+      "copies": [
+        {
+          "clip": "5062907",
+          "toast": "(no toast)"
+        }
+      ],
+      "row": "Артикул: 5062907 OEM 5062907 Скопійовано"
+    }
+  },
+  "fav": {
+    "catalog-card": {
+      "toast": "(no toast)",
+      "badge": "Обране (1)"
+    },
+    "catalog-card-2": {
+      "toast": "(no toast)",
+      "badge": "Обране (2)"
+    },
+    "search-card": {
+      "toast": "(no toast)",
+      "badge": "Обране (1)"
+    },
+    "home-card": {
+      "toast": "(no toast)",
+      "badge": "Обране (1)"
+    },
+    "product-page": {
+      "toast": "(no toast)",
+      "badge": "Обране (1)"
+    },
+    "stickyBarPresent": 1,
+    "sticky-bar": {
+      "toast": "(no toast)",
+      "badge": "Обране (1)"
+    },
+    "recommendations": {
+      "toast": "(no toast)",
+      "badge": "Обране (1)"
+    },
+    "quickview": {
+      "toast": "(no toast)",
+      "badge": "Обране (1)"
+    },
+    "favorites-page-remove": {
+      "toast": "(no toast)",
+      "badgeBefore": "Обране (3)",
+      "badgeAfter": "Обране (2)",
+      "cards": 2
+    },
+    "catalog-remove": {
+      "toast": "(no toast)",
+      "badge": "Обране (1)"
+    }
+  },
+  "width": {
+    "360 /": {
+      "sw": 559,
+      "cw": 360,
+      "off": [
+        "a.dls-hot__card \"Двигуни та навісне\nПеревірені на стенді \"",
+        "span.dls-hot__ph \"Двигуни та навісне\nПеревірені на стенді \"",
+        "span.dls-hot__phTitle \"Двигуни та навісне\""
+      ]
+    },
+    "360 /catalog": {
+      "sw": 360,
+      "cw": 360,
+      "off": [
+        "a.dls-cat-page__railCard \"Підвіска та ходова\n2 деталі\"",
+        "div.dls-cat-page__railPhoto \"\"",
+        "img. \"\""
+      ]
+    },
+    "360 /product/…": {
+      "sw": 360,
+      "cw": 360,
+      "off": [
+        "button.dls-pd-gallery__thumb \"\"",
+        "img. \"\"",
+        "a. \"Турбіна Ford Ranger 2.5 DiTC 16V / Mazda\""
+      ]
+    },
+    "360 /checkout": {
+      "sw": 360,
+      "cw": 360,
+      "off": []
+    },
+    "360 /contacts": {
+      "sw": 360,
+      "cw": 360,
+      "off": []
+    },
+    "360 /about": {
+      "sw": 360,
+      "cw": 360,
+      "off": [
+        "div. \"\"",
+        "div. \"\"",
+        "div. \"\""
+      ]
+    },
+    "390 /": {
+      "sw": 559,
+      "cw": 390,
+      "off": [
+        "a.dls-hot__card \"Двигуни та навісне\nПеревірені на стенді \"",
+        "span.dls-hot__ph \"Двигуни та навісне\nПеревірені на стенді \"",
+        "span.dls-hot__phTitle \"Двигуни та навісне\""
+      ]
+    },
+    "390 /catalog": {
+      "sw": 390,
+      "cw": 390,
+      "off": [
+        "a.dls-cat-page__railCard \"Підвіска та ходова\n2 деталі\"",
+        "div.dls-cat-page__railPhoto \"\"",
+        "img. \"\""
+      ]
+    },
+    "390 /product/…": {
+      "sw": 390,
+      "cw": 390,
+      "off": [
+        "button.dls-pd-gallery__thumb \"\"",
+        "img. \"\"",
+        "a. \"Турбіна Ford Ranger 2.5 DiTC 16V / Mazda\""
+      ]
+    },
+    "390 /checkout": {
+      "sw": 390,
+      "cw": 390,
+      "off": []
+    },
+    "390 /contacts": {
+      "sw": 390,
+      "cw": 390,
+      "off": []
+    },
+    "390 /about": {
+      "sw": 390,
+      "cw": 390,
+      "off": [
+        "div. \"\"",
+        "div. \"\"",
+        "div. \"\""
+      ]
+    }
+  }
+}
