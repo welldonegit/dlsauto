@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { TelegramIcon, ViberIcon } from '@/components/ui/icons'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import type { MegaMenuBrand, MegaMenuData } from '@/lib/data'
@@ -1083,11 +1084,10 @@ const DrawerIconButton = ({
   </button>
 )
 
-function MessengerLink({ href, label }: { href: string; label: string }) {
-  const d =
-    label === 'Telegram'
-      ? 'M21.5 4.3 2.9 11.5c-1.1.4-1.1 1.6 0 1.9l4.6 1.4 1.8 5.5c.2.6.9.8 1.4.3l2.5-2.3 4.7 3.5c.6.4 1.4.1 1.6-.6l3.2-15.4c.2-1-.7-1.8-1.7-1.5Z'
-      : 'M12 3c5 0 9 3.5 9 8 0 4.5-4 8-9 8-1 0-2-.1-2.9-.4L5 20l1-3.2C4.2 15.3 3 13.3 3 11c0-4.5 4-8 9-8Z'
+// Same icon set as the footer (owner 05.12) — the hand-drawn paths here looked
+// distorted. 20px as in the export, a step of the icon scale.
+function MessengerLink({ href, label }: { href: string; label: 'Telegram' | 'Viber' }) {
+  const Glyph = label === 'Telegram' ? TelegramIcon : ViberIcon
   return (
     <a
       href={href}
@@ -1101,18 +1101,7 @@ function MessengerLink({ href, label }: { href: string; label: string }) {
         color: 'var(--color-neutral-600)',
       }}
     >
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        style={{
-          width: 'var(--icon-20)',
-          height: 'var(--icon-20)',
-          fill: 'currentColor',
-          stroke: 'none',
-        }}
-      >
-        <path d={d} />
-      </svg>
+      <Glyph size="20" />
     </a>
   )
 }
