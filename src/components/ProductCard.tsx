@@ -8,7 +8,8 @@ import { addProductToCart } from '@/lib/cartAdd'
 import { productImageSrc } from '@/lib/product-image'
 import { openQuickView } from '@/lib/quickView'
 import { useSelectedCar } from '@/lib/selectedCar'
-import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
+import { useWishlisted } from '@/lib/wishlist'
+import { toggleWishlist } from '@/lib/wishlistToggle'
 import type { Product } from '@/payload-types'
 
 /**
@@ -112,7 +113,7 @@ export function ProductCard({
   const step = (d: number) => setPhoto((s) => (s + d + photos.length) % photos.length)
 
   const toggleFav = () => {
-    const nowFav = wishlistToggle(data.id)
+    const nowFav = toggleWishlist(data)
     if (nowFav) {
       setPop((p) => p + 1)
       trackAddToWishlist(data)

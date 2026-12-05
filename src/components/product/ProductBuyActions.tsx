@@ -6,7 +6,8 @@ import type { ProductCardData } from '@/components/ProductCard'
 import { trackAddToWishlist } from '@/lib/analytics'
 import { addProductToCart } from '@/lib/cartAdd'
 import type { Availability } from '@/lib/rules'
-import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
+import { useWishlisted } from '@/lib/wishlist'
+import { toggleWishlist } from '@/lib/wishlistToggle'
 
 /**
  * Buy actions for the product page (DLSProduct): the «В кошик» + wishlist buttons
@@ -50,7 +51,7 @@ export function ProductBuyActions({
 
   const addToCart = () => addProductToCart(item)
   const toggleFav = () => {
-    const nowFaved = wishlistToggle(item.id)
+    const nowFaved = toggleWishlist(item)
     if (nowFaved) trackAddToWishlist(item)
   }
 

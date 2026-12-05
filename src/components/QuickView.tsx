@@ -10,7 +10,8 @@ import { addProductToCart } from '@/lib/cartAdd'
 import { productImageSrc } from '@/lib/product-image'
 import { condTextToShow, hasRichText, showManualDescription } from '@/lib/description'
 import { useSelectedCar } from '@/lib/selectedCar'
-import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
+import { useWishlisted } from '@/lib/wishlist'
+import { toggleWishlist } from '@/lib/wishlistToggle'
 
 /**
  * Quick-view modal (DLSQuickView export). A product preview without leaving the
@@ -154,7 +155,7 @@ export function QuickView({
   const oldPrice = promo ? Math.round(data.price / (1 - (data.discountPercent as number) / 100)) : 0
 
   const addToCart = () => addProductToCart(data)
-  const toggleFav = () => wishlistToggle(data.id)
+  const toggleFav = () => toggleWishlist(data)
 
   const arrowsShown = hoverPhoto || m
 
