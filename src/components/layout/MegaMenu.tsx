@@ -901,28 +901,8 @@ function Drawer({
                 <MessengerLink href={chrome.viberHref} label="Viber" />
               </div>
             </div>
-            <div
-              className="flex items-center text-15"
-              style={{ gap: 'var(--space-12)', fontWeight: 500 }}
-            >
-              <a
-                href={`${prefix}/favorites`}
-                className="flex items-center no-underline"
-                style={{ minHeight: 'var(--control-h-44)', color: 'var(--color-neutral-900)' }}
-              >
-                Обране
-              </a>
-              <span aria-hidden="true" style={{ color: 'var(--color-neutral-400)' }}>
-                ·
-              </span>
-              <a
-                href={`${prefix}/compare`}
-                className="flex items-center no-underline"
-                style={{ minHeight: 'var(--control-h-44)', color: 'var(--color-neutral-900)' }}
-              >
-                Порівняння
-              </a>
-            </div>
+            {/* «Обране · Порівняння» row removed (owner 05.12): «Обране» is the header
+                icon, the site has no «Порівняння» section. Deviation from the export. */}
           </div>
         </div>
 
