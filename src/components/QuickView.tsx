@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { ProductCardData } from '@/components/ProductCard'
+import { OemCopy } from '@/components/product/ProductBits'
 import { RichText } from '@/components/ui/RichText'
 import { getDictionary } from '@/i18n/dictionaries'
 import { addProductToCart } from '@/lib/cartAdd'
@@ -14,7 +15,7 @@ import { useWishlisted, wishlistToggle } from '@/lib/wishlist'
 /**
  * Quick-view modal (DLSQuickView export). A product preview without leaving the
  * list: gallery (photos + optional inspection video, arrows, thumbnails),
- * donor/fit pills, OEM + copyable code, stock/warranty/checked badges, price
+ * donor/fit pills, article + OEM (each copyable), stock/warranty/checked badges, price
  * with −N%, add-to-cart + favourite, condition note, a 6-row spec list, the
  * service list and a link to the full product page.
  *
@@ -57,10 +58,8 @@ export function QuickView({
   const [vw, setVw] = useState(1440)
   const [idx, setIdx] = useState(0)
   const [hoverPhoto, setHoverPhoto] = useState(false)
-  const [copied, setCopied] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
-  const copyT = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const fav = useWishlisted(data.id)
   const car = useSelectedCar()
@@ -129,8 +128,6 @@ export function QuickView({
     }
   }, [open, onClose])
 
-  useEffect(() => () => clearTimeout(copyT.current), [])
-
   const device = vw >= 1024 ? 'desktop' : vw >= 768 ? 'tablet' : 'mobile'
   const d = device === 'desktop'
   const t = device === 'tablet'
@@ -155,17 +152,6 @@ export function QuickView({
   const statusLabel = avail === 'sold' ? 'Продано' : avail === 'reserved' ? 'Заброньовано' : ''
   const promo = !!data.discountPercent && data.discountPercent > 0 && !closed
   const oldPrice = promo ? Math.round(data.price / (1 - (data.discountPercent as number) / 100)) : 0
-
-  const copy = useCallback(() => {
-    const done = () => {
-      clearTimeout(copyT.current)
-      setCopied(true)
-      copyT.current = setTimeout(() => setCopied(false), 2000)
-    }
-    const value = data.oem ?? data.sku
-    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(value).then(done, done)
-    else done()
-  }, [data.oem, data.sku])
 
   const addToCart = () => addProductToCart(data)
   const toggleFav = () => wishlistToggle(data.id)
@@ -476,55 +462,20 @@ export function QuickView({
                 {data.name}
               </h2>
 
-              <div
-                className="flex flex-wrap items-center text-14"
-                style={{
-                  marginTop: 'var(--space-8)',
-                  columnGap: 'var(--space-12)',
-                  rowGap: 'var(--space-4)',
-                  color: 'var(--color-neutral-600)',
-                }}
-              >
-                <span>Артикул: {data.sku}</span>
+              {/* Article, then OEM — the product page's code row and copy button
+                  (owner 05.12): two codes, each copied with its own toast; no OEM →
+                  article alone. */}
+              <div className="dls-pd__oem" style={{ marginTop: 'var(--space-8)' }}>
+                <span>
+                  Артикул {data.sku}
+                  <OemCopy value={data.sku} label="Артикул" />
+                </span>
                 {data.oem ? (
-                  <>
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        width: 'var(--border-hairline)',
-                        height: '0.875rem',
-                        background: 'var(--color-neutral-300)',
-                      }}
-                    />
-                    <span>OEM {data.oem}</span>
-                  </>
+                  <span>
+                    OEM {data.oem}
+                    <OemCopy value={data.oem} label="OEM" />
+                  </span>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={copy}
-                  className="flex cursor-pointer items-center border-0 bg-transparent font-sans text-13"
-                  style={{
-                    marginLeft: 'auto',
-                    height: '1.75rem',
-                    padding: '0 var(--space-4)',
-                    gap: 'var(--space-4)',
-                    fontWeight: 500,
-                    color: copied ? 'var(--color-success)' : 'var(--color-neutral-600)',
-                    transition: 'color var(--duration-150) ease-out',
-                  }}
-                >
-                  {copied ? (
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style={iconStyle('14')}>
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24" aria-hidden="true" style={iconStyle('14')}>
-                      <rect x="8" y="8" width="14" height="14" rx="2" />
-                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                    </svg>
-                  )}
-                  <span>{copied ? 'Скопійовано' : 'Скопіювати'}</span>
-                </button>
               </div>
 
               <div
