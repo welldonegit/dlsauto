@@ -29,10 +29,12 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   // Site-wide basic auth for a closed (non-prod) environment. Enabled only when
-  // BASIC_AUTH_USER/PASSWORD are set; /api/health and /api/webhooks/* stay open;
-  // the Payload admin keeps its own login on top. See src/lib/basic-auth.ts.
+  // BASIC_AUTH_USER/PASSWORD are set; /api/health, /api/webhooks/* and image
+  // sources (GET/HEAD) stay open; the Payload admin keeps its own login on top.
+  // See isBasicAuthExempt in src/lib/basic-auth.ts.
   const auth = evaluateBasicAuth({
     pathname,
+    method: request.method,
     authorization: request.headers.get('authorization'),
   })
   if (auth === 'unauthorized') {
@@ -83,7 +85,9 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Run on everything except static assets, so basic auth can gate pages, the
-  // admin and the API. Non-page paths pass straight through (see isPageRoute).
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // Run on everything except build assets, so basic auth can gate pages, the
+  // admin, the API and the image optimizer (/_next/image — its sources are
+  // exempt, the optimizer itself is not). Non-page paths pass straight through
+  // (see isPageRoute).
+  matcher: ['/((?!_next/static|favicon.ico).*)'],
 }

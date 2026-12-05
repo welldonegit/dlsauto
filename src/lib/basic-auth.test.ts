@@ -56,7 +56,7 @@ describe('evaluateBasicAuth', () => {
 })
 
 describe('isBasicAuthExempt', () => {
-  it('matches only health, webhooks and the internal revalidate', () => {
+  it('matches health, webhooks and the internal revalidate', () => {
     expect(isBasicAuthExempt('/api/health')).toBe(true)
     expect(isBasicAuthExempt('/api/webhooks/monopay')).toBe(true)
     expect(isBasicAuthExempt('/api/webhooks/keycrm/stock/x')).toBe(true)
@@ -64,5 +64,57 @@ describe('isBasicAuthExempt', () => {
     expect(isBasicAuthExempt('/api/internal/other')).toBe(false)
     expect(isBasicAuthExempt('/api/novaposhta')).toBe(false)
     expect(isBasicAuthExempt('/')).toBe(false)
+  })
+
+  it('opens image sources the optimizer fetches without credentials', () => {
+    expect(isBasicAuthExempt('/api/media/file/x.webp')).toBe(true)
+    expect(isBasicAuthExempt('/api/media/file/cat-engine2%201-800x1067.webp')).toBe(true)
+    expect(isBasicAuthExempt('/images/contacts-gate.jpg')).toBe(true)
+    expect(isBasicAuthExempt('/logos/visa.svg')).toBe(true)
+    expect(isBasicAuthExempt('/api/media/file/x.webp', 'HEAD')).toBe(true)
+    expect(isBasicAuthExempt('/images/contacts-gate.jpg', 'head')).toBe(true)
+  })
+
+  it('keeps pages, admin, API, the optimizer and feeds behind the password', () => {
+    for (const path of [
+      '/',
+      '/catalog',
+      '/admin',
+      '/api/cart',
+      '/_next/image',
+      '/feeds/prom/x.xml',
+      '/api/media',
+      '/api/media/',
+      '/api/media/file/',
+      '/images/',
+      '/api/media/file/../../admin',
+    ]) {
+      expect(isBasicAuthExempt(path), path).toBe(false)
+    }
+  })
+
+  it('opens image sources for GET/HEAD only', () => {
+    expect(isBasicAuthExempt('/api/media/file/x', 'POST')).toBe(false)
+    expect(isBasicAuthExempt('/api/media/file/x', 'DELETE')).toBe(false)
+    expect(isBasicAuthExempt('/images/contacts-gate.jpg', 'PUT')).toBe(false)
+  })
+})
+
+describe('evaluateBasicAuth — image sources', () => {
+  it('lets the optimizer read a source without a header, gates POST and /_next/image', () => {
+    expect(
+      evaluateBasicAuth({ pathname: '/api/media/file/x.webp', authorization: null, ...CREDS }),
+    ).toBe('exempt')
+    expect(
+      evaluateBasicAuth({
+        pathname: '/api/media/file/x',
+        method: 'POST',
+        authorization: null,
+        ...CREDS,
+      }),
+    ).toBe('unauthorized')
+    expect(evaluateBasicAuth({ pathname: '/_next/image', authorization: null, ...CREDS })).toBe(
+      'unauthorized',
+    )
   })
 })

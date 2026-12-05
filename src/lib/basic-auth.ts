@@ -9,7 +9,14 @@
  *   - /api/health          — container/uptime monitoring,
  *   - /api/webhooks/*       — inbound callbacks (monoPay, KeyCRM) from external callers
  *                            that cannot send our basic-auth credentials,
- *   - /api/internal/revalidate — worker → web cache drop (own token, stage 6).
+ *   - /api/internal/revalidate — worker → web cache drop (own token, stage 6),
+ *   - GET/HEAD of image sources: /api/media/file/* (Payload uploads) and the
+ *     static pictures in public/ (/images/*, /logos/*). The Next image
+ *     optimizer (/_next/image) fetches its source with an internal request that
+ *     carries no headers (`fetchInternalImage` → `headers: {}`), so behind basic
+ *     auth every optimized picture failed with «internal image response failed
+ *     … 401» (caught on the first stage deploy 05.12). /_next/image itself, the
+ *     pages, /admin, the rest of /api and /feeds stay behind the password.
  *
  * Pure and env-injectable so it unit-tests without a request object; the
  * middleware builds the 401 response from the decision.
@@ -17,15 +24,32 @@
 
 export type BasicAuthDecision =
   | 'disabled' // not configured → site is open
-  | 'exempt' // path is always-open (health, webhooks, internal revalidate)
+  | 'exempt' // always-open path (health, webhooks, internal revalidate, image sources)
   | 'ok' // valid credentials
   | 'unauthorized' // missing/wrong credentials → challenge
 
-export function isBasicAuthExempt(pathname: string): boolean {
+/**
+ * Image sources the optimizer reads internally. Prefixes, not exact files:
+ * uploads are dynamic; public/images and public/logos hold only pictures.
+ */
+const IMAGE_SOURCE_PREFIXES = ['/api/media/file/', '/images/', '/logos/'] as const
+
+function isImageSource(pathname: string, method: string): boolean {
+  if (method !== 'GET' && method !== 'HEAD') return false
+  // No dot-segments: never let a prefix match vouch for another path.
+  if (pathname.includes('..')) return false
+  return IMAGE_SOURCE_PREFIXES.some(
+    (prefix) => pathname.startsWith(prefix) && pathname.length > prefix.length,
+  )
+}
+
+/** The single list of paths that skip basic auth. `method` defaults to GET. */
+export function isBasicAuthExempt(pathname: string, method = 'GET'): boolean {
   return (
     pathname === '/api/health' ||
     pathname.startsWith('/api/webhooks/') ||
-    pathname === '/api/internal/revalidate'
+    pathname === '/api/internal/revalidate' ||
+    isImageSource(pathname, method.toUpperCase())
   )
 }
 
@@ -49,6 +73,8 @@ function parseBasic(header: string | null): { user: string; password: string } |
 export function evaluateBasicAuth(input: {
   pathname: string
   authorization: string | null
+  /** HTTP method; image sources are open for GET/HEAD only. Defaults to GET. */
+  method?: string
   user?: string
   password?: string
 }): BasicAuthDecision {
@@ -56,7 +82,7 @@ export function evaluateBasicAuth(input: {
   const password = input.password ?? process.env.BASIC_AUTH_PASSWORD
   if (!user || !password) return 'disabled'
 
-  if (isBasicAuthExempt(input.pathname)) return 'exempt'
+  if (isBasicAuthExempt(input.pathname, input.method)) return 'exempt'
 
   const creds = parseBasic(input.authorization)
   if (creds && creds.user === user && creds.password === password) return 'ok'
