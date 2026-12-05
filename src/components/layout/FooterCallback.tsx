@@ -20,7 +20,12 @@ export function FooterCallback() {
       <p
         role="status"
         className="flex items-center font-sans"
-        style={{ margin: 0, gap: 'var(--space-8)', fontSize: 'var(--text-16)', color: 'var(--color-neutral-900)' }}
+        style={{
+          margin: 0,
+          gap: 'var(--space-8)',
+          fontSize: 'var(--text-16)',
+          color: 'var(--color-neutral-900)',
+        }}
       >
         <span style={{ color: 'var(--color-success)' }}>
           <CheckIcon size="20" />
@@ -56,9 +61,11 @@ export function FooterCallback() {
             setPhone(formatPhone(e.target.value))
             setError('')
           }}
-          className="min-w-0 flex-1 font-sans"
+          // flex-1 only in the row layout: in the mobile column its 0 basis
+          // overrode the height and collapsed the field to its text line.
+          className="min-w-0 font-sans md:flex-1"
           style={{
-            height: 'var(--control-h-48)',
+            height: 'var(--control-h-56)',
             boxSizing: 'border-box',
             padding: '0 var(--space-16)',
             border: 'none',
@@ -70,7 +77,9 @@ export function FooterCallback() {
             outlineOffset: 'calc(-1 * var(--border-hairline))',
           }}
         />
-        <Button type="submit" variant="primary" size="md">
+        {/* 56 = the form-field height of the other forms («Контакти», checkout CTA);
+            owner 05.12, export has 48. */}
+        <Button type="submit" variant="primary" size="lg">
           Замовити дзвінок
         </Button>
       </div>
@@ -78,7 +87,10 @@ export function FooterCallback() {
         Дзвонимо лише щодо вашого запиту
       </p>
       {error ? (
-        <p role="alert" style={{ margin: 0, fontSize: 'var(--text-14)', color: 'var(--color-error)' }}>
+        <p
+          role="alert"
+          style={{ margin: 0, fontSize: 'var(--text-14)', color: 'var(--color-error)' }}
+        >
           {error}
         </p>
       ) : null}
