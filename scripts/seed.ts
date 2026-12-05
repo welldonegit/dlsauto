@@ -23,6 +23,9 @@ import { CATEGORIES, PART_TYPES, MODELS, type SpecTemplateEntry } from './seed/c
 
 const EXPORT = path.resolve('docs/design-export')
 const FIX = path.resolve('scripts/seed/fixtures')
+// «Оплата» card value of the home benefits block (owner 05.12: shorter, it used to
+// push the page wider than a phone screen). ru is written after the uk layout.
+const PAYMENT_VALUE_UK = 'Післяплата / рахунок'
 
 const MIME: Record<string, string> = {
   '.svg': 'image/svg+xml',
@@ -850,7 +853,7 @@ async function run(): Promise<void> {
         {
           label: 'Оплата',
           badge: 'Зручно',
-          value: 'При отриманні або на рахунок',
+          value: PAYMENT_VALUE_UK,
           icon: 'card',
           note: 'Реквізити для переказу надсилає менеджер',
           tag: 'Безпечно',
@@ -1164,6 +1167,37 @@ async function run(): Promise<void> {
           'Б/у запчасти на пикапы и внедорожники с собственной авторазборки — проверенные, с фото реальной детали. Отправка в день заказа. Запорожье.',
       },
     })
+
+    // ru value of the «Оплата» benefits card (owner 05.12). The other ru block
+    // texts stay empty → uk fallback. Written over the uk layout with its block
+    // and row ids (read without fallback), else Payload treats the rows as new
+    // and drops the uk locale (see CLAUDE.md, localized arrays).
+    type BenefitsRow = { value?: string | null }
+    type LayoutBlock = { blockType: string; items?: BenefitsRow[] }
+    const ukLayout = ((await payload.findByID({ collection: 'pages', id: homeDoc.id, depth: 0 }))
+      .layout ?? []) as LayoutBlock[]
+    const ruLayout = ((
+      await payload.findByID({
+        collection: 'pages',
+        id: homeDoc.id,
+        depth: 0,
+        locale: 'ru',
+        fallbackLocale: false,
+      })
+    ).layout ?? []) as LayoutBlock[]
+    const bi = ukLayout.findIndex((b) => b.blockType === 'benefits')
+    const ii =
+      bi < 0 ? -1 : (ukLayout[bi].items ?? []).findIndex((r) => r.value === PAYMENT_VALUE_UK)
+    const ruRow = ii < 0 ? undefined : ruLayout[bi]?.items?.[ii]
+    if (ruRow) {
+      ruRow.value = 'Наложенный платёж / счёт'
+      await payload.update({
+        collection: 'pages',
+        id: homeDoc.id,
+        locale: 'ru',
+        data: { layout: ruLayout as never },
+      })
+    }
   }
 
   // ------------------------------------------------------------- demo (reviews)

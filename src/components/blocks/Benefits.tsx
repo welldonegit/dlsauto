@@ -131,9 +131,13 @@ export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel
                 </div>
                 <p
                   aria-live={c.shipDay ? 'polite' : 'off'}
-                  className="whitespace-nowrap text-[2.25rem] md:text-[3rem] lg:text-[2.5rem] wide:text-[3.5rem]"
+                  className="text-[2.25rem] md:text-[3rem] lg:text-[2.5rem] wide:text-[3.5rem]"
                   style={{
                     margin: 0,
+                    // Wraps inside the card (owner 05.12): nowrap let a long value
+                    // («При отриманні або на рахунок») push the page wider than
+                    // the phone screen. `anywhere` also breaks one long word.
+                    overflowWrap: 'anywhere',
                     lineHeight: 1.05,
                     fontWeight: 400,
                     letterSpacing: '-0.03em',
@@ -168,6 +172,7 @@ export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel
                         fontWeight: 600,
                         color: 'var(--color-neutral-900)',
                         textWrap: 'pretty',
+                        overflowWrap: 'anywhere',
                       }}
                     >
                       {pr.v}
@@ -188,7 +193,11 @@ export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel
                   <PlateIcon icon={c.icon} />
                   <span
                     className="min-w-0 flex-1 text-14"
-                    style={{ color: 'var(--color-neutral-0)', textWrap: 'pretty' }}
+                    style={{
+                      color: 'var(--color-neutral-0)',
+                      textWrap: 'pretty',
+                      overflowWrap: 'anywhere',
+                    }}
                   >
                     {c.note}
                   </span>
