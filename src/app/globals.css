@@ -161,8 +161,8 @@
   --control-h-32: 32px; /* S — chips, small */
   --control-h-40: 40px; /* M — inner search input */
   --control-h-44: 44px; /* mobile touch target (a11y, documented exception) */
-  --control-h-48: 48px; /* L — buttons, header controls */
-  --control-h-56: 56px; /* XL — form fields, hero capsule */
+  --control-h-48: 48px; /* L — buttons, header controls, form fields */
+  --control-h-56: 56px; /* XL — hero capsule */
 
   /* ----------------------------------------------------------- Icon sizes */
   --icon-16: 16px; /* in text / badges */

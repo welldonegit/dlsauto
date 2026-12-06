@@ -336,7 +336,7 @@ export function ContactForm({
           <Button
             type="submit"
             variant="primary"
-            size="lg"
+            size="md"
             fullWidth
             forceState={sending ? 'disabled' : undefined}
             aria-busy={sending || undefined}

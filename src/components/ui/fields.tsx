@@ -13,9 +13,31 @@ import { CheckIcon, ChevronDownIcon } from './icons'
 
 /**
  * Form controls. Floating-label fields (label rises on focus / when filled),
- * one control height (56), shared error styling. Error state uses primary red
+ * one control height (48 — every form, owner 06.12), shared error styling. Error state uses primary red
  * to match the Контакти export 1:1. Interactive → client components.
  */
+
+/**
+ * Field geometry per control height. 48 — every form (owner 06.12, batch 4:
+ * checkout, footer, «Контакти», «Замовити дзвінок», empty search); its values
+ * are the checkout field's (.dls-co__inputBox / __label / __input), the
+ * reference. 56 — the former form height, kept as an option.
+ */
+const FIELD_GEOMETRY = {
+  '48': {
+    labelTop: '0.875rem',
+    labelUp: '0.375rem',
+    padTop: '1.125rem',
+    lineHeight: 'var(--text-20)',
+  },
+  '56': {
+    labelTop: 'var(--space-16)',
+    labelUp: 'var(--space-8)',
+    padTop: 'var(--space-24)',
+    lineHeight: 'var(--text-16--line-height)',
+  },
+} as const
+type FieldSize = keyof typeof FIELD_GEOMETRY
 
 type FieldState = { focused: boolean; filled: boolean; error?: string }
 
@@ -76,9 +98,14 @@ function ErrorText({ children }: { children: ReactNode }) {
   )
 }
 
-export type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'style' | 'className'> & {
+export type TextFieldProps = Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  'style' | 'className' | 'size'
+> & {
   label: string
   error?: string
+  /** Control height; 48 in every form (owner 06.12). */
+  size?: FieldSize
   /** Static state for the /ui showcase. */
   forceState?: 'focus'
 }
@@ -87,6 +114,7 @@ export function TextField({
   label,
   error,
   required,
+  size = '48',
   forceState,
   onFocus,
   onBlur,
@@ -101,10 +129,11 @@ export function TextField({
   const [filled, setFilled] = useState(Boolean(defaultValue ?? value))
   const up = focused || filled
   const state: FieldState = { focused, filled, error }
+  const g = FIELD_GEOMETRY[size]
   return (
     <div>
-      <div style={{ height: 'var(--control-h-56)', ...shellStyle(state) }}>
-        <label htmlFor={id} style={labelStyle(up)}>
+      <div style={{ height: `var(--control-h-${size})`, ...shellStyle(state) }}>
+        <label htmlFor={id} style={{ ...labelStyle(up), top: up ? g.labelUp : g.labelTop }}>
           {label}
           {required ? '*' : ''}
         </label>
@@ -128,7 +157,11 @@ export function TextField({
             setFilled(e.target.value.length > 0)
             onChange?.(e)
           }}
-          style={controlStyle}
+          style={{
+            ...controlStyle,
+            padding: `${g.padTop} var(--space-16) var(--space-4)`,
+            lineHeight: g.lineHeight,
+          }}
           {...rest}
         />
       </div>
@@ -144,7 +177,7 @@ export function TextField({
  * (`0XXXXXXXXX`), complete at 10, an optional hint under the field, the error
  * text in primary red under the box. What differs per form stays a parameter
  * (owner: decided separately): the label (`floating` or `none` — then the mask
- * is the placeholder) and the height (`48` checkout, `56` footer / Контакти).
+ * is the placeholder) and the height (48 in every form since owner 06.12).
  */
 export const PHONE_MASK = '+38 (0__) ___ __ __'
 
@@ -174,23 +207,6 @@ export function phoneE164(digits: string): string {
   return `+38${digits.replace(/\D/g, '').slice(-10)}`
 }
 
-const PHONE_GEOMETRY = {
-  // checkout (.dls-co__inputBox / __label / __input)
-  '48': {
-    labelTop: '0.875rem',
-    labelUp: '0.375rem',
-    padTop: '1.125rem',
-    lineHeight: 'var(--text-20)',
-  },
-  // footer / Контакти (the former PhoneField)
-  '56': {
-    labelTop: 'var(--space-16)',
-    labelUp: 'var(--space-8)',
-    padTop: 'var(--space-24)',
-    lineHeight: 'var(--text-16--line-height)',
-  },
-} as const
-
 const phoneNoteStyle = (color: string) => ({
   margin: 'var(--space-4) 0 0',
   fontSize: 'var(--text-13)',
@@ -203,7 +219,7 @@ export function PhoneField({
   label = 'Телефон',
   required,
   labelMode = 'floating',
-  size = '56',
+  size = '48',
   hint,
   error,
   value,
@@ -217,8 +233,8 @@ export function PhoneField({
   required?: boolean
   /** `floating` — label inside, rises on focus / when filled; `none` — no label, the mask is the placeholder (footer). */
   labelMode?: 'floating' | 'none'
-  /** Control height — kept per form until the owner picks one (06.12). */
-  size?: '48' | '56'
+  /** Control height; 48 in every form (owner 06.12, batch 4). */
+  size?: FieldSize
   hint?: string
   /** Error text; also turns the border red. */
   error?: string
@@ -231,7 +247,7 @@ export function PhoneField({
   const autoId = useId()
   const id = idProp ?? autoId
   const [focused, setFocused] = useState(forceState === 'focus')
-  const g = PHONE_GEOMETRY[size]
+  const g = FIELD_GEOMETRY[size]
   const floating = labelMode === 'floating'
   const up = focused || value.length > 0
   const state: FieldState = { focused, filled: value.length > 0, error }
