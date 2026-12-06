@@ -1,0 +1,22 @@
+{
+  "tag": "after",
+  "mode": "final",
+  "steps": [
+    {
+      "name": "dialog-on-top-1280",
+      "top": true
+    },
+    {
+      "name": "dialog-closed-1280",
+      "visible": false
+    },
+    {
+      "name": "dialog-on-top-390",
+      "top": true
+    },
+    {
+      "name": "dialog-closed-390",
+      "visible": false
+    }
+  ]
+}

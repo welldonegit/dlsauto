@@ -1,0 +1,10 @@
+{
+  "tag": "after",
+  "mode": "leads",
+  "steps": [
+    {
+      "name": "ERROR",
+      "message": "locator.scrollIntoViewIfNeeded: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('form').filter({ has: getByRole('button', { name: 'Надіслати' }) }).first()\n\n    at searchLead (/h/run.mjs:127:14)\n    at async file:///h/run.mjs:294:5"
+    }
+  ]
+}

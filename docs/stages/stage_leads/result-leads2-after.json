@@ -1,0 +1,10 @@
+{
+  "tag": "after",
+  "mode": "leads2",
+  "steps": [
+    {
+      "name": "ERROR",
+      "message": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n  - waiting for getByText('Дякуємо! Передзвонимо в робочий час, Пн–Сб 9:00–18:00') to be visible\n\n    at headerLead (/h/run.mjs:161:78)\n    at async file:///h/run.mjs:304:5"
+    }
+  ]
+}

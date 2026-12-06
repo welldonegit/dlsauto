@@ -1,0 +1,21 @@
+{
+  "tag": "step0",
+  "mode": "badge",
+  "steps": [
+    {
+      "name": "badge /",
+      "cards": 38,
+      "newBadges": 0
+    },
+    {
+      "name": "badge /catalog",
+      "cards": 9,
+      "newBadges": 0
+    },
+    {
+      "name": "badge /catalog?sort=new",
+      "cards": 9,
+      "newBadges": 0
+    }
+  ]
+}

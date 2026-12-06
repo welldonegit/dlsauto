@@ -1,0 +1,34 @@
+{
+  "tag": "after",
+  "mode": "ratelimit",
+  "steps": [
+    {
+      "name": "ratelimit-1",
+      "which": "ok"
+    },
+    {
+      "name": "ratelimit-2",
+      "which": "ok"
+    },
+    {
+      "name": "ratelimit-3",
+      "which": "ok"
+    },
+    {
+      "name": "ratelimit-4",
+      "which": "ok"
+    },
+    {
+      "name": "ratelimit-5",
+      "which": "ok"
+    },
+    {
+      "name": "ratelimit-6",
+      "which": "error"
+    },
+    {
+      "name": "ratelimit-390",
+      "which": "error"
+    }
+  ]
+}

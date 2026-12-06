@@ -1,0 +1,23 @@
+{
+  "tag": "after",
+  "mode": "leads3",
+  "steps": [
+    {
+      "name": "dialog-on-top-390",
+      "top": true
+    },
+    {
+      "name": "dialog-closed-390",
+      "visible": false
+    },
+    {
+      "name": "honeypot-success-shown",
+      "ok": true
+    },
+    {
+      "name": "pending-state",
+      "disabled": true,
+      "busy": "true"
+    }
+  ]
+}
