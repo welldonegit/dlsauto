@@ -106,11 +106,17 @@ function LanguageToggle({ dark = true }: { dark?: boolean }) {
         UA
       </button>
       {open ? (
+        // Above the sticky main bar (z 900, later in the DOM — at z 10 it covered
+        // the list) and the desktop mega-menu (900); below toasts (1000) and the
+        // drawers (1100). No z-index tokens exist — literal like its neighbours.
+        // mousedown is prevented so the button keeps focus: otherwise its onBlur
+        // closed the list before the option's click landed (owner 06.12).
         <div
           role="listbox"
           className="absolute right-0"
+          onMouseDown={(e) => e.preventDefault()}
           style={{
-            zIndex: 10,
+            zIndex: 950,
             top: 'var(--space-32)',
             width: 'var(--space-96)',
             padding: 'var(--space-8) 0',
@@ -127,6 +133,7 @@ function LanguageToggle({ dark = true }: { dark?: boolean }) {
               key={l.code}
               href={l.href}
               role="option"
+              onClick={() => setOpen(false)}
               className="flex items-center"
               style={{
                 height: 'var(--control-h-40)',
