@@ -60,6 +60,49 @@ export function categorySpecRows(
   return [...(p.specValues ?? []), ...extra].map((s) => ({ k: s.label, v: s.value }))
 }
 
+/**
+ * Display form of a multi-value characteristic (owner 06.12). Prom stores
+ * multi-choice values joined with «|» («2005|2006|…|2015»). Display only — the
+ * DB, search and feeds keep the raw value (the Prom feed reads
+ * `categorySpecRows`, not this):
+ *  • only four-digit years → consecutive runs collapse to «2005–2015», runs are
+ *    joined with «, » («2005, 2007»); a single year stays as is;
+ *  • any other value with «|» → parts joined with «, ».
+ */
+export function formatSpecValue(value: string): string {
+  if (!value.includes('|')) return value
+  const parts = value
+    .split('|')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (!parts.length || !parts.every((s) => /^\d{4}$/.test(s))) return parts.join(', ')
+  const years = [...new Set(parts.map(Number))].sort((a, b) => a - b)
+  const runs: string[] = []
+  let start = years[0]
+  let prev = years[0]
+  for (const y of [...years.slice(1), Number.NaN]) {
+    if (y === prev + 1) {
+      prev = y
+      continue
+    }
+    runs.push(start === prev ? String(start) : `${start}–${prev}`)
+    start = y
+    prev = y
+  }
+  return runs.join(', ')
+}
+
+/**
+ * The «Характеристики» rows as shown on the product page and in the quick-view:
+ * `categorySpecRows` with values passed through `formatSpecValue`. Both surfaces
+ * call this, so they never diverge.
+ */
+export function displaySpecRows(
+  p: Pick<Product, 'specValues' | 'specs'>,
+): { k: string; v: string }[] {
+  return categorySpecRows(p).map((r) => ({ k: r.k, v: formatSpecValue(r.v) }))
+}
+
 export function toProductCardData(
   p: Product,
   locale: Locale,
@@ -110,7 +153,7 @@ export function toProductCardData(
     fits: false, // "Підходить на ваше авто" — wired when the car cookie exists
     photos: photos.length ? photos : [''],
     city: pickup?.name ?? '',
-    specs: categorySpecRows(p),
+    specs: displaySpecRows(p),
     condition: p.conditionText ?? null,
     conditionLabel: p.conditionLabel ? (COND_LABEL[p.conditionLabel] ?? null) : null,
     // Only what the quick view renders: the manual description travels with the

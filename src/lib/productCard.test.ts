@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { categorySpecRows, toProductCardData } from './productCard'
+import {
+  categorySpecRows,
+  displaySpecRows,
+  formatSpecValue,
+  toProductCardData,
+} from './productCard'
 import type { Product } from '@/payload-types'
 
 // `categorySpecRows` is the single source of the «Характеристики» rows for both
@@ -112,5 +117,47 @@ describe('toProductCardData — description travels only when shown (03.12)', ()
   it('keeps description when shown (flag on or unset)', () => {
     expect(toProductCardData(prod(true), 'uk', () => null).description).toBe(doc)
     expect(toProductCardData(prod(null), 'uk', () => null).description).toBe(doc)
+  })
+})
+
+describe('formatSpecValue — «|» multi-values for display (06.12)', () => {
+  it('collapses consecutive years into a range', () => {
+    expect(formatSpecValue('2005|2006|2007|2008|2009|2010|2011|2012|2013|2014|2015')).toBe(
+      '2005–2015',
+    )
+  })
+
+  it('joins years with gaps by comma, keeping runs as ranges', () => {
+    expect(formatSpecValue('2005|2007')).toBe('2005, 2007')
+    expect(formatSpecValue('1998|1999|2000|2004|2006|2007')).toBe('1998–2000, 2004, 2006–2007')
+  })
+
+  it('sorts and de-duplicates years', () => {
+    expect(formatSpecValue('2007|2005|2006|2006')).toBe('2005–2007')
+  })
+
+  it('leaves a single year and values without «|» as is', () => {
+    expect(formatSpecValue('2005')).toBe('2005')
+    expect(formatSpecValue('245/75 R16')).toBe('245/75 R16')
+  })
+
+  it('joins any other «|» value with «, »', () => {
+    expect(formatSpecValue('Задняя правая|Правая')).toBe('Задняя правая, Правая')
+    expect(formatSpecValue('2005|Дизель')).toBe('2005, Дизель')
+    expect(formatSpecValue('Nissan NAVARA (D40) 2004-|Nissan NAVARA Pick-Up (D40) 2008-')).toBe(
+      'Nissan NAVARA (D40) 2004-, Nissan NAVARA Pick-Up (D40) 2008-',
+    )
+  })
+
+  it('page and quick-view get the formatted value; the feed source stays raw', () => {
+    const product = p(
+      [] as unknown as SpecArr,
+      specs([{ label: 'Рік випуску автомобіля', value: '2005|2006|2007' }]),
+    )
+    expect(displaySpecRows(product)).toEqual([{ k: 'Рік випуску автомобіля', v: '2005–2007' }])
+    expect(toProductCardData(product, 'uk', () => null).specs).toEqual(displaySpecRows(product))
+    expect(categorySpecRows(product)).toEqual([
+      { k: 'Рік випуску автомобіля', v: '2005|2006|2007' },
+    ])
   })
 })

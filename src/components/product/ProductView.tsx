@@ -7,7 +7,7 @@ import { condTextToShow, hasRichText } from '@/lib/description'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { toReco, relatedTypesOf } from '@/lib/reco'
-import { categorySpecRows, toProductCardData } from '@/lib/productCard'
+import { displaySpecRows, toProductCardData } from '@/lib/productCard'
 import {
   alternatives,
   availability,
@@ -194,8 +194,9 @@ export function ProductView({
 
   // «Характеристики» list (owner decision 25.11, 03.12): Стан → Пробіг донора →
   // Сумісність → Крос-номери → Авто-донор → характеристики категорії + «Додатково».
-  // The last block is `categorySpecRows` — the single source shared with the
-  // quick-view (productCard.ts) so the two never diverge; it appends the Prom
+  // The last block is `displaySpecRows` (`categorySpecRows` + value formatting)
+  // — the single source shared with the quick-view (productCard.ts) so the two
+  // never diverge; it appends the Prom
   // «Додатково» rows after the existing rows, dropping «Стан»/category-field
   // duplicates. Empty rows dropped by ProductSpecList. Placed under «Стан деталі».
   const donorObj =
@@ -207,7 +208,7 @@ export function ProductView({
     ...(compatModels.length ? [{ k: 'Сумісність', v: <CompatValue models={compatModels} /> }] : []),
     ...(crossNums.length ? [{ k: 'Крос-номери', v: crossNums.join(', ') }] : []),
     ...(donorObj ? [{ k: 'Авто-донор', v: donorLabel }] : []),
-    ...categorySpecRows(product),
+    ...displaySpecRows(product),
   ]
   // Defect box (owner decision): shown only for «Б/в, з дефектами» — text from
   // conditionText, photos from defectPhotos. No new field (export `critical` was demo).
