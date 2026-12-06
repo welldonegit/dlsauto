@@ -1,0 +1,1099 @@
+{
+ "links": {
+  "1536 uk": {
+   "header": [
+    [
+     "Про нас",
+     "/about"
+    ],
+    [
+     "Гарантія та повернення",
+     "/oferta#sec-5"
+    ],
+    [
+     "Контакти",
+     "/contacts"
+    ],
+    [
+     "+380 96 640 13 57",
+     "tel:+380966401357"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "viber://chat?number=%2B380986401357"
+    ],
+    [
+     "DLSAuto — на головну",
+     "/"
+    ],
+    [
+     "Обране",
+     "/favorites"
+    ]
+   ],
+   "footer": [
+    [
+     "DLSAuto — на головну",
+     "/"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "#"
+    ],
+    [
+     "TikTok",
+     "#"
+    ],
+    [
+     "Двигуни",
+     "/catalog/dvyguny"
+    ],
+    [
+     "Кузовні деталі",
+     "/catalog/kuzovni-detali"
+    ],
+    [
+     "Підвіска та ходова",
+     "/catalog/pidviska-ta-khodova"
+    ],
+    [
+     "Навісні агрегати",
+     "/catalog/navisni-agregaty"
+    ],
+    [
+     "КПП та роздатки",
+     "/catalog/kpp-ta-rozdatky"
+    ],
+    [
+     "Паливна апаратура",
+     "/catalog/palyvna-aparatura"
+    ],
+    [
+     "Навісне обладнання",
+     "/catalog/navisne-obladnannya"
+    ],
+    [
+     "Шини та диски",
+     "/catalog/shyny-ta-dysky"
+    ],
+    [
+     "Інше",
+     "/catalog/inshe"
+    ],
+    [
+     "Усі категорії",
+     "/catalog"
+    ],
+    [
+     "Mitsubishi",
+     "/brand/mitsubishi"
+    ],
+    [
+     "Ford",
+     "/brand/ford"
+    ],
+    [
+     "Nissan",
+     "/brand/nissan"
+    ],
+    [
+     "Mazda",
+     "/brand/mazda"
+    ],
+    [
+     "Jeep",
+     "/brand/jeep"
+    ],
+    [
+     "Усі марки",
+     "#"
+    ],
+    [
+     "Як підібрати запчастину",
+     "#"
+    ],
+    [
+     "Оплата і доставка",
+     "#"
+    ],
+    [
+     "Гарантія та повернення",
+     "/oferta#sec-5"
+    ],
+    [
+     "Часті питання",
+     "#"
+    ],
+    [
+     "Відгуки",
+     "#"
+    ],
+    [
+     "Умови для СТО",
+     "#"
+    ],
+    [
+     "Про компанію",
+     "/about"
+    ],
+    [
+     "Вакансії",
+     "#"
+    ],
+    [
+     "Контакти",
+     "/contacts"
+    ],
+    [
+     "Prom.ua",
+     "https://prom.ua/c4126858-dls-auto-rozborka.html"
+    ],
+    [
+     "OLX",
+     "https://dlsauto.olx.ua/home/"
+    ],
+    [
+     "Ремонтуєте авто клієнтів? Зв'яжіться з нами — для СТО є окре",
+     "#"
+    ],
+    [
+     "Політика конфіденційності",
+     "/policy"
+    ],
+    [
+     "Публічна оферта",
+     "/oferta"
+    ],
+    [
+     "Умови повернення",
+     "#"
+    ],
+    [
+     "Створено з душею — welldone",
+     "https://well-done.com.ua/"
+    ]
+   ]
+  },
+  "1536/ru": {
+   "header": [
+    [
+     "Про нас",
+     "/ru/about"
+    ],
+    [
+     "Гарантія та повернення",
+     "/ru/oferta#sec-5"
+    ],
+    [
+     "Контакти",
+     "/ru/contacts"
+    ],
+    [
+     "+380 96 640 13 57",
+     "tel:+380966401357"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "viber://chat?number=%2B380986401357"
+    ],
+    [
+     "DLSAuto — на головну",
+     "/ru"
+    ],
+    [
+     "Обране",
+     "/ru/favorites"
+    ]
+   ],
+   "footer": [
+    [
+     "DLSAuto — на головну",
+     "/ru"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "#"
+    ],
+    [
+     "TikTok",
+     "#"
+    ],
+    [
+     "Двигуни",
+     "/catalog/dvyguny"
+    ],
+    [
+     "Кузовні деталі",
+     "/catalog/kuzovni-detali"
+    ],
+    [
+     "Підвіска та ходова",
+     "/catalog/pidviska-ta-khodova"
+    ],
+    [
+     "Навісні агрегати",
+     "/catalog/navisni-agregaty"
+    ],
+    [
+     "КПП та роздатки",
+     "/catalog/kpp-ta-rozdatky"
+    ],
+    [
+     "Паливна апаратура",
+     "/catalog/palyvna-aparatura"
+    ],
+    [
+     "Навісне обладнання",
+     "/catalog/navisne-obladnannya"
+    ],
+    [
+     "Шини та диски",
+     "/catalog/shyny-ta-dysky"
+    ],
+    [
+     "Інше",
+     "/catalog/inshe"
+    ],
+    [
+     "Усі категорії",
+     "/catalog"
+    ],
+    [
+     "Mitsubishi",
+     "/brand/mitsubishi"
+    ],
+    [
+     "Ford",
+     "/brand/ford"
+    ],
+    [
+     "Nissan",
+     "/brand/nissan"
+    ],
+    [
+     "Mazda",
+     "/brand/mazda"
+    ],
+    [
+     "Jeep",
+     "/brand/jeep"
+    ],
+    [
+     "Усі марки",
+     "#"
+    ],
+    [
+     "Як підібрати запчастину",
+     "#"
+    ],
+    [
+     "Оплата і доставка",
+     "#"
+    ],
+    [
+     "Гарантія та повернення",
+     "/ru/oferta#sec-5"
+    ],
+    [
+     "Часті питання",
+     "#"
+    ],
+    [
+     "Відгуки",
+     "#"
+    ],
+    [
+     "Умови для СТО",
+     "#"
+    ],
+    [
+     "Про компанію",
+     "/ru/about"
+    ],
+    [
+     "Вакансії",
+     "#"
+    ],
+    [
+     "Контакти",
+     "/ru/contacts"
+    ],
+    [
+     "Prom.ua",
+     "https://prom.ua/c4126858-dls-auto-rozborka.html"
+    ],
+    [
+     "OLX",
+     "https://dlsauto.olx.ua/home/"
+    ],
+    [
+     "Ремонтуєте авто клієнтів? Зв'яжіться з нами — для СТО є окре",
+     "#"
+    ],
+    [
+     "Політика конфіденційності",
+     "/policy"
+    ],
+    [
+     "Публічна оферта",
+     "/oferta"
+    ],
+    [
+     "Умови повернення",
+     "#"
+    ],
+    [
+     "Створено з душею — welldone",
+     "https://well-done.com.ua/"
+    ]
+   ]
+  },
+  "1280 uk": {
+   "header": [
+    [
+     "+380 96 640 13 57",
+     "tel:+380966401357"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "viber://chat?number=%2B380986401357"
+    ],
+    [
+     "DLSAuto — на головну",
+     "/"
+    ],
+    [
+     "Обране",
+     "/favorites"
+    ]
+   ],
+   "footer": [
+    [
+     "DLSAuto — на головну",
+     "/"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "#"
+    ],
+    [
+     "TikTok",
+     "#"
+    ],
+    [
+     "Двигуни",
+     "/catalog/dvyguny"
+    ],
+    [
+     "Кузовні деталі",
+     "/catalog/kuzovni-detali"
+    ],
+    [
+     "Підвіска та ходова",
+     "/catalog/pidviska-ta-khodova"
+    ],
+    [
+     "Навісні агрегати",
+     "/catalog/navisni-agregaty"
+    ],
+    [
+     "КПП та роздатки",
+     "/catalog/kpp-ta-rozdatky"
+    ],
+    [
+     "Паливна апаратура",
+     "/catalog/palyvna-aparatura"
+    ],
+    [
+     "Навісне обладнання",
+     "/catalog/navisne-obladnannya"
+    ],
+    [
+     "Шини та диски",
+     "/catalog/shyny-ta-dysky"
+    ],
+    [
+     "Інше",
+     "/catalog/inshe"
+    ],
+    [
+     "Усі категорії",
+     "/catalog"
+    ],
+    [
+     "Mitsubishi",
+     "/brand/mitsubishi"
+    ],
+    [
+     "Ford",
+     "/brand/ford"
+    ],
+    [
+     "Nissan",
+     "/brand/nissan"
+    ],
+    [
+     "Mazda",
+     "/brand/mazda"
+    ],
+    [
+     "Jeep",
+     "/brand/jeep"
+    ],
+    [
+     "Усі марки",
+     "#"
+    ],
+    [
+     "Як підібрати запчастину",
+     "#"
+    ],
+    [
+     "Оплата і доставка",
+     "#"
+    ],
+    [
+     "Гарантія та повернення",
+     "/oferta#sec-5"
+    ],
+    [
+     "Часті питання",
+     "#"
+    ],
+    [
+     "Відгуки",
+     "#"
+    ],
+    [
+     "Умови для СТО",
+     "#"
+    ],
+    [
+     "Про компанію",
+     "/about"
+    ],
+    [
+     "Вакансії",
+     "#"
+    ],
+    [
+     "Контакти",
+     "/contacts"
+    ],
+    [
+     "Prom.ua",
+     "https://prom.ua/c4126858-dls-auto-rozborka.html"
+    ],
+    [
+     "OLX",
+     "https://dlsauto.olx.ua/home/"
+    ],
+    [
+     "Ремонтуєте авто клієнтів? Зв'яжіться з нами — для СТО є окре",
+     "#"
+    ],
+    [
+     "Політика конфіденційності",
+     "/policy"
+    ],
+    [
+     "Публічна оферта",
+     "/oferta"
+    ],
+    [
+     "Умови повернення",
+     "#"
+    ],
+    [
+     "Створено з душею — welldone",
+     "https://well-done.com.ua/"
+    ]
+   ]
+  },
+  "1280/ru": {
+   "header": [
+    [
+     "+380 96 640 13 57",
+     "tel:+380966401357"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "viber://chat?number=%2B380986401357"
+    ],
+    [
+     "DLSAuto — на головну",
+     "/ru"
+    ],
+    [
+     "Обране",
+     "/ru/favorites"
+    ]
+   ],
+   "footer": [
+    [
+     "DLSAuto — на головну",
+     "/ru"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "#"
+    ],
+    [
+     "TikTok",
+     "#"
+    ],
+    [
+     "Двигуни",
+     "/catalog/dvyguny"
+    ],
+    [
+     "Кузовні деталі",
+     "/catalog/kuzovni-detali"
+    ],
+    [
+     "Підвіска та ходова",
+     "/catalog/pidviska-ta-khodova"
+    ],
+    [
+     "Навісні агрегати",
+     "/catalog/navisni-agregaty"
+    ],
+    [
+     "КПП та роздатки",
+     "/catalog/kpp-ta-rozdatky"
+    ],
+    [
+     "Паливна апаратура",
+     "/catalog/palyvna-aparatura"
+    ],
+    [
+     "Навісне обладнання",
+     "/catalog/navisne-obladnannya"
+    ],
+    [
+     "Шини та диски",
+     "/catalog/shyny-ta-dysky"
+    ],
+    [
+     "Інше",
+     "/catalog/inshe"
+    ],
+    [
+     "Усі категорії",
+     "/catalog"
+    ],
+    [
+     "Mitsubishi",
+     "/brand/mitsubishi"
+    ],
+    [
+     "Ford",
+     "/brand/ford"
+    ],
+    [
+     "Nissan",
+     "/brand/nissan"
+    ],
+    [
+     "Mazda",
+     "/brand/mazda"
+    ],
+    [
+     "Jeep",
+     "/brand/jeep"
+    ],
+    [
+     "Усі марки",
+     "#"
+    ],
+    [
+     "Як підібрати запчастину",
+     "#"
+    ],
+    [
+     "Оплата і доставка",
+     "#"
+    ],
+    [
+     "Гарантія та повернення",
+     "/ru/oferta#sec-5"
+    ],
+    [
+     "Часті питання",
+     "#"
+    ],
+    [
+     "Відгуки",
+     "#"
+    ],
+    [
+     "Умови для СТО",
+     "#"
+    ],
+    [
+     "Про компанію",
+     "/ru/about"
+    ],
+    [
+     "Вакансії",
+     "#"
+    ],
+    [
+     "Контакти",
+     "/ru/contacts"
+    ],
+    [
+     "Prom.ua",
+     "https://prom.ua/c4126858-dls-auto-rozborka.html"
+    ],
+    [
+     "OLX",
+     "https://dlsauto.olx.ua/home/"
+    ],
+    [
+     "Ремонтуєте авто клієнтів? Зв'яжіться з нами — для СТО є окре",
+     "#"
+    ],
+    [
+     "Політика конфіденційності",
+     "/policy"
+    ],
+    [
+     "Публічна оферта",
+     "/oferta"
+    ],
+    [
+     "Умови повернення",
+     "#"
+    ],
+    [
+     "Створено з душею — welldone",
+     "https://well-done.com.ua/"
+    ]
+   ]
+  },
+  "390 uk": {
+   "header": [
+    [
+     "+380 96 640 13 57",
+     "tel:+380966401357"
+    ],
+    [
+     "DLSAuto — на головну",
+     "/"
+    ],
+    [
+     "Зателефонувати: +380 96 640 13 57",
+     "tel:+380966401357"
+    ],
+    [
+     "Обране",
+     "/favorites"
+    ]
+   ],
+   "footer": [
+    [
+     "DLSAuto — на головну",
+     "/"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "#"
+    ],
+    [
+     "TikTok",
+     "#"
+    ],
+    [
+     "Двигуни",
+     "/catalog/dvyguny"
+    ],
+    [
+     "Кузовні деталі",
+     "/catalog/kuzovni-detali"
+    ],
+    [
+     "Підвіска та ходова",
+     "/catalog/pidviska-ta-khodova"
+    ],
+    [
+     "Навісні агрегати",
+     "/catalog/navisni-agregaty"
+    ],
+    [
+     "КПП та роздатки",
+     "/catalog/kpp-ta-rozdatky"
+    ],
+    [
+     "Паливна апаратура",
+     "/catalog/palyvna-aparatura"
+    ],
+    [
+     "Навісне обладнання",
+     "/catalog/navisne-obladnannya"
+    ],
+    [
+     "Шини та диски",
+     "/catalog/shyny-ta-dysky"
+    ],
+    [
+     "Інше",
+     "/catalog/inshe"
+    ],
+    [
+     "Усі категорії",
+     "/catalog"
+    ],
+    [
+     "Mitsubishi",
+     "/brand/mitsubishi"
+    ],
+    [
+     "Ford",
+     "/brand/ford"
+    ],
+    [
+     "Nissan",
+     "/brand/nissan"
+    ],
+    [
+     "Mazda",
+     "/brand/mazda"
+    ],
+    [
+     "Jeep",
+     "/brand/jeep"
+    ],
+    [
+     "Усі марки",
+     "#"
+    ],
+    [
+     "Як підібрати запчастину",
+     "#"
+    ],
+    [
+     "Оплата і доставка",
+     "#"
+    ],
+    [
+     "Гарантія та повернення",
+     "/oferta#sec-5"
+    ],
+    [
+     "Часті питання",
+     "#"
+    ],
+    [
+     "Відгуки",
+     "#"
+    ],
+    [
+     "Умови для СТО",
+     "#"
+    ],
+    [
+     "Про компанію",
+     "/about"
+    ],
+    [
+     "Вакансії",
+     "#"
+    ],
+    [
+     "Контакти",
+     "/contacts"
+    ],
+    [
+     "Prom.ua",
+     "https://prom.ua/c4126858-dls-auto-rozborka.html"
+    ],
+    [
+     "OLX",
+     "https://dlsauto.olx.ua/home/"
+    ],
+    [
+     "Ремонтуєте авто клієнтів? Зв'яжіться з нами — для СТО є окре",
+     "#"
+    ],
+    [
+     "Політика конфіденційності",
+     "/policy"
+    ],
+    [
+     "Публічна оферта",
+     "/oferta"
+    ],
+    [
+     "Умови повернення",
+     "#"
+    ],
+    [
+     "Створено з душею — welldone",
+     "https://well-done.com.ua/"
+    ]
+   ]
+  },
+  "390/ru": {
+   "header": [
+    [
+     "+380 96 640 13 57",
+     "tel:+380966401357"
+    ],
+    [
+     "DLSAuto — на головну",
+     "/ru"
+    ],
+    [
+     "Зателефонувати: +380 96 640 13 57",
+     "tel:+380966401357"
+    ],
+    [
+     "Обране",
+     "/ru/favorites"
+    ]
+   ],
+   "footer": [
+    [
+     "DLSAuto — на головну",
+     "/ru"
+    ],
+    [
+     "Telegram",
+     "https://t.me/dlsauto"
+    ],
+    [
+     "Viber",
+     "#"
+    ],
+    [
+     "TikTok",
+     "#"
+    ],
+    [
+     "Двигуни",
+     "/catalog/dvyguny"
+    ],
+    [
+     "Кузовні деталі",
+     "/catalog/kuzovni-detali"
+    ],
+    [
+     "Підвіска та ходова",
+     "/catalog/pidviska-ta-khodova"
+    ],
+    [
+     "Навісні агрегати",
+     "/catalog/navisni-agregaty"
+    ],
+    [
+     "КПП та роздатки",
+     "/catalog/kpp-ta-rozdatky"
+    ],
+    [
+     "Паливна апаратура",
+     "/catalog/palyvna-aparatura"
+    ],
+    [
+     "Навісне обладнання",
+     "/catalog/navisne-obladnannya"
+    ],
+    [
+     "Шини та диски",
+     "/catalog/shyny-ta-dysky"
+    ],
+    [
+     "Інше",
+     "/catalog/inshe"
+    ],
+    [
+     "Усі категорії",
+     "/catalog"
+    ],
+    [
+     "Mitsubishi",
+     "/brand/mitsubishi"
+    ],
+    [
+     "Ford",
+     "/brand/ford"
+    ],
+    [
+     "Nissan",
+     "/brand/nissan"
+    ],
+    [
+     "Mazda",
+     "/brand/mazda"
+    ],
+    [
+     "Jeep",
+     "/brand/jeep"
+    ],
+    [
+     "Усі марки",
+     "#"
+    ],
+    [
+     "Як підібрати запчастину",
+     "#"
+    ],
+    [
+     "Оплата і доставка",
+     "#"
+    ],
+    [
+     "Гарантія та повернення",
+     "/ru/oferta#sec-5"
+    ],
+    [
+     "Часті питання",
+     "#"
+    ],
+    [
+     "Відгуки",
+     "#"
+    ],
+    [
+     "Умови для СТО",
+     "#"
+    ],
+    [
+     "Про компанію",
+     "/ru/about"
+    ],
+    [
+     "Вакансії",
+     "#"
+    ],
+    [
+     "Контакти",
+     "/ru/contacts"
+    ],
+    [
+     "Prom.ua",
+     "https://prom.ua/c4126858-dls-auto-rozborka.html"
+    ],
+    [
+     "OLX",
+     "https://dlsauto.olx.ua/home/"
+    ],
+    [
+     "Ремонтуєте авто клієнтів? Зв'яжіться з нами — для СТО є окре",
+     "#"
+    ],
+    [
+     "Політика конфіденційності",
+     "/policy"
+    ],
+    [
+     "Публічна оферта",
+     "/oferta"
+    ],
+    [
+     "Умови повернення",
+     "#"
+    ],
+    [
+     "Створено з душею — welldone",
+     "https://well-done.com.ua/"
+    ]
+   ]
+  }
+ },
+ "notes": [],
+ "s1 page 1280": "Рік випуску автомобіля2008–2015",
+ "s1 qv 1280": "Рік випуску автомобіля2006–2015",
+ "s1 page 390": "Рік випуску автомобіля2008–2015",
+ "s1 qv 390": "Рік випуску автомобіля2006–2015",
+ "status": {
+  "/": "200",
+  "/about": "200",
+  "/brand/ford": "200",
+  "/brand/jeep": "200",
+  "/brand/mazda": "200",
+  "/brand/mitsubishi": "200",
+  "/brand/nissan": "200",
+  "/catalog": "200",
+  "/catalog/dvyguny": "200",
+  "/catalog/inshe": "200",
+  "/catalog/kpp-ta-rozdatky": "200",
+  "/catalog/kuzovni-detali": "200",
+  "/catalog/navisne-obladnannya": "200",
+  "/catalog/navisni-agregaty": "200",
+  "/catalog/palyvna-aparatura": "200",
+  "/catalog/pidviska-ta-khodova": "200",
+  "/catalog/shyny-ta-dysky": "200",
+  "/contacts": "200",
+  "/favorites": "200",
+  "/oferta": "200",
+  "/oferta#sec-5": "200",
+  "/policy": "200",
+  "/ru": "200",
+  "/ru/about": "200",
+  "/ru/contacts": "200",
+  "/ru/favorites": "200",
+  "/ru/oferta#sec-5": "200"
+ },
+ "s4 toggle visible 1280": true,
+ "s4 topmost 1280": "option",
+ "s4 after RU 1280": "/ru",
+ "s4 label on ru 1280": "UA",
+ "s4 after UA 1280": "/",
+ "s4 toggle visible 390": false,
+ "s5rows": [
+  "Каталог → /catalog chev=true",
+  "Акції → /catalog?promo=1 chev=false",
+  "Нові надходження → /catalog?sort=new chev=false",
+  "Про компанію → /about chev=false",
+  "Контакти → /contacts chev=false"
+ ],
+ "s6 cat-dvyguny 1280": "200 rail=0 cards=0",
+ "s6 crumbs 1280": "Головна / Каталог / Двигуни",
+ "s6 filter 1280": "url=/catalog/dvyguny?brand=mitsubishi cards 20→20 chips=Прибрати фільтр: Mitsubishi crumbs=Головна / Каталог / Двигуни",
+ "s6 cat-root 1280": "200 rail=1 cards=9",
+ "s6 brand 1280": "200 rail=1 cards=9",
+ "s6 model 1280": "200 rail=1 cards=9",
+ "s6 cat-dvyguny 390": "200 rail=0 cards=0",
+ "s6 crumbs 390": "Головна / Каталог / Двигуни",
+ "s6 filter 390": "url=/catalog/dvyguny?brand=mitsubishi cards 20→20 chips=Прибрати фільтр: Mitsubishi crumbs=Головна / Каталог / Двигуни",
+ "s6 cat-root 390": "200 rail=1 cards=9",
+ "s6 brand 390": "200 rail=1 cards=9",
+ "s6 model 390": "200 rail=1 cards=9"
+}
