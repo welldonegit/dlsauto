@@ -537,6 +537,52 @@ function catalogWhere(p: CatalogParams): Record<string, unknown>[] {
   return [...IN_STOCK_WHERE, ...facetClauses(p)]
 }
 
+export type FacetPassDoc = {
+  id: number
+  category?: number | { id: number } | null
+  photos?: (number | { id: number } | null)[] | null
+}
+
+/**
+ * Category facet counts + the ids of products with an inspection video, from the
+ * catalog's base pass (ids only). A product has a video when one of its photo
+ * media ids is a video (`videoMediaIds`) — the same rule as `hasVideoPhoto` on
+ * populated photos.
+ */
+export function catalogFacetPass(
+  docs: FacetPassDoc[],
+  videoMediaIds: ReadonlySet<number>,
+): { facetMap: Map<number, number>; videoIds: number[] } {
+  const facetMap = new Map<number, number>()
+  const videoIds: number[] = []
+  for (const d of docs) {
+    const c = typeof d.category === 'object' ? d.category?.id : d.category
+    if (c != null) facetMap.set(c, (facetMap.get(c) ?? 0) + 1)
+    const hasVideo = (d.photos ?? []).some((ph) => {
+      const id = ph != null && typeof ph === 'object' ? ph.id : ph
+      return id != null && videoMediaIds.has(id)
+    })
+    if (hasVideo) videoIds.push(d.id)
+  }
+  return { facetMap, videoIds }
+}
+
+/** Ids of all video media (mp4 among product photos, Р14) — a handful of rows. */
+async function getVideoMediaIds(): Promise<number[]> {
+  const payload = await getPayloadClient()
+  const res = await payload.find({
+    collection: 'media',
+    where: { mimeType: { like: 'video/' } },
+    depth: 0,
+    pagination: false,
+    select: { mimeType: true } as never,
+  })
+  // `like` is a substring match; keep exactly what hasVideoPhoto counts.
+  return (res.docs as { id: number; mimeType?: string | null }[])
+    .filter((m) => !!m.mimeType?.startsWith('video/'))
+    .map((m) => m.id)
+}
+
 export const getCatalog = unstable_cache(
   async (p: CatalogParams): Promise<CatalogResult> => {
     const payload = await getPayloadClient()
@@ -547,26 +593,23 @@ export const getCatalog = unstable_cache(
     // One pass over the base-filtered set (no category filter) gives the category
     // facet counts in memory — far cheaper than a count query per category — and
     // the set of products that carry an inspection video. Video lives as an mp4
-    // among `photos` (no queryable field, Р14), so it is detected here from the
-    // populated media mimeType rather than in SQL.
-    const baseList = await payload.find({
-      collection: 'products',
-      where: { and: baseAnd } as never,
-      depth: 1, // populate photos → media.mimeType for video detection
-      limit: 5000,
-      select: { category: true, photos: true } as never,
-    })
-    const facetMap = new Map<number, number>()
-    const videoIds: number[] = []
-    for (const d of baseList.docs as {
-      id: number
-      category?: number | { id: number } | null
-      photos?: (number | { mimeType?: string | null } | null)[] | null
-    }[]) {
-      const c = typeof d.category === 'object' ? d.category?.id : d.category
-      if (c != null) facetMap.set(c, (facetMap.get(c) ?? 0) + 1)
-      if (hasVideoPhoto(d.photos)) videoIds.push(d.id)
-    }
+    // among `photos` (no queryable field, Р14). The pass reads ids only (depth 0):
+    // populating every photo of ~1100 parts was most of a cold catalog request
+    // (render audit 06.12, 1.4 s); the video media ids come from one small query.
+    const [baseList, videoMedia] = await Promise.all([
+      payload.find({
+        collection: 'products',
+        where: { and: baseAnd } as never,
+        depth: 0,
+        limit: 5000,
+        select: { category: true, photos: true } as never,
+      }),
+      getVideoMediaIds(),
+    ])
+    const { facetMap, videoIds } = catalogFacetPass(
+      baseList.docs as FacetPassDoc[],
+      new Set(videoMedia),
+    )
     const hasVideo = videoIds.length > 0
     const cats = await payload.find({
       collection: 'categories',
