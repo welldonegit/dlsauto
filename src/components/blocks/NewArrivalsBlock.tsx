@@ -1,13 +1,13 @@
-import { getBrands, getNewestProducts } from '@/lib/data'
-import { toProductCardData } from '@/lib/productCard'
-import type { Category, Media } from '@/payload-types'
+import { getBrands, getNewArrivalCards } from '@/lib/data'
+import { withBrandLogo } from '@/lib/productCard'
+import type { Media } from '@/payload-types'
 
 import type { BlockComponentProps } from './BlockRenderer'
 import { NewArrivals, type ArrivalCard } from './NewArrivals'
 
 /**
- * "Нові надходження" server wrapper. Loads the newest in-stock products
- * (DEV_CONTEXT §5) and the brand-logo map, maps them to card data, and derives
+ * "Нові надходження" server wrapper. Loads the newest in-stock cards
+ * (DEV_CONTEXT §5) and the brand-logo map, resolves the card logos, and derives
  * the category tabs from the products actually shown. Hands the carousel to the
  * client component.
  */
@@ -21,19 +21,11 @@ export async function NewArrivalsBlock({
   limit,
   locale,
 }: BlockComponentProps<'newArrivals'>) {
-  const [products, brands] = await Promise.all([
-    getNewestProducts(locale, limit ?? 15),
-    getBrands(),
-  ])
-  if (!products.length) return null
+  const [cached, brands] = await Promise.all([getNewArrivalCards(locale, limit ?? 15), getBrands()])
+  if (!cached.length) return null
 
   const logoByBrand = new Map(brands.map((b) => [b.id, logoUrl(b.logoMono)]))
-  const brandLogo = (id: number) => logoByBrand.get(id) ?? null
-
-  const cards: ArrivalCard[] = products.map((p) => {
-    const cat = p.category && typeof p.category === 'object' ? (p.category as Category) : null
-    return { ...toProductCardData(p, locale, brandLogo), cat: cat?.name ?? '' }
-  })
+  const cards: ArrivalCard[] = cached.map((c) => withBrandLogo(c, logoByBrand))
 
   // Tabs: "Усі" + each category present, in first-seen order.
   const seen = new Set<string>()

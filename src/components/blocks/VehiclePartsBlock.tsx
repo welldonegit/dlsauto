@@ -1,7 +1,6 @@
-import { getBrands, getVehicleModels } from '@/lib/data'
+import { getBrands, getVehicleCards } from '@/lib/data'
 import type { Locale } from '@/i18n/config'
-import { toProductCardData } from '@/lib/productCard'
-import { modelYears } from '@/lib/rules'
+import { withBrandLogo } from '@/lib/productCard'
 import type { Media } from '@/payload-types'
 
 import type { BlockComponentProps } from './BlockRenderer'
@@ -31,25 +30,20 @@ async function renderVehicle(
   copy: { allLabel: string; videoLabel: string; ariaLabel: string; titleId: string },
 ) {
   const [groups, brands] = await Promise.all([
-    getVehicleModels(bodyType, locale, limit),
+    getVehicleCards(bodyType, locale, limit),
     getBrands(),
   ])
   if (!groups.length) return null
 
   const logoByBrand = new Map(brands.map((b) => [b.id, logoUrl(b.logoMono)]))
-  const brandLogo = (id: number) => logoByBrand.get(id) ?? null
 
-  const models: VehicleModelTab[] = groups.map(({ model, products }) => {
-    const brand = model.brand && typeof model.brand === 'object' ? model.brand : null
-    const years = modelYears(model)
-    return {
-      key: model.slug ?? String(model.id),
-      label: years ? `${model.name} ${years}` : model.name,
-      logo: brand ? brandLogo(brand.id) : null,
-      count: products.length,
-      cards: products.map((p) => toProductCardData(p, locale, brandLogo)),
-    }
-  })
+  const models: VehicleModelTab[] = groups.map((g) => ({
+    key: g.key,
+    label: g.label,
+    logo: g.brandId != null ? (logoByBrand.get(g.brandId) ?? null) : null,
+    count: g.cards.length,
+    cards: g.cards.map((c) => withBrandLogo(c, logoByBrand)),
+  }))
 
   const prefix = locale === 'uk' ? '' : '/ru'
 

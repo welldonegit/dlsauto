@@ -11,6 +11,7 @@ import {
   modelYears,
   partsLabel,
 } from '@/lib/rules'
+import { type CachedCard, toCachedCard, toVehicleCardGroup } from '@/lib/productCard'
 import { COMBO_INDEX_MIN } from '@/lib/seo/combo'
 import type {
   Brand,
@@ -281,7 +282,7 @@ export const getRecoCandidates = unstable_cache(
  */
 async function findNewArrivalsFirst(
   base: Record<string, unknown>[],
-  opts: { limit: number; locale: Locale; depth: number },
+  opts: { limit: number; locale: Locale; depth: number; select?: Record<string, true> },
 ): Promise<{ docs: Product[]; totalDocs: number }> {
   const payload = await getPayloadClient()
   const headWhere = {
@@ -301,6 +302,8 @@ async function findNewArrivalsFirst(
     sort: ['-pinnedNew', '-receivedAt', '-createdAt'],
     limit: opts.limit,
     depth: opts.depth,
+
+    ...(opts.select ? { select: opts.select as never } : {}),
   })
   const need = opts.limit - head.docs.length
   const tail = await payload.find({
@@ -310,6 +313,8 @@ async function findNewArrivalsFirst(
     sort: '-createdAt',
     limit: Math.max(need, 1),
     depth: opts.depth,
+
+    ...(opts.select ? { select: opts.select as never } : {}),
   })
   const docs = [
     ...head.docs.slice().sort(compareNewArrivals),
@@ -319,21 +324,62 @@ async function findNewArrivalsFirst(
 }
 
 /**
- * "Нові надходження" source (DEV_CONTEXT §5, Р9). In-stock only (no
- * sold/reserved), in the shared new-arrivals order (`findNewArrivalsFirst`), up
- * to `limit`. The category tabs filter this ordered list, so each tab keeps the
- * same ordering within its category.
+ * Product fields a card needs (`toProductCardData` + the new-arrivals order
+ * `compareNewArrivals` + the block's category tab). Relations stay populated by
+ * `depth`; at depth 1 `model.brand` is a bare id, which is all the card's logo
+ * lookup needs (`cardBrandId`).
  */
-export const getNewestProducts = unstable_cache(
-  async (locale: Locale = 'uk', limit = 15): Promise<Product[]> => {
+const CARD_SELECT: Record<string, true> = {
+  sku: true,
+  slug: true,
+  name: true,
+  oem: true,
+  price: true,
+  discountPercent: true,
+  model: true,
+  alsoFits: true,
+  warrantyDays: true,
+  status: true,
+  quantity: true,
+  inReserve: true,
+  featured: true,
+  receivedAt: true,
+  pinnedNew: true,
+  createdAt: true,
+  photos: true,
+  pickupPoint: true,
+  category: true,
+  specValues: true,
+  specs: true,
+  conditionText: true,
+  conditionLabel: true,
+  description: true,
+  showDescription: true,
+}
+
+export type NewArrivalCard = CachedCard & { cat: string }
+
+/**
+ * "Нові надходження" cards (DEV_CONTEXT §5, Р9). In-stock only (no
+ * sold/reserved), in the shared new-arrivals order (`findNewArrivalsFirst`), up
+ * to `limit`; `cat` is the category name for the block's tabs, which filter this
+ * ordered list. Cached as finished card data, not product docs (2 MB limit, see
+ * `CachedCard`); the brand logo is resolved by the caller (`withBrandLogo`).
+ */
+export const getNewArrivalCards = unstable_cache(
+  async (locale: Locale = 'uk', limit = 15): Promise<NewArrivalCard[]> => {
     const res = await findNewArrivalsFirst([...IN_STOCK_WHERE], {
       limit,
       locale,
-      depth: 2, // model → brand, category, photos, pickup point
+      depth: 1, // model (brand id), alsoFits, category, photos, pickup point
+      select: CARD_SELECT,
     })
-    return res.docs
+    return res.docs.map((p) => {
+      const cat = p.category && typeof p.category === 'object' ? p.category : null
+      return { ...toCachedCard(p, locale), cat: cat?.name ?? '' }
+    })
   },
-  ['newest-products'],
+  ['new-arrival-cards'],
   { tags: [TAG.products] },
 )
 
@@ -356,26 +402,34 @@ export const getHasPromo = unstable_cache(
   { tags: [TAG.products] },
 )
 
-export type VehicleModelGroup = { model: Model; products: Product[] }
+export type VehicleCardGroup = {
+  key: string // model slug (id as fallback) — the tab key
+  label: string // "Name 2006–2012"
+  brandId: number | null // tab logo, resolved by the caller from getBrands
+  cards: CachedCard[]
+}
 
 /**
  * Models of a body type (pickup / suv) that have in-stock parts, each with its
- * products — the source for the "Запчастини на пікапи / позашляховики" tabs
- * (DEV_CONTEXT §5). Models with no in-stock parts are omitted.
+ * cards — the source for the "Запчастини на пікапи / позашляховики" tabs
+ * (DEV_CONTEXT §5). Models with no in-stock parts are omitted. Cached as finished
+ * card data, not depth-2 product docs: the SUV block's docs were 1.86 M chars,
+ * over Next's 2 MB `unstable_cache` limit, so they were never cached and the home
+ * page rebuilt them on every request (render audit 06.12).
  */
-export const getVehicleModels = unstable_cache(
+export const getVehicleCards = unstable_cache(
   async (
     bodyType: 'pickup' | 'suv',
     locale: Locale = 'uk',
     perModel = 24,
-  ): Promise<VehicleModelGroup[]> => {
+  ): Promise<VehicleCardGroup[]> => {
     const payload = await getPayloadClient()
     const models = await payload.find({
       collection: 'models',
       locale,
       where: { and: [{ bodyType: { equals: bodyType } }, { published: { equals: true } }] },
       limit: 100,
-      depth: 2, // model.brand populated
+      depth: 0, // the tab needs the brand id only
     })
     const groups = await Promise.all(
       models.docs.map(async (model) => {
@@ -385,14 +439,15 @@ export const getVehicleModels = unstable_cache(
           where: { and: [{ model: { equals: model.id } }, ...IN_STOCK_WHERE] },
           sort: '-createdAt',
           limit: perModel,
-          depth: 2,
+          depth: 1,
+          select: CARD_SELECT as never,
         })
-        return { model, products: prods.docs }
+        return toVehicleCardGroup(model, prods.docs, locale)
       }),
     )
-    return groups.filter((g) => g.products.length > 0)
+    return groups.filter((g) => g.cards.length > 0)
   },
-  ['vehicle-models'],
+  ['vehicle-cards'],
   { tags: [TAG.models, TAG.products] },
 )
 

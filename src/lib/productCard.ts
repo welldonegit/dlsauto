@@ -168,3 +168,58 @@ export function toProductCardData(
     video: videoUrl(p.photos),
   }
 }
+
+/**
+ * Brand id behind a card's model badge — the same model `toProductCardData` puts
+ * on the badge (own model, else the first «також підходить»). Works at any query
+ * depth: `model.brand` is an object at depth ≥ 2 and a bare id at depth 1.
+ */
+export function cardBrandId(p: Pick<Product, 'model' | 'alsoFits'>): number | null {
+  const own = p.model && typeof p.model === 'object' ? p.model : null
+  const also = (p.alsoFits ?? []).find((m): m is Model => typeof m === 'object' && m !== null)
+  const model = own ?? also ?? null
+  if (!model || model.brand == null) return null
+  return typeof model.brand === 'object' ? model.brand.id : model.brand
+}
+
+/**
+ * Card data as it is stored in the data cache (home blocks): the finished card
+ * plus the badge's brand id. The logo is NOT baked in — it comes from `getBrands`
+ * after the cache (`withBrandLogo`), exactly as the blocks resolved it before, so a
+ * brand-logo edit needs no product-tag reset. Keeping cards (not depth-2 product
+ * docs) in the cache keeps each entry far below Next's 2 MB `unstable_cache` limit
+ * (render audit 06.12: the SUV block's docs were 1.86 M chars → never cached).
+ */
+export type CachedCard = ProductCardData & { brandId: number | null }
+
+export function toCachedCard(p: Product, locale: Locale): CachedCard {
+  return { ...toProductCardData(p, locale, () => null), brandId: cardBrandId(p) }
+}
+
+/** Resolve a cached card's brand logo from the `getBrands` logo map (null when absent). */
+export function withBrandLogo<C extends CachedCard>(
+  card: C,
+  logoByBrand: ReadonlyMap<number, string | null>,
+): Omit<C, 'brandId'> {
+  const { brandId, ...rest } = card
+  return { ...rest, brandLogo: brandId != null ? (logoByBrand.get(brandId) ?? null) : null }
+}
+
+/**
+ * One «Запчастини на пікапи / позашляховики» tab: the model's tab key and label
+ * ("Name 2006–2012", the same text as the card badge) and its products as cached
+ * cards. `brandId` drives the tab logo, resolved by the caller from `getBrands`.
+ */
+export function toVehicleCardGroup(
+  model: Pick<Model, 'id' | 'slug' | 'name' | 'yearFrom' | 'yearTo' | 'brand'>,
+  products: Product[],
+  locale: Locale,
+): { key: string; label: string; brandId: number | null; cards: CachedCard[] } {
+  const brand = model.brand
+  return {
+    key: model.slug ?? String(model.id),
+    label: modelShort(model as Model),
+    brandId: brand == null ? null : typeof brand === 'object' ? brand.id : brand,
+    cards: products.map((p) => toCachedCard(p, locale)),
+  }
+}
