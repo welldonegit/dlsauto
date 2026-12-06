@@ -56,6 +56,8 @@ export type MegaMenuProps = {
   data: MegaMenuData
   locale: Locale
   chrome: MegaMenuChrome
+  /** «Акції» shows only while an in-stock part has a discount (getHasPromo). */
+  hasPromo?: boolean
 }
 
 /* -------------------------------------------------------------- inline icons */
@@ -105,7 +107,7 @@ function focusablesIn(root: HTMLElement | null): HTMLElement[] {
 
 /* ----------------------------------------------------------------- component */
 
-export function MegaMenu({ open, onClose, data, locale, chrome }: MegaMenuProps) {
+export function MegaMenu({ open, onClose, data, locale, chrome, hasPromo = false }: MegaMenuProps) {
   const [shown, setShown] = useState(false)
   const [wide, setWide] = useState(true)
   const [top, setTop] = useState(0)
@@ -230,6 +232,7 @@ export function MegaMenu({ open, onClose, data, locale, chrome }: MegaMenuProps)
       prefix={prefix}
       carInfo={carInfo}
       chrome={chrome}
+      hasPromo={hasPromo}
       onClose={onClose}
     />
   )
@@ -730,6 +733,7 @@ function Drawer({
   prefix,
   carInfo,
   chrome,
+  hasPromo,
   onClose,
 }: {
   anchorRef: React.RefObject<HTMLDivElement | null>
@@ -740,16 +744,18 @@ function Drawer({
   prefix: string
   carInfo: CarInfo
   chrome: MegaMenuChrome
+  hasPromo: boolean
   onClose: () => void
 }) {
   const [screen, setScreen] = useState<'main' | 'catalog'>('main')
   const searchRef = useRef<HTMLInputElement>(null)
 
   // Оплата/Гарантія are not standalone pages (that content lives in the home FAQ
-  // / Оферта), so they are omitted rather than linking to a dead "#".
+  // / Оферта), so they are omitted rather than linking to a dead "#". «Акції»
+  // only while an in-stock part has a discount (owner 06.12) — no empty list.
   const navRows: { name: string; href: string; chev?: boolean; toCatalog?: boolean }[] = [
     { name: 'Каталог', href: `${prefix}/catalog`, chev: true, toCatalog: true },
-    { name: 'Акції', href: `${prefix}/catalog?promo=1` },
+    ...(hasPromo ? [{ name: 'Акції', href: `${prefix}/catalog?promo=1` }] : []),
     { name: 'Нові надходження', href: `${prefix}/catalog?sort=new` },
     { name: 'Про компанію', href: `${prefix}/about` },
     // No chevron: «Контакти» is a plain link, it has no nested panel (owner 06.12).

@@ -337,6 +337,25 @@ export const getNewestProducts = unstable_cache(
   { tags: [TAG.products] },
 )
 
+/**
+ * «Акції» menu item gate (owner 06.12): true when at least one part is in stock
+ * (`IN_STOCK_WHERE`) with a discount (`discountPercent > 0`) — the same set the
+ * `?promo=1` catalog lists. Tagged `products`, so setting or clearing a discount
+ * in the admin shows / hides the item on the very next request.
+ */
+export const getHasPromo = unstable_cache(
+  async (): Promise<boolean> => {
+    const payload = await getPayloadClient()
+    const res = await payload.count({
+      collection: 'products',
+      where: { and: [...IN_STOCK_WHERE, { discountPercent: { greater_than: 0 } }] },
+    })
+    return res.totalDocs > 0
+  },
+  ['has-promo'],
+  { tags: [TAG.products] },
+)
+
 export type VehicleModelGroup = { model: Model; products: Product[] }
 
 /**

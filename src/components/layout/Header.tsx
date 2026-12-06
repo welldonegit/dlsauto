@@ -54,6 +54,8 @@ export type HeaderProps = {
   dispatchNote?: string
   /** «Гарантія та повернення» → the Оферта returns/warranty section (no own page). */
   warrantyHref?: string
+  /** Any in-stock part with a discount → the «Акції» menu item shows (owner 06.12). */
+  hasPromo?: boolean
 }
 
 const DEFAULT_PHONE = '+380 96 640 13 57'
@@ -327,6 +329,7 @@ export function Header({
   menu = EMPTY_MENU,
   dispatchNote = DEFAULT_DISPATCH_NOTE,
   warrantyHref = '#',
+  hasPromo = false,
 }: HeaderProps = {}) {
   const { hidden, stuck } = useScrollReveal()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -581,6 +584,7 @@ export function Header({
           onClose={closeMenu}
           data={menu}
           locale={locale}
+          hasPromo={hasPromo}
           chrome={{ phone, phoneHref, hours, telegramHref, viberHref }}
         />
       ) : null}
