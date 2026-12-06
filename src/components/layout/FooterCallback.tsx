@@ -83,9 +83,8 @@ export function FooterCallback() {
           Замовити дзвінок
         </Button>
       </div>
-      <p style={{ margin: 0, fontSize: 'var(--text-14)', color: 'var(--color-neutral-500)' }}>
-        Дзвонимо лише щодо вашого запиту
-      </p>
+      {/* The export's «Дзвонимо лише…» note under the form was removed (owner
+          06.12). Deviation from the export (DLSFooter). */}
       {error ? (
         <p
           role="alert"
