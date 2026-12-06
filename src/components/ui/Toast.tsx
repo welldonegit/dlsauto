@@ -60,7 +60,9 @@ export function Toast({
       className="fixed font-sans"
       style={{
         right: 'var(--space-24)',
-        bottom: 'var(--space-24)',
+        // Lifted above the product page's sticky buy bar while it is shown
+        // (globals.css, `--dls-toast-bottom`); otherwise the usual 24.
+        bottom: 'var(--dls-toast-bottom, var(--space-24))',
         zIndex: 1000,
         width: 'var(--space-320)',
         maxWidth: 'calc(100vw - var(--space-32))',

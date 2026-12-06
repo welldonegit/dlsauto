@@ -160,10 +160,13 @@ export function QuickView({
   const arrowsShown = hoverPhoto || m
 
   return (
+    // z 960: above the sticky header (900) and its dropdowns (950) — at 200 the
+    // header lay over the open quick-view on mobile; below toasts (1000, the
+    // add-to-cart toast must show over it) and drawers (1100).
     <div
       onClick={onClose}
       role="presentation"
-      className="fixed inset-0 z-[200] flex justify-center font-sans"
+      className="fixed inset-0 z-[960] flex justify-center font-sans"
       style={{
         alignItems: m ? 'flex-end' : 'center',
         padding: m ? 'var(--space-24) 0 0' : d ? 'var(--space-32) 4.5rem' : 'var(--space-32)',
