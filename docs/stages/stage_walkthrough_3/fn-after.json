@@ -1,0 +1,78 @@
+{
+ "notes": [
+  "s3: PATCH /api/products/2838 → 400 {\"errors\":[{\"message\":\"The following field is invalid: Знижка, %\"}]}"
+ ],
+ "settings0": {
+  "showLanguageSwitcher": false,
+  "socials": {
+   "telegram": "https://t.me/dlsauto",
+   "viber": "#",
+   "tiktok": "#",
+   "instagram": "#",
+   "facebook": "#"
+  },
+  "messengers": {
+   "telegram": "https://t.me/dlsauto",
+   "viber": "viber://chat?number=%2B380986401357"
+  }
+ },
+ "s1_created": {
+  "id": 2838,
+  "sku": "HLX05-0043",
+  "receivedAt": "2026-12-06T14:17:25.607Z",
+  "createdAt": "2026-12-06T14:17:25.617Z",
+  "receivedWithin10s": true
+ },
+ "s1 home first 1280": "HLX05-0043",
+ "s1 home Нове badges 1280": 1,
+ "s1 catalog sort=new first 1280": "HLX05-0043",
+ "s1 catalog Нове 1280": 1,
+ "s1 catalog default first 1280": "HLX05-0043",
+ "s1 home first 390": "HLX05-0043",
+ "s1 home Нове badges 390": 1,
+ "s1 catalog sort=new first 390": "HLX05-0043",
+ "s1 catalog Нове 390": 1,
+ "s1 catalog default first 390": "HLX05-0043",
+ "s3 rows no discount": [
+  "Каталог",
+  "Нові надходження",
+  "Про компанію",
+  "Контакти"
+ ],
+ "s3 rows after discount (1st request)": [
+  "Каталог",
+  "Акції",
+  "Нові надходження",
+  "Про компанію",
+  "Контакти"
+ ],
+ "s3 promo page": "/catalog?promo=1 cards=HLX05-0043",
+ "s4 home 1280": "/ [UA, option] → /ru (lang=ru, cookie=ru) [RU, option] → / (cookie=uk)",
+ "s4 catalog-filter 1280": "/catalog/dvyguny?brand=mitsubishi&sort=cheap [UA, option] → /ru/catalog/dvyguny?brand=mitsubishi&sort=cheap (lang=ru, cookie=ru) [RU, option] → /catalog/dvyguny?brand=mitsubishi&sort=cheap (cookie=uk)",
+ "s4 product 1280": "/product/knopka-vmykannia-dvyhuna-sklopidiimacha-perednia-prava-mr445659-mitsubishi-PJS96-0025 [UA, option] → /ru/product/knopka-vmykannia-dvyhuna-sklopidiimacha-perednia-prava-mr445659-mitsubishi-PJS96-0025 (lang=ru, cookie=ru) [RU, option] → /product/knopka-vmykannia-dvyhuna-sklopidiimacha-perednia-prava-mr445659-mitsubishi-PJS96-0025 (cookie=uk)",
+ "s4 checkout 1280": "/checkout [UA, option] → /ru/checkout (lang=ru, cookie=ru) [RU, option] → /checkout (cookie=uk)",
+ "s4 home 390": "/ [UA, option] → /ru (lang=ru, cookie=ru) [RU, option] → / (cookie=uk)",
+ "s4 catalog-filter 390": "/catalog/dvyguny?brand=mitsubishi&sort=cheap [UA, option] → /ru/catalog/dvyguny?brand=mitsubishi&sort=cheap (lang=ru, cookie=ru) [RU, option] → /catalog/dvyguny?brand=mitsubishi&sort=cheap (cookie=uk)",
+ "s4 product 390": "/product/knopka-vmykannia-dvyhuna-sklopidiimacha-perednia-prava-mr445659-mitsubishi-PJS96-0025 [UA, option] → /ru/product/knopka-vmykannia-dvyhuna-sklopidiimacha-perednia-prava-mr445659-mitsubishi-PJS96-0025 (lang=ru, cookie=ru) [RU, option] → /product/knopka-vmykannia-dvyhuna-sklopidiimacha-perednia-prava-mr445659-mitsubishi-PJS96-0025 (cookie=uk)",
+ "s4 checkout 390": "/checkout [UA, option] → /ru/checkout (lang=ru, cookie=ru) [RU, option] → /checkout (cookie=uk)",
+ "s4 flag off switches 1280": 0,
+ "s4 flag off /ru/catalog 1280": "200 hreflang=3",
+ "s4 flag off switches 390": 0,
+ "s4 flag off /ru/catalog 390": "200 hreflang=3",
+ "s4 flag off sitemap": "/sitemap/0.xml 200 urls=454",
+ "s5 footer with tiktok set": [
+  "https://www.tiktok.com/@dlsauto-test"
+ ],
+ "s5 footer tiktok restored": 0,
+ "s5 # links among socials": 0,
+ "settingsEnd": {
+  "showLanguageSwitcher": false,
+  "socials": {
+   "telegram": "https://t.me/dlsauto",
+   "viber": "#",
+   "tiktok": "#",
+   "instagram": "#",
+   "facebook": "#"
+  }
+ }
+}

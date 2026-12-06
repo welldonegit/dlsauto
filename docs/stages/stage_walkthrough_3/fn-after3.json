@@ -1,0 +1,54 @@
+{
+ "notes": [],
+ "settings0": {
+  "showLanguageSwitcher": false,
+  "socials": {
+   "telegram": "https://t.me/dlsauto",
+   "viber": "#",
+   "tiktok": "#",
+   "instagram": "#",
+   "facebook": "#"
+  },
+  "messengers": {
+   "telegram": "https://t.me/dlsauto",
+   "viber": "viber://chat?number=%2B380986401357"
+  }
+ },
+ "s1_created": {
+  "id": 2839,
+  "sku": "HLX05-0043",
+  "receivedAt": "2026-12-06T14:19:08.008Z",
+  "createdAt": "2026-12-06T14:19:08.018Z",
+  "receivedWithin10s": true
+ },
+ "s3 rows no discount": [
+  "Каталог",
+  "Нові надходження",
+  "Про компанію",
+  "Контакти"
+ ],
+ "s3 rows after discount (1st request)": [
+  "Каталог",
+  "Акції",
+  "Нові надходження",
+  "Про компанію",
+  "Контакти"
+ ],
+ "s3 promo page": "/catalog?promo=1 cards=HLX05-0043",
+ "s3 rows after removing discount (1st request)": [
+  "Каталог",
+  "Нові надходження",
+  "Про компанію",
+  "Контакти"
+ ],
+ "settingsEnd": {
+  "showLanguageSwitcher": false,
+  "socials": {
+   "telegram": "https://t.me/dlsauto",
+   "viber": "#",
+   "tiktok": "#",
+   "instagram": "#",
+   "facebook": "#"
+  }
+ }
+}
