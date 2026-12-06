@@ -345,7 +345,7 @@ export async function CatalogView({
       )}
 
       <Container>
-        <div className="dls-cat-page__body">
+        <div className="dls-cat-page__body" data-rail={category ? 'false' : 'true'}>
           <CatalogFilters
             brands={brands}
             modelsByBrand={modelsByBrand}
