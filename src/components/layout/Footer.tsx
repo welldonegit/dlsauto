@@ -106,11 +106,19 @@ function Socials({ links }: { links: SocialLink[] }) {
   )
 }
 
-function Brand({ addresses, socials }: { addresses: Address[]; socials: SocialLink[] }) {
+function Brand({
+  addresses,
+  socials,
+  homeHref,
+}: {
+  addresses: Address[]
+  socials: SocialLink[]
+  homeHref: string
+}) {
   return (
     <div className="flex flex-col items-start" style={{ gap: 'var(--space-24)' }}>
       <Link
-        href="/"
+        href={homeHref}
         aria-label="DLSAuto — на головну"
         className="font-semibold no-underline"
         style={{
@@ -224,7 +232,7 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
             className="grid grid-cols-1 wide:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
             style={{ gap: 'var(--space-48) var(--space-24)' }}
           >
-            <Brand addresses={addresses} socials={socials} />
+            <Brand addresses={addresses} socials={socials} homeHref={prefix || '/'} />
             {/* desktop/tablet columns */}
             <div
               className="hidden grid-cols-2 md:grid wide:grid-cols-4"

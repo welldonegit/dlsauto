@@ -258,10 +258,11 @@ function CartCountBadge({ count }: { count: number }) {
   )
 }
 
-function Logo({ size }: { size: 'sm' | 'lg' }) {
+/** Logo → the home page of the current locale (`/` or `/ru`). */
+function Logo({ size, href }: { size: 'sm' | 'lg'; href: string }) {
   return (
     <Link
-      href="/"
+      href={href}
       aria-label="DLSAuto — на головну"
       className="font-sans font-semibold no-underline"
       style={{
@@ -459,7 +460,7 @@ export function Header({
             >
               {menuOpen ? <CloseIcon size="24" /> : <MenuIcon size="24" />}
             </button>
-            <Logo size="sm" />
+            <Logo size="sm" href={prefix || '/'} />
             <div
               className="flex items-center"
               style={{ gap: 'var(--space-8)', marginLeft: 'auto' }}
@@ -517,7 +518,7 @@ export function Header({
               >
                 {menuOpen ? <CloseIcon size="24" /> : <MenuIcon size="24" />}
               </button>
-              <Logo size="lg" />
+              <Logo size="lg" href={prefix || '/'} />
               <div className="hidden wide:block">
                 <CatalogTrigger open={menuOpen} onClick={toggleMenu} />
               </div>
