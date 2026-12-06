@@ -1,4 +1,3 @@
-import { unstable_cache } from 'next/cache'
 import type { Where } from 'payload'
 
 import { splitLexicalSections, type LexRoot } from '@/components/ui/RichText'
@@ -24,17 +23,19 @@ import type {
   Setting,
 } from '@/payload-types'
 
+import { cachedRead } from './cache'
 import { pageTag, productTag, TAG } from './revalidate'
 
 /**
  * Typed data layer over the Payload Local API (DEV_CONTEXT §5). Reads are cached
- * with `unstable_cache` keyed by collection tags; writes invalidate them through
+ * with `unstable_cache` keyed by collection tags (via `cachedRead`, ./cache —
+ * one call per render, defaults folded into the key); writes invalidate them through
  * the revalidation hooks in payload.config. Components never call Payload
  * directly — only these functions.
  */
 
 // -------------------------------------------------------------- settings
-export const getSettings = unstable_cache(
+export const getSettings = cachedRead(
   async (locale: Locale = 'uk'): Promise<Setting> => {
     const payload = await getPayloadClient()
     const settings = await payload.findGlobal({ slug: 'settings', locale, depth: 1 })
@@ -45,10 +46,11 @@ export const getSettings = unstable_cache(
   },
   ['settings'],
   { tags: [TAG.settings] },
+  ['uk'],
 )
 
 // -------------------------------------------------------------- seo templates
-export const getSeo = unstable_cache(
+export const getSeo = cachedRead(
   async (locale: Locale = 'uk'): Promise<Record<string, string | null>> => {
     const payload = await getPayloadClient()
     const doc = await payload.findGlobal({ slug: 'seo', locale, depth: 0 })
@@ -56,10 +58,11 @@ export const getSeo = unstable_cache(
   },
   ['seo'],
   { tags: [TAG.seo] },
+  ['uk'],
 )
 
 // -------------------------------------------------------------- pickup points
-export const getPickupPoints = unstable_cache(
+export const getPickupPoints = cachedRead(
   async (locale: Locale = 'uk'): Promise<PickupPoint[]> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -74,10 +77,11 @@ export const getPickupPoints = unstable_cache(
   },
   ['pickup-points'],
   { tags: [TAG.pickupPoints] },
+  ['uk'],
 )
 
 // -------------------------------------------------------------- brands
-export const getBrands = unstable_cache(
+export const getBrands = cachedRead(
   async (): Promise<Brand[]> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -104,7 +108,7 @@ async function countInStock(field: 'model' | 'category', id: number): Promise<nu
 
 export type ModelWithCount = Model & { partsCount: number }
 
-export const getModelsByBrand = unstable_cache(
+export const getModelsByBrand = cachedRead(
   async (brandSlug: string, locale: Locale = 'uk'): Promise<ModelWithCount[]> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -120,10 +124,11 @@ export const getModelsByBrand = unstable_cache(
   },
   ['models-by-brand'],
   { tags: [TAG.models, TAG.products] },
+  [undefined, 'uk'],
 )
 
 /** All models grouped by brand slug (slug + name only) — for catalog filter options. */
-export const getModelsGroupedByBrand = unstable_cache(
+export const getModelsGroupedByBrand = cachedRead(
   async (locale: Locale = 'uk'): Promise<Record<string, { slug: string; name: string }[]>> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -145,12 +150,13 @@ export const getModelsGroupedByBrand = unstable_cache(
   },
   ['models-grouped'],
   { tags: [TAG.models] },
+  ['uk'],
 )
 
 // -------------------------------------------------------------- categories
 export type CategoryWithCount = Category & { partsCount: number }
 
-export const getCategoryTree = unstable_cache(
+export const getCategoryTree = cachedRead(
   async (locale: Locale = 'uk'): Promise<CategoryWithCount[]> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -167,10 +173,11 @@ export const getCategoryTree = unstable_cache(
   },
   ['categories'],
   { tags: [TAG.categories, TAG.products] },
+  ['uk'],
 )
 
 // -------------------------------------------------------------- products
-export const getProduct = unstable_cache(
+export const getProduct = cachedRead(
   async (slug: string, locale: Locale = 'uk'): Promise<Product | null> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -184,12 +191,13 @@ export const getProduct = unstable_cache(
   },
   ['product'],
   { tags: [TAG.products] },
+  [undefined, 'uk'],
 )
 
 /** A single product by SKU (the stable key in /product/<slug>-<sku>), depth 2 for the
  * full page (model→brand, category, partType+relatedTypes, donor→model, photos, pickup).
  * Sold/reserved products still resolve (status 200, Р39); hidden ones do not. */
-export const getProductBySku = unstable_cache(
+export const getProductBySku = cachedRead(
   async (sku: string, locale: Locale = 'uk'): Promise<Product | null> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -203,12 +211,13 @@ export const getProductBySku = unstable_cache(
   },
   ['product-by-sku'],
   { tags: [TAG.products] },
+  [undefined, 'uk'],
 )
 
 /** A product by one of its RETIRED SKUs (Stage 8a §5). Used to 301 an old
  * product URL to the current one after a SKU change. Hidden products never
  * resolve. depth 0 — the caller only needs slug + sku to build the redirect. */
-export const getProductByPreviousSku = unstable_cache(
+export const getProductByPreviousSku = cachedRead(
   async (sku: string, locale: Locale = 'uk'): Promise<Product | null> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -224,6 +233,7 @@ export const getProductByPreviousSku = unstable_cache(
   },
   ['product-by-previous-sku'],
   { tags: [TAG.products] },
+  [undefined, 'uk'],
 )
 
 /** In-stock pool for the on-the-fly recommendations (DEV_CONTEXT §5, Р25). depth 1
@@ -241,7 +251,7 @@ export const getProductByPreviousSku = unstable_cache(
  * so the cached object stays well under Next's 2 MB unstable_cache limit (the full
  * catalog was ~5 MB → never cached → rebuilt on every product request).
  */
-export const getRecoCandidates = unstable_cache(
+export const getRecoCandidates = cachedRead(
   async (
     opts: { partTypeIds: number[]; modelIds: number[]; donorId: number | null },
     locale: Locale = 'uk',
@@ -266,6 +276,7 @@ export const getRecoCandidates = unstable_cache(
   },
   ['reco-candidates'],
   { tags: [TAG.products] },
+  [undefined, 'uk'],
 )
 
 /**
@@ -366,8 +377,8 @@ export type NewArrivalCard = CachedCard & { cat: string }
  * ordered list. Cached as finished card data, not product docs (2 MB limit, see
  * `CachedCard`); the brand logo is resolved by the caller (`withBrandLogo`).
  */
-export const getNewArrivalCards = unstable_cache(
-  async (locale: Locale = 'uk', limit = 15): Promise<NewArrivalCard[]> => {
+export const getNewArrivalCards = cachedRead(
+  async (locale: Locale = 'uk', limit: number = 15): Promise<NewArrivalCard[]> => {
     const res = await findNewArrivalsFirst([...IN_STOCK_WHERE], {
       limit,
       locale,
@@ -381,6 +392,7 @@ export const getNewArrivalCards = unstable_cache(
   },
   ['new-arrival-cards'],
   { tags: [TAG.products] },
+  ['uk', 15],
 )
 
 /**
@@ -389,7 +401,7 @@ export const getNewArrivalCards = unstable_cache(
  * `?promo=1` catalog lists. Tagged `products`, so setting or clearing a discount
  * in the admin shows / hides the item on the very next request.
  */
-export const getHasPromo = unstable_cache(
+export const getHasPromo = cachedRead(
   async (): Promise<boolean> => {
     const payload = await getPayloadClient()
     const res = await payload.count({
@@ -417,11 +429,11 @@ export type VehicleCardGroup = {
  * over Next's 2 MB `unstable_cache` limit, so they were never cached and the home
  * page rebuilt them on every request (render audit 06.12).
  */
-export const getVehicleCards = unstable_cache(
+export const getVehicleCards = cachedRead(
   async (
     bodyType: 'pickup' | 'suv',
     locale: Locale = 'uk',
-    perModel = 24,
+    perModel: number = 24,
   ): Promise<VehicleCardGroup[]> => {
     const payload = await getPayloadClient()
     const models = await payload.find({
@@ -449,6 +461,7 @@ export const getVehicleCards = unstable_cache(
   },
   ['vehicle-cards'],
   { tags: [TAG.models, TAG.products] },
+  [undefined, 'uk', 24],
 )
 
 // -------------------------------------------------------------- catalog
@@ -583,7 +596,7 @@ async function getVideoMediaIds(): Promise<number[]> {
     .map((m) => m.id)
 }
 
-export const getCatalog = unstable_cache(
+export const getCatalog = cachedRead(
   async (p: CatalogParams): Promise<CatalogResult> => {
     const payload = await getPayloadClient()
     const locale = p.locale ?? 'uk'
@@ -651,8 +664,8 @@ export const getCatalog = unstable_cache(
   { tags: [TAG.products, TAG.categories] },
 )
 
-export const getProductsByModel = unstable_cache(
-  async (modelSlug: string, locale: Locale = 'uk', limit = 24): Promise<Product[]> => {
+export const getProductsByModel = cachedRead(
+  async (modelSlug: string, locale: Locale = 'uk', limit: number = 24): Promise<Product[]> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
       collection: 'products',
@@ -667,13 +680,14 @@ export const getProductsByModel = unstable_cache(
   },
   ['products-by-model'],
   { tags: [TAG.products] },
+  [undefined, 'uk', 24],
 )
 
 // -------------------------------------------------- part type + model (Stage 8c)
 export type PartTypeLite = { id: number; name: string; slug: string }
 
 /** Resolve a part type by its slug (for the «тип + модель» landing page). */
-export const getPartTypeBySlug = unstable_cache(
+export const getPartTypeBySlug = cachedRead(
   async (slug: string, locale: Locale = 'uk'): Promise<PartTypeLite | null> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -688,10 +702,11 @@ export const getPartTypeBySlug = unstable_cache(
   },
   ['part-type-by-slug'],
   { tags: [TAG.partTypes] },
+  [undefined, 'uk'],
 )
 
 /** In-stock count for a (part type, model-or-alsoFits) combo — drives the state. */
-export const getPartTypeModelCount = unstable_cache(
+export const getPartTypeModelCount = cachedRead(
   async (partTypeSlug: string, modelSlug: string): Promise<number> => {
     const payload = await getPayloadClient()
     const res = await payload.count({
@@ -727,7 +742,7 @@ export type SitemapCombo = {
  * products aggregated over (partType) × (primary model + alsoFits), kept only
  * when the count reaches COMBO_INDEX_MIN. The model's own brand forms the URL.
  */
-export const getSitemapPartTypeModels = unstable_cache(
+export const getSitemapPartTypeModels = cachedRead(
   async (): Promise<SitemapCombo[]> => {
     const payload = await getPayloadClient()
     const models = await payload.find({
@@ -794,7 +809,7 @@ export const getSitemapPartTypeModels = unstable_cache(
 )
 
 // -------------------------------------------------------------- pages
-export const getPage = unstable_cache(
+export const getPage = cachedRead(
   async (slug: string, locale: Locale = 'uk'): Promise<Page | null> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -808,6 +823,7 @@ export const getPage = unstable_cache(
   },
   ['page'],
   { tags: [TAG.pages] },
+  [undefined, 'uk'],
 )
 
 /**
@@ -846,7 +862,7 @@ export const RESERVED_PAGE_SLUGS = new Set(['home', '404'])
  * generateSitemaps shards are stable. Cached on the products tag like every
  * other read, so an admin edit / stock webhook refreshes the sitemap too.
  */
-export const getSitemapProducts = unstable_cache(
+export const getSitemapProducts = cachedRead(
   async (): Promise<SitemapProduct[]> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -878,7 +894,7 @@ export const getSitemapProducts = unstable_cache(
 )
 
 /** Published CMS pages for the sitemap, minus the reserved slugs (home, 404). */
-export const getSitemapPages = unstable_cache(
+export const getSitemapPages = cachedRead(
   async (): Promise<SitemapPage[]> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -899,7 +915,7 @@ export const getSitemapPages = unstable_cache(
 )
 
 /** Published models with their brand slug for the sitemap `/brand/<b>/<m>` URLs. */
-export const getSitemapModels = unstable_cache(
+export const getSitemapModels = cachedRead(
   async (): Promise<SitemapModel[]> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
@@ -935,8 +951,8 @@ export const getSitemapModels = unstable_cache(
 export type ReviewsResult = { reviews: Review[]; average: number; count: number }
 
 /** Published reviews (newest first) plus the average rating over all published. */
-export const getReviews = unstable_cache(
-  async (limit = 8): Promise<ReviewsResult> => {
+export const getReviews = cachedRead(
+  async (limit: number = 8): Promise<ReviewsResult> => {
     const payload = await getPayloadClient()
     const res = await payload.find({
       collection: 'reviews',
@@ -963,12 +979,13 @@ export const getReviews = unstable_cache(
   },
   ['reviews'],
   { tags: [TAG.reviews] },
+  [8],
 )
 
 /** Published reviews for one product (newest first) plus the average over that
  * product's published reviews. Empty → the product-page block hides itself. */
-export const getReviewsForProduct = unstable_cache(
-  async (productId: number, limit = 9): Promise<ReviewsResult> => {
+export const getReviewsForProduct = cachedRead(
+  async (productId: number, limit: number = 9): Promise<ReviewsResult> => {
     const payload = await getPayloadClient()
     const where: Where = {
       and: [{ published: { equals: true } }, { product: { equals: productId } }],
@@ -990,6 +1007,7 @@ export const getReviewsForProduct = unstable_cache(
   },
   ['reviews-for-product'],
   { tags: [TAG.reviews] },
+  [undefined, 9],
 )
 
 // -------------------------------------------------------------- mega-menu
@@ -1011,7 +1029,7 @@ export type MegaMenuData = { brands: MegaMenuBrand[]; categories: MegaMenuCatego
  * are real §8 URLs. (The export's "Популярне у …" filler for short brands was
  * dropped on owner request, 27.11.)
  */
-export const getMegaMenu = unstable_cache(
+export const getMegaMenu = cachedRead(
   async (locale: Locale = 'uk'): Promise<MegaMenuData> => {
     const prefix = locale === 'uk' ? '' : '/ru'
     const brandsRaw = await getBrands()
@@ -1067,6 +1085,7 @@ export const getMegaMenu = unstable_cache(
   },
   ['mega-menu'],
   { tags: [TAG.brands, TAG.models, TAG.categories, TAG.products] },
+  ['uk'],
 )
 
 // Re-export tag helpers for callers that need targeted revalidation.

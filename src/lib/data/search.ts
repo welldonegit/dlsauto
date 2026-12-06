@@ -1,5 +1,4 @@
 import { sql } from '@payloadcms/db-postgres'
-import { unstable_cache } from 'next/cache'
 
 import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
@@ -15,6 +14,7 @@ import {
   facetClauses,
   hasVideoPhoto,
 } from './index'
+import { cachedRead } from './cache'
 import { TAG } from './revalidate'
 
 /**
@@ -36,7 +36,7 @@ const CANDIDATE_CAP = 500
 const TYPO_THRESHOLD = 0.3
 
 /** The reference lists the parser needs (brands, models, part-type aliases, categories, synonyms). */
-export const getSearchRef = unstable_cache(
+export const getSearchRef = cachedRead(
   async (locale: Locale = 'uk'): Promise<SearchRef> => {
     const payload = await getPayloadClient()
     const [brands, models, partTypes, categories, synonyms] = await Promise.all([
@@ -106,6 +106,7 @@ export const getSearchRef = unstable_cache(
   },
   ['search-ref'],
   { tags: [TAG.brands, TAG.models, TAG.partTypes, TAG.categories, TAG.searchSynonyms] },
+  ['uk'],
 )
 
 /** Build a `to_tsquery` string: each word → prefix lexeme, AND-joined (export semantics). */
@@ -125,7 +126,7 @@ export type ExactMatch = {
 }
 
 /** Products whose normalized OEM / cross-number / SKU equals `numberNorm` exactly (not hidden). */
-export const getExactNumberMatches = unstable_cache(
+export const getExactNumberMatches = cachedRead(
   async (numberNorm: string, locale: Locale = 'uk'): Promise<ExactMatch[]> => {
     if (!numberNorm) return []
     const payload = await getPayloadClient()
@@ -165,6 +166,7 @@ export const getExactNumberMatches = unstable_cache(
   },
   ['search-exact'],
   { tags: [TAG.products] },
+  [undefined, 'uk'],
 )
 
 export type SearchParams = Omit<CatalogParams, 'sort'> & {
@@ -226,7 +228,7 @@ async function searchCandidates(
   return rank
 }
 
-export const getSearchResults = unstable_cache(
+export const getSearchResults = cachedRead(
   async (p: SearchParams): Promise<SearchResult> => {
     const payload = await getPayloadClient()
     const locale = p.locale ?? 'uk'
@@ -361,7 +363,7 @@ export type Suggestion = {
 const SUGGEST_MAX = 8
 
 /** Autocomplete suggestions (DEV_CONTEXT §7): products, models, categories; ≤ 8. */
-export const getSuggestions = unstable_cache(
+export const getSuggestions = cachedRead(
   async (rawQuery: string, locale: Locale = 'uk'): Promise<Suggestion[]> => {
     const q = rawQuery.trim()
     if (q.length < 3) return []
@@ -452,6 +454,7 @@ export const getSuggestions = unstable_cache(
   },
   ['search-suggest'],
   { tags: [TAG.products, TAG.models, TAG.categories, TAG.searchSynonyms] },
+  [undefined, 'uk'],
 )
 
 async function emptyFacets(
