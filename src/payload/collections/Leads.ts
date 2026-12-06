@@ -18,9 +18,11 @@ export const Leads: CollectionConfig = {
     update: isAdminOrManager,
     delete: isAdmin,
   },
+  // Admin list (STAGE_LEADS §4): type, name, phone, product, date — newest first.
+  defaultSort: '-createdAt',
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['type', 'name', 'phone', 'createdAt'],
+    defaultColumns: ['type', 'name', 'phone', 'product', 'createdAt'],
     group: 'Замовлення',
   },
   fields: [
