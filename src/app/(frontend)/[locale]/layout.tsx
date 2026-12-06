@@ -10,7 +10,8 @@ import { ToastHost } from '@/components/ui/ToastHost'
 import { UtmCapture } from '@/components/UtmCapture'
 import { isLocale, locales, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
-import { getSettings } from '@/lib/data'
+import { getPickupPoints, getSettings } from '@/lib/data'
+import { formatScheduleLabel } from '@/lib/schedule'
 import { getSiteUrl } from '@/lib/env'
 
 import '../../globals.css'
@@ -78,6 +79,11 @@ export default async function LocaleLayout({
   // Quick-view service list — site-wide, from settings. (Warranty now comes from
   // product.warrantyDays per product, Р14 — settings.quickView.warranty is unused.)
   const settings = await getSettings(locale as Locale)
+  // Working hours for the call-back dialog's thank-you line — the default pickup
+  // point's schedule, as in the header (the export hard-codes «9:00–18:00»).
+  const points = await getPickupPoints(locale as Locale)
+  const defaultPoint = points.find((p) => p.isDefault) ?? points[0]
+  const hours = defaultPoint ? formatScheduleLabel(defaultPoint.schedule) : undefined
   const qvServices = settings.quickView?.services
     ? settings.quickView.services
         .split('\n')
@@ -91,7 +97,7 @@ export default async function LocaleLayout({
         {children}
         <ToastHost />
         <QuickViewHost services={qvServices} />
-        <CallbackHost policyHref={`${locale === 'uk' ? '' : '/ru'}/policy`} />
+        <CallbackHost policyHref={`${locale === 'uk' ? '' : '/ru'}/policy`} hours={hours} />
         <CartHost minOrder={settings.minOrder ?? 500} locale={locale as Locale} dict={dict.cart} />
         <UtmCapture />
       </body>

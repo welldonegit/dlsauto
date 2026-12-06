@@ -15,7 +15,7 @@ const CallbackDialog = dynamic(() => import('./CallbackDialog').then((m) => m.Ca
   ssr: false,
 })
 
-export function CallbackHost({ policyHref }: { policyHref: string }) {
+export function CallbackHost({ policyHref, hours }: { policyHref: string; hours?: string }) {
   const [mounted, setMounted] = useState(false)
   const [open, setOpen] = useState(false)
 
@@ -31,5 +31,5 @@ export function CallbackHost({ policyHref }: { policyHref: string }) {
   const close = useCallback(() => setOpen(false), [])
 
   if (!mounted) return null
-  return <CallbackDialog open={open} onClose={close} policyHref={policyHref} />
+  return <CallbackDialog open={open} onClose={close} policyHref={policyHref} hours={hours} />
 }

@@ -32,10 +32,13 @@ export function CallbackDialog({
   open,
   onClose,
   policyHref,
+  hours,
 }: {
   open: boolean
   onClose: () => void
   policyHref: string
+  /** Working hours from the default pickup point («Пн–Сб 9:00–17:00»). */
+  hours?: string
 }) {
   const [shown, setShown] = useState(false)
   const [mobile, setMobile] = useState(false)
@@ -239,7 +242,9 @@ export function CallbackDialog({
                 textWrap: 'balance',
               }}
             >
-              Дякуємо! Передзвонимо в робочий час, Пн–Сб 9:00–18:00
+              {/* The export hard-codes «Пн–Сб 9:00–18:00»; the real hours come from
+                  the pickup-point schedule, as in the header. */}
+              Дякуємо! Передзвонимо в робочий час{hours ? `, ${hours}` : ''}
             </p>
             <Button variant="secondary" size="md" onClick={onClose}>
               Закрити
