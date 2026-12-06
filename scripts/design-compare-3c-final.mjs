@@ -1,6 +1,6 @@
 /**
  * Stage 3c final pass — export/built screenshot pairs for the pages the 27.11
- * session left uncovered (quick-view, Обране, Порівняння, «Ви дивилися»,
+ * session left uncovered (quick-view, Обране, «Ви дивилися»,
  * Заброньовано, brand/model), the sticky buy bar (P3), and the 1536/1920 widths.
  *
  *   BASE_URL=http://localhost:3000 node scripts/design-compare-3c-final.mjs [filter]
@@ -95,8 +95,6 @@ const JOBS = [
   { out: 'exp-product-1280', url: exp('DLSProduct.dc.html'), w: 1280, full: true },
   { out: 'exp-quickview-1280', url: exp('DLSQuickView.dc.html'), w: 1280, full: true },
   { out: 'exp-favorites-1280', url: exp('DLSFavorites.dc.html'), w: 1280, full: true },
-  { out: 'exp-compare-1280', url: exp('DLSCompare.dc.html'), w: 1280, full: true },
-  { out: 'exp-compare-states-1280', url: exp('DLSCompare-Стани.dc.html'), w: 1280, full: true },
   { out: 'exp-recent-1280', url: exp('DLSRecent.dc.html'), w: 1280, full: true },
   { out: 'exp-catalog-1280', url: exp('DLSCatalog.dc.html'), w: 1280, full: true },
   { out: 'exp-brandtabs-1280', url: exp('DLSBrandTabs.dc.html'), w: 1280, full: true },
@@ -135,22 +133,6 @@ const JOBS = [
     w: 1536,
     full: true,
     prep: seedLS({ dls_wishlist: SKUS }),
-  },
-
-  // ---- P5 Порівняння (localStorage) ----
-  {
-    out: 'compare-1280',
-    url: '/compare',
-    w: 1280,
-    full: true,
-    prep: seedLS({ dls_compare: ['DLS-3C-101', 'DLS-3C-124', 'DLS-3C-118'] }),
-  },
-  {
-    out: 'compare-1536',
-    url: '/compare',
-    w: 1536,
-    full: true,
-    prep: seedLS({ dls_compare: ['DLS-3C-101', 'DLS-3C-124', 'DLS-3C-118'] }),
   },
 
   // ---- P5 «Ви дивилися» (localStorage) on a product page ----

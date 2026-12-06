@@ -6,8 +6,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ProductCard, type ProductCardData } from '@/components/ProductCard'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
-import { trackAddToCompare } from '@/lib/analytics'
-import { compareItems, compareSet } from '@/lib/compare'
 import type { FavoritesData } from '@/lib/favorites'
 import { useSelectedCar } from '@/lib/selectedCar'
 
@@ -15,7 +13,7 @@ import { useSelectedCar } from '@/lib/selectedCar'
  * «Може знадобитися» (DLSRecommend) — a tabbed block on the product page:
  * «Ще з цього авто» (donor card + the donor's other in-stock parts, §10/Р50),
  * «Альтернативи» (same part from other cars — OEM/cross within the type + model,
- * §12/Р44/Р52) with «Порівняти всі», and — when a car is selected and it differs
+ * §12/Р44/Р52), and — when a car is selected and it differs
  * from this part's own model and has parts — «На ваше авто» (parts for the chosen
  * car, fetched client-side). Server pools come from the reco engine; the car pool
  * from /api/favorites by the cookie car. Empty tabs aren't offered (the car tab
@@ -94,22 +92,9 @@ export function ProductRecommend({
       : []),
   ]
   const [tab, setTab] = useState<TabKey>('same')
-  const [added, setAdded] = useState(() => {
-    const ids = new Set(compareItems())
-    return alternatives.length > 0 && alternatives.every((c) => ids.has(c.id))
-  })
   const railRef = useRef<HTMLDivElement>(null)
 
   if (!tabs.length) return null
-
-  const compareAll = () => {
-    const ids = new Set(compareItems())
-    for (const c of alternatives) {
-      if (!ids.has(c.id)) trackAddToCompare(c) // only count newly-added
-      compareSet(c.id, true)
-    }
-    setAdded(true)
-  }
 
   const active = tabs.some((t) => t.key === tab) ? tab : tabs[0].key
   const items = active === 'car' ? carCards : active === 'same' ? sameCar : alternatives
@@ -143,15 +128,6 @@ export function ProductRecommend({
         {active === 'alt' ? (
           <div className="dls-rec__altHead">
             <p>Такі самі деталі з інших авто — порівняйте стан і ціну</p>
-            {added ? (
-              <Link href={`${prefix}/compare`} className="dls-rec__cmpBtn">
-                Відкрити порівняння
-              </Link>
-            ) : (
-              <button type="button" className="dls-rec__cmpBtn" onClick={compareAll}>
-                Порівняти всі
-              </button>
-            )}
           </div>
         ) : null}
 

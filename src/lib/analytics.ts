@@ -68,11 +68,6 @@ export function trackViewItem(item: ProductCardData): void {
   push({ event: 'view_item', items: [toItem(item)] })
 }
 
-/** A product was added to the comparison set. */
-export function trackAddToCompare(item: ProductCardData): void {
-  push({ event: 'add_to_compare', items: [toItem(item)] })
-}
-
 /** A search was issued (header field, suggestions, «Часто шукають») — GA4 `search`. */
 export function trackSearch(searchTerm: string): void {
   push({ event: 'search', search_term: searchTerm })

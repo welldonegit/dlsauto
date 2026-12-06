@@ -901,8 +901,8 @@ function Drawer({
                 <MessengerLink href={chrome.viberHref} label="Viber" />
               </div>
             </div>
-            {/* «Обране · Порівняння» row removed (owner 05.12): «Обране» is the header
-                icon, the site has no «Порівняння» section. Deviation from the export. */}
+            {/* The «Обране» links row under the phone was removed (owner 05.12):
+                «Обране» is the header icon. Deviation from the export. */}
           </div>
         </div>
 

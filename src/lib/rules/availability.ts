@@ -43,7 +43,7 @@ export const AVAILABILITY_LABEL: Record<Availability, string> = {
  * listings, counters and recommendations — which Р39 forbids. This is the
  * single source for "shown in listings"; spread it into every such
  * where-clause. Surfaces that intentionally show sold/reserved WITH a status
- * (product page, Обране, Порівняння, «Ви дивилися») use `not_equals: hidden`
+ * (product page, Обране, «Ви дивилися») use `not_equals: hidden`
  * instead and recompute {@link availability} per card.
  */
 export const IN_STOCK_WHERE = [

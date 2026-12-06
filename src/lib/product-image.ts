@@ -1,6 +1,6 @@
 /**
  * Product photo vs placeholder — ONE decision used everywhere a product image is
- * shown (card, quick-view, gallery, cart, checkout, Обране, Порівняння, search
+ * shown (card, quick-view, gallery, cart, checkout, Обране, search
  * suggestions, «Ви дивилися»). A part with no photo shows the owner's placeholder
  * (client 02.12) in the same slot; the placeholder never carries the «Фото
  * реальної деталі» badge or the zoom control, its alt is «Фото деталі відсутнє»

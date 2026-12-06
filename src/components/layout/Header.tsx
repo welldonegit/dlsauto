@@ -27,7 +27,7 @@ import { HeaderSearch } from '@/components/search/HeaderSearch'
 /**
  * Site header. Identical on every page (PROJECT_CONTEXT §2): a dark top strip
  * (uk/ru switch; banner slot in season) and a white main bar (logo, Catalog
- * trigger, search, "Замовити дзвінок", favourites / compare / cart). Three
+ * trigger, search, "Замовити дзвінок", favourites / cart). Three
  * layouts by width — desktop ≥1360, tablet 768–1359, mobile <768 — matching the
  * export's breakpoints, toggled with CSS. The main bar hides on scroll down and
  * reappears on scroll up (transform only). The Catalog trigger opens the catalog
@@ -174,7 +174,7 @@ function SocialLinks({
   )
 }
 
-/** Square icon action (favourites / compare), 48 on tablet+desktop, 44 on mobile. */
+/** Square icon action (phone / favourites), 48 on tablet+desktop, 44 on mobile. */
 function IconAction({
   label,
   href = '#',

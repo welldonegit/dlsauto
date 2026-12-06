@@ -12,9 +12,8 @@ import { sitemapShardUrls } from '@/lib/seo/sitemap'
  *    middleware for belt-and-suspenders.
  *  • production → the site is open, with the non-content surfaces closed: the
  *    admin, the REST/GraphQL API, search, checkout, the order-confirmation page,
- *    Обране (favorites), Порівняння (compare) and the secret feed links
- *    (`/feeds/`, STAGE_FEEDS_2). Both locale variants (uk at the
- *    bare path, ru under /ru) are listed. Uploaded media (`/api/media/`) stays
+ *    Обране (favorites) and the secret feed links (`/feeds/`, STAGE_FEEDS_2).
+ *    Both locale variants (uk at the bare path, ru under /ru) are listed. Uploaded media (`/api/media/`) stays
  *    crawlable — product photos feed image search and OG previews — via a more
  *    specific Allow that wins over the `/api/` Disallow.
  *
@@ -41,8 +40,6 @@ export default function robots(): MetadataRoute.Robots {
     '/ru/order/',
     '/favorites',
     '/ru/favorites',
-    '/compare',
-    '/ru/compare',
     '/feeds/',
   ]
 

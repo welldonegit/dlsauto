@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react'
  * Wishlist ("обране") — a tiny localStorage-backed store of product ids
  * (PROJECT_CONTEXT §3). Survives reloads, syncs across tabs via the `storage`
  * event, and drives both the heart on each ProductCard and the badge in the
- * header. Compare will get its own parallel store when the compare UI lands.
+ * header.
  *
  * Reads go through the React hooks so components re-render on change; writes are
  * `toggle`. SSR renders the empty snapshot (no localStorage), matching the first
