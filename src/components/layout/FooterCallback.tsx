@@ -80,14 +80,14 @@ export function FooterCallback() {
       style={{ gap: 'var(--space-16)' }}
     >
       {/* The shared PhoneField (owner 06.12): checkout mask, validation and
-          error look; no label here (mask placeholder); 48 high like every form
-          (owner 06.12, batch 4 — the export's height).
+          error look, and — like the checkout — the floating «Телефон» label
+          from the dictionary (owner 06.12, batch 4; was the bare mask). 48 high
+          like every form (owner 06.12, batch 4 — the export's height).
           flex-1 only in the row layout: in the mobile column its 0 basis
           overrode the height and collapsed the field to its text line. */}
       <div className="flex flex-col md:flex-row md:items-start" style={{ gap: 'var(--space-8)' }}>
         <PhoneField
-          label="Номер телефону"
-          labelMode="none"
+          label={getDictionary('uk').checkout.phone}
           className="min-w-0 md:flex-1"
           error={error || undefined}
           value={phone}
