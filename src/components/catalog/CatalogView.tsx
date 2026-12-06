@@ -316,30 +316,33 @@ export async function CatalogView({
         ) : null}
       </Container>
 
-      {/* category rail */}
-      <Container>
-        <div className="dls-cat-page__rail">
-          {tree.map((c) => (
-            <Link
-              key={c.slug}
-              href={`${prefix}/catalog/${c.slug}`}
-              className="dls-cat-page__railCard"
-              data-active={c.slug === category?.slug ? 'true' : 'false'}
-            >
-              <div className="dls-cat-page__railPhoto">
-                {c.photo && typeof c.photo === 'object' && c.photo.url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={c.photo.url} alt="" loading="lazy" />
-                ) : null}
-              </div>
-              <div className="dls-cat-page__railName">{c.name}</div>
-              <div className="dls-cat-page__railCount">
-                {partsLabel(railCategoryCount(railScoped, c, railCounts))}
-              </div>
-            </Link>
-          ))}
-        </div>
-      </Container>
+      {/* category rail — not on a category page (owner 06.12, deviation from the
+          export): there the category is already chosen; switching goes through
+          the filter and «Каталог». Root /catalog, brand and model keep it. */}
+      {category ? null : (
+        <Container>
+          <div className="dls-cat-page__rail">
+            {tree.map((c) => (
+              <Link
+                key={c.slug}
+                href={`${prefix}/catalog/${c.slug}`}
+                className="dls-cat-page__railCard"
+              >
+                <div className="dls-cat-page__railPhoto">
+                  {c.photo && typeof c.photo === 'object' && c.photo.url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.photo.url} alt="" loading="lazy" />
+                  ) : null}
+                </div>
+                <div className="dls-cat-page__railName">{c.name}</div>
+                <div className="dls-cat-page__railCount">
+                  {partsLabel(railCategoryCount(railScoped, c, railCounts))}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </Container>
+      )}
 
       <Container>
         <div className="dls-cat-page__body">
