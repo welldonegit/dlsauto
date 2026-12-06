@@ -163,8 +163,8 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
     getBrands(),
     getWarrantyHref(locale),
   ])
-  // Locale prefix only for the links named in batch 2A (Про компанію, Контакти,
-  // Гарантія та повернення, logo); the other footer links are unchanged.
+  // Every internal link keeps the language: /ru/… on the ru pages (batch 3,
+  // owner 06.12). External links and `#` placeholders are left as they are.
   const prefix = locale === 'uk' ? '' : '/ru'
   // «Каталог» column = the real categories (order _order) + «Усі категорії»,
   // matching the export's item count (9 + 1). No hard-coded «Оптика».
@@ -173,8 +173,8 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
     items: [
       ...categories
         .filter((c) => c.slug)
-        .map((c) => ({ label: c.name, href: `/catalog/${c.slug as string}` })),
-      { label: 'Усі категорії', href: '/catalog' },
+        .map((c) => ({ label: c.name, href: `${prefix}/catalog/${c.slug as string}` })),
+      { label: 'Усі категорії', href: `${prefix}/catalog` },
     ],
   }
   // «Марки» column = export's labels resolved to real brand pages.
@@ -184,7 +184,7 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
     items: [
       ...FOOTER_BRANDS.map((name) => {
         const slug = brandSlug.get(name)
-        return { label: name, href: slug ? `/brand/${slug}` : '#' }
+        return { label: name, href: slug ? `${prefix}/brand/${slug}` : '#' }
       }),
       { label: 'Усі марки', href: '#' },
     ],
@@ -403,14 +403,14 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
               style={{ gap: 'var(--space-12) var(--space-24)' }}
             >
               <Link
-                href="/policy"
+                href={`${prefix}/policy`}
                 className="no-underline"
                 style={{ color: 'var(--color-neutral-600)' }}
               >
                 <span className="dls-underline">Політика конфіденційності</span>
               </Link>
               <Link
-                href="/oferta"
+                href={`${prefix}/oferta`}
                 className="no-underline"
                 style={{ color: 'var(--color-neutral-600)' }}
               >

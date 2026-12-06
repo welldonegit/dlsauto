@@ -15,7 +15,6 @@ import {
   CatalogIcon,
   ChevronDownIcon,
   CloseIcon,
-  GlobeIcon,
   HeartIcon,
   MenuIcon,
   PhoneIcon,
@@ -23,6 +22,8 @@ import {
   ViberIcon,
 } from '@/components/ui/icons'
 import { HeaderSearch } from '@/components/search/HeaderSearch'
+
+import { LanguageToggle } from './LanguageToggle'
 
 /**
  * Site header. Identical on every page (PROJECT_CONTEXT §2): a dark top strip
@@ -56,6 +57,8 @@ export type HeaderProps = {
   warrantyHref?: string
   /** Any in-stock part with a discount → the «Акції» menu item shows (owner 06.12). */
   hasPromo?: boolean
+  /** settings.showLanguageSwitcher — the uk/ru switch in the strip and mobile menu. */
+  showLanguageSwitcher?: boolean
 }
 
 const DEFAULT_PHONE = '+380 96 640 13 57'
@@ -82,76 +85,6 @@ function useScrollReveal() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   return { hidden, stuck }
-}
-
-function LanguageToggle({ dark = true }: { dark?: boolean }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-label="Мова"
-        onClick={() => setOpen((o) => !o)}
-        onBlur={() => setOpen(false)}
-        className="flex cursor-pointer items-center font-sans font-medium"
-        style={{
-          height: 'var(--icon-24)',
-          gap: 'var(--space-4)',
-          border: 'none',
-          background: 'none',
-          fontSize: 'var(--text-14)',
-          color: dark ? 'var(--color-neutral-300)' : 'var(--color-neutral-600)',
-        }}
-      >
-        <GlobeIcon size="16" />
-        UA
-      </button>
-      {open ? (
-        // Above the sticky main bar (z 900, later in the DOM — at z 10 it covered
-        // the list) and the desktop mega-menu (900); below toasts (1000) and the
-        // drawers (1100). No z-index tokens exist — literal like its neighbours.
-        // mousedown is prevented so the button keeps focus: otherwise its onBlur
-        // closed the list before the option's click landed (owner 06.12).
-        <div
-          role="listbox"
-          className="absolute right-0"
-          onMouseDown={(e) => e.preventDefault()}
-          style={{
-            zIndex: 950,
-            top: 'var(--space-32)',
-            width: 'var(--space-96)',
-            padding: 'var(--space-8) 0',
-            background: 'var(--color-neutral-0)',
-            borderRadius: 'var(--radius-sm)',
-            boxShadow: 'var(--shadow-md)',
-          }}
-        >
-          {[
-            { code: 'UA', href: '/' },
-            { code: 'RU', href: '/ru' },
-          ].map((l) => (
-            <Link
-              key={l.code}
-              href={l.href}
-              role="option"
-              onClick={() => setOpen(false)}
-              className="flex items-center"
-              style={{
-                height: 'var(--control-h-40)',
-                padding: '0 var(--space-16)',
-                fontSize: 'var(--text-14)',
-                color: 'var(--color-neutral-900)',
-                textDecoration: 'none',
-              }}
-            >
-              {l.code}
-            </Link>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  )
 }
 
 function SocialLinks({
@@ -330,6 +263,7 @@ export function Header({
   dispatchNote = DEFAULT_DISPATCH_NOTE,
   warrantyHref = '#',
   hasPromo = false,
+  showLanguageSwitcher = false,
 }: HeaderProps = {}) {
   const { hidden, stuck } = useScrollReveal()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -436,7 +370,7 @@ export function Header({
               telegramHref={telegramHref}
               viberHref={viberHref}
             />
-            <LanguageToggle />
+            {showLanguageSwitcher ? <LanguageToggle locale={locale} /> : null}
           </div>
         </Container>
       </div>
@@ -585,6 +519,7 @@ export function Header({
           data={menu}
           locale={locale}
           hasPromo={hasPromo}
+          showLanguageSwitcher={showLanguageSwitcher}
           chrome={{ phone, phoneHref, hours, telegramHref, viberHref }}
         />
       ) : null}

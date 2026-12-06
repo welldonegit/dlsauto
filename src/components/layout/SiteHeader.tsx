@@ -34,6 +34,7 @@ export async function SiteHeader({ locale = 'uk' }: { locale?: Locale } = {}) {
       dispatchNote={settings.headerNote ?? undefined}
       warrantyHref={warrantyHref ?? undefined}
       hasPromo={hasPromo}
+      showLanguageSwitcher={!!settings.showLanguageSwitcher}
     />
   )
 }

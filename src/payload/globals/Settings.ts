@@ -62,6 +62,19 @@ export const Settings: GlobalConfig = {
               },
             },
             {
+              // Owner 06.12 (batch 3): the uk/ru switch is hidden until the ru
+              // version is ready. Off → no switch in the header strip or the
+              // mobile menu; /ru pages, hreflang and the sitemap are unaffected.
+              name: 'showLanguageSwitcher',
+              type: 'checkbox',
+              defaultValue: false,
+              label: 'Показувати перемикач мови',
+              admin: {
+                description:
+                  'Перемикач UA/RU у шапці та мобільному меню. Вимкнено — перемикача немає; сторінки /ru, hreflang і sitemap працюють як раніше.',
+              },
+            },
+            {
               name: 'socials',
               type: 'group',
               label: 'Соцмережі',

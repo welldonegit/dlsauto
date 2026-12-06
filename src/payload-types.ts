@@ -2073,6 +2073,10 @@ export interface Setting {
    * Текст у темній смузі шапки, напр. «Відправляємо в день замовлення». Порожньо — підставиться типовий (uk).
    */
   headerNote?: string | null;
+  /**
+   * Перемикач UA/RU у шапці та мобільному меню. Вимкнено — перемикача немає; сторінки /ru, hreflang і sitemap працюють як раніше.
+   */
+  showLanguageSwitcher?: boolean | null;
   socials?: {
     telegram?: string | null;
     viber?: string | null;
@@ -2288,6 +2292,7 @@ export interface SettingsSelect<T extends boolean = true> {
         phone?: T;
       };
   headerNote?: T;
+  showLanguageSwitcher?: T;
   socials?:
     | T
     | {

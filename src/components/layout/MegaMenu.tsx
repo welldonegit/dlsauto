@@ -8,6 +8,8 @@ import type { Locale } from '@/i18n/config'
 import type { MegaMenuBrand, MegaMenuData } from '@/lib/data'
 import { useSelectedCar, type SelectedCar } from '@/lib/selectedCar'
 
+import { LanguageToggle } from './LanguageToggle'
+
 type CarInfo = { brand: MegaMenuBrand; modelName: string; name: string } | null
 
 /** Resolve the selected-car cookie against the menu data (brand logo + model label). */
@@ -58,6 +60,8 @@ export type MegaMenuProps = {
   chrome: MegaMenuChrome
   /** «Акції» shows only while an in-stock part has a discount (getHasPromo). */
   hasPromo?: boolean
+  /** settings.showLanguageSwitcher — the uk/ru switch at the bottom of the drawer. */
+  showLanguageSwitcher?: boolean
 }
 
 /* -------------------------------------------------------------- inline icons */
@@ -107,7 +111,15 @@ function focusablesIn(root: HTMLElement | null): HTMLElement[] {
 
 /* ----------------------------------------------------------------- component */
 
-export function MegaMenu({ open, onClose, data, locale, chrome, hasPromo = false }: MegaMenuProps) {
+export function MegaMenu({
+  open,
+  onClose,
+  data,
+  locale,
+  chrome,
+  hasPromo = false,
+  showLanguageSwitcher = false,
+}: MegaMenuProps) {
   const [shown, setShown] = useState(false)
   const [wide, setWide] = useState(true)
   const [top, setTop] = useState(0)
@@ -233,6 +245,8 @@ export function MegaMenu({ open, onClose, data, locale, chrome, hasPromo = false
       carInfo={carInfo}
       chrome={chrome}
       hasPromo={hasPromo}
+      locale={locale}
+      showLanguageSwitcher={showLanguageSwitcher}
       onClose={onClose}
     />
   )
@@ -734,6 +748,8 @@ function Drawer({
   carInfo,
   chrome,
   hasPromo,
+  locale,
+  showLanguageSwitcher,
   onClose,
 }: {
   anchorRef: React.RefObject<HTMLDivElement | null>
@@ -745,6 +761,8 @@ function Drawer({
   carInfo: CarInfo
   chrome: MegaMenuChrome
   hasPromo: boolean
+  locale: Locale
+  showLanguageSwitcher: boolean
   onClose: () => void
 }) {
   const [screen, setScreen] = useState<'main' | 'catalog'>('main')
@@ -903,7 +921,10 @@ function Drawer({
                   {chrome.hours}
                 </span>
               </div>
-              <div className="flex" style={{ gap: 'var(--space-8)' }}>
+              <div className="flex items-center" style={{ gap: 'var(--space-8)' }}>
+                {/* uk/ru switch next to the phone (owner 06.12) — not in the
+                    export; the header-strip component, list opening upwards. */}
+                {showLanguageSwitcher ? <LanguageToggle locale={locale} dark={false} up /> : null}
                 <MessengerLink href={chrome.telegramHref} label="Telegram" />
                 <MessengerLink href={chrome.viberHref} label="Viber" />
               </div>
