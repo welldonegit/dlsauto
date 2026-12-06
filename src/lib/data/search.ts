@@ -273,6 +273,7 @@ export const getSearchResults = unstable_cache(
         photos: true,
         price: true,
         receivedAt: true,
+        pinnedNew: true,
         createdAt: true,
       } as never,
     })
@@ -283,6 +284,7 @@ export const getSearchResults = unstable_cache(
       photos?: (number | { mimeType?: string | null } | null)[] | null
       price?: number | null
       receivedAt?: string | null
+      pinnedNew?: boolean | null
       createdAt?: string | null
     }
     const rows = base.docs as Row[]

@@ -4,7 +4,13 @@ import type { Where } from 'payload'
 import { splitLexicalSections, type LexRoot } from '@/components/ui/RichText'
 import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
-import { IN_STOCK_WHERE, modelDisplayName, modelYears, partsLabel } from '@/lib/rules'
+import {
+  compareNewArrivals,
+  IN_STOCK_WHERE,
+  modelDisplayName,
+  modelYears,
+  partsLabel,
+} from '@/lib/rules'
 import { COMBO_INDEX_MIN } from '@/lib/seo/combo'
 import type {
   Brand,
@@ -262,36 +268,70 @@ export const getRecoCandidates = unstable_cache(
 )
 
 /**
- * "Нові надходження" source (DEV_CONTEXT §5, Р9). In-stock only (no sold/reserved).
- * Ordering (owner 25.11): pinned-new first, then parts with a `receivedAt`
- * (newest arrivals first), then the rest backfilled newest-by-`createdAt` — up to
- * `limit`. The category tabs filter this ordered list, so each tab keeps the same
- * ordering within its category.
+ * The shared new-arrivals order (DEV_CONTEXT §5, owner 25.11): pinned-new →
+ * parts with a `receivedAt` (newest arrival first) → the rest, newest by
+ * `createdAt`. Used by the «Нові надходження» block and the «спочатку нові»
+ * catalog sort, so both list the same parts in the same order.
+ *
+ * Two queries, not one `sort`: Postgres puts NULLs first on a DESC sort and
+ * Payload has no `NULLS LAST`, so `-receivedAt` would rank the (many) parts with
+ * no arrival date above the new ones. The head (pinned or dated) is ranked with
+ * `compareNewArrivals`; the tail backfills by `-createdAt`. `base` must already
+ * hold the availability clause (pinned only counts for available parts).
+ */
+async function findNewArrivalsFirst(
+  base: Record<string, unknown>[],
+  opts: { limit: number; locale: Locale; depth: number },
+): Promise<{ docs: Product[]; totalDocs: number }> {
+  const payload = await getPayloadClient()
+  const headWhere = {
+    and: [...base, { or: [{ pinnedNew: { equals: true } }, { receivedAt: { exists: true } }] }],
+  }
+  const tailWhere = {
+    and: [
+      ...base,
+      { or: [{ pinnedNew: { equals: false } }, { pinnedNew: { exists: false } }] },
+      { receivedAt: { exists: false } },
+    ],
+  }
+  const head = await payload.find({
+    collection: 'products',
+    locale: opts.locale,
+    where: headWhere as Where,
+    sort: ['-pinnedNew', '-receivedAt', '-createdAt'],
+    limit: opts.limit,
+    depth: opts.depth,
+  })
+  const need = opts.limit - head.docs.length
+  const tail = await payload.find({
+    collection: 'products',
+    locale: opts.locale,
+    where: tailWhere as Where,
+    sort: '-createdAt',
+    limit: Math.max(need, 1),
+    depth: opts.depth,
+  })
+  const docs = [
+    ...head.docs.slice().sort(compareNewArrivals),
+    ...(need > 0 ? tail.docs.slice(0, need) : []),
+  ]
+  return { docs, totalDocs: head.totalDocs + tail.totalDocs }
+}
+
+/**
+ * "Нові надходження" source (DEV_CONTEXT §5, Р9). In-stock only (no
+ * sold/reserved), in the shared new-arrivals order (`findNewArrivalsFirst`), up
+ * to `limit`. The category tabs filter this ordered list, so each tab keeps the
+ * same ordering within its category.
  */
 export const getNewestProducts = unstable_cache(
   async (locale: Locale = 'uk', limit = 15): Promise<Product[]> => {
-    const payload = await getPayloadClient()
-    const res = await payload.find({
-      collection: 'products',
+    const res = await findNewArrivalsFirst([...IN_STOCK_WHERE], {
+      limit,
       locale,
-      where: { and: [...IN_STOCK_WHERE] },
-      sort: '-createdAt', // base order = newest created (tier 3 keeps this, sort is stable)
-      limit: 100, // a pool to rank; sliced to `limit` after ordering
       depth: 2, // model → brand, category, photos, pickup point
     })
-    const tier = (p: Product) => (p.pinnedNew ? 0 : p.receivedAt ? 1 : 2)
-    const ms = (d: string | null | undefined) => (d ? Date.parse(d) : 0)
-    const ordered = [...res.docs].sort((a, b) => {
-      const ta = tier(a)
-      const tb = tier(b)
-      if (ta !== tb) return ta - tb
-      if (ta === 2) return 0 // keep the query's -createdAt order
-      const ra = ms(a.receivedAt)
-      const rb = ms(b.receivedAt)
-      if (ra !== rb) return rb - ra // newest arrival first
-      return ms(b.createdAt) - ms(a.createdAt)
-    })
-    return ordered.slice(0, limit)
+    return res.docs
   },
   ['newest-products'],
   { tags: [TAG.products] },
@@ -368,7 +408,7 @@ export type CatalogResult = {
 
 export const SORT_MAP: Record<CatalogSort, string> = {
   pop: '-createdAt', // no salesCount yet (stage 6/7) → newest as the default order
-  new: '-receivedAt',
+  new: '-receivedAt', // not used as a DB sort — see findNewArrivalsFirst
   cheap: 'price',
   exp: '-price',
 }
@@ -473,14 +513,19 @@ export const getCatalog = unstable_cache(
     const listAnd: Record<string, unknown>[] = [...baseAnd]
     if (p.categories?.length) listAnd.push({ 'category.slug': { in: p.categories } })
     if (p.video) listAnd.push({ id: { in: videoIds } })
-    const res = await payload.find({
-      collection: 'products',
-      locale,
-      where: { and: listAnd } as never,
-      sort: SORT_MAP[p.sort ?? 'pop'],
-      limit,
-      depth: 1, // model/category/photos/pickup/alsoFits as objects; brand id via a map
-    })
+    // «спочатку нові» = the shared new-arrivals order (two queries, see
+    // findNewArrivalsFirst); the other sorts are a plain DB sort.
+    const res =
+      p.sort === 'new'
+        ? await findNewArrivalsFirst(listAnd, { limit, locale, depth: 1 })
+        : await payload.find({
+            collection: 'products',
+            locale,
+            where: { and: listAnd } as never,
+            sort: SORT_MAP[p.sort ?? 'pop'],
+            limit,
+            depth: 1, // model/category/photos/pickup/alsoFits as objects; brand id via a map
+          })
 
     return { products: res.docs, total: res.totalDocs, categoryFacets, hasVideo }
   },

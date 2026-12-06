@@ -46,11 +46,12 @@ export async function NewArrivalsBlock({
   }
 
   const prefix = locale === 'uk' ? '' : '/ru'
+  // «Усі надходження» → «спочатку нові»: the same order as this block (§5).
 
   return (
     <NewArrivals
       title={heading ?? 'Нові надходження'}
-      allHref={`${prefix}/catalog`}
+      allHref={`${prefix}/catalog?sort=new`}
       tabs={tabs}
       cards={cards}
     />

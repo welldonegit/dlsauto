@@ -1,3 +1,5 @@
+import { compareNewArrivals } from '@/lib/rules/isNew'
+
 /** Search sort axes: relevance (default on /search) + the catalog's four. */
 export type SearchSort = 'rel' | 'pop' | 'new' | 'cheap' | 'exp'
 
@@ -11,6 +13,7 @@ export type OrderRow = {
   id: number
   price?: number | null
   receivedAt?: string | null
+  pinnedNew?: boolean | null
   createdAt?: string | null
 }
 
@@ -23,7 +26,8 @@ export function orderSearchRows<T extends OrderRow>(
   const cmp: Record<string, (a: T, b: T) => number> = {
     rel: (a, b) => rel(b) - rel(a) || ts(b.createdAt) - ts(a.createdAt),
     pop: (a, b) => ts(b.createdAt) - ts(a.createdAt),
-    new: (a, b) => ts(b.receivedAt) - ts(a.receivedAt) || ts(b.createdAt) - ts(a.createdAt),
+    // The shared new-arrivals order (catalog «спочатку нові», home block).
+    new: compareNewArrivals,
     cheap: (a, b) => (a.price ?? 0) - (b.price ?? 0),
     exp: (a, b) => (b.price ?? 0) - (a.price ?? 0),
   }

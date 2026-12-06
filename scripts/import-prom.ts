@@ -28,6 +28,7 @@ import {
   type ExportRow,
   type MarkupRow,
 } from '../src/integrations/prom/parse'
+import { PROM_IMPORT_CONTEXT } from '../src/integrations/prom/context'
 import { productSlug } from '../src/integrations/prom/slug'
 import { countCodes, resolveSku } from '../src/integrations/prom/sku'
 import { readWorkbook } from '../src/integrations/prom/xlsx'
@@ -480,9 +481,14 @@ async function writeAll(
       searchKeywords: r.searchUk,
       needsReview: r.needsReview,
       ...(r.needsReview ? { reviewReasons: r.reasons } : {}),
-      // receivedAt stays empty (Р61) — imported parts are not "new".
+      // receivedAt stays empty (Р61) — imported parts are not "new". The create
+      // hook would stamp «today»; PROM_IMPORT_CONTEXT tells it not to.
     }
-    const doc = await payload.create({ collection: 'products', data: data as never })
+    const doc = await payload.create({
+      collection: 'products',
+      data: data as never,
+      context: PROM_IMPORT_CONTEXT,
+    })
     // ru localized fields. Required localized fields (conditionText, specs
     // label/value) must be present on the ru write too — Payload validates the
     // written locale and does not fall back on write. specs rows must carry the

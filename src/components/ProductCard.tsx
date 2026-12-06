@@ -7,6 +7,7 @@ import { trackAddToWishlist, trackSelectItem } from '@/lib/analytics'
 import { addProductToCart } from '@/lib/cartAdd'
 import { productImageSrc } from '@/lib/product-image'
 import { openQuickView } from '@/lib/quickView'
+import { isNew } from '@/lib/rules/isNew'
 import { useSelectedCar } from '@/lib/selectedCar'
 import { useWishlisted } from '@/lib/wishlist'
 import { toggleWishlist } from '@/lib/wishlistToggle'
@@ -20,7 +21,7 @@ import type { Product } from '@/payload-types'
  * a "Характеристики" panel reveals underneath.
  *
  * States (all from data): in_stock · discount (−N% badge, struck price, red
- * price) · featured (running conic frame) · popular · sold (dimmed, "Продано",
+ * price) · featured (running conic frame) · new («Нове») · popular · sold (dimmed, "Продано",
  * "Знайти схожу") · fits ("Підходить на ваше авто" replaces the donor pill).
  *
  * Behaviours per stage 3b: heart → localStorage wishlist (header badge); cart →
@@ -57,6 +58,9 @@ export type ProductCardData = {
   /** Warranty in days (0 = none) — quick-view shows «Гарантія N днів», Р14. */
   warrantyDays?: number
   featured?: boolean
+  /** Arrival date + manual pin → «Нове» badge (isNew, DEV_CONTEXT §5). */
+  receivedAt?: string | null
+  pinnedNew?: boolean
   popular?: boolean
   fits?: boolean
   photos: string[]
@@ -110,7 +114,10 @@ export function ProductCard({
   const closed = sold || reserved // purchase closed — reserved uses the sold visual (owner 26.11)
   const promo = !!data.discountPercent && data.discountPercent > 0 && !closed
   const oldPrice = promo ? Math.round(data.price / (1 - (data.discountPercent as number) / 100)) : 0
-  const showPopular = !promo && !closed && !!data.popular
+  // «Нове»: receivedAt < 30 days or pinned, only while it can be bought
+  // (DEV_CONTEXT §5). Same slot and look as the export's neutral badge.
+  const showNew = !promo && !closed && isNew(data, new Date())
+  const showPopular = !promo && !closed && !showNew && !!data.popular
   const photos = data.photos.length ? data.photos : ['']
   const hasCarousel = photos.length > 1
   const k = Math.min(photo, photos.length - 1)
@@ -217,6 +224,16 @@ export function ProductCard({
               }}
             >
               {sold ? 'Продано' : 'Заброньовано'}
+            </span>
+          ) : showNew ? (
+            <span
+              style={{
+                ...badgeStyle,
+                background: 'var(--color-neutral-0)',
+                color: 'var(--color-neutral-900)',
+              }}
+            >
+              Нове
             </span>
           ) : showPopular ? (
             <span

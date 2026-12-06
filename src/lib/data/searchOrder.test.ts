@@ -33,6 +33,16 @@ describe('orderSearchRows', () => {
     expect(out.map((r) => r.id)).toEqual([1, 2, 3, 4])
   })
 
+  it('sort=new uses the shared new-arrivals order (pinned → receivedAt → createdAt)', () => {
+    const withNew: OrderRow[] = [
+      ...rows,
+      { id: 5, receivedAt: '2026-04-01', createdAt: '2025-01-01' },
+      { id: 6, pinnedNew: true, createdAt: '2024-01-01' },
+    ]
+    const out = orderSearchRows(withNew, { rank: new Map(), exactSoldIds: [], sort: 'new' })
+    expect(out.map((r) => r.id)).toEqual([6, 5, 4, 2, 3, 1])
+  })
+
   it('is a pure copy (does not mutate input)', () => {
     const before = rows.map((r) => r.id)
     orderSearchRows(rows, { rank: new Map(), exactSoldIds: [2], sort: 'exp' })

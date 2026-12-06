@@ -11,6 +11,7 @@ import {
   skuPrefixFor,
 } from '@/lib/rules'
 import { POSITION_OPTIONS, type PositionRule } from '@/lib/rules/position'
+import { receivedAtOnCreate } from '@/lib/rules/isNew'
 
 import { isAdminOrManager } from '../access'
 import { seoFields, slugField } from '../fields'
@@ -121,7 +122,16 @@ export const Products: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data, originalDoc, operation }) => {
+      ({ data, originalDoc, operation, context }) => {
+        // «Дата надходження» = today on create (admin, client table); the Prom
+        // import opts out via context (Р61). Drives «Нове» (DEV_CONTEXT §5).
+        const received = receivedAtOnCreate({
+          operation,
+          receivedAt: data.receivedAt,
+          context,
+          now: new Date(),
+        })
+        if (received) data.receivedAt = received
         // When an existing product's SKU changes, remember the old one so its
         // former URL (/product/<slug>-<oldSku>) can 301 to the new one (§5).
         if (
@@ -474,7 +484,8 @@ export const Products: CollectionConfig = {
       label: 'Дата надходження',
       admin: {
         position: 'sidebar',
-        description: 'Новинки рахуються від цієї дати (Р9). Порожньо = не новинка.',
+        description:
+          'Новинки рахуються від цієї дати (Р9): «Нове» — 30 днів. Ставиться автоматично при створенні товару; імпорт Prom лишає порожнім. Порожньо = не новинка.',
       },
     },
     {

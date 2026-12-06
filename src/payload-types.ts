@@ -539,7 +539,7 @@ export interface Product {
   status: 'in_stock' | 'sold' | 'hidden';
   pickupPoint?: (number | null) | PickupPoint;
   /**
-   * Новинки рахуються від цієї дати (Р9). Порожньо = не новинка.
+   * Новинки рахуються від цієї дати (Р9): «Нове» — 30 днів. Ставиться автоматично при створенні товару; імпорт Prom лишає порожнім. Порожньо = не новинка.
    */
   receivedAt?: string | null;
   /**

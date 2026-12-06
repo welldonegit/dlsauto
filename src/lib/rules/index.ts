@@ -29,7 +29,16 @@ export {
 export { pluralUk, partsWord, partsLabel } from './plural'
 export { facetCountBySlug, railCategoryCount, railIsScoped, type RailCategory } from './railCounts'
 export { modelDisplayName, modelYears, modelLabel } from './modelName'
-export { isNew, NEW_WINDOW_DAYS } from './isNew'
+export {
+  isNew,
+  NEW_WINDOW_DAYS,
+  compareNewArrivals,
+  newArrivalTier,
+  receivedAtOnCreate,
+  SKIP_RECEIVED_AT,
+  type NewArrivalRow,
+  type NewnessInput,
+} from './isNew'
 export {
   POSITIONS,
   POSITION_OPTIONS,
