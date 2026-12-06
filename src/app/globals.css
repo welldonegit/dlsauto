@@ -2730,6 +2730,17 @@
       transform 300ms ease-out,
       visibility 0s linear 0s;
   }
+  /* While the bottom bar is shown (< 1024), the toast sits above it instead of
+     over it (owner 06.12, batch 4; same way as the floating bar ≥ 1024 below):
+     bar height (12 padding + one title line + 8 gap + 48 buy row + 12 padding +
+     safe area + hairline top border) + 16 gap. */
+  body:has(.dls-pd-bar[data-in='true']) {
+    --dls-toast-bottom: calc(
+      var(--space-12) + var(--text-16) * var(--text-16--line-height) + var(--space-8) +
+        var(--control-h-48) + var(--space-12) + env(safe-area-inset-bottom) +
+        var(--border-hairline) + var(--space-16)
+    );
+  }
   .dls-pd-bar__thumb,
   .dls-pd-bar__info {
     display: none;
