@@ -1,0 +1,157 @@
+{
+  "heights": {
+    "390": {
+      "footer": {
+        "field": 56,
+        "button": 56
+      },
+      "contacts": {
+        "field": 56,
+        "phone": 56,
+        "button": 56
+      },
+      "search": {
+        "field": 56,
+        "phone": 56,
+        "button": 56
+      },
+      "dialog": {
+        "field": 56,
+        "phone": 56,
+        "button": 56
+      },
+      "checkout": {
+        "field": 48,
+        "phone": 48,
+        "button": 56
+      }
+    },
+    "1280": {
+      "footer": {
+        "field": 56,
+        "button": 56
+      },
+      "contacts": {
+        "field": 56,
+        "phone": 56,
+        "button": 56
+      },
+      "search": {
+        "field": 56,
+        "phone": 56,
+        "button": 56
+      },
+      "dialog": {
+        "field": 56,
+        "phone": 56,
+        "button": 56
+      },
+      "checkout": {
+        "field": 48,
+        "phone": 48,
+        "button": 56
+      }
+    }
+  },
+  "phone": {
+    "390": {
+      "label": 0,
+      "ariaLabel": "Номер телефону",
+      "placeholder": "+38 (0__) ___ __ __"
+    },
+    "1280": {
+      "label": 0,
+      "ariaLabel": "Номер телефону",
+      "placeholder": "+38 (0__) ___ __ __"
+    }
+  },
+  "telegram": {
+    "header": "https://t.me/dlsauto",
+    "footer": "https://t.me/footer_field_test",
+    "mobileMenu": "https://t.me/dlsauto"
+  },
+  "toast": {
+    "390-cart": {
+      "toastShown": true,
+      "toastBottom": 820,
+      "barTop": 739,
+      "overlap": 81,
+      "drawerClosed": false
+    },
+    "390-fav": {
+      "toastShown": true,
+      "toastBottom": 820,
+      "barTop": 739,
+      "overlap": 81,
+      "drawerClosed": false
+    },
+    "390-copy": {
+      "toastShown": true,
+      "toastBottom": 820,
+      "barTop": 739,
+      "overlap": 81,
+      "drawerClosed": false
+    },
+    "360-cart": {
+      "toastShown": true,
+      "toastBottom": 820,
+      "barTop": 739,
+      "overlap": 81,
+      "drawerClosed": false
+    },
+    "360-fav": {
+      "toastShown": true,
+      "toastBottom": 820,
+      "barTop": 739,
+      "overlap": 81,
+      "drawerClosed": false
+    },
+    "360-copy": {
+      "toastShown": true,
+      "toastBottom": 820,
+      "barTop": 739,
+      "overlap": 81,
+      "drawerClosed": false
+    }
+  },
+  "focus": {
+    "stops": [
+      {
+        "label": "Додати в обране",
+        "tag": "BUTTON",
+        "visible": true
+      },
+      {
+        "label": "Швидкий перегляд",
+        "tag": "BUTTON",
+        "visible": true
+      },
+      {
+        "label": "Попереднє фото",
+        "tag": "BUTTON",
+        "visible": false
+      },
+      {
+        "label": "Наступне фото",
+        "tag": "BUTTON",
+        "visible": false
+      },
+      {
+        "label": "Рульовий редуктор Nissan NAVARA D22 4920",
+        "tag": "A",
+        "visible": true
+      },
+      {
+        "label": "Додати в кошик",
+        "tag": "BUTTON",
+        "visible": true
+      }
+    ],
+    "total": 6,
+    "invisible": 2,
+    "mouse": {
+      "dotBefore": 0,
+      "dotAfterNext": 1
+    }
+  }
+}

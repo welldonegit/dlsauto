@@ -1,0 +1,163 @@
+{
+  "heights": {
+    "390": {
+      "footer": {
+        "field": 48,
+        "button": 48
+      },
+      "contacts": {
+        "field": 48,
+        "phone": 48,
+        "button": 48
+      },
+      "search": {
+        "field": 48,
+        "phone": 48,
+        "button": 48
+      },
+      "dialog": {
+        "field": 48,
+        "phone": 48,
+        "button": 48
+      },
+      "checkout": {
+        "field": 48,
+        "phone": 48,
+        "button": 56
+      }
+    },
+    "1280": {
+      "footer": {
+        "field": 48,
+        "button": 48
+      },
+      "contacts": {
+        "field": 48,
+        "phone": 48,
+        "button": 48
+      },
+      "search": {
+        "field": 48,
+        "phone": 48,
+        "button": 48
+      },
+      "dialog": {
+        "field": 48,
+        "phone": 48,
+        "button": 48
+      },
+      "checkout": {
+        "field": 48,
+        "phone": 48,
+        "button": 56
+      }
+    }
+  },
+  "phone": {
+    "390": {
+      "label": 1,
+      "ariaLabel": null,
+      "placeholder": null
+    },
+    "1280": {
+      "label": 1,
+      "ariaLabel": null,
+      "placeholder": null
+    }
+  },
+  "telegram": {
+    "header": "https://t.me/dlsauto",
+    "footer": "https://t.me/dlsauto",
+    "mobileMenu": "https://t.me/dlsauto"
+  },
+  "toast": {
+    "390-cart": {
+      "toastShown": true,
+      "toastBottom": 723,
+      "barTop": 739,
+      "overlap": 0,
+      "drawerClosed": false
+    },
+    "390-fav": {
+      "toastShown": true,
+      "toastBottom": 723,
+      "barTop": 739,
+      "overlap": 0,
+      "drawerClosed": false
+    },
+    "390-copy": {
+      "toastShown": true,
+      "toastBottom": 723,
+      "barTop": 739,
+      "overlap": 0,
+      "drawerClosed": false
+    },
+    "360-cart": {
+      "toastShown": true,
+      "toastBottom": 723,
+      "barTop": 739,
+      "overlap": 0,
+      "drawerClosed": false
+    },
+    "360-fav": {
+      "toastShown": true,
+      "toastBottom": 723,
+      "barTop": 739,
+      "overlap": 0,
+      "drawerClosed": false
+    },
+    "360-copy": {
+      "toastShown": true,
+      "toastBottom": 723,
+      "barTop": 739,
+      "overlap": 0,
+      "drawerClosed": false
+    }
+  },
+  "focus": {
+    "stops": [
+      {
+        "label": "Додати в обране",
+        "tag": "BUTTON",
+        "visible": true
+      },
+      {
+        "label": "Швидкий перегляд",
+        "tag": "BUTTON",
+        "visible": true
+      },
+      {
+        "label": "Попереднє фото",
+        "tag": "BUTTON",
+        "visible": true
+      },
+      {
+        "label": "Наступне фото",
+        "tag": "BUTTON",
+        "visible": true
+      },
+      {
+        "label": "Рульовий редуктор Nissan NAVARA D22 4920",
+        "tag": "A",
+        "visible": true
+      },
+      {
+        "label": "Додати в кошик",
+        "tag": "BUTTON",
+        "visible": true
+      }
+    ],
+    "total": 6,
+    "invisible": 0,
+    "mouse": {
+      "dotBefore": 0,
+      "dotAfterNext": 1
+    }
+  },
+  "submitError": "TimeoutError: page.waitForURL: Timeout 20000ms exceeded.\n=========================== logs ===========================\nwaiting for navigation until \"load\"\n============================================================",
+  "order": {
+    "secureContext": false,
+    "ctaAriaDisabled": "false",
+    "order": "http://wt4-after:3000/order/DLS-100013"
+  }
+}

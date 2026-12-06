@@ -1,0 +1,15 @@
+{
+  "note": "Stand dlsauto_wt4 (copy of the local DB), web image dls-web:wt4 (7561cce), no RESEND_API_KEY, settings.notifyEmail set. Leads table was empty before the run.",
+  "leads": [
+    "1 callback +380671110001 footer 1280",
+    "2 ask-about-part +380671110003 contacts 1280",
+    "3 ask-about-part +380671110005 search 1280",
+    "4 callback +380671110007 header dialog 1280",
+    "5 callback +380671110002 footer 390",
+    "6 ask-about-part +380671110004 contacts 390",
+    "7 ask-about-part +380671110006 search 390",
+    "8 callback +380671110008 header dialog 390"
+  ],
+  "order": "DLS-100013 (pickup, cash on delivery, with email) → /order/DLS-100013",
+  "webLogHits": { "Тестовий": 0, "Покупець": 0, "1112233": 0, "111 22 33": 0, "buyer.wt4": 0, "67111000": 0 }
+}
