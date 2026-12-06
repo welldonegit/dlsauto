@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import type { MegaMenuData } from '@/lib/data'
+import { openCallback } from '@/lib/callback'
 import { openCart, useCartCount } from '@/lib/cart'
 import { useWishlistCount } from '@/lib/wishlist'
 import {
@@ -477,7 +478,7 @@ export function Header({
                   <HeaderSearch locale={locale} />
                 </div>
                 <div style={{ marginLeft: 'auto' }}>
-                  <Button variant="secondary" size="md" onClick={() => undefined}>
+                  <Button variant="secondary" size="md" onClick={openCallback}>
                     Замовити дзвінок
                   </Button>
                 </div>

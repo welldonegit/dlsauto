@@ -458,3 +458,38 @@ export function Checkbox({
     </label>
   )
 }
+
+/**
+ * Form-level error under the submit button (leads, owner 06.12): the checkout
+ * error look (`.dls-co__err` — 13px, primary red), announced to screen readers.
+ */
+export function FormError({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" style={phoneNoteStyle('var(--color-primary)')}>
+      {children}
+    </p>
+  )
+}
+
+/**
+ * Bot trap (leads): a text field people never see or reach — visually hidden,
+ * out of the tab order and the accessibility tree. Bots that fill every input
+ * fill it too; the server then drops the submission (src/lib/leads).
+ */
+export function Honeypot({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div aria-hidden="true" className="sr-only">
+      <label>
+        Website
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+    </div>
+  )
+}

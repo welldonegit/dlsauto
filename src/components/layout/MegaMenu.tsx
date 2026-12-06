@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { Button } from '@/components/ui/Button'
 import { TelegramIcon, ViberIcon } from '@/components/ui/icons'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import type { MegaMenuBrand, MegaMenuData } from '@/lib/data'
+import { openCallback } from '@/lib/callback'
 import { useSelectedCar, type SelectedCar } from '@/lib/selectedCar'
 
 import { LanguageToggle } from './LanguageToggle'
@@ -932,6 +934,12 @@ function Drawer({
                 {chrome.viberHref ? <MessengerLink href={chrome.viberHref} label="Viber" /> : null}
               </div>
             </div>
+            {/* «Замовити дзвінок» under the phone (owner 06.12) — not in the export;
+                opens the header's callback dialog (DLSHeaderHero), which lies above
+                the menu. */}
+            <Button variant="secondary" size="md" fullWidth onClick={openCallback}>
+              Замовити дзвінок
+            </Button>
             {/* The «Обране» links row under the phone was removed (owner 05.12):
                 «Обране» is the header icon. Deviation from the export. */}
           </div>

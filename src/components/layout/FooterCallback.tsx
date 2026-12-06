@@ -4,17 +4,30 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { CheckIcon } from '@/components/ui/icons'
-import { PhoneField, isPhoneComplete, maskPhone } from '@/components/ui/fields'
+import {
+  FormError,
+  Honeypot,
+  PhoneField,
+  isPhoneComplete,
+  maskPhone,
+  phoneE164,
+} from '@/components/ui/fields'
 import { getDictionary } from '@/i18n/dictionaries'
+import { submitLead } from '@/lib/leads/actions'
 
 /**
  * Footer "Замовити дзвінок" — the same call-back action as in the header.
- * Client-side phone validation; submits to a stub for now (stage 1).
+ * Client-side phone validation; sends a `callback` lead (STAGE_LEADS). While
+ * sending the button is disabled (a second click sends nothing); a failure
+ * shows the shared lead error under the form.
  */
 export function FooterCallback() {
   const [phone, setPhone] = useState('')
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [trap, setTrap] = useState('')
 
   if (sent) {
     return (
@@ -39,13 +52,29 @@ export function FooterCallback() {
   return (
     <form
       noValidate
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault()
+        if (sending) return
         if (!isPhoneComplete(phone)) {
           setError(getDictionary('uk').checkout.required)
           return
         }
-        setSent(true)
+        setSending(true)
+        setFailed(false)
+        try {
+          const res = await submitLead({
+            form: 'footer',
+            phone: phoneE164(phone),
+            page: window.location.pathname,
+            website: trap,
+          })
+          if (res.ok) setSent(true)
+          else setFailed(true)
+        } catch {
+          setFailed(true)
+        } finally {
+          setSending(false)
+        }
       }}
       className="flex flex-col"
       style={{ gap: 'var(--space-16)' }}
@@ -69,10 +98,18 @@ export function FooterCallback() {
         />
         {/* 56 = the form-field height of the other forms («Контакти», checkout CTA);
             owner 05.12, export has 48. */}
-        <Button type="submit" variant="primary" size="lg">
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          forceState={sending ? 'disabled' : undefined}
+          aria-busy={sending || undefined}
+        >
           Замовити дзвінок
         </Button>
       </div>
+      <Honeypot value={trap} onChange={setTrap} />
+      {failed ? <FormError>{getDictionary('uk').leads.error}</FormError> : null}
       {/* The export's «Дзвонимо лише…» note under the form was removed (owner
           06.12). Deviation from the export (DLSFooter). */}
     </form>

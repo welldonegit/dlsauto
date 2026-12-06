@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 
 import { CartHost } from '@/components/cart/CartHost'
+import { CallbackHost } from '@/components/CallbackHost'
 import { QuickViewHost } from '@/components/QuickViewHost'
 import { ToastHost } from '@/components/ui/ToastHost'
 import { UtmCapture } from '@/components/UtmCapture'
@@ -90,6 +91,7 @@ export default async function LocaleLayout({
         {children}
         <ToastHost />
         <QuickViewHost services={qvServices} />
+        <CallbackHost policyHref={`${locale === 'uk' ? '' : '/ru'}/policy`} />
         <CartHost minOrder={settings.minOrder ?? 500} locale={locale as Locale} dict={dict.cart} />
         <UtmCapture />
       </body>

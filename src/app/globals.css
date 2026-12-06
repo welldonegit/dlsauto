@@ -5143,3 +5143,28 @@
     }
   }
 }
+
+/* «Замовити дзвінок» dialog (DLSHeaderHero `cb*`) — markup in
+ * src/components/CallbackDialog.tsx; hover/focus states only. */
+@layer components {
+  .dls-cb__close {
+    background: var(--color-neutral-100);
+    transition: background var(--duration-150) ease-out;
+  }
+  .dls-cb__close:hover {
+    background: var(--color-neutral-200);
+  }
+  .dls-cb__close:focus-visible {
+    outline: var(--border-thick) solid var(--color-neutral-900);
+    outline-offset: var(--space-2);
+  }
+  .dls-cb__policy {
+    color: var(--color-neutral-900);
+    text-decoration: underline;
+    text-decoration-color: var(--color-neutral-400);
+    text-underline-offset: 3px;
+  }
+  .dls-cb__policy:hover {
+    text-decoration-color: var(--color-neutral-900);
+  }
+}

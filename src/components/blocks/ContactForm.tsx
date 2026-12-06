@@ -5,15 +5,25 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Toast } from '@/components/ui/Toast'
 import { CameraIcon, CheckIcon, CloseIcon } from '@/components/ui/icons'
-import { PhoneField, TextField, isPhoneComplete, phoneE164 } from '@/components/ui/fields'
+import {
+  FormError,
+  Honeypot,
+  PhoneField,
+  TextField,
+  isPhoneComplete,
+  phoneE164,
+} from '@/components/ui/fields'
 import { getDictionary } from '@/i18n/dictionaries'
-import { submitPartQuestion } from '@/app/(frontend)/[locale]/contacts/actions'
+import { submitLead } from '@/lib/leads/actions'
 
 /**
  * «Запитати про деталь» — client form from the Контакти export (car optional,
  * what required, phone required, up to 5 JPG/PNG photos ≤10 MB). Validates on
- * the client; submits to a stub server action and shows the success panel plus
- * a toast (stage 1 — no persistence yet).
+ * the client and sends an `ask-about-part` lead (STAGE_LEADS) — `form` says
+ * where it sits («Контакти» or the empty search result, which also passes the
+ * query). Photos stay in the form but are not sent yet (lead photo upload is
+ * deferred). While sending the button is disabled; a failure shows the shared
+ * lead error under it; success shows the panel plus a toast.
  */
 
 type Photo = { id: string; name: string; url: string }
@@ -21,7 +31,11 @@ type Photo = { id: string; name: string; url: string }
 const MAX_PHOTOS = 5
 const MAX_BYTES = 10 * 1024 * 1024
 
-export function ContactForm({ defaultWhat = '' }: { defaultWhat?: string } = {}) {
+export function ContactForm({
+  defaultWhat = '',
+  form = 'contacts',
+  query,
+}: { defaultWhat?: string; form?: 'contacts' | 'search'; query?: string } = {}) {
   const [car, setCar] = useState('')
   const [what, setWhat] = useState(defaultWhat)
   const [phone, setPhone] = useState('')
@@ -31,6 +45,9 @@ export function ContactForm({ defaultWhat = '' }: { defaultWhat?: string } = {})
   const [drag, setDrag] = useState(false)
   const [sent, setSent] = useState(false)
   const [toastOpen, setToastOpen] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [trap, setTrap] = useState('')
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(
@@ -70,13 +87,35 @@ export function ContactForm({ defaultWhat = '' }: { defaultWhat?: string } = {})
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (sending) return
     const next: { what?: string; phone?: string } = {}
     if (!what.trim()) next.what = 'Заповніть це поле'
     // Checkout rule and text (shared PhoneField, owner 06.12).
     if (!isPhoneComplete(phone)) next.phone = getDictionary('uk').checkout.required
     setErrors(next)
     if (next.what || next.phone) return
-    await submitPartQuestion({ car, what, phone: phoneE164(phone), photoCount: photos.length })
+    setSending(true)
+    setFailed(false)
+    try {
+      const res = await submitLead({
+        form,
+        car,
+        what,
+        query,
+        phone: phoneE164(phone),
+        page: window.location.pathname + window.location.search,
+        website: trap,
+      })
+      if (!res.ok) {
+        setFailed(true)
+        return
+      }
+    } catch {
+      setFailed(true)
+      return
+    } finally {
+      setSending(false)
+    }
     setSent(true)
     setToastOpen(true)
     if (toastTimer.current) clearTimeout(toastTimer.current)
@@ -91,6 +130,7 @@ export function ContactForm({ defaultWhat = '' }: { defaultWhat?: string } = {})
     setErrors({})
     setPhotos([])
     setFileError('')
+    setFailed(false)
     setSent(false)
   }
 
@@ -291,9 +331,20 @@ export function ContactForm({ defaultWhat = '' }: { defaultWhat?: string } = {})
           ) : null}
         </div>
 
-        <Button type="submit" variant="primary" size="lg" fullWidth>
-          Надіслати
-        </Button>
+        <Honeypot value={trap} onChange={setTrap} />
+        <div>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            fullWidth
+            forceState={sending ? 'disabled' : undefined}
+            aria-busy={sending || undefined}
+          >
+            Надіслати
+          </Button>
+          {failed ? <FormError>{getDictionary('uk').leads.error}</FormError> : null}
+        </div>
         <p
           className="text-center"
           style={{

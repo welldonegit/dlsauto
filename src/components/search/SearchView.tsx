@@ -348,7 +348,7 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
                     <p className="dls-search__askText">{dict.askText}</p>
                   </div>
                   <div className="dls-search__askCol">
-                    <ContactForm defaultWhat={q} />
+                    <ContactForm defaultWhat={q} form="search" query={q} />
                   </div>
                 </div>
               </div>
