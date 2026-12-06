@@ -97,6 +97,9 @@ export function ProductCard({
   listName?: string
 }) {
   const [hovered, setHovered] = useState(false)
+  // Keyboard focus inside the card (:focus-visible) — shows the photo arrows
+  // like hover does, so they are visible whenever they can take focus.
+  const [kbFocus, setKbFocus] = useState(false)
   const [photo, setPhoto] = useState(0)
   const [pop, setPop] = useState(0)
   // Touch swipe on the photo link: start point, and whether the gesture paged
@@ -134,6 +137,10 @@ export function ProductCard({
   const addToCart = () => addProductToCart(data)
 
   const hov = hovered
+  // Arrows: on hover or keyboard focus in the card. Hidden ones are also
+  // visibility:hidden — out of the tab order (owner 06.12, batch 4: invisible
+  // arrows took keyboard focus).
+  const arrowsShown = hov || kbFocus
   const badgeStyle = {
     position: 'absolute' as const,
     top: 'var(--space-8)',
@@ -149,6 +156,10 @@ export function ProductCard({
     <article
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      onFocus={(e) => setKbFocus(e.target.matches(':focus-visible'))}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbFocus(false)
+      }}
       className="relative box-border flex h-full w-full min-w-0 font-sans"
       style={{
         color: 'var(--color-neutral-900)',
@@ -353,13 +364,15 @@ export function ProductCard({
           {hasCarousel ? (
             <div
               style={{
-                opacity: hov ? 1 : 0,
-                pointerEvents: hov ? 'auto' : 'none',
-                transition: tr(['opacity'], hov ? 320 : 160, hov ? 60 : 0),
+                opacity: arrowsShown ? 1 : 0,
+                visibility: arrowsShown ? 'visible' : 'hidden',
+                pointerEvents: arrowsShown ? 'auto' : 'none',
+                // visibility flips at once on show, after the fade on hide
+                transition: `${tr(['opacity'], arrowsShown ? 320 : 160, arrowsShown ? 60 : 0)}, visibility 0ms linear ${arrowsShown ? 0 : 160}ms`,
               }}
             >
-              <CarouselArrow side="left" hovered={hov} onClick={() => step(-1)} />
-              <CarouselArrow side="right" hovered={hov} onClick={() => step(1)} />
+              <CarouselArrow side="left" hovered={arrowsShown} onClick={() => step(-1)} />
+              <CarouselArrow side="right" hovered={arrowsShown} onClick={() => step(1)} />
               <div
                 className="absolute flex justify-center"
                 style={{
