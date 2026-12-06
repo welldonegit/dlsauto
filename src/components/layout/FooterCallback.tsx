@@ -4,7 +4,8 @@ import { useState } from 'react'
 
 import { Button } from '@/components/ui/Button'
 import { CheckIcon } from '@/components/ui/icons'
-import { formatPhone, phoneDigits } from '@/components/ui/fields'
+import { PhoneField, isPhoneComplete, maskPhone } from '@/components/ui/fields'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * Footer "Замовити дзвінок" — the same call-back action as in the header.
@@ -30,7 +31,7 @@ export function FooterCallback() {
         <span style={{ color: 'var(--color-success)' }}>
           <CheckIcon size="20" />
         </span>
-        Дякуємо! Передзвонимо на {phone} протягом 15 хвилин у робочий час.
+        Дякуємо! Передзвонимо на {maskPhone(phone)} протягом 15 хвилин у робочий час.
       </p>
     )
   }
@@ -40,8 +41,8 @@ export function FooterCallback() {
       noValidate
       onSubmit={(e) => {
         e.preventDefault()
-        if (phoneDigits(phone).length < 9) {
-          setError('Введіть номер телефону повністю')
+        if (!isPhoneComplete(phone)) {
+          setError(getDictionary('uk').checkout.required)
           return
         }
         setSent(true)
@@ -49,32 +50,21 @@ export function FooterCallback() {
       className="flex flex-col"
       style={{ gap: 'var(--space-16)' }}
     >
-      <div className="flex flex-col md:flex-row" style={{ gap: 'var(--space-8)' }}>
-        <input
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          aria-label="Номер телефону"
-          placeholder="+380 __ ___ __ __"
+      {/* The shared PhoneField (owner 06.12): checkout mask, validation and
+          error look; no label here (mask placeholder) and 56 high, as before.
+          flex-1 only in the row layout: in the mobile column its 0 basis
+          overrode the height and collapsed the field to its text line. */}
+      <div className="flex flex-col md:flex-row md:items-start" style={{ gap: 'var(--space-8)' }}>
+        <PhoneField
+          label="Номер телефону"
+          labelMode="none"
+          size="56"
+          className="min-w-0 md:flex-1"
+          error={error || undefined}
           value={phone}
-          onChange={(e) => {
-            setPhone(formatPhone(e.target.value))
+          onValueChange={(digits) => {
+            setPhone(digits)
             setError('')
-          }}
-          // flex-1 only in the row layout: in the mobile column its 0 basis
-          // overrode the height and collapsed the field to its text line.
-          className="min-w-0 font-sans md:flex-1"
-          style={{
-            height: 'var(--control-h-56)',
-            boxSizing: 'border-box',
-            padding: '0 var(--space-16)',
-            border: 'none',
-            borderRadius: 'var(--radius-sm)',
-            background: 'var(--color-neutral-100)',
-            fontSize: 'var(--text-16)',
-            color: 'var(--color-neutral-900)',
-            outline: error ? 'var(--border-hairline) solid var(--color-error)' : 'none',
-            outlineOffset: 'calc(-1 * var(--border-hairline))',
           }}
         />
         {/* 56 = the form-field height of the other forms («Контакти», checkout CTA);
@@ -85,14 +75,6 @@ export function FooterCallback() {
       </div>
       {/* The export's «Дзвонимо лише…» note under the form was removed (owner
           06.12). Deviation from the export (DLSFooter). */}
-      {error ? (
-        <p
-          role="alert"
-          style={{ margin: 0, fontSize: 'var(--text-14)', color: 'var(--color-error)' }}
-        >
-          {error}
-        </p>
-      ) : null}
     </form>
   )
 }

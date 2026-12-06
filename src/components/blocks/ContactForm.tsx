@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Toast } from '@/components/ui/Toast'
 import { CameraIcon, CheckIcon, CloseIcon } from '@/components/ui/icons'
-import { PhoneField, TextField, phoneDigits } from '@/components/ui/fields'
+import { PhoneField, TextField, isPhoneComplete, phoneE164 } from '@/components/ui/fields'
+import { getDictionary } from '@/i18n/dictionaries'
 import { submitPartQuestion } from '@/app/(frontend)/[locale]/contacts/actions'
 
 /**
@@ -71,10 +72,11 @@ export function ContactForm({ defaultWhat = '' }: { defaultWhat?: string } = {})
     e.preventDefault()
     const next: { what?: string; phone?: string } = {}
     if (!what.trim()) next.what = 'Заповніть це поле'
-    if (phoneDigits(phone).length < 9) next.phone = 'Вкажіть номер повністю'
+    // Checkout rule and text (shared PhoneField, owner 06.12).
+    if (!isPhoneComplete(phone)) next.phone = getDictionary('uk').checkout.required
     setErrors(next)
     if (next.what || next.phone) return
-    await submitPartQuestion({ car, what, phone, photoCount: photos.length })
+    await submitPartQuestion({ car, what, phone: phoneE164(phone), photoCount: photos.length })
     setSent(true)
     setToastOpen(true)
     if (toastTimer.current) clearTimeout(toastTimer.current)

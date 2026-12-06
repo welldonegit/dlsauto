@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { placeOrder } from '@/app/(frontend)/[locale]/checkout/actions'
+import { PhoneField, isPhoneComplete, phoneE164 } from '@/components/ui/fields'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import type { Dictionary } from '@/i18n/dictionaries'
@@ -32,14 +33,6 @@ import type { Availability } from '@/lib/rules'
  */
 
 const uah = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₴`
-
-const PHONE_MASK = '+38 (0__) ___ __ __'
-function maskPhone(digits: string): string {
-  // digits start with the leading 0 (0XXXXXXXXX); the mask already shows "0".
-  const rest = digits.replace(/^0/, '')
-  let i = 0
-  return PHONE_MASK.replace(/_/g, () => (i < rest.length ? rest[i++] : '_'))
-}
 
 type CheckoutDict = Dictionary['checkout']
 type PickupPoint = { id: number; city: string; address: string; hours: string }
@@ -233,7 +226,7 @@ export function Checkout({
   const missing = useCallback((): string[] => {
     const m: string[] = []
     if (!v.name.trim()) m.push('name')
-    if (phoneDigits.length < 10) m.push('phone')
+    if (!isPhoneComplete(phoneDigits)) m.push('phone')
     if (post && !v.city.trim()) m.push('city')
     if (post) {
       if (delivery === 'np' && npType === 'door') {
@@ -267,7 +260,7 @@ export function Checkout({
         items: validItems.map((it) => ({ sku: it.sku, qty: it.qty })),
         customer: {
           name: v.name,
-          phone: `+38${phoneDigits.slice(-10)}`,
+          phone: phoneE164(phoneDigits),
           email: v.email.trim() || undefined,
         },
         delivery: {
@@ -332,7 +325,7 @@ export function Checkout({
   }
 
   const field = (key: 'name' | 'phone' | 'email' | 'comment' | 'city' | 'branch') => ({
-    value: key === 'phone' ? (v.phone ? maskPhone(v.phone) : '') : v[key],
+    value: v[key],
     error: !!errs[key],
     onChange: (val: string) => {
       setV((s) => ({ ...s, [key]: val }))
@@ -477,24 +470,19 @@ export function Checkout({
               dict={dict}
             />
             <div className="dls-co__pair">
-              <div>
-                <Field
-                  id="co-phone"
-                  label={`${dict.phone}*`}
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  onRawChange={(raw) => {
-                    let x = raw.replace(/\D/g, '')
-                    if (x.startsWith('38')) x = x.slice(2)
-                    setV((s) => ({ ...s, phone: x.slice(0, 10) }))
-                    setErrs((e) => ({ ...e, phone: false }))
-                  }}
-                  {...field('phone')}
-                  dict={dict}
-                />
-                <p className="dls-co__hint">{dict.phoneHint}</p>
-              </div>
+              {/* The shared PhoneField (owner 06.12) — this field was its reference. */}
+              <PhoneField
+                id="co-phone"
+                label={`${dict.phone}*`}
+                size="48"
+                hint={dict.phoneHint}
+                error={errs.phone ? dict.required : undefined}
+                value={v.phone}
+                onValueChange={(digits) => {
+                  setV((s) => ({ ...s, phone: digits }))
+                  setErrs((e) => ({ ...e, phone: false }))
+                }}
+              />
               <Field
                 id="co-email"
                 label={dict.email}
@@ -716,10 +704,8 @@ function Field({
   label,
   value,
   onChange,
-  onRawChange,
   error,
   type = 'text',
-  inputMode,
   autoComplete,
   textarea = false,
   noError = false,
@@ -729,10 +715,8 @@ function Field({
   label: string
   value: string
   onChange: (v: string) => void
-  onRawChange?: (raw: string) => void
   error?: boolean
   type?: string
-  inputMode?: 'tel'
   autoComplete?: string
   textarea?: boolean
   noError?: boolean
@@ -740,7 +724,6 @@ function Field({
 }) {
   const [focus, setFocus] = useState(false)
   const up = focus || !!value
-  const handle = (raw: string) => (onRawChange ? onRawChange(raw) : onChange(raw))
   return (
     <div className="dls-co__field">
       <div
@@ -758,7 +741,7 @@ function Field({
             rows={3}
             className="dls-co__input dls-co__input--area"
             value={value}
-            onChange={(e) => handle(e.target.value)}
+            onChange={(e) => onChange(e.target.value)}
             onFocus={() => setFocus(true)}
             onBlur={() => setFocus(false)}
           />
@@ -766,11 +749,10 @@ function Field({
           <input
             id={id}
             type={type}
-            inputMode={inputMode}
             autoComplete={autoComplete}
             className="dls-co__input"
             value={value}
-            onChange={(e) => handle(e.target.value)}
+            onChange={(e) => onChange(e.target.value)}
             onFocus={() => setFocus(true)}
             onBlur={() => setFocus(false)}
           />

@@ -137,66 +137,137 @@ export function TextField({
   )
 }
 
-/** Ukrainian phone field: formats to +380 XX XXX XX XX, stores 9 digits. */
-export function formatPhone(raw: string): string {
-  let d = raw.replace(/\D/g, '')
-  if (d.startsWith('380')) d = d.slice(3)
-  else if (d.startsWith('0')) d = d.slice(1)
-  d = d.slice(0, 9)
-  if (!d) return ''
-  const parts = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean)
-  return '+380 ' + parts.join(' ')
+/**
+ * Ukrainian phone — ONE field for every form (owner 06.12: footer call-back,
+ * «Контакти», checkout). Behaviour and look follow the checkout field, the
+ * reference: mask `+38 (0__) ___ __ __`, the value is the 10 national digits
+ * (`0XXXXXXXXX`), complete at 10, an optional hint under the field, the error
+ * text in primary red under the box. What differs per form stays a parameter
+ * (owner: decided separately): the label (`floating` or `none` — then the mask
+ * is the placeholder) and the height (`48` checkout, `56` footer / Контакти).
+ */
+export const PHONE_MASK = '+38 (0__) ___ __ __'
+
+/** Mask 10 digits (`0XXXXXXXXX`, partial allowed) into `+38 (0__) ___ __ __`. */
+export function maskPhone(digits: string): string {
+  if (!digits) return ''
+  // digits start with the leading 0; the mask already shows it.
+  const rest = digits.replace(/^0/, '')
+  let i = 0
+  return PHONE_MASK.replace(/_/g, () => (i < rest.length ? rest[i++] : '_'))
 }
 
-export function phoneDigits(formatted: string): string {
-  let d = formatted.replace(/\D/g, '')
-  if (d.startsWith('380')) d = d.slice(3)
-  return d.slice(0, 9)
+/** Raw input (mask characters, a pasted «+38…») → up to 10 national digits. */
+export function phoneInputDigits(raw: string): string {
+  let x = raw.replace(/\D/g, '')
+  if (x.startsWith('38')) x = x.slice(2)
+  return x.slice(0, 10)
 }
+
+/** Complete number — the checkout rule. */
+export function isPhoneComplete(digits: string): boolean {
+  return digits.replace(/\D/g, '').length >= 10
+}
+
+/** E.164 for storage / requests: `+380XXXXXXXXX`. */
+export function phoneE164(digits: string): string {
+  return `+38${digits.replace(/\D/g, '').slice(-10)}`
+}
+
+const PHONE_GEOMETRY = {
+  // checkout (.dls-co__inputBox / __label / __input)
+  '48': {
+    labelTop: '0.875rem',
+    labelUp: '0.375rem',
+    padTop: '1.125rem',
+    lineHeight: 'var(--text-20)',
+  },
+  // footer / Контакти (the former PhoneField)
+  '56': {
+    labelTop: 'var(--space-16)',
+    labelUp: 'var(--space-8)',
+    padTop: 'var(--space-24)',
+    lineHeight: 'var(--text-16--line-height)',
+  },
+} as const
+
+const phoneNoteStyle = (color: string) => ({
+  margin: 'var(--space-4) 0 0',
+  fontSize: 'var(--text-13)',
+  lineHeight: 'var(--text-18)',
+  color,
+})
 
 export function PhoneField({
+  id: idProp,
   label = 'Телефон',
   required,
+  labelMode = 'floating',
+  size = '56',
+  hint,
   error,
   value,
   onValueChange,
+  className,
   forceState,
 }: {
+  id?: string
   label?: string
+  /** Appends «*» to the label (as before) and sets `required`. */
   required?: boolean
+  /** `floating` — label inside, rises on focus / when filled; `none` — no label, the mask is the placeholder (footer). */
+  labelMode?: 'floating' | 'none'
+  /** Control height — kept per form until the owner picks one (06.12). */
+  size?: '48' | '56'
+  hint?: string
+  /** Error text; also turns the border red. */
   error?: string
+  /** 10 national digits (`0XXXXXXXXX`), partial while typing. */
   value: string
-  onValueChange: (formatted: string) => void
+  onValueChange: (digits: string) => void
+  className?: string
   forceState?: 'focus'
 }) {
-  const id = useId()
+  const autoId = useId()
+  const id = idProp ?? autoId
   const [focused, setFocused] = useState(forceState === 'focus')
+  const g = PHONE_GEOMETRY[size]
+  const floating = labelMode === 'floating'
   const up = focused || value.length > 0
   const state: FieldState = { focused, filled: value.length > 0, error }
   return (
-    <div>
-      <div style={{ height: 'var(--control-h-56)', ...shellStyle(state) }}>
-        <label htmlFor={id} style={labelStyle(up)}>
-          {label}
-          {required ? '*' : ''}
-        </label>
+    <div className={className}>
+      <div style={{ height: `var(--control-h-${size})`, ...shellStyle(state) }}>
+        {floating ? (
+          <label htmlFor={id} style={{ ...labelStyle(up), top: up ? g.labelUp : g.labelTop }}>
+            {label}
+            {required ? '*' : ''}
+          </label>
+        ) : null}
         <input
           id={id}
           type="tel"
           inputMode="tel"
           autoComplete="tel"
           required={required}
+          aria-label={floating ? undefined : label}
           aria-invalid={error ? true : undefined}
-          value={focused && !value ? '+380 ' : value}
+          placeholder={floating ? undefined : PHONE_MASK}
+          value={maskPhone(value)}
           onFocus={() => setFocused(true)}
           onBlur={() => forceState !== 'focus' && setFocused(false)}
           onChange={(e: ChangeEvent<HTMLInputElement>) =>
-            onValueChange(formatPhone(e.target.value))
+            onValueChange(phoneInputDigits(e.target.value))
           }
-          style={controlStyle}
+          style={{
+            ...controlStyle,
+            padding: floating ? `${g.padTop} var(--space-16) var(--space-4)` : '0 var(--space-16)',
+            lineHeight: g.lineHeight,
+          }}
         />
       </div>
-      {error ? <ErrorText>{error}</ErrorText> : null}
+      {error ? <p style={phoneNoteStyle('var(--color-primary)')}>{error}</p> : null}
+      {hint ? <p style={phoneNoteStyle('var(--color-neutral-600)')}>{hint}</p> : null}
     </div>
   )
 }
