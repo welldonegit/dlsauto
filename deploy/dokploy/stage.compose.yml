@@ -39,6 +39,9 @@ services:
   # tracks applied migrations.
   migrate:
     image: ${WORKER_IMAGE}
+    # Fixed tag (:stage/:main) — without `always` compose reuses the cached image
+    # and a Deploy keeps running the previous build (DEPLOY §6.4).
+    pull_policy: always
     command: ['pnpm', 'db:migrate']
     restart: 'no'
     depends_on:
@@ -63,6 +66,9 @@ services:
 
   web:
     image: ${WEB_IMAGE}
+    # Fixed tag (:stage/:main) — without `always` compose reuses the cached image
+    # and a Deploy keeps running the previous build (DEPLOY §6.4).
+    pull_policy: always
     restart: unless-stopped
     depends_on:
       migrate:
@@ -148,6 +154,9 @@ services:
 
   worker:
     image: ${WORKER_IMAGE}
+    # Fixed tag (:stage/:main) — without `always` compose reuses the cached image
+    # and a Deploy keeps running the previous build (DEPLOY §6.4).
+    pull_policy: always
     restart: unless-stopped
     depends_on:
       migrate:
