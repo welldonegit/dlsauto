@@ -1,0 +1,27 @@
+{
+ "notes": [],
+ "s1 catalog 390": {
+  "swipe": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 search 390": {
+  "swipe": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 home 390": {
+  "swipe": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 recommend 390": {
+  "swipe": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 favorites 390": {
+  "swipe": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 viewed 390": {
+  "swipe": "paged, url same",
+  "photoClick": "opens product"
+ }
+}

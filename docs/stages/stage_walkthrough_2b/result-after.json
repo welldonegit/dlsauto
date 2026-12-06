@@ -1,0 +1,332 @@
+{
+ "notes": [
+  "s4a 390: locator.waitFor: Timeout 8000ms exceeded."
+ ],
+ "s1 catalog 1280": {
+  "arrow": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 search 1280": {
+  "arrow": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 home 1280": {
+  "arrow": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 recommend 1280": {
+  "arrow": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 favorites 1280": {
+  "arrow": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 viewed 1280": {
+  "arrow": "paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 catalog 390": {
+  "swipe": "paged, url same",
+  "photoClick": "stays (/catalog)"
+ },
+ "s1 search 390": {
+  "swipe": "paged, url same",
+  "photoClick": "stays (/search?q=%D0%B3%D0%B5%D0%BD%D0%B5%D1%80)"
+ },
+ "s1 home 390": {
+  "swipe": "NOT paged, url same",
+  "photoClick": "opens product"
+ },
+ "s1 recommend 390": {
+  "swipe": "paged, url same",
+  "photoClick": "stays (/product/val-kardannyi-zadnii-toyota-hil)"
+ },
+ "s1 favorites 390": {
+  "swipe": "paged, url same",
+  "photoClick": "stays (/favorites)"
+ },
+ "s1 viewed 390": {
+  "swipe": "paged, url same",
+  "photoClick": "stays (/product/val-kardannyi-zadnii-toyota-hil)"
+ },
+ "s1 controls 1280": "heart=on quickview=open cart=Кошик (1) url same",
+ "s1 controls 390": "heart=on quickview=open cart=Кошик (1) url same",
+ "s1 keyboard stops": [
+  "button:Додати в обране",
+  "button:Швидкий перегляд",
+  "button:Попереднє фото",
+  "button:Наступне фото",
+  "a:Рульовий редуктор Nissan NAVAR",
+  "button:Додати в кошик"
+ ],
+ "s2 cart 1280 no-preference": {
+  "early": {
+   "text": "Додано в кошик Раздатка Volkswagen Touareg 2002-2010 3.0TDI ",
+   "check": true,
+   "color": "rgb(31, 138, 76)",
+   "anim": "dls-toast-check 0.3s",
+   "opacity": "0.804908"
+  },
+  "late": {
+   "text": "Додано в кошик Раздатка Volkswagen Touareg 2002-2010 3.0TDI ",
+   "check": true,
+   "color": "rgb(31, 138, 76)",
+   "anim": "dls-toast-check 0.3s",
+   "opacity": "1"
+  }
+ },
+ "s2 fav 1280 no-preference": {
+  "text": "Додано в обране Раздатка Volkswagen Touareg 2002-2010 3.0TDI",
+  "check": true,
+  "color": "rgb(31, 138, 76)",
+  "anim": "dls-toast-check 0.3s",
+  "opacity": "1"
+ },
+ "s2 cart 1280 reduce": {
+  "early": {
+   "text": "Додано в кошик Раздатка Volkswagen Touareg 2002-2010 3.0TDI ",
+   "check": true,
+   "color": "rgb(31, 138, 76)",
+   "anim": "dls-toast-check 1e-05s",
+   "opacity": "1"
+  },
+  "late": {
+   "text": "Додано в кошик Раздатка Volkswagen Touareg 2002-2010 3.0TDI ",
+   "check": true,
+   "color": "rgb(31, 138, 76)",
+   "anim": "dls-toast-check 1e-05s",
+   "opacity": "1"
+  }
+ },
+ "s2 fav 1280 reduce": {
+  "text": "Додано в обране Раздатка Volkswagen Touareg 2002-2010 3.0TDI",
+  "check": true,
+  "color": "rgb(31, 138, 76)",
+  "anim": "dls-toast-check 1e-05s",
+  "opacity": "1"
+ },
+ "s2 cart 390 no-preference": {
+  "early": {
+   "text": "Додано в кошик Раздатка Volkswagen Touareg 2002-2010 3.0TDI ",
+   "check": true,
+   "color": "rgb(31, 138, 76)",
+   "anim": "dls-toast-check 0.3s",
+   "opacity": "0.805031"
+  },
+  "late": {
+   "text": "Додано в кошик Раздатка Volkswagen Touareg 2002-2010 3.0TDI ",
+   "check": true,
+   "color": "rgb(31, 138, 76)",
+   "anim": "dls-toast-check 0.3s",
+   "opacity": "1"
+  }
+ },
+ "s2 fav 390 no-preference": {
+  "text": "Додано в обране Раздатка Volkswagen Touareg 2002-2010 3.0TDI",
+  "check": true,
+  "color": "rgb(31, 138, 76)",
+  "anim": "dls-toast-check 0.3s",
+  "opacity": "1"
+ },
+ "s2 cart 390 reduce": {
+  "early": {
+   "text": "Додано в кошик Раздатка Volkswagen Touareg 2002-2010 3.0TDI ",
+   "check": true,
+   "color": "rgb(31, 138, 76)",
+   "anim": "dls-toast-check 1e-05s",
+   "opacity": "1"
+  },
+  "late": {
+   "text": "Додано в кошик Раздатка Volkswagen Touareg 2002-2010 3.0TDI ",
+   "check": true,
+   "color": "rgb(31, 138, 76)",
+   "anim": "dls-toast-check 1e-05s",
+   "opacity": "1"
+  }
+ },
+ "s2 fav 390 reduce": {
+  "text": "Додано в обране Раздатка Volkswagen Touareg 2002-2010 3.0TDI",
+  "check": true,
+  "color": "rgb(31, 138, 76)",
+  "anim": "dls-toast-check 1e-05s",
+  "opacity": "1"
+ },
+ "s2 copy toast": {
+  "text": "Артикул скопійовано",
+  "check": false,
+  "anim": null
+ },
+ "s3 footer 1280": {
+  "empty": {
+   "h": 56,
+   "value": "",
+   "placeholder": "+38 (0__) ___ __ __"
+  },
+  "partial": {
+   "h": 56,
+   "value": "+38 (067) 123 __ __",
+   "placeholder": "+38 (0__) ___ __ __"
+  },
+  "error": [
+   "Заповніть це поле"
+  ],
+  "full": {
+   "h": 56,
+   "value": "+38 (043) 806 71 23",
+   "placeholder": "+38 (0__) ___ __ __"
+  },
+  "afterBackspace": {
+   "h": 56,
+   "value": "+38 (043) 806 71 2_",
+   "placeholder": "+38 (0__) ___ __ __"
+  },
+  "sent": "Дякуємо! Передзвонимо на +38 (067) 123 45 67 протягом 15 хвилин у робочий час."
+ },
+ "s3 contacts 1280": {
+  "empty": {
+   "h": 56,
+   "value": "",
+   "placeholder": ""
+  },
+  "partial": {
+   "h": 56,
+   "value": "+38 (067) 123 __ __",
+   "placeholder": ""
+  },
+  "error": [
+   "Заповніть це поле"
+  ],
+  "full": {
+   "h": 56,
+   "value": "+38 (043) 806 71 23",
+   "placeholder": ""
+  },
+  "sent": "Отримали. Відповімо протягом 15 хвилин у робочий час Надіслати ще одне | Заявку надіслано Відповімо протягом 15 хвилин у"
+ },
+ "s3 checkout 1280": {
+  "empty": {
+   "h": 48,
+   "value": "",
+   "placeholder": ""
+  },
+  "partial": {
+   "h": 48,
+   "value": "+38 (067) 123 __ __",
+   "placeholder": ""
+  },
+  "ctas": [
+   "vis:Підтвердити замовлення",
+   "hid:Підтвердити замовлення"
+  ],
+  "pairText": [
+   "Телефон*",
+   "",
+   "Заповніть це поле",
+   "",
+   "Зателефонуємо для підтвердження замовлення",
+   "",
+   "Email"
+  ],
+  "full": {
+   "h": 48,
+   "value": "+38 (067) 123 45 67",
+   "placeholder": ""
+  },
+  "afterBackspace": {
+   "h": 48,
+   "value": "+38 (067) 123 45 6_",
+   "placeholder": ""
+  }
+ },
+ "s3 footer 390": {
+  "empty": {
+   "h": 56,
+   "value": "",
+   "placeholder": "+38 (0__) ___ __ __"
+  },
+  "partial": {
+   "h": 56,
+   "value": "+38 (067) 123 __ __",
+   "placeholder": "+38 (0__) ___ __ __"
+  },
+  "error": [
+   "Заповніть це поле"
+  ],
+  "full": {
+   "h": 56,
+   "value": "+38 (043) 806 71 23",
+   "placeholder": "+38 (0__) ___ __ __"
+  },
+  "afterBackspace": {
+   "h": 56,
+   "value": "+38 (043) 806 71 2_",
+   "placeholder": "+38 (0__) ___ __ __"
+  },
+  "sent": "Дякуємо! Передзвонимо на +38 (067) 123 45 67 протягом 15 хвилин у робочий час."
+ },
+ "s3 contacts 390": {
+  "empty": {
+   "h": 56,
+   "value": "",
+   "placeholder": ""
+  },
+  "partial": {
+   "h": 56,
+   "value": "+38 (067) 123 __ __",
+   "placeholder": ""
+  },
+  "error": [
+   "Заповніть це поле"
+  ],
+  "full": {
+   "h": 56,
+   "value": "+38 (043) 806 71 23",
+   "placeholder": ""
+  },
+  "sent": "Отримали. Відповімо протягом 15 хвилин у робочий час Надіслати ще одне | Заявку надіслано Відповімо протягом 15 хвилин у"
+ },
+ "s3 checkout 390": {
+  "empty": {
+   "h": 48,
+   "value": "",
+   "placeholder": ""
+  },
+  "partial": {
+   "h": 48,
+   "value": "+38 (067) 123 __ __",
+   "placeholder": ""
+  },
+  "ctas": [
+   "hid:Підтвердити замовлення",
+   "vis:Підтвердити замовлення"
+  ],
+  "pairText": [
+   "Телефон*",
+   "",
+   "Заповніть це поле",
+   "",
+   "Зателефонуємо для підтвердження замовлення",
+   "",
+   "Email"
+  ],
+  "full": {
+   "h": 48,
+   "value": "+38 (067) 123 45 67",
+   "placeholder": ""
+  },
+  "afterBackspace": {
+   "h": 48,
+   "value": "+38 (067) 123 45 6_",
+   "placeholder": ""
+  }
+ },
+ "s4a 1280": {
+  "barIn": "true",
+  "overlap": false,
+  "toastBottom": 786,
+  "barTop": 796
+ },
+ "s4b 390": "30:dialog 60:dialog 90:dialog",
+ "s4b 1280": "30:overlay 60:overlay 90:overlay"
+}

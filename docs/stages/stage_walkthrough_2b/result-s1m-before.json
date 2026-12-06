@@ -1,0 +1,27 @@
+{
+ "notes": [],
+ "s1 catalog 390": {
+  "swipe": "NOT paged, url same",
+  "photoClick": "stays (/catalog)"
+ },
+ "s1 search 390": {
+  "swipe": "NOT paged, url same",
+  "photoClick": "stays (/search?q=%D0%B3%D0%B5%D0%BD%D0%B5%D1%80)"
+ },
+ "s1 home 390": {
+  "swipe": "NOT paged, url same",
+  "photoClick": "stays (/)"
+ },
+ "s1 recommend 390": {
+  "swipe": "NOT paged, url same",
+  "photoClick": "stays (/product/val-kardannyi-zadnii-toyota-hil)"
+ },
+ "s1 favorites 390": {
+  "swipe": "NOT paged, url same",
+  "photoClick": "stays (/favorites)"
+ },
+ "s1 viewed 390": {
+  "swipe": "NOT paged, url same",
+  "photoClick": "stays (/product/val-kardannyi-zadnii-toyota-hil)"
+ }
+}
