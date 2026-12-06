@@ -43,6 +43,9 @@ export type OrderNotifyData = {
 
 export type SendResult = { delivered: boolean; transport: 'resend' | 'log' }
 
+/** What the log shows instead of personal data (name, phone, buyer email). */
+const HIDDEN = '[приховано]'
+
 const uah = (n: number) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₴`
 const itemLines = (items: OrderEmailLine[]) =>
   items.map(
@@ -61,8 +64,10 @@ async function deliver(
     subject: string
     text: string
     tag: string
-    /** What the log fallback prints instead of `text` (leads: no phone/name in logs). */
+    /** What the log fallback prints instead of `text` (no name/phone/email in logs). */
     logText?: string
+    /** Recipient as logged — the buyer's address is personal data (`[приховано]`). */
+    logTo?: string
   },
   fetchImpl?: FetchLike,
 ): Promise<SendResult> {
@@ -78,7 +83,7 @@ async function deliver(
         body: { from: process.env.EMAIL_FROM, to: msg.to, subject: msg.subject, text: msg.text },
         fetchImpl,
       })
-      log('email', 'info', `${msg.tag} sent to ${msg.to}`)
+      log('email', 'info', `${msg.tag} sent to ${msg.logTo ?? msg.to}`)
       return { delivered: true, transport: 'resend' }
     } catch (err) {
       log('email', 'error', `${msg.tag} send failed: ${String(err)}`)
@@ -118,13 +123,21 @@ export async function sendOrderConfirmation(
   d: OrderEmailData,
   opts: { fetchImpl?: FetchLike } = {},
 ): Promise<SendResult> {
+  // The letter itself carries no name, phone or email; only the recipient
+  // (the buyer's address) is hidden in the log.
   return deliver(
-    { to: d.email, subject: buildSubject(d), text: buildText(d), tag: `order ${d.number}` },
+    {
+      to: d.email,
+      logTo: HIDDEN,
+      subject: buildSubject(d),
+      text: buildText(d),
+      tag: `order ${d.number}`,
+    },
     opts.fetchImpl,
   )
 }
 
-function buildNotifyText(d: OrderNotifyData): string {
+function buildNotifyText(d: OrderNotifyData, redact = false): string {
   const utm =
     d.utm && Object.keys(d.utm).length
       ? Object.entries(d.utm)
@@ -138,7 +151,9 @@ function buildNotifyText(d: OrderNotifyData): string {
     ...itemLines(d.items),
     `Разом: ${uah(d.total)}`,
     '',
-    `Клієнт: ${d.customer.name}, ${d.customer.phone}${d.customer.email ? `, ${d.customer.email}` : ''}`,
+    redact
+      ? `Клієнт: ${HIDDEN}`
+      : `Клієнт: ${d.customer.name}, ${d.customer.phone}${d.customer.email ? `, ${d.customer.email}` : ''}`,
     `Доставка: ${d.deliveryLabel}${d.deliveryDetails ? ` — ${d.deliveryDetails}` : ''}`,
     `Оплата: ${d.paymentLabel}`,
     `UTM: ${utm}`,
@@ -157,6 +172,9 @@ export async function sendOrderNotification(
       to: d.to,
       subject: `DLSAuto — нове замовлення №${d.number}`,
       text: buildNotifyText(d),
+      // Log fallback (no provider / send failure): the same letter, the
+      // customer's name, phone and email hidden; number and total stay.
+      logText: buildNotifyText(d, true),
       tag: `order ${d.number} notify`,
     },
     opts.fetchImpl,
@@ -217,8 +235,6 @@ export type LeadNotifyData = {
   utm?: Record<string, string>
   adminUrl?: string
 }
-
-const HIDDEN = '[приховано]'
 
 function buildLeadText(d: LeadNotifyData, redact = false): string {
   const utm =

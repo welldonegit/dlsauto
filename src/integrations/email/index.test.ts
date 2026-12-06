@@ -231,3 +231,91 @@ describe('email.sendLeadNotification (manager, STAGE_LEADS)', () => {
     })
   })
 })
+
+describe('email order letters in the log (batch 4: no personal data)', () => {
+  const env = { ...process.env }
+  let lines: string[]
+  beforeEach(() => {
+    lines = []
+    vi.spyOn(console, 'info').mockImplementation((m: string) => void lines.push(m))
+    vi.spyOn(console, 'error').mockImplementation((m: string) => void lines.push(m))
+    delete process.env.RESEND_API_KEY
+    delete process.env.EMAIL_FROM
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    process.env = { ...env }
+  })
+
+  const notify = {
+    to: 'manager@dls.ua',
+    number: 'DLS-1001',
+    total: 7800,
+    items: order.items,
+    customer: { name: 'Іван Петренко', phone: '+380671234567', email: 'ivan@example.com' },
+    deliveryLabel: 'Самовивіз',
+    paymentLabel: 'При отриманні',
+  }
+  const noPersonalData = (out: string) => {
+    expect(out).not.toContain('Іван')
+    expect(out).not.toContain('Петренко')
+    expect(out).not.toContain('671234567')
+    expect(out).not.toContain('ivan@example.com')
+  }
+
+  it('the real manager letter still carries the customer', () => {
+    expect(__test.buildNotifyText(notify)).toContain(
+      'Клієнт: Іван Петренко, +380671234567, ivan@example.com',
+    )
+  })
+
+  it('manager letter, no provider → logged with [приховано], number and total kept', async () => {
+    const r = await sendOrderNotification(notify)
+    expect(r).toEqual({ delivered: false, transport: 'log' })
+    const out = lines.join('\n')
+    expect(out).toContain('Нове замовлення №DLS-1001')
+    expect(out).toContain('Разом: 7 800 ₴')
+    expect(out).toContain('Клієнт: [приховано]')
+    noPersonalData(out)
+  })
+
+  it('manager letter, provider fails → logged without personal data', async () => {
+    process.env.RESEND_API_KEY = 'k'
+    process.env.EMAIL_FROM = 'shop@dls.ua'
+    const fetchImpl = vi.fn(async () => new Response('down', { status: 500 }))
+    const r = await sendOrderNotification(notify, { fetchImpl })
+    expect(r.delivered).toBe(false)
+    const out = lines.join('\n')
+    expect(out).toContain('send failed')
+    expect(out).toContain('Клієнт: [приховано]')
+    noPersonalData(out)
+  })
+
+  it('buyer letter, no provider → logged without the name or the address', async () => {
+    const r = await sendOrderConfirmation({ ...order, customerName: 'Іван Петренко' })
+    expect(r).toEqual({ delivered: false, transport: 'log' })
+    const out = lines.join('\n')
+    expect(out).toContain('замовлення №DLS-1001')
+    expect(out).toContain('Разом: 7 800 ₴')
+    noPersonalData(out)
+  })
+
+  it('buyer letter sent → the log hides the recipient address', async () => {
+    process.env.RESEND_API_KEY = 'k'
+    process.env.EMAIL_FROM = 'shop@dls.ua'
+    const fetchImpl = vi.fn(
+      async () =>
+        ({
+          ok: true,
+          status: 200,
+          json: async () => ({ id: 'e' }),
+          text: async () => '',
+        }) as unknown as Response,
+    )
+    const r = await sendOrderConfirmation(order, { fetchImpl })
+    expect(r).toEqual({ delivered: true, transport: 'resend' })
+    const out = lines.join('\n')
+    expect(out).toContain('order DLS-1001 sent to [приховано]')
+    noPersonalData(out)
+  })
+})
