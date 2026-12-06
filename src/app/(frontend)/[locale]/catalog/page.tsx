@@ -61,7 +61,7 @@ export default async function CatalogRoutePage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <SiteHeader locale={loc} />
       <CatalogView locale={loc} category={null} search={search} />
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

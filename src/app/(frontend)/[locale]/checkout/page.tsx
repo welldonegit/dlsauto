@@ -91,7 +91,7 @@ export default async function CheckoutRoutePage({
         dict={dict.checkout}
         freeLabel={dict.product.free}
       />
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

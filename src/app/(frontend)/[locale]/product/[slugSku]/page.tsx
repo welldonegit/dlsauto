@@ -235,7 +235,7 @@ export default async function ProductRoutePage({
         prepaymentAmount={settings.payment?.prepayment?.amount ?? null}
         locale={loc}
       />
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

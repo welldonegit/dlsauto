@@ -79,7 +79,7 @@ export default async function BrandRoutePage({
         scope={{ kind: 'brand', brandSlug: b.slug, brandName: b.name }}
         search={search}
       />
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

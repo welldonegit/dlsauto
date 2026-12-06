@@ -244,7 +244,7 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
           </Container>
         </Section>
       </main>
-      <Footer />
+      <Footer locale={locale} />
     </>
   )
 }

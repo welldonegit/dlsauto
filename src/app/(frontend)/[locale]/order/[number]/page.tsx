@@ -137,7 +137,7 @@ export default async function OrderAcceptedPage({
           </div>
         </Container>
       </main>
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

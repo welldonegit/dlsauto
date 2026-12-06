@@ -24,11 +24,11 @@ export default async function NotFoundPage() {
       {/* Title comes from the layout's title.default (locale-aware); not-found
           cannot set metadata. noindex is a plain meta Next passes through. */}
       <meta name="robots" content="noindex" />
-      <SiteHeader />
+      <SiteHeader locale={locale} />
       <main style={{ background: 'var(--color-neutral-50)', color: 'var(--color-neutral-900)' }}>
         <NotFound404 text={t} locale={locale} />
       </main>
-      <Footer />
+      <Footer locale={locale} />
     </>
   )
 }

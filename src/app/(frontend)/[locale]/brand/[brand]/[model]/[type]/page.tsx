@@ -133,7 +133,7 @@ export default async function PartTypeModelRoutePage({
         }}
         search={search}
       />
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

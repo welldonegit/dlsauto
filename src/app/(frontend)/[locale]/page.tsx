@@ -60,7 +60,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <main style={{ background: 'var(--color-neutral-50)', color: 'var(--color-neutral-900)' }}>
         <BlockRenderer blocks={page.layout} locale={loc} />
       </main>
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

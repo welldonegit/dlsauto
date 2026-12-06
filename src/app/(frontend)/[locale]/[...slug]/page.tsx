@@ -100,7 +100,7 @@ export default async function CmsPage({ params }: { params: Promise<Params> }) {
           <BlockRenderer blocks={page.layout} locale={loc} />
         )}
       </main>
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

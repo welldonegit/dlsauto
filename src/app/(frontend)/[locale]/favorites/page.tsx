@@ -46,7 +46,7 @@ export default async function FavoritesRoutePage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <SiteHeader locale={loc} />
       <Favorites locale={loc} />
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

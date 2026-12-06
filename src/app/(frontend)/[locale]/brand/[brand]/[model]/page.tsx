@@ -95,7 +95,7 @@ export default async function ModelRoutePage({
         }}
         search={search}
       />
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

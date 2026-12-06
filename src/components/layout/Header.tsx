@@ -52,6 +52,8 @@ export type HeaderProps = {
   menu?: MegaMenuData
   /** Dark-strip USP (DLSHeaderHero), editorial — from settings.headerNote. */
   dispatchNote?: string
+  /** «Гарантія та повернення» → the Оферта returns/warranty section (no own page). */
+  warrantyHref?: string
 }
 
 const DEFAULT_PHONE = '+380 96 640 13 57'
@@ -316,6 +318,7 @@ export function Header({
   locale = 'uk',
   menu = EMPTY_MENU,
   dispatchNote = DEFAULT_DISPATCH_NOTE,
+  warrantyHref = '#',
 }: HeaderProps = {}) {
   const { hidden, stuck } = useScrollReveal()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -376,14 +379,22 @@ export function Header({
           }}
         >
           <nav className="hidden wide:flex" style={{ gap: 'var(--space-16)' }}>
-            <a href="#" className="no-underline" style={{ color: 'var(--color-neutral-300)' }}>
+            <Link
+              href={`${prefix}/about`}
+              className="no-underline"
+              style={{ color: 'var(--color-neutral-300)' }}
+            >
               Про нас
-            </a>
-            <a href="#" className="no-underline" style={{ color: 'var(--color-neutral-300)' }}>
+            </Link>
+            <a
+              href={warrantyHref}
+              className="no-underline"
+              style={{ color: 'var(--color-neutral-300)' }}
+            >
               Гарантія та повернення
             </a>
             <Link
-              href="/contacts"
+              href={`${prefix}/contacts`}
               className="no-underline"
               style={{ color: 'var(--color-neutral-300)' }}
             >

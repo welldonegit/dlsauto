@@ -71,7 +71,7 @@ export default async function CategoryRoutePage({
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
       <SiteHeader locale={loc} />
       <CatalogView locale={loc} category={{ slug: cat.slug, name: cat.name }} search={search} />
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

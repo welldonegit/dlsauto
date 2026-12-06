@@ -72,7 +72,7 @@ export default async function SearchRoutePage({
       />
       <SiteHeader locale={loc} />
       <SearchView locale={loc} search={search} />
-      <Footer />
+      <Footer locale={loc} />
     </>
   )
 }

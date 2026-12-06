@@ -4,7 +4,14 @@ import Link from 'next/link'
 import { Accordion } from '@/components/ui/Accordion'
 import { Container } from '@/components/ui/layout'
 import { ArrowRightIcon, TelegramIcon, TikTokIcon, ViberIcon } from '@/components/ui/icons'
-import { getBrands, getCategoryTree, getPickupPoints, getSettings } from '@/lib/data'
+import type { Locale } from '@/i18n/config'
+import {
+  getBrands,
+  getCategoryTree,
+  getPickupPoints,
+  getSettings,
+  getWarrantyHref,
+} from '@/lib/data'
 import { formatScheduleLabel } from '@/lib/schedule'
 
 import { FooterCallback } from './FooterCallback'
@@ -140,13 +147,17 @@ function Brand({ addresses, socials }: { addresses: Address[]; socials: SocialLi
   )
 }
 
-export async function Footer() {
-  const [settings, points, categories, brands] = await Promise.all([
+export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
+  const [settings, points, categories, brands, warrantyHref] = await Promise.all([
     getSettings(),
     getPickupPoints(),
     getCategoryTree(),
     getBrands(),
+    getWarrantyHref(locale),
   ])
+  // Locale prefix only for the links named in batch 2A (Про компанію, Контакти,
+  // Гарантія та повернення, logo); the other footer links are unchanged.
+  const prefix = locale === 'uk' ? '' : '/ru'
   // «Каталог» column = the real categories (order _order) + «Усі категорії»,
   // matching the export's item count (9 + 1). No hard-coded «Оптика».
   const catalogCol: Column = {
@@ -177,14 +188,21 @@ export async function Footer() {
   const companyCol: Column = {
     title: 'Компанія',
     items: [
-      { label: 'Про компанію', href: '/about' },
+      { label: 'Про компанію', href: `${prefix}/about` },
       { label: 'Вакансії', href: '#' }, // no page yet
-      { label: 'Контакти', href: '/contacts' },
+      { label: 'Контакти', href: `${prefix}/contacts` },
       { label: 'Prom.ua', href: mk.prom || '#', external: Boolean(mk.prom) },
       { label: 'OLX', href: mk.olx || '#', external: Boolean(mk.olx) },
     ],
   }
-  const COLS: Column[] = [catalogCol, marksCol, BUYERS_COL, companyCol]
+  // «Гарантія та повернення» → the Оферта returns/warranty section (owner 06.12).
+  const buyersCol: Column = {
+    ...BUYERS_COL,
+    items: BUYERS_COL.items.map((it) =>
+      it.label === 'Гарантія та повернення' && warrantyHref ? { ...it, href: warrantyHref } : it,
+    ),
+  }
+  const COLS: Column[] = [catalogCol, marksCol, buyersCol, companyCol]
   const addresses: Address[] = points.map((p) => ({
     city: p.name,
     line: p.address,
