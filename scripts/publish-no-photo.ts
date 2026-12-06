@@ -1,4 +1,5 @@
 import './load-env'
+import { revalidateWebAfterScript } from './revalidate-web'
 
 import { getPayload } from 'payload'
 
@@ -44,6 +45,7 @@ async function main() {
   }
   for (const p of toPublish.slice(0, 5))
     console.log(`  ${p.sku} — ${(p as { name?: string }).name ?? ''}`)
+  if (WRITE && toPublish.length) await revalidateWebAfterScript('fix:no-photo')
   process.exit(0)
 }
 

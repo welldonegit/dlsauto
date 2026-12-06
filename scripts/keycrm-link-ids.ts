@@ -1,4 +1,5 @@
 import './load-env'
+import { revalidateWebAfterScript } from './revalidate-web'
 
 import type { Pool } from 'pg'
 import { getPayload } from 'payload'
@@ -94,6 +95,7 @@ async function main() {
       )
     }
     console.log(`\nwritten: ${plan.link.length}`)
+    await revalidateWebAfterScript('keycrm:link-ids')
   }
   if (!WRITE) console.log('\n(dry run — pass --write to store the ids)')
   process.exit(0)

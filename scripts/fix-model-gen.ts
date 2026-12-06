@@ -1,4 +1,5 @@
 import './load-env'
+import { revalidateWebAfterScript } from './revalidate-web'
 
 import { readFileSync } from 'fs'
 import path from 'path'
@@ -217,6 +218,7 @@ async function main() {
   console.log(changes.join('\n'))
   console.log(`manual edits left alone: ${manual.length}`)
   if (manual.length) console.log(manual.join('\n'))
+  if (WRITE && changes.length) await revalidateWebAfterScript('fix:model-gen')
   process.exit(0)
 }
 

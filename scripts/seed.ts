@@ -1,4 +1,5 @@
 import './load-env'
+import { revalidateWebAfterScript } from './revalidate-web'
 
 import { readFileSync } from 'fs'
 import path from 'path'
@@ -1326,15 +1327,9 @@ async function run(): Promise<void> {
   log(`search synonyms: ${SYNONYMS.length}`)
 
   log('done')
-  // The seed writes straight to the DB, bypassing the Payload revalidation hooks,
-  // so the running site keeps serving cached data until its cache is cleared
-  // (Stage 8a §6). This runs outside Next, so it cannot revalidateTag — the only
-  // fix is to clear the cache after. Order & details: README deploy memo.
-  console.log(
-    '\n⚠ Data written directly to the DB. The running site serves stale cached data\n' +
-      '  until the cache is cleared: restart the web container (prod) or clear .next (dev,\n' +
-      '  `find .next -mindepth 1 -delete`). See README “Наполнение сервера”.',
-  )
+  // Hooks cannot revalidateTag outside Next — ask the running web to drop its
+  // cache (a restart does not: the data cache is on disk). Warns, never fails.
+  await revalidateWebAfterScript('seed')
 }
 
 run()

@@ -1,4 +1,5 @@
 import './load-env'
+import { revalidateWebAfterScript } from './revalidate-web'
 
 import { readFileSync, writeFileSync, existsSync } from 'fs'
 
@@ -300,6 +301,7 @@ async function main() {
   }
 
   log(WRITE ? '\n✓ written' : '\n(dry run — pass --write to apply)')
+  if (WRITE) await revalidateWebAfterScript('renumber:sku')
   process.exit(0)
 }
 

@@ -1,4 +1,5 @@
 import './load-env'
+import { revalidateWebAfterScript } from './revalidate-web'
 
 import { getPayload } from 'payload'
 
@@ -45,10 +46,7 @@ async function main() {
   )
   if (samples.length) console.log('examples:\n  ' + samples.join('\n  '))
   if (!WRITE) console.log('\n(dry run — pass --write to apply)')
-  if (WRITE)
-    console.log(
-      '\n⚠ Slugs written directly to the DB — clear the site cache (restart web / clear .next).',
-    )
+  if (WRITE && changed) await revalidateWebAfterScript('resync:slug')
   process.exit(0)
 }
 

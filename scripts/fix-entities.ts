@@ -1,4 +1,5 @@
 import './load-env'
+import { revalidateWebAfterScript } from './revalidate-web'
 
 import { getPayload } from 'payload'
 
@@ -106,12 +107,7 @@ async function main() {
     `${write ? 'WRITE' : 'DRY RUN'} — products scanned ${scanned}, products changed ${touched.size}` +
       ` (name fixes ${nameFixes}, description fixes ${descFixes}, both locales)`,
   )
-  if (write) {
-    console.log(
-      '\n⚠ Written directly to the DB (no revalidation hook). Clear the cache:\n' +
-        '  prod — restart web; dev — `find .next -mindepth 1 -delete`.',
-    )
-  }
+  if (write && touched.size) await revalidateWebAfterScript('fix-entities')
 }
 
 main()
