@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { getDictionary } from '@/i18n/dictionaries'
 import { trackAddToWishlist, trackSelectItem } from '@/lib/analytics'
@@ -95,6 +95,10 @@ export function ProductCard({
   const [hovered, setHovered] = useState(false)
   const [photo, setPhoto] = useState(0)
   const [pop, setPop] = useState(0)
+  // Touch swipe on the photo link: start point, and whether the gesture paged
+  // the photo (then the link's click must not open the product).
+  const touch = useRef<{ x: number; y: number } | null>(null)
+  const swiped = useRef(false)
   const fav = useWishlisted(data.id)
   const car = useSelectedCar()
   // "Підходить на ваше авто" when the chosen car matches this part's model.
@@ -226,6 +230,43 @@ export function ProductCard({
             </span>
           ) : null}
 
+          {/* Photo → product page, like the title (owner 06.12). A sibling overlay,
+              not a wrapper: the heart / quick-view / arrows sit above it and are
+              never nested in the link. Out of the tab order and hidden from AT —
+              the title link is the one keyboard / screen-reader stop. A horizontal
+              swipe pages the photo instead of opening the product. */}
+          <a
+            href={data.href}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="absolute inset-0 block"
+            onClick={(e) => {
+              if (swiped.current) {
+                e.preventDefault()
+                swiped.current = false
+                return
+              }
+              selectItem()
+            }}
+            onTouchStart={(e) => {
+              const t = e.touches[0]
+              touch.current = { x: t.clientX, y: t.clientY }
+              swiped.current = false
+            }}
+            onTouchEnd={(e) => {
+              const start = touch.current
+              touch.current = null
+              const t = e.changedTouches[0]
+              if (!start || !t || !hasCarousel) return
+              const dx = t.clientX - start.x
+              const dy = t.clientY - start.y
+              if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+                swiped.current = true
+                step(dx < 0 ? 1 : -1)
+              }
+            }}
+          />
+
           {/* top-right actions */}
           <div
             className="absolute flex flex-col"
@@ -304,7 +345,13 @@ export function ProductCard({
               <CarouselArrow side="right" hovered={hov} onClick={() => step(1)} />
               <div
                 className="absolute flex justify-center"
-                style={{ left: 0, right: 0, bottom: 'var(--space-8)', gap: 'var(--space-4)' }}
+                style={{
+                  left: 0,
+                  right: 0,
+                  bottom: 'var(--space-8)',
+                  gap: 'var(--space-4)',
+                  pointerEvents: 'none', // dots are not controls — clicks reach the photo link
+                }}
               >
                 {photos.map((_, j) => (
                   <span
