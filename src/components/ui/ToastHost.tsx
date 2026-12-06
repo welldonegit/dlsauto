@@ -10,7 +10,12 @@ import { Toast } from './Toast'
  * via a window CustomEvent so callers need no context/provider wiring.
  */
 
-type ToastDetail = { title: string; description?: string }
+type ToastDetail = {
+  title: string
+  description?: string
+  /** 'success' → green check (add to cart / «Обране», owner 06.12); others plain. */
+  status?: 'success'
+}
 
 export function showToast(detail: ToastDetail): void {
   if (typeof window === 'undefined') return
@@ -19,11 +24,15 @@ export function showToast(detail: ToastDetail): void {
 
 export function ToastHost() {
   const [toast, setToast] = useState<ToastDetail | null>(null)
+  // Bumped per toast so the check re-plays its entrance when a toast replaces
+  // an open one (the card itself stays open, only its content changes).
+  const [seq, setSeq] = useState(0)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   useEffect(() => {
     const onToast = (e: Event) => {
       setToast((e as CustomEvent<ToastDetail>).detail)
+      setSeq((n) => n + 1)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => setToast(null), 4000)
     }
@@ -39,6 +48,8 @@ export function ToastHost() {
       open={!!toast}
       title={toast?.title ?? ''}
       description={toast?.description}
+      status={toast?.status}
+      statusKey={seq}
       onClose={() => setToast(null)}
     />
   )

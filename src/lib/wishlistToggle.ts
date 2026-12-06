@@ -18,7 +18,7 @@ export function toggleWishlist(item: { id: string; name: string }): boolean {
   if (on) {
     const lang = typeof document !== 'undefined' ? document.documentElement.lang : 'uk'
     const dict = getDictionary(isLocale(lang) ? lang : 'uk')
-    showToast({ title: dict.wishlist.added, description: item.name })
+    showToast({ title: dict.wishlist.added, description: item.name, status: 'success' })
   }
   return on
 }

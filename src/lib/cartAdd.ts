@@ -30,7 +30,7 @@ export function addProductToCart(data: ProductCardData): void {
     maxQty: 1,
   })
   trackAddToCart({ sku: data.sku, name: data.name, price: data.price, qty: 1 })
-  showToast({ title: dict.cart.added, description: data.name })
+  showToast({ title: dict.cart.added, description: data.name, status: 'success' })
 }
 
 /** Add several cards at once («Додати все в кошик») — skips sold/reserved, one toast. */
@@ -56,5 +56,5 @@ export function addProductsToCart(cards: ProductCardData[]): void {
       added += 1
     }
   }
-  if (added > 0) showToast({ title: dict.cart.added })
+  if (added > 0) showToast({ title: dict.cart.added, status: 'success' })
 }

@@ -2,23 +2,57 @@
 
 import type { ReactNode } from 'react'
 
-import { CloseIcon } from './icons'
+import { CheckIcon, CloseIcon } from './icons'
 
 /**
  * Toast — bottom-right status card (PROJECT_CONTEXT §3). Controlled by `open`;
  * slides/fades in with transform/opacity only. Optional action + dismiss.
+ * `status="success"` adds a green check before the text that pops in (scale +
+ * opacity, `--duration-300`; the global reduced-motion rule turns it off).
+ * `statusKey` re-mounts the check so it re-plays when a new toast replaces an
+ * open one.
  */
 export function Toast({
   open,
   title,
   description,
   onClose,
+  status,
+  statusKey,
 }: {
   open: boolean
   title: ReactNode
   description?: ReactNode
   onClose?: () => void
+  status?: 'success'
+  statusKey?: number
 }) {
+  const text = (
+    <>
+      <p
+        style={{
+          margin: 0,
+          fontSize: 'var(--text-14)',
+          lineHeight: 'var(--text-14--line-height)',
+          fontWeight: 600,
+        }}
+      >
+        {title}
+      </p>
+      {description ? (
+        <p
+          style={{
+            margin: 'var(--space-2) 0 0',
+            fontSize: 'var(--text-13)',
+            lineHeight: 'var(--text-13--line-height)',
+            color: 'var(--color-neutral-600)',
+          }}
+        >
+          {description}
+        </p>
+      ) : null}
+    </>
+  )
   return (
     <div
       role="status"
@@ -43,28 +77,26 @@ export function Toast({
         transition: `opacity var(--duration-300) var(--ease-brand), transform var(--duration-300) var(--ease-brand)`,
       }}
     >
-      <p
-        style={{
-          margin: 0,
-          fontSize: 'var(--text-14)',
-          lineHeight: 'var(--text-14--line-height)',
-          fontWeight: 600,
-        }}
-      >
-        {title}
-      </p>
-      {description ? (
-        <p
-          style={{
-            margin: 'var(--space-2) 0 0',
-            fontSize: 'var(--text-13)',
-            lineHeight: 'var(--text-13--line-height)',
-            color: 'var(--color-neutral-600)',
-          }}
-        >
-          {description}
-        </p>
-      ) : null}
+      {status === 'success' ? (
+        <div className="flex" style={{ gap: 'var(--space-12)' }}>
+          <span
+            key={statusKey}
+            aria-hidden="true"
+            className="flex shrink-0"
+            style={{
+              color: 'var(--color-success)',
+              animation: open
+                ? 'dls-toast-check var(--duration-300) var(--ease-brand) both'
+                : 'none',
+            }}
+          >
+            <CheckIcon size="20" />
+          </span>
+          <div className="min-w-0">{text}</div>
+        </div>
+      ) : (
+        text
+      )}
       {onClose ? (
         <button
           type="button"

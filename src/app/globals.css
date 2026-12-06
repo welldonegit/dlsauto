@@ -373,6 +373,17 @@
       transform: scale(0.8);
     }
   }
+  /* Toast success check (owner 06.12): pops in — transform/opacity only. */
+  @keyframes dls-toast-check {
+    from {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
   @keyframes dls-heart-pop-a {
     0% {
       transform: scale(1);
