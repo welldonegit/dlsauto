@@ -752,7 +752,8 @@ function Drawer({
     { name: 'Акції', href: `${prefix}/catalog?promo=1` },
     { name: 'Нові надходження', href: `${prefix}/catalog?sort=new` },
     { name: 'Про компанію', href: `${prefix}/about` },
-    { name: 'Контакти', href: `${prefix}/contacts`, chev: true },
+    // No chevron: «Контакти» is a plain link, it has no nested panel (owner 06.12).
+    { name: 'Контакти', href: `${prefix}/contacts` },
   ]
 
   return (
