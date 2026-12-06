@@ -319,3 +319,54 @@ describe('email order letters in the log (batch 4: no personal data)', () => {
     noPersonalData(out)
   })
 })
+
+describe('email send failure in the log (deploy findings: no provider text)', () => {
+  const env = { ...process.env }
+  let lines: string[]
+  beforeEach(() => {
+    lines = []
+    vi.spyOn(console, 'info').mockImplementation((m: string) => void lines.push(m))
+    vi.spyOn(console, 'warn').mockImplementation((m: string) => void lines.push(m))
+    vi.spyOn(console, 'error').mockImplementation((m: string) => void lines.push(m))
+    process.env.RESEND_API_KEY = 'k'
+    process.env.EMAIL_FROM = 'shop@dls.ua'
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    process.env = { ...env }
+  })
+
+  it('logs the status and the provider error code, not the response text', async () => {
+    const body = JSON.stringify({
+      statusCode: 422,
+      name: 'validation_error',
+      message: 'Invalid `to` field: buyer@example.com is not allowed from shop@dls.ua',
+    })
+    const fetchImpl = vi.fn(async () => new Response(body, { status: 422 }))
+    const r = await sendOrderConfirmation(order, { fetchImpl })
+    expect(r).toEqual({ delivered: false, transport: 'log' })
+    const out = lines.join('\n')
+    expect(out).toContain('order DLS-1001 send failed: HTTP 422 validation_error')
+    expect(out).not.toContain('example.com')
+    expect(out).not.toContain('shop@dls.ua')
+    expect(out).not.toContain('Invalid')
+  })
+
+  it('a non-JSON error body → status only', async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response('to=buyer@example.com rejected', { status: 403 }),
+    )
+    await sendOrderConfirmation(order, { fetchImpl })
+    const out = lines.join('\n')
+    expect(out).toContain('send failed: HTTP 403')
+    expect(out).not.toContain('example.com')
+  })
+
+  it('retries exhausted on 5xx → status of the last attempt, no text', async () => {
+    const fetchImpl = vi.fn(async () => new Response('mail for buyer@example.com', { status: 503 }))
+    await sendOrderConfirmation(order, { fetchImpl })
+    const out = lines.join('\n')
+    expect(out).toMatch(/send failed: HTTP 503/)
+    expect(out).not.toContain('example.com')
+  })
+})

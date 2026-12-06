@@ -7,7 +7,7 @@
  * `EMAIL_FROM`); SMTP via nodemailer can be added on owner approval of the
  * dependency. Server-side only.
  */
-import { type FetchLike, log, requestJson } from '@/integrations/http'
+import { type FetchLike, IntegrationError, log, requestJson } from '@/integrations/http'
 
 export type OrderEmailLine = { name: string; sku: string; qty: number; price: number }
 export type OrderEmailData = {
@@ -53,6 +53,25 @@ const itemLines = (items: OrderEmailLine[]) =>
       `• ${it.name} (арт. ${it.sku})${it.qty > 1 ? ` × ${it.qty}` : ''} — ${uah(it.price * it.qty)}`,
   )
 
+/**
+ * Why a send failed, safe for the log: the HTTP status and the provider's error
+ * code (Resend `name`, e.g. `validation_error`) — never the response text, which
+ * may quote the recipient's or sender's address (deploy findings 06.12).
+ */
+export function sendFailureReason(err: unknown): string {
+  if (err instanceof IntegrationError && err.status) {
+    const code = /"name"\s*:\s*"([a-z_]{1,40})"/.exec(err.message)?.[1]
+    return code ? `HTTP ${err.status} ${code}` : `HTTP ${err.status}`
+  }
+  if (err instanceof IntegrationError) {
+    const cause = err.cause
+    if (cause instanceof IntegrationError && cause.status) return `HTTP ${cause.status}`
+    if (cause instanceof Error && cause.name === 'AbortError') return 'timeout'
+    return 'network error'
+  }
+  return 'unexpected error'
+}
+
 export function isConfigured(): boolean {
   return !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM
 }
@@ -86,7 +105,7 @@ async function deliver(
       log('email', 'info', `${msg.tag} sent to ${msg.logTo ?? msg.to}`)
       return { delivered: true, transport: 'resend' }
     } catch (err) {
-      log('email', 'error', `${msg.tag} send failed: ${String(err)}`)
+      log('email', 'error', `${msg.tag} send failed: ${sendFailureReason(err)}`)
     }
   }
   log('email', 'info', `${msg.tag} (no provider):\n${msg.logText ?? msg.text}`)
