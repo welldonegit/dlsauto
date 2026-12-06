@@ -73,7 +73,9 @@
 
 ## 4. Dokploy: первый вход и реестр GHCR
 
-1. Порт 3000 наружу закрыт ufw — открой панель через SSH-туннель с своей машины:
+1. Порт 3000 наружу закрыт правилом в `DOCKER-USER` (юнит `dlsauto-panel-port-guard` из
+   `server-setup.sh`; ufw его **не** закрывает — Docker публикует в обход ufw, `docs/DEPLOY.md` §5).
+   Проверка с Mac: `nc -zv -w 5 <server-ip> 3000` → timed out/refused. Панель — через SSH-туннель:
    ```sh
    ssh -L 3000:localhost:3000 deploy@<server-ip>
    # затем в браузере: http://localhost:3000
