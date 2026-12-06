@@ -21,6 +21,7 @@ import { getPickupPoints, getSettings } from '@/lib/data'
 import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
 import { formatScheduleLabel, pickupOpenStatus } from '@/lib/schedule'
 import { storeJsonLd } from '@/lib/seo/jsonld'
+import { socialHref } from '@/lib/social'
 
 // Live open/closed status depends on the current time → render per request.
 export const dynamic = 'force-dynamic'
@@ -67,19 +68,22 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
 
   const phone = settings.phones?.[0]?.number
   const notes = settings.channelNotes ?? {}
+  // A channel only when its link is set (empty / `#` = not set, owner 06.12).
+  const telegram = socialHref(settings.messengers?.telegram)
+  const viber = socialHref(settings.messengers?.viber)
   const channels: Channel[] = [
-    settings.messengers?.telegram && {
+    telegram && {
       kind: 'telegram' as const,
       name: 'Telegram',
       text: notes.telegram || CHANNEL_TEXT.telegram,
-      href: settings.messengers.telegram,
+      href: telegram,
       target: '_blank',
     },
-    settings.messengers?.viber && {
+    viber && {
       kind: 'viber' as const,
       name: 'Viber',
       text: notes.viber || CHANNEL_TEXT.viber,
-      href: settings.messengers.viber,
+      href: viber,
     },
     phone && {
       kind: 'phone' as const,

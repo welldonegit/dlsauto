@@ -87,33 +87,39 @@ function useScrollReveal() {
   return { hidden, stuck }
 }
 
+/** Messenger icons — each only when its link is set in settings (owner 06.12). */
 function SocialLinks({
   color,
-  telegramHref = '#',
-  viberHref = '#',
+  telegramHref,
+  viberHref,
 }: {
   color: string
   telegramHref?: string
   viberHref?: string
 }) {
+  if (!telegramHref && !viberHref) return null
   return (
     <div className="flex" style={{ gap: 'var(--space-8)' }}>
-      <a
-        href={telegramHref}
-        aria-label="Telegram"
-        className="flex items-center justify-center"
-        style={{ width: 'var(--icon-24)', height: 'var(--icon-24)', color }}
-      >
-        <TelegramIcon size="16" />
-      </a>
-      <a
-        href={viberHref}
-        aria-label="Viber"
-        className="flex items-center justify-center"
-        style={{ width: 'var(--icon-24)', height: 'var(--icon-24)', color }}
-      >
-        <ViberIcon size="16" />
-      </a>
+      {telegramHref ? (
+        <a
+          href={telegramHref}
+          aria-label="Telegram"
+          className="flex items-center justify-center"
+          style={{ width: 'var(--icon-24)', height: 'var(--icon-24)', color }}
+        >
+          <TelegramIcon size="16" />
+        </a>
+      ) : null}
+      {viberHref ? (
+        <a
+          href={viberHref}
+          aria-label="Viber"
+          className="flex items-center justify-center"
+          style={{ width: 'var(--icon-24)', height: 'var(--icon-24)', color }}
+        >
+          <ViberIcon size="16" />
+        </a>
+      ) : null}
     </div>
   )
 }
@@ -256,8 +262,8 @@ export function Header({
   phone = DEFAULT_PHONE,
   phoneHref = DEFAULT_PHONE_HREF,
   hours = DEFAULT_HOURS,
-  telegramHref = '#',
-  viberHref = '#',
+  telegramHref,
+  viberHref,
   locale = 'uk',
   menu = EMPTY_MENU,
   dispatchNote = DEFAULT_DISPATCH_NOTE,

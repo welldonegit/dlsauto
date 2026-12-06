@@ -13,6 +13,7 @@ import {
   getWarrantyHref,
 } from '@/lib/data'
 import { formatScheduleLabel } from '@/lib/schedule'
+import { socialHref } from '@/lib/social'
 
 import { FooterCallback } from './FooterCallback'
 
@@ -81,6 +82,7 @@ function ColumnLink({
 }
 
 function Socials({ links }: { links: SocialLink[] }) {
+  if (!links.length) return null
   return (
     <div
       className="flex"
@@ -216,12 +218,15 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
     line: p.address,
     hours: formatScheduleLabel(p.schedule),
   }))
+  // An icon only for a link set in settings (owner 06.12). Viber reads the same
+  // field as the header (messengers.viber); socials.viber stays in the model but
+  // is not shown anywhere.
   const s = settings.socials ?? {}
   const socials: SocialLink[] = [
-    { label: 'Telegram', href: s.telegram || '#', Icon: TelegramIcon },
-    { label: 'Viber', href: s.viber || '#', Icon: ViberIcon },
-    { label: 'TikTok', href: s.tiktok || '#', Icon: TikTokIcon },
-  ]
+    { label: 'Telegram', href: socialHref(s.telegram), Icon: TelegramIcon },
+    { label: 'Viber', href: socialHref(settings.messengers?.viber), Icon: ViberIcon },
+    { label: 'TikTok', href: socialHref(s.tiktok), Icon: TikTokIcon },
+  ].flatMap((l) => (l.href ? [{ ...l, href: l.href }] : []))
 
   return (
     <footer className="font-sans" style={{ color: 'var(--color-neutral-900)' }}>

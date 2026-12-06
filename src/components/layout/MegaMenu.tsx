@@ -48,8 +48,9 @@ export type MegaMenuChrome = {
   phone: string
   phoneHref: string
   hours: string
-  telegramHref: string
-  viberHref: string
+  /** Unset → no icon (owner 06.12). */
+  telegramHref?: string
+  viberHref?: string
 }
 
 export type MegaMenuProps = {
@@ -925,8 +926,10 @@ function Drawer({
                 {/* uk/ru switch next to the phone (owner 06.12) — not in the
                     export; the header-strip component, list opening upwards. */}
                 {showLanguageSwitcher ? <LanguageToggle locale={locale} dark={false} up /> : null}
-                <MessengerLink href={chrome.telegramHref} label="Telegram" />
-                <MessengerLink href={chrome.viberHref} label="Viber" />
+                {chrome.telegramHref ? (
+                  <MessengerLink href={chrome.telegramHref} label="Telegram" />
+                ) : null}
+                {chrome.viberHref ? <MessengerLink href={chrome.viberHref} label="Viber" /> : null}
               </div>
             </div>
             {/* The «Обране» links row under the phone was removed (owner 05.12):
