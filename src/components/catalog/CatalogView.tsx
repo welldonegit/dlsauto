@@ -108,8 +108,10 @@ export async function CatalogView({
 
   const PMIN = 100
   const PMAX = 120000
+  // Unknown / retired values (the old `pop`, `popular`) fall back to the default
+  // «спочатку нові» — no error, no redirect (owner 06.12).
   const sort = (
-    ['pop', 'new', 'cheap', 'exp'].includes(search.sort ?? '') ? search.sort : 'pop'
+    ['new', 'cheap', 'exp'].includes(search.sort ?? '') ? search.sort : 'new'
   ) as CatalogSort
   const cats = [...new Set([...(category ? [category.slug] : []), ...arr(search.cat)])]
   const priceFrom = num(search.pmin, PMIN)

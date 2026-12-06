@@ -26,7 +26,8 @@ function resolveCar(car: SelectedCar | null, data: MegaMenuData): CarInfo {
  * • **Wide panel** (≥1360, the desktop Catalog trigger): a full-width dropdown
  *   under the header — Марки (brand list) · Моделі (the active brand's models,
  *   switched on hover with a cross-fade, plus a "Популярне у …" filler when the
- *   brand is short) · Категорії (Новинки / Популярне + category rows). A car
+ *   brand is short) · Категорії (Новинки + category rows; «Популярне» removed 06.12
+ *   until stage 7). A car
  *   banner shows when a car is selected.
  * • **Drawer** (<1360, the hamburger): a right-sliding sheet with two screens —
  *   the main nav, and a "Каталог" screen (search, car card, За маркою / За
@@ -476,7 +477,6 @@ function WidePanel({
                 </div>
                 <div className="flex flex-col">
                   <CatRow href={`${prefix}/catalog?sort=new`} name="Новинки" bold />
-                  <CatRow href={`${prefix}/catalog?sort=popular`} name="Популярне" bold />
                   <div
                     style={{
                       margin: 'var(--space-8) var(--space-12)',
@@ -1016,7 +1016,6 @@ function Drawer({
               <DrawerAccordion title="За категорією">
                 <div className="flex flex-col" style={{ paddingBottom: 'var(--space-12)' }}>
                   <DrawerCatRow href={`${prefix}/catalog?sort=new`} name="Новинки" bold />
-                  <DrawerCatRow href={`${prefix}/catalog?sort=popular`} name="Популярне" bold />
                   {data.categories.map((c, i) => (
                     <DrawerCatRow
                       key={c.slug}

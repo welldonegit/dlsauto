@@ -1,12 +1,13 @@
 import { compareNewArrivals } from '@/lib/rules/isNew'
 
-/** Search sort axes: relevance (default on /search) + the catalog's four. */
-export type SearchSort = 'rel' | 'pop' | 'new' | 'cheap' | 'exp'
+/** Search sort axes: relevance (default on /search) + the catalog's three. */
+// No «popularity» axis until sales data exists (removed 06.12, back at stage 7).
+export type SearchSort = 'rel' | 'new' | 'cheap' | 'exp'
 
 /**
  * Order matched search rows (pure — no DB/Payload import, so it is unit-testable).
  * Exact sold/reserved number matches float first (§A6, «проданий з точним збігом —
- * першим»), then the chosen sort: relevance (rank desc) / popularity / new / cheap /
+ * першим»), then the chosen sort: relevance (rank desc) / new / cheap /
  * expensive — the same axes as the catalog.
  */
 export type OrderRow = {
@@ -25,7 +26,6 @@ export function orderSearchRows<T extends OrderRow>(
   const rel = (d: T) => opts.rank.get(d.id) ?? 0
   const cmp: Record<string, (a: T, b: T) => number> = {
     rel: (a, b) => rel(b) - rel(a) || ts(b.createdAt) - ts(a.createdAt),
-    pop: (a, b) => ts(b.createdAt) - ts(a.createdAt),
     // The shared new-arrivals order (catalog «спочатку нові», home block).
     new: compareNewArrivals,
     cheap: (a, b) => (a.price ?? 0) - (b.price ?? 0),

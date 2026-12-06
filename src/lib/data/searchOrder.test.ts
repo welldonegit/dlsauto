@@ -12,7 +12,7 @@ const rows: (OrderRow & { label: string })[] = [
 describe('orderSearchRows', () => {
   it('floats an exact sold/reserved match first, whatever the sort (§A6)', () => {
     const rank = new Map<number, number>()
-    for (const s of ['rel', 'cheap', 'exp', 'new', 'pop'] as const) {
+    for (const s of ['rel', 'cheap', 'exp', 'new'] as const) {
       const out = orderSearchRows(rows, { rank, exactSoldIds: [3], sort: s })
       expect(out[0].id).toBe(3)
     }

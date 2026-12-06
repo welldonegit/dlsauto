@@ -378,7 +378,8 @@ export const getVehicleModels = unstable_cache(
 )
 
 // -------------------------------------------------------------- catalog
-export type CatalogSort = 'pop' | 'new' | 'cheap' | 'exp'
+// No «За популярністю» until sales data exists (owner 06.12, back at stage 7).
+export type CatalogSort = 'new' | 'cheap' | 'exp'
 export type CatalogParams = {
   categories?: string[] // category slugs (path category + checkbox selection)
   partType?: string // part type slug («тип + модель» landing, Stage 8c)
@@ -406,9 +407,8 @@ export type CatalogResult = {
   hasVideo: boolean
 }
 
-export const SORT_MAP: Record<CatalogSort, string> = {
-  pop: '-createdAt', // no salesCount yet (stage 6/7) → newest as the default order
-  new: '-receivedAt', // not used as a DB sort — see findNewArrivalsFirst
+/** Plain DB sorts. `new` (the default) is the shared new-arrivals order — findNewArrivalsFirst. */
+export const SORT_MAP: Record<Exclude<CatalogSort, 'new'>, string> = {
   cheap: 'price',
   exp: '-price',
 }
@@ -515,14 +515,15 @@ export const getCatalog = unstable_cache(
     if (p.video) listAnd.push({ id: { in: videoIds } })
     // «спочатку нові» = the shared new-arrivals order (two queries, see
     // findNewArrivalsFirst); the other sorts are a plain DB sort.
+    const sort = p.sort ?? 'new'
     const res =
-      p.sort === 'new'
+      sort === 'new'
         ? await findNewArrivalsFirst(listAnd, { limit, locale, depth: 1 })
         : await payload.find({
             collection: 'products',
             locale,
             where: { and: listAnd } as never,
-            sort: SORT_MAP[p.sort ?? 'pop'],
+            sort: SORT_MAP[sort],
             limit,
             depth: 1, // model/category/photos/pickup/alsoFits as objects; brand id via a map
           })

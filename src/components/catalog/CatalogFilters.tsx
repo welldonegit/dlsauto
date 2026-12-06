@@ -76,8 +76,8 @@ const BODY_LABEL: Record<string, string> = {
   suv: 'Позашляховики',
   passenger: 'Легкові',
 }
+// «За популярністю» removed (owner 06.12) until sales data exists — stage 7.
 const SORT_OPTS: { value: CatalogSort; label: string }[] = [
-  { value: 'pop', label: 'За популярністю' },
   { value: 'new', label: 'Спочатку нові' },
   { value: 'cheap', label: 'Спочатку дешевші' },
   { value: 'exp', label: 'Спочатку дорожчі' },

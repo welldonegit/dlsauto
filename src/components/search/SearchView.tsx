@@ -121,7 +121,7 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
   const shown = Math.max(PAGE, num(search.shown, PAGE))
   const video = search.vid === '1'
   const sort = (
-    ['rel', 'pop', 'new', 'cheap', 'exp'].includes(search.sort ?? '') ? search.sort : 'rel'
+    ['rel', 'new', 'cheap', 'exp'].includes(search.sort ?? '') ? search.sort : 'rel'
   ) as SearchSort
 
   const { products, total, categoryFacets, hasVideo, exactSoldIds } = await getSearchResults({
@@ -268,7 +268,6 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
             showChips={false}
             sortOpts={[
               { value: 'rel', label: dict.sortRel },
-              { value: 'pop', label: 'За популярністю' },
               { value: 'new', label: 'Спочатку нові' },
               { value: 'cheap', label: 'Спочатку дешевші' },
               { value: 'exp', label: 'Спочатку дорожчі' },
