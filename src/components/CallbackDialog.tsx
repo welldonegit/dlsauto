@@ -175,7 +175,8 @@ export function CallbackDialog({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="cb-title"
+        // after sending the title is gone — the thank-you line names the dialog
+        aria-labelledby={sent ? 'cb-done' : 'cb-title'}
         onClick={(e) => e.stopPropagation()}
         className="relative box-border w-full"
         style={{
@@ -233,6 +234,7 @@ export function CallbackDialog({
               />
             </svg>
             <p
+              id="cb-done"
               className="font-semibold"
               style={{
                 margin: 0,
