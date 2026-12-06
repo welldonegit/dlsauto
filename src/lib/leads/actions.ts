@@ -1,0 +1,90 @@
+'use server'
+
+/**
+ * `submitLead` — the server action every lead form posts to (STAGE_LEADS §2).
+ * Wires {@link acceptLead} to Payload (`leads`, `products`), the first-touch UTM
+ * cookie, the client IP (rate limit) and the manager email. Cookies and headers
+ * are read here, inside the action — never on a page's top level (stage 9).
+ */
+import { cookies, headers } from 'next/headers'
+
+import { log } from '@/integrations/http'
+import { sendLeadNotification } from '@/integrations/email'
+import { resolveClientIp } from '@/lib/client-ip'
+import { getSettings } from '@/lib/data'
+import { getSiteUrl } from '@/lib/env'
+import { getPayloadClient } from '@/lib/payload'
+import { checkRateLimit } from '@/lib/rate-limit'
+
+import { type LeadResult, acceptLead } from './submit'
+import type { LeadInput, LeadType } from './validate'
+import { parseUtmCookie } from './validate'
+
+export type { LeadResult } from './submit'
+
+/** uk labels — the same as the `leads.type` options in the admin. */
+const TYPE_LABEL: Record<LeadType, string> = {
+  callback: 'Замовити дзвінок',
+  'ask-about-part': 'Запитати про деталь',
+  sto: 'СТО',
+}
+
+export async function submitLead(input: LeadInput): Promise<LeadResult> {
+  try {
+    const payload = await getPayloadClient()
+    const site = getSiteUrl()
+    return await acceptLead(input, {
+      async hasRecent(phone, type, since) {
+        const r = await payload.find({
+          collection: 'leads',
+          where: {
+            and: [
+              { phone: { equals: phone } },
+              { type: { equals: type } },
+              { createdAt: { greater_than_equal: since.toISOString() } },
+            ],
+          },
+          limit: 1,
+          depth: 0,
+          pagination: false,
+        })
+        return r.docs.length > 0
+      },
+      async create(data) {
+        const doc = await payload.create({ collection: 'leads', data, depth: 0 })
+        return { id: doc.id }
+      },
+      async findProduct(id) {
+        const p = await payload
+          .findByID({ collection: 'products', id, depth: 0, locale: 'uk' })
+          .catch(() => null)
+        if (!p || p.status === 'hidden') return null
+        return { name: p.name, sku: p.sku, path: `/product/${p.slug ?? p.id}-${p.sku}` }
+      },
+      allow: checkRateLimit,
+      ip: async () => resolveClientIp(await headers()),
+      utm: async () => parseUtmCookie((await cookies()).get('dls_utm')?.value),
+      async notify({ id, data, product, page }) {
+        const settings = await getSettings('uk').catch(() => null)
+        await sendLeadNotification({
+          to: settings?.notifyEmail ?? '',
+          id,
+          typeLabel: TYPE_LABEL[data.type],
+          name: data.name,
+          phone: data.phone,
+          message: data.message,
+          product: product
+            ? { name: product.name, sku: product.sku, url: `${site}${product.path}` }
+            : undefined,
+          pageUrl: page ? `${site}${page}` : undefined,
+          utm: data.utm,
+          adminUrl: `${site}/admin/collections/leads/${id}`,
+        })
+      },
+      log: (level, msg) => log('leads', level, msg),
+    })
+  } catch {
+    log('leads', 'error', 'lead intake failed')
+    return { ok: false, error: 'server' }
+  }
+}

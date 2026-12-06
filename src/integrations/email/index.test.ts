@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { sendOrderConfirmation, sendOrderNotification, __test } from './index'
+import { sendLeadNotification, sendOrderConfirmation, sendOrderNotification, __test } from './index'
 
 const order = {
   number: 'DLS-1001',
@@ -163,5 +163,71 @@ describe('email.sendOrderConfirmation', () => {
   it('skips sending with no email address', async () => {
     const r = await sendOrderConfirmation({ ...order, email: '' })
     expect(r).toEqual({ delivered: false, transport: 'log' })
+  })
+})
+
+describe('email.sendLeadNotification (manager, STAGE_LEADS)', () => {
+  const lead = {
+    to: 'manager@dls.ua',
+    id: 12,
+    typeLabel: 'Запитати про деталь',
+    name: 'Іван',
+    phone: '+380671234567',
+    message: 'Авто: Ford Ranger\nЩо шукає: фара ліва',
+    product: { name: 'Фара ліва', sku: 'FR06-0002', url: 'https://dls.ua/product/fara-FR06-0002' },
+    pageUrl: 'https://dls.ua/contacts',
+    utm: { source: 'google', medium: 'cpc' },
+    adminUrl: 'https://dls.ua/admin/collections/leads/12',
+  }
+
+  it('builds the uk letter with every field', () => {
+    const text = __test.buildLeadText(lead)
+    expect(text).toContain('Нова заявка: Запитати про деталь')
+    expect(text).toContain('Імʼя: Іван')
+    expect(text).toContain('Телефон: +380671234567')
+    expect(text).toContain('Що шукає: фара ліва')
+    expect(text).toContain(
+      'Товар: Фара ліва (арт. FR06-0002) — https://dls.ua/product/fara-FR06-0002',
+    )
+    expect(text).toContain('Сторінка: https://dls.ua/contacts')
+    expect(text).toContain('UTM: source=google, medium=cpc')
+    expect(text).toContain('Заявка в адмінці: https://dls.ua/admin/collections/leads/12')
+  })
+
+  describe('log fallback', () => {
+    const env = { ...process.env }
+    let lines: string[]
+    beforeEach(() => {
+      lines = []
+      vi.spyOn(console, 'info').mockImplementation((m: string) => void lines.push(m))
+      vi.spyOn(console, 'error').mockImplementation((m: string) => void lines.push(m))
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+      process.env = { ...env }
+    })
+
+    it('no provider → the letter goes to the log without name and phone', async () => {
+      delete process.env.RESEND_API_KEY
+      const r = await sendLeadNotification(lead)
+      expect(r).toEqual({ delivered: false, transport: 'log' })
+      const out = lines.join('\n')
+      expect(out).toContain('Нова заявка: Запитати про деталь')
+      expect(out).toContain('Телефон: [приховано]')
+      expect(out).not.toContain('671234567')
+      expect(out).not.toContain('Іван')
+    })
+
+    it('provider fails → logged without personal data, never throws', async () => {
+      process.env.RESEND_API_KEY = 'k'
+      process.env.EMAIL_FROM = 'shop@dls.ua'
+      const fetchImpl = vi.fn(async () => new Response('down', { status: 500 }))
+      const r = await sendLeadNotification(lead, { fetchImpl })
+      expect(r.delivered).toBe(false)
+      const out = lines.join('\n')
+      expect(out).toContain('send failed')
+      expect(out).not.toContain('671234567')
+      expect(out).not.toContain('Іван')
+    })
   })
 })

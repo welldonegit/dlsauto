@@ -1,15 +1,23 @@
 import type { CollectionConfig } from 'payload'
 
-import { anyone, isAdmin, isAdminOrManager } from '../access'
+import { isAdmin, isAdminOrManager } from '../access'
 
 /**
  * Leads (DEV_CONTEXT §4): form submissions — callback, ask-about-part, sto.
- * Created publicly by forms; read by staff. UTM captured first-touch.
+ * Created by the site forms through the `submitLead` server action
+ * (src/lib/leads); read by staff. UTM captured first-touch.
  */
 export const Leads: CollectionConfig = {
   slug: 'leads',
   labels: { singular: 'Заявка', plural: 'Заявки' },
-  access: { create: anyone, read: isAdminOrManager, update: isAdminOrManager, delete: isAdmin },
+  access: {
+    // Public submissions go only through the `submitLead` server action (validation,
+    // bot trap, repeat check, rate limit — STAGE_LEADS); REST create is staff-only.
+    create: isAdminOrManager,
+    read: isAdminOrManager,
+    update: isAdminOrManager,
+    delete: isAdmin,
+  },
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['type', 'name', 'phone', 'createdAt'],

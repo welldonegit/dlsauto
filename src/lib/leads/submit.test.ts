@@ -1,0 +1,188 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { __resetRateLimit, checkRateLimit } from '@/lib/rate-limit'
+
+import { type LeadDeps, type LeadRecord, __resetLeadInFlight, acceptLead } from './submit'
+import { LEAD_DEDUPE_WINDOW_MS, LEAD_RATE_LIMIT } from './validate'
+
+const PHONE = '+380671234567'
+const T0 = Date.UTC(2026, 11, 6, 12)
+
+/** An in-memory `leads` table + spies standing in for Payload / email / log. */
+function harness(over: Partial<LeadDeps> = {}) {
+  const rows: (LeadRecord & { id: number; createdAt: number })[] = []
+  const logs: string[] = []
+  let clock = T0
+  const deps: LeadDeps = {
+    hasRecent: async (phone, type, since) =>
+      rows.some((r) => r.phone === phone && r.type === type && r.createdAt >= since.getTime()),
+    create: async (data) => {
+      const row = { ...data, id: rows.length + 1, createdAt: clock }
+      rows.push(row)
+      return { id: row.id }
+    },
+    findProduct: async (id) =>
+      id === 7 ? { name: 'Фара ліва', sku: 'FR06-0002', path: '/product/fara-FR06-0002' } : null,
+    allow: (key, o) => checkRateLimit(key, { ...o, now: clock }),
+    ip: async () => '1.2.3.4',
+    utm: async () => ({ source: 'google' }),
+    notify: vi.fn(async () => undefined),
+    log: (level, msg) => logs.push(`${level} ${msg}`),
+    now: () => clock,
+    ...over,
+  }
+  return { deps, rows, logs, tick: (ms: number) => (clock += ms) }
+}
+
+beforeEach(() => {
+  __resetRateLimit()
+  __resetLeadInFlight()
+})
+
+describe('acceptLead', () => {
+  it('creates the lead with type, normalised phone, message, product and utm, then notifies', async () => {
+    const h = harness()
+    const res = await acceptLead(
+      {
+        form: 'contacts',
+        phone: '067 123 45 67',
+        name: 'Іван',
+        car: 'Ford Ranger',
+        what: 'фара',
+        productId: 7,
+        page: '/contacts',
+        extra: 'dropped',
+      },
+      h.deps,
+    )
+    expect(res).toEqual({ ok: true })
+    expect(h.rows).toHaveLength(1)
+    expect(h.rows[0]).toMatchObject({
+      type: 'ask-about-part',
+      phone: PHONE,
+      name: 'Іван',
+      message: 'Авто: Ford Ranger\nЩо шукає: фара',
+      product: 7,
+      utm: { source: 'google' },
+    })
+    expect(h.rows[0]).not.toHaveProperty('extra')
+    expect(h.deps.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 1,
+        page: '/contacts',
+        product: expect.objectContaining({ sku: 'FR06-0002' }),
+      }),
+    )
+  })
+
+  it('does not link a product that is missing or hidden', async () => {
+    const h = harness()
+    await acceptLead({ form: 'contacts', phone: PHONE, what: 'фара', productId: 99 }, h.deps)
+    expect(h.rows[0]).not.toHaveProperty('product')
+  })
+
+  it('bot trap: answers success, creates nothing, sends nothing', async () => {
+    const h = harness()
+    const res = await acceptLead({ form: 'footer', phone: PHONE, website: 'spam' }, h.deps)
+    expect(res).toEqual({ ok: true })
+    expect(h.rows).toHaveLength(0)
+    expect(h.deps.notify).not.toHaveBeenCalled()
+  })
+
+  it('invalid input → invalid, nothing created', async () => {
+    const h = harness()
+    expect(await acceptLead({ form: 'footer', phone: '067' }, h.deps)).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
+    expect(h.rows).toHaveLength(0)
+  })
+
+  it('repeat: same phone and type inside the window → success, no second record', async () => {
+    const h = harness()
+    await acceptLead({ form: 'footer', phone: PHONE }, h.deps)
+    h.tick(60_000)
+    // header dialog is also a callback — same phone+type is the same lead
+    expect(await acceptLead({ form: 'header', phone: '0671234567', name: 'Іван' }, h.deps)).toEqual(
+      { ok: true },
+    )
+    expect(h.rows).toHaveLength(1)
+    expect(h.deps.notify).toHaveBeenCalledTimes(1)
+  })
+
+  it('repeat window: another type, or after the window, is a new lead', async () => {
+    const h = harness()
+    await acceptLead({ form: 'footer', phone: PHONE }, h.deps)
+    await acceptLead({ form: 'contacts', phone: PHONE, what: 'фара' }, h.deps)
+    expect(h.rows).toHaveLength(2)
+    h.tick(LEAD_DEDUPE_WINDOW_MS + 1)
+    await acceptLead({ form: 'footer', phone: PHONE }, h.deps)
+    expect(h.rows).toHaveLength(3)
+  })
+
+  it('double click: two concurrent submits create one record', async () => {
+    const h = harness()
+    const [a, b] = await Promise.all([
+      acceptLead({ form: 'footer', phone: PHONE }, h.deps),
+      acceptLead({ form: 'footer', phone: PHONE }, h.deps),
+    ])
+    expect(a).toEqual({ ok: true })
+    expect(b).toEqual({ ok: true })
+    expect(h.rows).toHaveLength(1)
+  })
+
+  it('rate limit per IP → rate_limited; a repeat of an existing lead does not burn it', async () => {
+    const h = harness()
+    for (let i = 0; i < LEAD_RATE_LIMIT; i++) {
+      expect(await acceptLead({ form: 'footer', phone: `+38067123456${i}` }, h.deps)).toEqual({
+        ok: true,
+      })
+    }
+    // a repeat is answered from the dedupe check, before the limiter
+    expect(await acceptLead({ form: 'footer', phone: '+380671234560' }, h.deps)).toEqual({
+      ok: true,
+    })
+    expect(await acceptLead({ form: 'footer', phone: '+380501112233' }, h.deps)).toEqual({
+      ok: false,
+      error: 'rate_limited',
+    })
+    expect(h.rows).toHaveLength(LEAD_RATE_LIMIT)
+  })
+
+  it('mail failure: the lead is created and the buyer sees success', async () => {
+    const h = harness({
+      notify: vi.fn(async () => {
+        throw new Error('smtp down')
+      }),
+    })
+    expect(await acceptLead({ form: 'footer', phone: PHONE }, h.deps)).toEqual({ ok: true })
+    expect(h.rows).toHaveLength(1)
+    expect(h.logs.some((l) => l.includes('notify failed'))).toBe(true)
+  })
+
+  it('store failure → server error, no notify', async () => {
+    const h = harness({
+      create: async () => {
+        throw new Error('db down')
+      },
+    })
+    expect(await acceptLead({ form: 'footer', phone: PHONE }, h.deps)).toEqual({
+      ok: false,
+      error: 'server',
+    })
+    expect(h.deps.notify).not.toHaveBeenCalled()
+  })
+
+  it('logs carry no phone and no name', async () => {
+    const h = harness()
+    await acceptLead({ form: 'header', phone: PHONE, name: 'Іван' }, h.deps)
+    await acceptLead({ form: 'header', phone: PHONE, name: 'Іван' }, h.deps)
+    await acceptLead({ form: 'header', phone: '067', name: 'Іван' }, h.deps)
+    await acceptLead({ form: 'header', phone: PHONE, name: 'Іван', website: 'x' }, h.deps)
+    expect(h.logs.length).toBeGreaterThan(0)
+    for (const l of h.logs) {
+      expect(l).not.toMatch(/\d{9}/)
+      expect(l).not.toContain('Іван')
+    }
+  })
+})

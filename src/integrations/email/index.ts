@@ -56,7 +56,14 @@ export function isConfigured(): boolean {
 
 /** One transport for both mails: Resend if configured, otherwise the log. Never throws. */
 async function deliver(
-  msg: { to: string; subject: string; text: string; tag: string },
+  msg: {
+    to: string
+    subject: string
+    text: string
+    tag: string
+    /** What the log fallback prints instead of `text` (leads: no phone/name in logs). */
+    logText?: string
+  },
   fetchImpl?: FetchLike,
 ): Promise<SendResult> {
   if (!msg.to) {
@@ -77,7 +84,7 @@ async function deliver(
       log('email', 'error', `${msg.tag} send failed: ${String(err)}`)
     }
   }
-  log('email', 'info', `${msg.tag} (no provider):\n${msg.text}`)
+  log('email', 'info', `${msg.tag} (no provider):\n${msg.logText ?? msg.text}`)
   return { delivered: false, transport: 'log' }
 }
 
@@ -189,4 +196,66 @@ export async function sendOrderPaymentNotification(
   return deliver({ to: d.to, subject, text, tag: `order ${d.number} payment` }, opts.fetchImpl)
 }
 
-export const __test = { buildText, buildSubject, buildNotifyText }
+/**
+ * Manager notification about a new lead (STAGE_LEADS §2): type, name, phone,
+ * message, product with link and article, page, UTM in one line, admin link —
+ * in Ukrainian. The log fallback (no recipient / no provider / send failure)
+ * prints the same letter with the name and phone hidden: logs carry no personal
+ * data. Never throws.
+ */
+export type LeadNotifyData = {
+  /** Recipient — settings.notifyEmail; empty → log only. */
+  to: string
+  id: number | string
+  typeLabel: string
+  name?: string
+  phone: string
+  message?: string
+  product?: { name: string; sku: string; url: string }
+  /** Absolute URL of the page the form was sent from. */
+  pageUrl?: string
+  utm?: Record<string, string>
+  adminUrl?: string
+}
+
+const HIDDEN = '[приховано]'
+
+function buildLeadText(d: LeadNotifyData, redact = false): string {
+  const utm =
+    d.utm && Object.keys(d.utm).length
+      ? Object.entries(d.utm)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(', ')
+      : '—'
+  return [
+    `Нова заявка: ${d.typeLabel}`,
+    '',
+    `Імʼя: ${d.name ? (redact ? HIDDEN : d.name) : '—'}`,
+    `Телефон: ${redact ? HIDDEN : d.phone}`,
+    d.message ? `Повідомлення:\n${d.message}` : '',
+    d.product ? `Товар: ${d.product.name} (арт. ${d.product.sku}) — ${d.product.url}` : '',
+    d.pageUrl ? `Сторінка: ${d.pageUrl}` : '',
+    `UTM: ${utm}`,
+    d.adminUrl ? `Заявка в адмінці: ${d.adminUrl}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+export async function sendLeadNotification(
+  d: LeadNotifyData,
+  opts: { fetchImpl?: FetchLike } = {},
+): Promise<SendResult> {
+  return deliver(
+    {
+      to: d.to,
+      subject: `DLSAuto — нова заявка: ${d.typeLabel}`,
+      text: buildLeadText(d),
+      logText: buildLeadText(d, true),
+      tag: `lead ${d.id} notify`,
+    },
+    opts.fetchImpl,
+  )
+}
+
+export const __test = { buildText, buildSubject, buildNotifyText, buildLeadText }
