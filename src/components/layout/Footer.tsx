@@ -218,12 +218,12 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
     line: p.address,
     hours: formatScheduleLabel(p.schedule),
   }))
-  // An icon only for a link set in settings (owner 06.12). Viber reads the same
-  // field as the header (messengers.viber); socials.viber stays in the model but
-  // is not shown anywhere.
+  // An icon only for a link set in settings (owner 06.12). Telegram and Viber
+  // read the same fields as the header (messengers.*, owner 06.12 batches 3–4);
+  // socials.telegram / socials.viber stay in the model but are not shown.
   const s = settings.socials ?? {}
   const socials: SocialLink[] = [
-    { label: 'Telegram', href: socialHref(s.telegram), Icon: TelegramIcon },
+    { label: 'Telegram', href: socialHref(settings.messengers?.telegram), Icon: TelegramIcon },
     { label: 'Viber', href: socialHref(settings.messengers?.viber), Icon: ViberIcon },
     { label: 'TikTok', href: socialHref(s.tiktok), Icon: TikTokIcon },
   ].flatMap((l) => (l.href ? [{ ...l, href: l.href }] : []))
