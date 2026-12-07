@@ -410,7 +410,7 @@ function RoundButton({
       onClick={onClick}
       aria-label={label}
       aria-pressed={ariaPressed}
-      className="dls-pc__round flex cursor-pointer items-center justify-center"
+      className="dls-round-fill dls-pc__round flex cursor-pointer items-center justify-center border-0"
     >
       {children}
     </button>
