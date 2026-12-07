@@ -1926,8 +1926,10 @@
     gap: var(--space-4);
   }
   /* Article / OEM tiles on the product page (owner 07.12, departure from the
-     export's text row). Article: dark border + light fill (neutral tokens, no
-     primary); OEM: hairline border. One per row on phones. */
+     export's text row). Both the same: no border, primary-tint fill (8 %, the
+     secondary-button hover) — owner 07.12, batch 12, a deliberate exception to
+     the «where primary is allowed» rule. Value 18 semibold, dark. One per row
+     on phones. */
   .dls-pd__ids {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1946,13 +1948,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-8);
-    border: var(--border-hairline) solid var(--color-neutral-200);
     border-radius: var(--radius-sm);
-    background: var(--color-neutral-white);
-  }
-  .dls-pd__id--sku {
-    border-color: var(--color-neutral-900);
-    background: var(--color-neutral-100);
+    background: var(--color-primary-tint);
   }
   .dls-pd__idLabel {
     flex-shrink: 0;
@@ -1965,8 +1962,8 @@
     min-width: 0;
     text-align: right;
     overflow-wrap: anywhere;
-    font-size: var(--text-16);
-    line-height: var(--text-16--line-height);
+    font-size: var(--text-18);
+    line-height: var(--text-18--line-height);
     font-weight: 600;
     color: var(--color-neutral-900);
   }
