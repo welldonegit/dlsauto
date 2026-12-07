@@ -27,7 +27,13 @@ export {
   type ReviewReason,
 } from './review'
 export { pluralUk, partsWord, partsLabel } from './plural'
-export { facetCountBySlug, railCategoryCount, railIsScoped, type RailCategory } from './railCounts'
+export {
+  catalogCarFilter,
+  facetCountBySlug,
+  railCategoryCount,
+  railIsScoped,
+  type RailCategory,
+} from './railCounts'
 export { conditionOptions } from './conditionFacet'
 export { modelDisplayName, modelYears, modelLabel } from './modelName'
 export {

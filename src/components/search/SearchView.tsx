@@ -276,7 +276,6 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
             sideValues={sideValues}
             basePath={`${prefix}/search`}
             categoryLocked={null}
-            carFromCookie={false}
             hasVideo={hasVideo}
             showChips={false}
             sortOpts={[

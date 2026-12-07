@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { facetCountBySlug, railCategoryCount, railIsScoped, type RailCategory } from './railCounts'
+import {
+  catalogCarFilter,
+  facetCountBySlug,
+  railCategoryCount,
+  railIsScoped,
+  type RailCategory,
+} from './railCounts'
 
 // The category tree carries GLOBAL per-category totals; the filter facets carry
 // the counts scoped to the current brand/model. On a brand/model page the rail
@@ -54,7 +60,7 @@ describe('railIsScoped — when the rail switches to filter (scoped) counts', ()
     expect(railIsScoped({ hasScope: true })).toBe(true)
   })
 
-  it('/catalog narrowed by the «моє авто» cookie (brand+model resolved) is scoped', () => {
+  it('/catalog narrowed by an explicit Авто filter (brand+model in the URL) is scoped', () => {
     expect(railIsScoped({ hasScope: false, brand: 'nissan', model: 'navara-d40' })).toBe(true)
   })
 
@@ -68,12 +74,50 @@ describe('railIsScoped — when the rail switches to filter (scoped) counts', ()
     expect(railIsScoped({ hasScope: false, brand: null, model: undefined })).toBe(false)
   })
 
-  it('on a car-prefiltered catalog the rail count then equals the filter facet', () => {
+  it('on a catalog with an explicit Авто filter the rail count then equals the filter facet', () => {
     // scoped flag → railCategoryCount reads the (scoped) facet the filter also shows
     const bySlug = facetCountBySlug(nissanFacets)
-    const scoped = railIsScoped({ hasScope: false, brand: 'nissan', model: 'navara-d40' })
+    const car = catalogCarFilter({ brand: 'nissan', model: 'navara-d40' })
+    const scoped = railIsScoped({ hasScope: false, ...car })
     for (const f of nissanFacets) {
       expect(railCategoryCount(scoped, { slug: f.slug, partsCount: 999 }, bySlug)).toBe(f.count)
     }
+  })
+})
+
+/**
+ * Owner 07.12: the selected car («моє авто», cookie) no longer narrows the
+ * catalog by itself — only the address does (brand/model page, explicit Авто
+ * filter). A plain link (footer, mega-menu, category, crumbs) shows everything.
+ */
+describe('catalogCarFilter — only the address narrows', () => {
+  it('a plain /catalog or category link is not narrowed, so the rail keeps global totals', () => {
+    const car = catalogCarFilter({ scope: null })
+    expect(car).toEqual({ brand: undefined, model: undefined })
+    expect(railIsScoped({ hasScope: false, ...car })).toBe(false)
+    expect(catalogCarFilter({ brand: '', model: '' })).toEqual({
+      brand: undefined,
+      model: undefined,
+    })
+  })
+  it('the explicit Авто filter in the URL narrows', () => {
+    expect(catalogCarFilter({ brand: 'nissan', model: 'navara-d40' })).toEqual({
+      brand: 'nissan',
+      model: 'navara-d40',
+    })
+    expect(catalogCarFilter({ brand: 'nissan' })).toEqual({ brand: 'nissan', model: undefined })
+  })
+  it('a brand/model page path wins over the query', () => {
+    expect(
+      catalogCarFilter({
+        scope: { brandSlug: 'ford', modelSlug: 'ranger-2006' },
+        brand: 'nissan',
+        model: 'navara-d40',
+      }),
+    ).toEqual({ brand: 'ford', model: 'ranger-2006' })
+    expect(catalogCarFilter({ scope: { brandSlug: 'ford' }, model: 'navara-d40' })).toEqual({
+      brand: 'ford',
+      model: undefined,
+    })
   })
 })

@@ -12,11 +12,26 @@
 export type RailCategory = { slug?: string | null; partsCount: number }
 
 /**
+ * The car (brand / model) that narrows a catalog view — only what the address
+ * says (owner 07.12): the brand/model page path, else the explicit Авто filter
+ * (`?brand=` / `?model=`). The selected car («моє авто», cookie) is not an
+ * input: following any plain link shows everything.
+ */
+export function catalogCarFilter(p: {
+  scope?: { brandSlug: string; modelSlug?: string | null } | null
+  brand?: string | null
+  model?: string | null
+}): { brand?: string; model?: string } {
+  if (p.scope) return { brand: p.scope.brandSlug, model: p.scope.modelSlug || undefined }
+  return { brand: p.brand || undefined, model: p.model || undefined }
+}
+
+/**
  * Whether the category rail should show the scoped facet counts instead of the
  * global tree totals. True on a brand/model page (`hasScope`) and also on the
- * plain /catalog once it is narrowed to a brand or model — including the «моє
- * авто» cookie pre-filter, whose resolved brand/model is passed here (owner
- * 02.12). When nothing narrows the listing the rail keeps the global totals.
+ * plain /catalog once an explicit Авто filter narrows it to a brand or model
+ * (owner 02.12). The selected car (cookie) never narrows (owner 07.12). When
+ * nothing narrows the listing the rail keeps the global totals.
  */
 export function railIsScoped(p: {
   hasScope: boolean

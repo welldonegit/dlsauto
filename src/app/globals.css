@@ -493,15 +493,6 @@
     margin: var(--space-16) 0 0;
     color: var(--color-neutral-900);
   }
-  .dls-cat-page__carLine {
-    margin: var(--space-12) 0 0;
-    font-size: var(--text-15);
-    line-height: var(--text-15--line-height);
-    color: var(--color-neutral-900);
-  }
-  .dls-cat-page__carLine strong {
-    font-weight: 600;
-  }
 
   .dls-cat-page__rail {
     margin-top: var(--space-32);

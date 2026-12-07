@@ -48,7 +48,6 @@ export type CatalogFiltersProps = {
   }
   basePath: string // "/catalog" or "/ru/catalog" or ".../catalog/<category>"
   categoryLocked: string | null // slug when on /catalog/<category> (не чип)
-  carFromCookie: boolean // car comes from the cookie pre-filter → removing it opts out (?car=off)
   hasVideo: boolean // show the «З відео перевірки» facet only when some product has a video
   brandLocked?: string | null // brand slug fixed by the path (/brand/<brand>…) — select disabled, no chip
   modelLocked?: string | null // model slug fixed by the path (/brand/<brand>/<model>) — select disabled, no chip
@@ -113,7 +112,6 @@ export function CatalogFilters({
   current,
   basePath,
   categoryLocked,
-  carFromCookie,
   hasVideo,
   brandLocked = null,
   modelLocked = null,
@@ -187,9 +185,7 @@ export function CatalogFilters({
   // Active chips (car / categories / price / warr / side / cond / promo).
   const chips = useMemo(() => {
     const out: { label: string; onRemove: () => void }[] = []
-    // Removing the car opts out of the cookie pre-filter (?car=off) so it is not re-applied.
-    const removeCar = () =>
-      push(carFromCookie ? { brand: null, model: null, car: 'off' } : { brand: null, model: null })
+    const removeCar = () => push({ brand: null, model: null })
     // No car chip when the brand is fixed by the path (/brand/<brand>…).
     if (!brandLocked && current.brand && current.model) {
       const b = brands.find((x) => x.slug === current.brand)?.name ?? current.brand
@@ -242,7 +238,7 @@ export function CatalogFilters({
     if (BODY_LABEL[current.body])
       out.push({ label: BODY_LABEL[current.body], onRemove: () => push({ body: null }) })
     return out
-  }, [current, brands, models, categoryFacets, categoryLocked, carFromCookie, brandLocked, push])
+  }, [current, brands, models, categoryFacets, categoryLocked, brandLocked, push])
 
   const resetAll = () =>
     push({
@@ -257,7 +253,6 @@ export function CatalogFilters({
       promo: null,
       vid: null,
       body: null,
-      car: carFromCookie ? 'off' : null,
     })
 
   return (

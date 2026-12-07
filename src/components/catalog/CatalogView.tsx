@@ -1,4 +1,3 @@
-import { cookies } from 'next/headers'
 import Link from 'next/link'
 
 import { ProductCard } from '@/components/ProductCard'
@@ -13,7 +12,13 @@ import {
   type CatalogSort,
 } from '@/lib/data'
 import { toProductCardData } from '@/lib/productCard'
-import { facetCountBySlug, partsLabel, railCategoryCount, railIsScoped } from '@/lib/rules'
+import {
+  catalogCarFilter,
+  facetCountBySlug,
+  partsLabel,
+  railCategoryCount,
+  railIsScoped,
+} from '@/lib/rules'
 import { itemListJsonLd } from '@/lib/seo/jsonld'
 import type { Media, Model } from '@/payload-types'
 
@@ -41,7 +46,6 @@ export type CatalogSearch = {
   cond?: string | string[]
   promo?: string
   vid?: string
-  car?: string // 'off' — opt out of the cookie car pre-filter for this view
   body?: string // 'pickup' | 'suv' | 'passenger' — home «на пікапи/позашляховики»
   sort?: string
   page?: string // 1-based page; the listing shows page*PAGE items (cumulative «Показати ще»)
@@ -61,8 +65,7 @@ const logoUrl = (m: number | Media | null | undefined): string | null =>
  * /brand/<brand>/<model> — §8 lists those URLs, and the export's brand/model
  * pickers all route to the catalog filtered by brand+model; there is no separate
  * brand-page export). A scope locks the Авто axis to the path and sets the
- * breadcrumbs / H1 / canonical; the cookie pre-filter is suppressed so the page
- * always shows the car in its URL.
+ * breadcrumbs / H1 / canonical, so the page always shows the car in its URL.
  */
 export type CatalogScope =
   | { kind: 'brand'; brandSlug: string; brandName: string }
@@ -135,42 +138,20 @@ export async function CatalogView({
     .filter((b) => b.slug && (modelsByBrand[b.slug as string]?.length ?? 0) > 0)
     .map((b) => ({ slug: b.slug as string, name: b.name }))
 
-  // Selected car cookie ("моє авто"): fit pill on cards, plus — unless an explicit
-  // Авто filter is in the URL or the visitor opted out (?car=off) — a pre-filter of
-  // the whole listing (Р-decision 4). Reading the cookie makes the route dynamic, so
-  // one visitor's car is never cached for another; the canonical stays the clean path.
-  let carSlug: string | null = null
-  let carLabel: string | null = null
-  try {
-    const raw = (await cookies()).get('dls_car')?.value
-    if (raw) {
-      const c = JSON.parse(decodeURIComponent(raw)) as { slug?: string; label?: string }
-      carSlug = c.slug ?? null
-      carLabel = c.label ?? null
-    }
-  } catch {
-    carSlug = null
-    carLabel = null
-  }
-
-  // Resolve the effective car: explicit URL Авто filter wins; else the cookie car
-  // (unless opted out). The cookie stores the model slug + label — derive its brand
-  // from the model groups so the Авто selects pre-fill (matching the export).
-  const optedOut = search.car === 'off'
-  const cookieBrandSlug = carSlug
-    ? (Object.entries(modelsByBrand).find(([, ms]) => ms.some((m) => m.slug === carSlug))?.[0] ??
-      null)
-    : null
-  // On a brand/model page the Авто axis is fixed by the path — the cookie pre-filter
-  // and the Марка/Модель query are ignored for it.
-  const cookieApplies = !scope && !optedOut && !search.brand && !search.model && !!carSlug
-  const effBrand = scope
-    ? scope.brandSlug
-    : search.brand || (cookieApplies ? (cookieBrandSlug ?? undefined) : undefined)
-  const effModel =
-    scope?.kind === 'model' || scope?.kind === 'partTypeModel'
-      ? scope.modelSlug
-      : search.model || (cookieApplies ? (carSlug ?? undefined) : undefined)
+  // The selected car («моє авто», cookie) never filters the listing by itself
+  // (owner 07.12): only an explicit Авто filter in the URL or a brand/model page
+  // does — visible as a chip and removable. On a brand/model page the Авто axis
+  // is fixed by the path and the Марка/Модель query is ignored for it.
+  const { brand: effBrand, model: effModel } = catalogCarFilter({
+    scope: scope
+      ? {
+          brandSlug: scope.brandSlug,
+          modelSlug: scope.kind === 'brand' ? null : scope.modelSlug,
+        }
+      : null,
+    brand: search.brand,
+    model: search.model,
+  })
   const effPartType = scope?.kind === 'partTypeModel' ? scope.partTypeSlug : undefined
 
   const bodyType =
@@ -213,25 +194,13 @@ export async function CatalogView({
 
   const facets = categoryFacets.map((f) => ({ value: f.slug, label: f.name, count: f.count }))
   // The category rail must match the filter facets whenever the listing is
-  // narrowed to a brand/model — a brand/model page, an explicit Авто filter, or
-  // the «моє авто» cookie pre-filter (effBrand/effModel resolve it) — else the
-  // top cards show global totals that disagree with the filter (owner 02.12).
+  // narrowed to a brand/model — a brand/model page or an explicit Авто filter
+  // (effBrand/effModel) — else the top cards show global totals that disagree
+  // with the filter (owner 02.12; the cookie car no longer narrows, 07.12).
   // On the plain, un-narrowed catalog the rail keeps the global tree totals.
   // Both the rail and the filter read the same scoped `categoryFacets` here.
   const railScoped = railIsScoped({ hasScope: !!scope, brand: effBrand, model: effModel })
   const railCounts = facetCountBySlug(categoryFacets)
-  const fullCar = !!effBrand && !!effModel
-  const carBannerLabel = scope
-    ? null // a brand/model page is already the scope — no cookie banner
-    : fullCar
-      ? cookieApplies && carLabel
-        ? carLabel
-        : `${brands.find((b) => b.slug === effBrand)?.name ?? effBrand} ${
-            (modelsByBrand[effBrand!] ?? []).find((m) => m.slug === effModel)?.name ?? effModel
-          }`
-      : cookieApplies && carLabel
-        ? carLabel
-        : null
 
   const h1 = scope
     ? scope.kind === 'partTypeModel'
@@ -311,11 +280,6 @@ export async function CatalogView({
           ) : null}
         </nav>
         <PageHeading className="dls-cat-page__h1">{h1}</PageHeading>
-        {carBannerLabel ? (
-          <p className="dls-cat-page__carLine">
-            Показуємо деталі на <strong>{carBannerLabel}</strong>
-          </p>
-        ) : null}
       </Container>
 
       {/* category rail — not on a category page (owner 06.12, deviation from the
@@ -357,7 +321,6 @@ export async function CatalogView({
             sideValues={sideValues}
             basePath={basePath}
             categoryLocked={category?.slug ?? null}
-            carFromCookie={cookieApplies}
             hasVideo={hasVideo}
             brandLocked={scope ? scope.brandSlug : null}
             modelLocked={
