@@ -248,7 +248,7 @@ export function VehicleCarousel({
           <div className="relative flex h-full flex-col items-start p-[var(--space-24)]">
             <h2
               id={titleId}
-              className="text-32 md:text-[1.625rem] wide:text-32"
+              className="text-32 md:text-24 wide:text-32"
               style={{
                 margin: 0,
                 lineHeight: 1.1,
