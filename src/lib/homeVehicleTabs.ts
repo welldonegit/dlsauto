@@ -1,7 +1,7 @@
 import type { ProductCardData } from '@/components/ProductCard'
 import { withBrandLogo } from '@/lib/productCard'
 import type { VehicleCardGroup } from '@/lib/data'
-import type { Brand, Media } from '@/payload-types'
+import type { Brand, Media, Page } from '@/payload-types'
 
 /**
  * «Запчастини на пікапи / позашляховики» tabs (home weight A6, 07.12). The page
@@ -52,4 +52,32 @@ export function vehicleTabCards(
 ): ProductCardData[] | null {
   const g = groups.find((x) => x.key === key)
   return g ? g.cards.map((c) => withBrandLogo(c, logoByBrand)) : null
+}
+
+type VehicleBlock = Extract<
+  NonNullable<Page['layout']>[number],
+  { blockType: 'pickupsParts' | 'suvsParts' }
+>
+
+/** The block's own settings the tabs are built from: `limit` and the pinned product ids, in order. */
+export function vehicleBlockSettings(
+  block: Pick<VehicleBlock, 'limit' | 'pinned'>,
+  defaultLimit: number,
+): { limit: number; pinnedIds: number[] } {
+  const pinnedIds = (block.pinned ?? []).map((p) => (typeof p === 'object' ? p.id : p))
+  return { limit: block.limit ?? defaultLimit, pinnedIds }
+}
+
+/**
+ * The page's block of a body type (the first one), for the endpoint: it reads the
+ * block's current `limit` / `pinned` from the page, not from the query, so an admin
+ * edit reaches the tabs loaded on switch on the very next request.
+ */
+export function findVehicleBlock(
+  page: Pick<Page, 'layout'> | null,
+  body: 'pickup' | 'suv',
+): VehicleBlock | null {
+  const type = body === 'pickup' ? 'pickupsParts' : 'suvsParts'
+  const b = (page?.layout ?? []).find((x) => x.blockType === type)
+  return (b as VehicleBlock | undefined) ?? null
 }

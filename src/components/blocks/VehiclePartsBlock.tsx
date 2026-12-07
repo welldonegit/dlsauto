@@ -1,6 +1,6 @@
 import { getBrands, getVehicleCards } from '@/lib/data'
 import type { Locale } from '@/i18n/config'
-import { brandLogoMap, toVehicleTabs } from '@/lib/homeVehicleTabs'
+import { brandLogoMap, toVehicleTabs, vehicleBlockSettings } from '@/lib/homeVehicleTabs'
 import type { Media } from '@/payload-types'
 
 import type { BlockComponentProps } from './BlockRenderer'
@@ -10,7 +10,8 @@ import { VehicleCarousel } from './VehicleCarousel'
  * "Запчастини на пікапи / позашляховики" (DLSPickups / DLSSuvs). Both are the
  * same video-banner + model-tab carousel (VehicleCarousel), differing only by
  * body type, copy and video. Models with in-stock parts come from Payload
- * (DEV_CONTEXT §5); each tab's cards are that model's products. Only the tab
+ * (DEV_CONTEXT §5); each tab's cards are the block's pinned parts of that model,
+ * then that model's other products (getVehicleCards). Only the tab
  * shown on load carries its cards; the others load on switch (toVehicleTabs,
  * /api/home/vehicle-cards — home weight A6).
  */
@@ -23,12 +24,12 @@ async function renderVehicle(
   heading: string,
   subheading: string,
   video: number | Media | null | undefined,
-  limit: number,
+  settings: { limit: number; pinnedIds: number[] },
   locale: Locale,
   copy: { allLabel: string; videoLabel: string; ariaLabel: string; titleId: string },
 ) {
   const [groups, brands] = await Promise.all([
-    getVehicleCards(bodyType, locale, limit),
+    getVehicleCards(bodyType, locale, settings.limit, settings.pinnedIds),
     getBrands(),
   ])
   if (!groups.length) return null
@@ -46,7 +47,7 @@ async function renderVehicle(
       videoSrc={videoUrl(video)}
       videoLabel={copy.videoLabel}
       models={models}
-      source={{ body: bodyType, limit, locale }}
+      source={{ body: bodyType, locale }}
       ariaLabel={copy.ariaLabel}
       titleId={copy.titleId}
     />
@@ -58,6 +59,7 @@ export function PickupsBlock({
   subheading,
   video,
   limit,
+  pinned,
   locale,
 }: BlockComponentProps<'pickupsParts'>) {
   return renderVehicle(
@@ -65,7 +67,7 @@ export function PickupsBlock({
     heading ?? 'Запчастини на пікапи',
     subheading ?? '',
     video,
-    limit ?? 24,
+    vehicleBlockSettings({ limit, pinned }, 24),
     locale,
     {
       allLabel: 'Усі пікапи',
@@ -81,6 +83,7 @@ export function SuvsBlock({
   subheading,
   video,
   limit,
+  pinned,
   locale,
 }: BlockComponentProps<'suvsParts'>) {
   return renderVehicle(
@@ -88,7 +91,7 @@ export function SuvsBlock({
     heading ?? 'Запчастини на позашляховики',
     subheading ?? '',
     video,
-    limit ?? 24,
+    vehicleBlockSettings({ limit, pinned }, 24),
     locale,
     {
       allLabel: 'Усі позашляховики',

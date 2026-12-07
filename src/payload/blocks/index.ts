@@ -26,7 +26,10 @@ const area = (name: string, label: string): Field => ({
 const eyebrow: Field = text('eyebrow', 'Напис зверху (eyebrow)')
 const heading: Field = text('heading', 'Заголовок')
 
-const autoFillFields = (relationTo: 'products'): Field[] => [
+const autoFillFields = (
+  relationTo: 'products',
+  pinnedHint = 'Решта — автоматично, найновіші в наявності.',
+): Field[] => [
   heading,
   { name: 'limit', type: 'number', defaultValue: 15, min: 1, max: 40, label: 'Скільки показувати' },
   {
@@ -35,7 +38,7 @@ const autoFillFields = (relationTo: 'products'): Field[] => [
     relationTo,
     hasMany: true,
     label: 'Закріпити вручну',
-    admin: { description: 'Решта — автоматично, найновіші в наявності.' },
+    admin: { description: pinnedHint },
   },
 ]
 
@@ -216,11 +219,17 @@ export const servicesBlock: Block = {
   ],
 }
 
+// «Запчастини на пікапи / позашляховики» pin rule (owner 07.12, DEV_CONTEXT §5).
+const VEHICLE_PIN_HINT =
+  'Кожен товар — першим у вкладці своєї моделі, у порядку списку; решта — автоматично. ' +
+  'Проданий, заброньований чи прихований пропускається (зі списку не зникає). ' +
+  'Товар моделі іншого типу кузова не показується.'
+
 export const pickupsPartsBlock: Block = {
   slug: 'pickupsParts',
   labels: { singular: 'Запчастини на пікапи', plural: 'Запчастини на пікапи' },
   fields: [
-    ...autoFillFields('products'),
+    ...autoFillFields('products', VEHICLE_PIN_HINT),
     area('subheading', 'Підзаголовок (банер)'),
     { name: 'video', type: 'upload', relationTo: 'media', label: 'Відео банера' },
   ],
@@ -230,7 +239,7 @@ export const suvsPartsBlock: Block = {
   slug: 'suvsParts',
   labels: { singular: 'Запчастини на позашляховики', plural: 'Запчастини на позашляховики' },
   fields: [
-    ...autoFillFields('products'),
+    ...autoFillFields('products', VEHICLE_PIN_HINT),
     area('subheading', 'Підзаголовок (банер)'),
     { name: 'video', type: 'upload', relationTo: 'media', label: 'Відео банера' },
   ],

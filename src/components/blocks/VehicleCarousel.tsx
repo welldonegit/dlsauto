@@ -46,8 +46,8 @@ export function VehicleCarousel({
   models: VehicleModelTab[]
   ariaLabel: string
   titleId: string
-  /** Where the other tabs' cards come from (the block's body type, limit, locale). */
-  source: { body: 'pickup' | 'suv'; limit: number; locale: Locale }
+  /** Where the other tabs' cards come from (the block's body type, locale). */
+  source: { body: 'pickup' | 'suv'; locale: Locale }
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -87,7 +87,6 @@ export function VehicleCarousel({
       const qs = new URLSearchParams({
         body: source.body,
         model: key,
-        limit: String(source.limit),
         locale: source.locale,
       })
       const p = fetch(`/api/home/vehicle-cards?${qs}`, { cache: 'no-store' })
@@ -100,7 +99,7 @@ export function VehicleCarousel({
         .finally(() => inflight.current.delete(key))
       inflight.current.set(key, p)
     },
-    [loaded, source.body, source.limit, source.locale],
+    [loaded, source.body, source.locale],
   )
 
   // The row shows the active tab's cards once they are loaded; until then it

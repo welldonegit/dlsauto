@@ -9,6 +9,7 @@ import {
   modelDisplayName,
   modelYears,
   partsLabel,
+  vehicleTabItems,
 } from '@/lib/rules'
 import { type CachedCard, toCachedCard, toVehicleCardGroup } from '@/lib/productCard'
 import { COMBO_INDEX_MIN } from '@/lib/seo/combo'
@@ -422,46 +423,77 @@ export type VehicleCardGroup = {
 }
 
 /**
- * Models of a body type (pickup / suv) that have in-stock parts, each with its
- * cards — the source for the "Запчастини на пікапи / позашляховики" tabs
- * (DEV_CONTEXT §5). Models with no in-stock parts are omitted. Cached as finished
- * card data, not depth-2 product docs: the SUV block's docs were 1.86 M chars,
- * over Next's 2 MB `unstable_cache` limit, so they were never cached and the home
- * page rebuilt them on every request (render audit 06.12).
+ * The «Запчастини на пікапи / позашляховики» tabs (DEV_CONTEXT §5): published
+ * models of a body type that have in-stock parts, each with its cards — the
+ * block's pinned parts of that model first (in `pinned` order), then the
+ * automatic fill, up to `limit` (rule: `vehicleTabItems`). `pinned` (product
+ * ids) and `limit` are the block's fields and part of the cache key, so a block
+ * edit in the admin (`pages` reset → new page → new key) is shown on the very
+ * next request. Cached as finished card data, not depth-2 product docs: the SUV
+ * block's docs were 1.86 M chars, over Next's 2 MB `unstable_cache` limit, so
+ * they were never cached and the home page rebuilt them on every request
+ * (render audit 06.12).
  */
+/** A relation's id whether populated or not. */
+function relId(v: number | { id: number } | null | undefined): number | null {
+  return v == null ? null : typeof v === 'object' ? v.id : v
+}
+
 export const getVehicleCards = cachedRead(
   async (
     bodyType: 'pickup' | 'suv',
     locale: Locale = 'uk',
-    perModel: number = 24,
+    limit: number = 24,
+    pinnedIds: number[] = [],
   ): Promise<VehicleCardGroup[]> => {
     const payload = await getPayloadClient()
-    const models = await payload.find({
-      collection: 'models',
-      locale,
-      where: { and: [{ bodyType: { equals: bodyType } }, { published: { equals: true } }] },
-      limit: 100,
-      depth: 0, // the tab needs the brand id only
-    })
-    const groups = await Promise.all(
+    const [models, pinnedRes] = await Promise.all([
+      payload.find({
+        collection: 'models',
+        locale,
+        where: { and: [{ bodyType: { equals: bodyType } }, { published: { equals: true } }] },
+        limit: 100,
+        depth: 0, // the tab needs the brand id only
+      }),
+      pinnedIds.length
+        ? payload.find({
+            collection: 'products',
+            locale,
+            where: { and: [{ id: { in: pinnedIds } }, ...IN_STOCK_WHERE] },
+            limit: pinnedIds.length,
+            pagination: false,
+            depth: 1,
+            select: CARD_SELECT as never,
+          })
+        : null,
+    ])
+    const pinned = ((pinnedRes?.docs ?? []) as Product[]).map((p) => ({
+      item: p,
+      modelId: relId(p.model),
+    }))
+    const auto = await Promise.all(
       models.docs.map(async (model) => {
-        const prods = await payload.find({
+        // Enough to fill the tab even if every pin of this model is also a candidate.
+        const pinsHere = pinned.filter((p) => p.modelId === model.id).length
+        const res = await payload.find({
           collection: 'products',
           locale,
           where: { and: [{ model: { equals: model.id } }, ...IN_STOCK_WHERE] },
           sort: '-createdAt',
-          limit: perModel,
+          limit: limit + pinsHere,
           depth: 1,
           select: CARD_SELECT as never,
         })
-        return toVehicleCardGroup(model, prods.docs, locale)
+        return { id: model.id, inStock: res.totalDocs, auto: res.docs as Product[] }
       }),
     )
-    return groups.filter((g) => g.cards.length > 0)
+    const tabs = vehicleTabItems({ models: auto, pinnedIds, pinned, limit })
+    const byId = new Map(models.docs.map((m) => [m.id, m]))
+    return tabs.map((t) => toVehicleCardGroup(byId.get(t.modelId)!, t.items, locale))
   },
   ['vehicle-cards'],
   { tags: [TAG.models, TAG.products] },
-  [undefined, 'uk', 24],
+  [undefined, 'uk', 24, []],
 )
 
 // -------------------------------------------------------------- catalog

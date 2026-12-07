@@ -69,4 +69,10 @@ export {
 } from './recommend'
 export { dispatchDay, dispatchLabel, DISPATCH_LABEL_UK, type Dispatch } from './shipping'
 export { isBulky, paymentMethods, type BulkyOverride, type PaymentConfig } from './bulky'
+export {
+  vehicleTabItems,
+  type VehicleTabModel,
+  type VehicleTabPinned,
+  type VehicleTabResult,
+} from './vehicleTabs'
 export { pickupStatus, DEFAULT_SCHEDULE, type Schedule, type OpenStatus } from '@/lib/hours'
