@@ -31,6 +31,7 @@ type HeadingProps = {
  * `as="h1"` renders the page-H1 scale (40 → 48). Optional eyebrow (uppercase
  * label) and numbered step H3 ("01 Оберіть марку"); without them the heading
  * element is rendered bare so it can sit directly in the caller's grid/flex.
+ * Margin stays 0 from preflight, so a caller's CSS class can still set it.
  */
 export function SectionHeading({
   children,
@@ -52,7 +53,7 @@ export function SectionHeading({
       id={id}
       aria-label={ariaLabel}
       className={className ? `${size} ${className}` : size}
-      style={{ margin: 0, ...style }}
+      style={style}
     >
       {children}
     </As>

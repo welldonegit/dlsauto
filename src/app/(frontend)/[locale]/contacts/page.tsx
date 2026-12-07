@@ -12,7 +12,7 @@ import {
 } from '@/components/blocks/contacts'
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
-import { SectionHeading } from '@/components/ui/SectionHeading'
+import { PageHeading, SectionHeading } from '@/components/ui/SectionHeading'
 import { StatusDot } from '@/components/ui/StatusDot'
 import { Container, Section } from '@/components/ui/layout'
 import { JsonLd } from '@/components/seo/JsonLd'
@@ -111,12 +111,7 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
             <div className="grid grid-cols-1 items-stretch gap-[var(--space-32)] lg:grid-cols-2 wide:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] wide:gap-[var(--space-48)]">
               <div className="flex min-w-0 flex-col" style={{ gap: 'var(--space-32)' }}>
                 <div className="flex flex-col" style={{ gap: 'var(--space-16)' }}>
-                  <h1
-                    className="font-semibold text-28 md:text-32 lg:text-40"
-                    style={{ margin: 0, letterSpacing: '-0.02em' }}
-                  >
-                    Контакти
-                  </h1>
+                  <PageHeading>Контакти</PageHeading>
                   {zpStatus ? (
                     <p
                       style={{

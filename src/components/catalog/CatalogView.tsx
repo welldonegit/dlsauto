@@ -18,6 +18,7 @@ import { itemListJsonLd } from '@/lib/seo/jsonld'
 import type { Media, Model } from '@/payload-types'
 
 import { CatalogFilters, type BrandOpt } from './CatalogFilters'
+import { PageHeading } from '@/components/ui/SectionHeading'
 
 /**
  * Catalog listing (DLSCatalog) — server component. Reads the filter params,
@@ -310,7 +311,7 @@ export async function CatalogView({
             </>
           ) : null}
         </nav>
-        <h1 className="dls-cat-page__h1">{h1}</h1>
+        <PageHeading className="dls-cat-page__h1">{h1}</PageHeading>
         {carBannerLabel ? (
           <p className="dls-cat-page__carLine">
             Показуємо деталі на <strong>{carBannerLabel}</strong>

@@ -9,7 +9,7 @@ import type { Locale } from '@/i18n/config'
 import { addProductsToCart } from '@/lib/cartAdd'
 import type { CarInfo, FavoritesData } from '@/lib/favorites'
 import { useWishlistIds, wishlistClear, wishlistItems } from '@/lib/wishlist'
-import { SectionHeading } from '@/components/ui/SectionHeading'
+import { PageHeading, SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * «Обране» page (DLSFavorites). The wishlist lives in localStorage, so on mount we
@@ -89,10 +89,10 @@ export function Favorites({ locale }: { locale: Locale }) {
         </nav>
 
         <div className="dls-fav__head">
-          <h1 className="dls-fav__h1">
+          <PageHeading className="dls-fav__h1">
             Обране
             {!isEmpty ? <span className="dls-fav__count">{visible.length}</span> : null}
-          </h1>
+          </PageHeading>
           {!isEmpty ? (
             <div className="dls-fav__actions">
               <button type="button" onClick={addAll} className="dls-fav__addAll">

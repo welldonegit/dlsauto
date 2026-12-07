@@ -516,21 +516,7 @@
   }
   .dls-cat-page__h1 {
     margin: var(--space-16) 0 0;
-    font-size: var(--text-28);
-    line-height: 1.15;
-    font-weight: 600;
-    letter-spacing: -0.02em;
     color: var(--color-neutral-900);
-  }
-  @media (min-width: 768px) {
-    .dls-cat-page__h1 {
-      font-size: var(--text-32);
-    }
-  }
-  @media (min-width: 1280px) {
-    .dls-cat-page__h1 {
-      font-size: var(--text-40);
-    }
   }
   .dls-cat-page__carLine {
     margin: var(--space-12) 0 0;
@@ -2944,21 +2930,7 @@
     display: flex;
     align-items: baseline;
     gap: var(--space-12);
-    font-size: var(--text-28);
-    line-height: 1.15;
-    font-weight: 600;
-    letter-spacing: -0.02em;
     color: var(--color-neutral-900);
-  }
-  @media (min-width: 768px) {
-    .dls-fav__h1 {
-      font-size: var(--text-32);
-    }
-  }
-  @media (min-width: 1280px) {
-    .dls-fav__h1 {
-      font-size: var(--text-40);
-    }
   }
   .dls-fav__count {
     font-size: var(--text-18);
@@ -5039,10 +5011,6 @@
   }
   .dls-ok__h1 {
     margin: 0;
-    font-size: var(--text-32);
-    line-height: 1.15;
-    font-weight: 600;
-    letter-spacing: -0.02em;
   }
   .dls-ok__num {
     margin: 0;
@@ -5129,11 +5097,6 @@
     font-size: var(--text-16);
     font-weight: 600;
     color: var(--color-success);
-  }
-  @media (min-width: 768px) {
-    .dls-ok__h1 {
-      font-size: var(--text-40);
-    }
   }
 }
 

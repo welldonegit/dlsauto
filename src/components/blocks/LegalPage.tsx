@@ -2,6 +2,7 @@ import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { Container } from '@/components/ui/layout'
 import { RichTextNodes, splitLexicalSections, type LexRoot } from '@/components/ui/RichText'
 import type { Locale } from '@/i18n/config'
+import { PageHeading } from '@/components/ui/SectionHeading'
 
 /**
  * Shared layout for the two legal pages (STAGE_3A §2): breadcrumb, H1, "updated"
@@ -62,12 +63,9 @@ export function LegalPage({
       }}
     >
       <Breadcrumbs items={[{ label: labels.home, href: homeHref }, { label: title }]} />
-      <h1
-        className="text-28 font-semibold md:text-32 lg:text-40"
-        style={{ margin: 'var(--space-16) 0 0', letterSpacing: '-0.02em', textWrap: 'balance' }}
-      >
+      <PageHeading style={{ margin: 'var(--space-16) 0 0', textWrap: 'balance' }}>
         {title}
-      </h1>
+      </PageHeading>
       {updated ? (
         <p
           className="text-14"

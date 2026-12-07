@@ -6,6 +6,7 @@ import type { Media } from '@/payload-types'
 
 import type { BlockComponentProps } from './BlockRenderer'
 import { HeroCarPicker, type PickerBrand } from './HeroCarPicker'
+import { HEADING_SCALE } from '@/components/ui/SectionHeading'
 
 /**
  * Home first screen, variant B ("Перший екран B", Головна-B export). Two columns
@@ -120,12 +121,9 @@ export async function HeroBlock({
         <div className="flex min-w-0 flex-col items-start">
           <h1
             id="heroB-h1"
-            className="text-32 md:text-40 wide:text-d"
+            className={HEADING_SCALE.hero}
             style={{
               margin: 0,
-              lineHeight: 1.1,
-              fontWeight: 600,
-              letterSpacing: '-0.02em',
               color: 'var(--color-neutral-0)',
               textWrap: 'balance',
             }}

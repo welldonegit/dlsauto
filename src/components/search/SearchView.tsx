@@ -21,6 +21,7 @@ import type { Media, Model } from '@/payload-types'
 
 import { CatalogFilters, type BrandOpt } from '../catalog/CatalogFilters'
 import type { SearchSort } from '@/lib/search/order'
+import { PageHeading } from '@/components/ui/SectionHeading'
 
 /**
  * Search results page (DLSSearch) — the catalog listing with a search header
@@ -224,7 +225,7 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
           <span aria-hidden>/</span>
           <span aria-current="page">{dict.crumb}</span>
         </nav>
-        <h1 className="dls-cat-page__h1">{h1}</h1>
+        <PageHeading className="dls-cat-page__h1">{h1}</PageHeading>
         {total > 0 ? (
           <p className="dls-search__count">
             {dict.found} {partsLabel(total)}

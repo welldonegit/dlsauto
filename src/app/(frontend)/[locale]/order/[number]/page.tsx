@@ -14,6 +14,7 @@ import { DEFAULT_SCHEDULE } from '@/lib/hours'
 import { getOrderPaymentState } from '@/lib/order-payment'
 import { getPayloadClient } from '@/lib/payload'
 import { dispatchDay } from '@/lib/rules/shipping'
+import { PageHeading } from '@/components/ui/SectionHeading'
 
 /**
  * Order-accepted page `/order/<number>` (prompt §В, §Г noindex). Not in the
@@ -96,7 +97,7 @@ export default async function OrderAcceptedPage({
                 <path d="M20 6 9 17l-5-5" />
               </svg>
             </span>
-            <h1 className="dls-ok__h1">{dict.order.heading}</h1>
+            <PageHeading className="dls-ok__h1">{dict.order.heading}</PageHeading>
             <p className="dls-ok__num">
               {dict.order.numberLabel}: <b>{number}</b>
             </p>
