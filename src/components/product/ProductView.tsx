@@ -334,19 +334,22 @@ export function ProductView({
                 modelsByBrand={modelsByBrand}
               />
               <h1 className="dls-pd__title">{product.name}</h1>
-              {/* Article first, then OEM (owner 02.12): both copyable, each with
-                  its own toast; the flex-wrap row stacks them on narrow screens.
-                  No OEM → article alone. */}
-              <div className="dls-pd__oem">
-                <span>
-                  Артикул {product.sku}
+              {/* Article, then OEM — two tiles in a row (owner 07.12): label left,
+                  value right, copy button with its own toast. The article tile is
+                  emphasised (dark border, light fill); no OEM → the article alone;
+                  stacked on phones. Quick view keeps the text row. */}
+              <div className="dls-pd__ids">
+                <div className="dls-pd__id dls-pd__id--sku">
+                  <span className="dls-pd__idLabel">Артикул</span>
+                  <span className="dls-pd__idValue">{product.sku}</span>
                   <OemCopy value={product.sku} label="Артикул" />
-                </span>
+                </div>
                 {oem ? (
-                  <span>
-                    OEM {oem}
+                  <div className="dls-pd__id">
+                    <span className="dls-pd__idLabel">OEM</span>
+                    <span className="dls-pd__idValue">{oem}</span>
                     <OemCopy value={oem} label="OEM" />
-                  </span>
+                  </div>
                 ) : null}
               </div>
               <div className="dls-pd__plates">

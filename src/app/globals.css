@@ -2067,6 +2067,54 @@
     align-items: center;
     gap: var(--space-4);
   }
+  /* Article / OEM tiles on the product page (owner 07.12, departure from the
+     export's text row). Article: dark border + light fill (neutral tokens, no
+     primary); OEM: hairline border. One per row on phones. */
+  .dls-pd__ids {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-8);
+  }
+  @media (min-width: 768px) {
+    .dls-pd__ids {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .dls-pd__id {
+    min-width: 0;
+    min-height: var(--control-h-48);
+    box-sizing: border-box;
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    border: var(--border-hairline) solid var(--color-neutral-200);
+    border-radius: var(--radius-sm);
+    background: var(--color-neutral-white);
+  }
+  .dls-pd__id--sku {
+    border-color: var(--color-neutral-900);
+    background: var(--color-neutral-100);
+  }
+  .dls-pd__idLabel {
+    flex-shrink: 0;
+    font-size: var(--text-14);
+    line-height: var(--text-14--line-height);
+    color: var(--color-neutral-600);
+  }
+  .dls-pd__idValue {
+    flex: 1;
+    min-width: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-size: var(--text-16);
+    line-height: var(--text-16--line-height);
+    font-weight: 600;
+    color: var(--color-neutral-900);
+  }
+  .dls-pd__id .dls-pd-copy {
+    flex-shrink: 0;
+  }
   .dls-pd-copy {
     width: var(--control-h-32);
     height: var(--control-h-32);
