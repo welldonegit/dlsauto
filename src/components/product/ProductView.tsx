@@ -21,7 +21,7 @@ import { productImageAlt } from '@/lib/seo/templates'
 import type { Brand, Donor, Media, Model, PartType, Product } from '@/payload-types'
 
 import { ProductBuyActions } from './ProductBuyActions'
-import { ProductCarFit, type BrandOpt } from './ProductCarFit'
+import { ProductCarFit } from './ProductCarFit'
 import { CompatValue } from './ProductCompat'
 import { ProductDelivery, type DeliveryCopy } from './ProductDelivery'
 import { ProductGallery, type Slide } from './ProductGallery'
@@ -70,8 +70,6 @@ export function ProductView({
   showManualDescription,
   category,
   typeModelCrumb = null,
-  brands,
-  modelsByBrand,
   brandLogoById,
   delivery,
   prepaymentAmount,
@@ -89,8 +87,6 @@ export function ProductView({
   delivery: DeliveryCopy
   /** Prepayment amount (₴) for the bulky-part payment line (settings.payment.prepayment.amount). */
   prepaymentAmount?: number | null
-  brands: BrandOpt[]
-  modelsByBrand: Record<string, BrandOpt[]>
   brandLogoById: Map<number, string | null>
   locale: Locale
 }) {
@@ -135,10 +131,6 @@ export function ProductView({
     model && model.brand && typeof model.brand === 'object' ? (model.brand as Brand) : null
   const donorLabel = model ? `${brand ? brand.name + ' ' : ''}${modelShort(model)}`.trim() : ''
   const brandLogo = brand ? (brandLogoById.get(brand.id) ?? null) : null
-  const fitSlugs = [
-    ...(model?.slug ? [model.slug] : []),
-    ...(product.alsoFits ?? []).map((m) => (typeof m === 'object' ? (m as Model).slug : null)),
-  ].filter((s): s is string => !!s)
   // «Сумісність» (Р53): own model + every alsoFits model, no cap, de-duplicated.
   const compatModels = [
     ...(model ? [modelFull(model)] : []),
@@ -326,13 +318,7 @@ export function ProductView({
           <div className="dls-pd__panel">
             {/* head: brand/fit, title, OEM, stock */}
             <div className="dls-pd__head">
-              <ProductCarFit
-                brandLogo={brandLogo}
-                donorLabel={donorLabel}
-                fitSlugs={fitSlugs}
-                brands={brands}
-                modelsByBrand={modelsByBrand}
-              />
+              <ProductCarFit brandLogo={brandLogo} donorLabel={donorLabel} />
               <h1 className="dls-pd__title">{product.name}</h1>
               {/* Article, then OEM — two tiles in a row (owner 07.12): label left,
                   value right, copy button with its own toast. The article tile is

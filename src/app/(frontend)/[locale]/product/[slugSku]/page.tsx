@@ -4,12 +4,10 @@ import { notFound, permanentRedirect } from 'next/navigation'
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { ProductView } from '@/components/product/ProductView'
-import type { BrandOpt } from '@/components/product/ProductCarFit'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale, type Locale } from '@/i18n/config'
 import {
   getBrands,
-  getModelsGroupedByBrand,
   getPartTypeModelCount,
   getPickupPoints,
   getProductByPreviousSku,
@@ -138,19 +136,15 @@ export default async function ProductRoutePage({
     donorId: idOf(product.donor),
   }
 
-  const [pool, brandsRaw, modelsByBrand, settings, reviews, seo, pickupPoints] = await Promise.all([
+  const [pool, brandsRaw, settings, reviews, seo, pickupPoints] = await Promise.all([
     getRecoCandidates(recoIds, loc),
     getBrands(),
-    getModelsGroupedByBrand(loc),
     getSettings(loc),
     getReviewsForProduct(product.id),
     getSeo(loc),
     getPickupPoints(loc),
   ])
 
-  const brands: BrandOpt[] = brandsRaw
-    .filter((b) => b.slug && (modelsByBrand[b.slug as string]?.length ?? 0) > 0)
-    .map((b) => ({ slug: b.slug as string, name: b.name }))
   const brandLogoById = new Map(brandsRaw.map((b) => [b.id, logoColor(b.logoColor)]))
 
   const category =
@@ -228,8 +222,6 @@ export default async function ProductRoutePage({
         showManualDescription={showManual}
         category={cat}
         typeModelCrumb={typeModelCrumb}
-        brands={brands}
-        modelsByBrand={modelsByBrand}
         brandLogoById={brandLogoById}
         delivery={settings.delivery ?? null}
         prepaymentAmount={settings.payment?.prepayment?.amount ?? null}
