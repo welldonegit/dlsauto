@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/Button'
 import type { Locale } from '@/i18n/config'
 import { partsLabel } from '@/lib/rules'
+import { pickerHref } from '@/lib/search/pickerHref'
 import { clearSelectedCar, setSelectedCar } from '@/lib/selectedCar'
 
 /**
@@ -16,8 +17,8 @@ import { clearSelectedCar, setSelectedCar } from '@/lib/selectedCar'
  *
  * Deferred (stage 4): the part field's autocomplete — the field, focus state
  * and a debounced query are present, but the lookup is a stub that returns
- * nothing, so the suggestion list never opens. Submit routes to the real §8
- * catalog URL; those pages land in stage 3c.
+ * nothing, so the suggestion list never opens. Submit: a typed part → /search
+ * narrowed to the car, no part → the brand / model page (`pickerHref`).
  */
 
 export type PickerModel = { slug: string; label: string; partsCount: number }
@@ -72,14 +73,17 @@ export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; local
 
   const showSuggest = focus === 'part' && suggestions.length > 0
 
+  // Part typed → /search narrowed to the car; no part → the brand / model page
+  // (owner 07.12, `pickerHref`).
   const submit = () => {
     if (!hasBrand) return
-    const prefix = locale === 'uk' ? '' : '/ru'
-    let url = `${prefix}/brand/${brand}`
-    if (hasModel) url += `/${model}`
-    const q = query.trim()
-    if (q) url += `?q=${encodeURIComponent(q)}`
-    router.push(url)
+    const url = pickerHref({
+      prefix: locale === 'uk' ? '' : '/ru',
+      brand,
+      model: hasModel ? model : null,
+      query,
+    })
+    if (url) router.push(url)
   }
 
   const fieldWrap = 'flex flex-col gap-[var(--space-8)]'
