@@ -57,7 +57,6 @@ export async function favoritesData(
     more = prods
       .map((p) => toProductCardData(p, locale, brandLogo))
       .filter((c) => !owned.has(c.id))
-      .map((c) => ({ ...c, fits: true }))
       .slice(0, 12)
 
     const mRes = await payload.find({

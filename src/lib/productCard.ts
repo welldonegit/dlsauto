@@ -152,7 +152,6 @@ export function toProductCardData(
     receivedAt: p.receivedAt ?? null,
     pinnedNew: !!p.pinnedNew,
     popular: false, // top by salesCount — enabled in stage 6 (0 for now)
-    fits: false, // "Підходить на ваше авто" — wired when the car cookie exists
     photos: photos.length ? photos : [''],
     city: pickup?.name ?? '',
     specs: displaySpecRows(p),

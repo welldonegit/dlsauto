@@ -9,7 +9,6 @@ import { getDictionary } from '@/i18n/dictionaries'
 import { addProductToCart } from '@/lib/cartAdd'
 import { productImageSrc } from '@/lib/product-image'
 import { condTextToShow, hasRichText, showManualDescription } from '@/lib/description'
-import { useSelectedCar } from '@/lib/selectedCar'
 import { useWishlisted } from '@/lib/wishlist'
 import { toggleWishlist } from '@/lib/wishlistToggle'
 
@@ -63,7 +62,6 @@ export function QuickView({
   const closeRef = useRef<HTMLButtonElement>(null)
 
   const fav = useWishlisted(data.id)
-  const car = useSelectedCar()
 
   // viewport width → device
   useEffect(() => {
@@ -146,7 +144,6 @@ export function QuickView({
   const qvImg = productImageSrc(slide.type === 'photo' ? slide.src : null, 'gallery')
   const go = (n: number) => setIdx(((n % total) + total) % total)
 
-  const fits = !!data.fits || (!!car && !!data.modelSlug && car.slug === data.modelSlug)
   // Availability (Р39, owner 26.11): closed (sold/reserved) → «В кошик» inactive + status label.
   const avail = data.availability ?? (data.status === 'sold' ? 'sold' : 'in_stock')
   const closed = avail !== 'in_stock'
@@ -409,46 +406,28 @@ export function QuickView({
               }}
             >
               <div className="flex flex-wrap items-center" style={{ gap: 'var(--space-8)' }}>
-                {fits ? (
-                  <Pill tint>
-                    <svg
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                      style={iconStyle('14', 'var(--color-success)')}
-                    >
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="m9 12 2 2 4-4" />
-                    </svg>
-                    <span
-                      className="text-13"
-                      style={{ fontWeight: 500, color: 'var(--color-success)' }}
-                    >
-                      Підходить на ваше авто
-                    </span>
-                  </Pill>
-                ) : (
-                  <Pill title={data.model}>
-                    {data.brandLogo ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- small brand mark
-                      <img
-                        src={data.brandLogo}
-                        alt=""
-                        className="block shrink-0"
-                        style={{
-                          width: 'var(--icon-16)',
-                          height: 'var(--icon-16)',
-                          objectFit: 'contain',
-                        }}
-                      />
-                    ) : null}
-                    <span
-                      className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-13"
-                      style={{ color: 'var(--color-neutral-600)' }}
-                    >
-                      {data.model}
-                    </span>
-                  </Pill>
-                )}
+                {/* always the donor pill — no «Підходить на ваше авто» (owner 07.12) */}
+                <Pill title={data.model}>
+                  {data.brandLogo ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- small brand mark
+                    <img
+                      src={data.brandLogo}
+                      alt=""
+                      className="block shrink-0"
+                      style={{
+                        width: 'var(--icon-16)',
+                        height: 'var(--icon-16)',
+                        objectFit: 'contain',
+                      }}
+                    />
+                  ) : null}
+                  <span
+                    className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-13"
+                    style={{ color: 'var(--color-neutral-600)' }}
+                  >
+                    {data.model}
+                  </span>
+                </Pill>
               </div>
 
               <h2
@@ -797,15 +776,7 @@ function GalleryArrow({
   )
 }
 
-function Pill({
-  title,
-  tint,
-  children,
-}: {
-  title?: string
-  tint?: boolean
-  children: React.ReactNode
-}) {
+function Pill({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <span
       title={title}
@@ -814,7 +785,7 @@ function Pill({
         padding: 'var(--space-4) var(--space-8) var(--space-4) 0.375rem',
         gap: '0.375rem',
         borderRadius: 'var(--radius-sm)',
-        background: tint ? 'var(--color-success-tint)' : 'var(--color-neutral-100)',
+        background: 'var(--color-neutral-100)',
       }}
     >
       {children}

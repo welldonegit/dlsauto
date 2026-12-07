@@ -5,8 +5,9 @@ import { useSyncExternalStore } from 'react'
 /**
  * Selected car ("моє авто") — the model the visitor picked in the hero car
  * selector (PROJECT_CONTEXT §3). Stored in a cookie so it survives reloads;
- * drives the "Підходить на ваше авто" pill on cards and the "Показуємо новинки
- * на …" filter in New Arrivals. Reactive via the hooks below.
+ * drives the "Показуємо новинки на …" filter in New Arrivals (the «Підходить на
+ * ваше авто» pill is off on cards, quick view and the product page — owner
+ * 07.12). Reactive via the hooks below.
  *
  * SSR renders no car (the empty server snapshot), matching the first client
  * paint, so there is no hydration mismatch; the cookie is read right after.

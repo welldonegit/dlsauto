@@ -8,7 +8,6 @@ import { addProductToCart } from '@/lib/cartAdd'
 import { productImageSrc } from '@/lib/product-image'
 import { openQuickView } from '@/lib/quickView'
 import { isNew } from '@/lib/rules/isNew'
-import { useSelectedCar } from '@/lib/selectedCar'
 import { useWishlisted } from '@/lib/wishlist'
 import { toggleWishlist } from '@/lib/wishlistToggle'
 import type { Product } from '@/payload-types'
@@ -22,7 +21,8 @@ import type { Product } from '@/payload-types'
  *
  * States (all from data): in_stock · discount (−N% badge, struck price, red
  * price) · featured (running conic frame) · new («Нове») · popular · sold (dimmed, "Продано",
- * "Знайти схожу") · fits ("Підходить на ваше авто" replaces the donor pill).
+ * "Знайти схожу"). The donor pill never turns into «Підходить на ваше авто»
+ * (owner 07.12).
  *
  * Behaviours per stage 3b: heart → localStorage wishlist (header badge); cart →
  * toast "Кошик — етап 5" (cart is stage 5); quick-view → opens the QuickView
@@ -46,7 +46,7 @@ export type ProductCardData = {
   discountPercent?: number | null
   /** Donor/model label shown in the pill (e.g. "Ranger 2006–2012"). */
   model: string
-  /** Model slug — matched against the selected car to show the "fits" pill. */
+  /** Primary model slug (the «Нові надходження» car filter matches on it). */
   modelSlug?: string | null
   /** All compatible models (own model + alsoFits) for the «Сумісність» line (Р53). */
   compat?: string[]
@@ -62,7 +62,6 @@ export type ProductCardData = {
   receivedAt?: string | null
   pinnedNew?: boolean
   popular?: boolean
-  fits?: boolean
   photos: string[]
   city: string
   specs: { k: string; v: string }[]
@@ -107,9 +106,6 @@ export function ProductCard({
   const touch = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
   const fav = useWishlisted(data.id)
-  const car = useSelectedCar()
-  // "Підходить на ваше авто" when the chosen car matches this part's model.
-  const fits = !!data.fits || (!!car && !!data.modelSlug && car.slug === data.modelSlug)
 
   const avail = data.availability ?? (data.status === 'sold' ? 'sold' : 'in_stock')
   const sold = avail === 'sold'
@@ -285,31 +281,9 @@ export function ProductCard({
           ) : null}
         </div>
 
-        {/* fit / donor pill */}
-        {fits ? (
-          <Pill>
-            <svg
-              viewBox="0 0 24 24"
-              width="14"
-              height="14"
-              aria-hidden="true"
-              style={{
-                width: '0.875rem',
-                height: '0.875rem',
-                flexShrink: 0,
-                fill: 'none',
-                stroke: 'var(--color-success)',
-                strokeWidth: 2,
-                strokeLinecap: 'round',
-                strokeLinejoin: 'round',
-              }}
-            >
-              <circle cx="12" cy="12" r="10" />
-              <path d="m9 12 2 2 4-4" />
-            </svg>
-            <PillText>Підходить на ваше авто</PillText>
-          </Pill>
-        ) : data.model ? (
+        {/* donor pill — always «модель роки» with the brand logo; the «Підходить
+            на ваше авто» variant is removed (owner 07.12) */}
+        {data.model ? (
           <Pill title={data.model}>
             {data.brandLogo ? (
               // eslint-disable-next-line @next/next/no-img-element -- small brand mark

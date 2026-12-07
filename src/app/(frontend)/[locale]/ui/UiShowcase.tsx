@@ -669,7 +669,6 @@ const PRODUCT_SAMPLES: { label: string; data: ProductCardData; fullCart?: boolea
     label: 'Знижка + бігуча рамка',
     data: { ...baseSample, id: 'ui-promo', discountPercent: 20, featured: true },
   },
-  { label: 'Підходить на авто', data: { ...baseSample, id: 'ui-fits', fits: true } },
   { label: 'Продано', data: { ...baseSample, id: 'ui-sold', status: 'sold' } },
   { label: 'Повна кнопка', data: { ...baseSample, id: 'ui-full' }, fullCart: true },
 ]
@@ -691,5 +690,4 @@ const qvBase: ProductCardData = {
 const QUICK_VIEW_SAMPLES: { label: string; data: ProductCardData }[] = [
   { label: 'В наявності', data: { ...qvBase, id: 'qv-in-stock' } },
   { label: 'Зі знижкою', data: { ...qvBase, id: 'qv-promo', discountPercent: 20 } },
-  { label: 'Підходить на авто', data: { ...qvBase, id: 'qv-fits', fits: true } },
 ]

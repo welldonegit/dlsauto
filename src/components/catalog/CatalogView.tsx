@@ -208,9 +208,7 @@ export async function CatalogView({
           : model.brand
         : null
     const brandLogo = brandId != null ? (logoByBrand.get(brandId) ?? null) : null
-    const also = (p.alsoFits ?? []).map((m) => (typeof m === 'object' ? (m as Model).slug : null))
-    const fits = !!carSlug && (data.modelSlug === carSlug || also.includes(carSlug))
-    return { ...data, brandLogo, fits }
+    return { ...data, brandLogo }
   })
 
   const facets = categoryFacets.map((f) => ({ value: f.slug, label: f.name, count: f.count }))
