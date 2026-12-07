@@ -2287,7 +2287,7 @@
   .dls-pd__h2 {
     margin: 0;
     font-size: var(--text-15);
-    line-height: var(--text-15--line-height);
+    line-height: 1.375rem; /* 22px — DLSProduct pd-cond/pd-del/pd-pay/pd-with */
     font-weight: 600;
     color: var(--color-neutral-900);
   }
