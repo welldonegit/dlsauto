@@ -967,9 +967,13 @@
   .dls-cat__priceInput:focus {
     border-color: var(--color-neutral-900);
   }
+  /* The track is inset by the thumb radius so a thumb at either end stays whole
+     inside the panel (its edge meets the price inputs' edge). The export lets
+     half a thumb spill past the accordion's overflow clip — owner 07.12 chose
+     the shorter track; inputs and the min/max captions keep the full width. */
   .dls-cat__track {
     position: relative;
-    margin-top: var(--space-16);
+    margin: var(--space-16) calc(var(--icon-20) / 2) 0;
     height: var(--space-24);
     touch-action: none;
     cursor: pointer;
