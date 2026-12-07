@@ -3721,9 +3721,6 @@
     background: var(--color-neutral-100);
     box-shadow: inset 0 0 0 var(--border-hairline) var(--color-neutral-200);
     text-decoration: none;
-    transition:
-      transform 280ms var(--ease-brand),
-      box-shadow 280ms var(--ease-brand);
   }
   @media (min-width: 768px) {
     .dls-hot__card {
@@ -3735,10 +3732,7 @@
       flex-basis: calc(25% - 18px);
     }
   }
-  .dls-hot__card:hover {
-    transform: translateY(-0.25rem);
-    box-shadow: var(--shadow-md);
-  }
+  /* no hover lift on banners (owner 07.12) */
   .dls-hot__img {
     width: 100%;
     height: 100%;
