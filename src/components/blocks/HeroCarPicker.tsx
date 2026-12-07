@@ -234,8 +234,8 @@ export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; local
                 const slug = e.target.value
                 setModel(slug)
                 setQuery('')
-                // Picking a model sets "моє авто" (cookie) so cards below show
-                // "Підходить на ваше авто"; clearing it removes the selection.
+                // Picking a model sets "моє авто" (cookie, personal blocks only);
+                // clearing it removes the selection.
                 const picked = models.find((m) => m.slug === slug)
                 if (picked && brandObj) {
                   setSelectedCar({ slug, label: `${brandObj.name} ${picked.label}` })
