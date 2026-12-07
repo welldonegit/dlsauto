@@ -31,6 +31,7 @@ import * as migration_20261207_134640_hero_mobile_background from './20261207_13
 import * as migration_20261207_180321_leads_service_types from './20261207_180321_leads_service_types';
 import * as migration_20261207_180833_hot_offers_open_dialog from './20261207_180833_hot_offers_open_dialog';
 import * as migration_20261207_182411_what_else_open_dialog from './20261207_182411_what_else_open_dialog';
+import * as migration_20261207_191120_pickup_map_embed from './20261207_191120_pickup_map_embed';
 
 export const migrations = [
   {
@@ -196,6 +197,11 @@ export const migrations = [
   {
     up: migration_20261207_182411_what_else_open_dialog.up,
     down: migration_20261207_182411_what_else_open_dialog.down,
-    name: '20261207_182411_what_else_open_dialog'
+    name: '20261207_182411_what_else_open_dialog',
+  },
+  {
+    up: migration_20261207_191120_pickup_map_embed.up,
+    down: migration_20261207_191120_pickup_map_embed.down,
+    name: '20261207_191120_pickup_map_embed'
   },
 ];

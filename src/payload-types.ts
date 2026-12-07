@@ -606,6 +606,10 @@ export interface PickupPoint {
     lat?: number | null;
     lng?: number | null;
   };
+  /**
+   * Google Карти → знайти адресу → «Поділитися» → «Вбудувати карту» → скопіювати. Можна вставити весь код <iframe …> — збережеться лише посилання (https://www.google.com/maps/embed?…). Порожньо — на «Контактах» заглушка.
+   */
+  mapEmbedUrl?: string | null;
   isDefault?: boolean | null;
   /**
    * Лише опубліковані пункти видно на сайті. Дніпро — ще не працює (01.12).
@@ -1504,6 +1508,7 @@ export interface PickupPointsSelect<T extends boolean = true> {
         lat?: T;
         lng?: T;
       };
+  mapEmbedUrl?: T;
   isDefault?: T;
   published?: T;
   updatedAt?: T;

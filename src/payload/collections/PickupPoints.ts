@@ -1,10 +1,12 @@
 import type { CollectionConfig } from 'payload'
 
+import { parseMapEmbed } from '@/lib/maps-embed'
+
 import { anyone, isAdmin } from '../access'
 
 /**
- * Pickup points (DEV_CONTEXT §4): name, address, schedule, mapCoords, phone,
- * isDefault, published. `schedule` is structured (weekday range + open/close
+ * Pickup points (DEV_CONTEXT §4): name, address, schedule, mapCoords, mapEmbedUrl,
+ * phone, isDefault, published. `schedule` is structured (weekday range + open/close
  * hour) so the "Зараз відкрито" status can be computed in Europe/Kyiv
  * (src/lib/hours). Scales to N points. Only `published` points are shown on the
  * site (`getPickupPoints`); Дніпро is unpublished — planned, not operating yet
@@ -90,6 +92,31 @@ export const PickupPoints: CollectionConfig = {
           ],
         },
       ],
+    },
+    {
+      // Batch 14 (owner 07.12): keyless Google Maps embed on «Контакти». A whole
+      // «Вбудувати карту» iframe code is reduced to its src; other links refused.
+      name: 'mapEmbedUrl',
+      type: 'text',
+      label: 'Карта Google (посилання для вбудовування)',
+      admin: {
+        description:
+          'Google Карти → знайти адресу → «Поділитися» → «Вбудувати карту» → скопіювати. ' +
+          'Можна вставити весь код <iframe …> — збережеться лише посилання ' +
+          '(https://www.google.com/maps/embed?…). Порожньо — на «Контактах» заглушка.',
+      },
+      hooks: {
+        beforeValidate: [
+          ({ value }) => {
+            const r = parseMapEmbed(value)
+            // a refused value is kept as typed so `validate` can report it
+            return r.ok ? r.url : value
+          },
+        ],
+      },
+      validate: (value: unknown) =>
+        parseMapEmbed(value).ok ||
+        'Потрібне посилання для вбудовування Google Карт: https://www.google.com/maps/embed?… або код <iframe …> з ним.',
     },
     {
       name: 'isDefault',
