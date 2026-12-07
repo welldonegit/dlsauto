@@ -1565,12 +1565,13 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
   }
-  /* Gallery 4 : panel 5 (owner 07.12, departure from the export's 55 : 45): the
-     1:1 main photo is ~520px on 1280 (content 1216 − gap 48 → 519) and stays
-     under 600 at the 1376 container cap (590); the panel takes the rest. */
+  /* Gallery and panel share the width equally (owner 07.12, batch 12; was 4 : 5,
+     departure from the export's 55 : 45). No separate photo cap: the 1:1 main
+     photo side = the column width — 584 on 1280 (content 1216 − gap 48, / 2),
+     664 at the 1376 container cap. */
   @media (min-width: 1280px) {
     .dls-pd__layout {
-      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       column-gap: var(--space-48);
     }
   }
