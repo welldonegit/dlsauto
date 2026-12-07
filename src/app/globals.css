@@ -1970,10 +1970,9 @@
     gap: var(--space-4);
   }
   /* Article / OEM tiles on the product page (owner 07.12, departure from the
-     export's text row). Both the same: no border, primary-tint fill (8 %, the
-     secondary-button hover) — owner 07.12, batch 12, a deliberate exception to
-     the «where primary is allowed» rule. Value 18 semibold, dark. One per row
-     on phones. */
+     export's text row). Both the same: no border, white fill and radius of the
+     buy card (owner 07.12, batch 15; was the primary 8 % tint). Value 18
+     semibold, dark. One per row on phones. */
   .dls-pd__ids {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1992,8 +1991,8 @@
     display: flex;
     align-items: center;
     gap: var(--space-8);
-    border-radius: var(--radius-sm);
-    background: var(--color-primary-tint);
+    border-radius: var(--radius-lg);
+    background: var(--color-neutral-white);
   }
   .dls-pd__idLabel {
     flex-shrink: 0;

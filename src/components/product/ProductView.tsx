@@ -321,7 +321,7 @@ export function ProductView({
               <h1 className="dls-pd__title">{product.name}</h1>
               {/* Article, then OEM — two tiles in a row (owner 07.12): label left,
                   value right, copy button with its own toast. The article tile is
-                  emphasised (dark border, light fill); no OEM → the article alone;
+                  same white tile as the buy card (batch 15); no OEM → the article alone;
                   stacked on phones. Quick view keeps the text row. */}
               <div className="dls-pd__ids">
                 <div className="dls-pd__id dls-pd__id--sku">
