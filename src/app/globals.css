@@ -2023,7 +2023,7 @@
     border: none;
     border-radius: var(--radius-xs);
     background: transparent;
-    color: var(--color-neutral-600);
+    color: var(--color-primary); /* owner 07.12, batch 15 — tiles and quick view */
     cursor: pointer;
     transition:
       background 150ms ease-out,
