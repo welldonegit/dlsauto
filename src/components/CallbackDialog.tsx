@@ -42,6 +42,9 @@ export function CallbackDialog({
 }) {
   const [shown, setShown] = useState(false)
   const [mobile, setMobile] = useState(false)
+  // bumped on every open: remounts the fields so the floating «Ім'я» label resets
+  // too (TextField keeps its own `filled` state) — as in the service dialog
+  const [round, setRound] = useState(0)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [phoneError, setPhoneError] = useState('')
@@ -69,6 +72,7 @@ export function CallbackDialog({
   useEffect(() => {
     if (!open) return
     const id = requestAnimationFrame(() => {
+      setRound((r) => r + 1)
       setName('')
       setPhone('')
       setPhoneError('')
@@ -280,6 +284,7 @@ export function CallbackDialog({
               на ваше авто.
             </p>
             <form
+              key={round}
               noValidate
               onSubmit={onSubmit}
               className="flex flex-col"
