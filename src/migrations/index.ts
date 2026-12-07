@@ -27,6 +27,7 @@ import * as migration_20261203_122910_desc_name_fallback from './20261203_122910
 import * as migration_20261203_161022_feeds_global from './20261203_161022_feeds_global';
 import * as migration_20261203_203829_keycrm_sync_fields from './20261203_203829_keycrm_sync_fields';
 import * as migration_20261206_140516_language_switcher from './20261206_140516_language_switcher';
+import * as migration_20261207_134640_hero_mobile_background from './20261207_134640_hero_mobile_background';
 
 export const migrations = [
   {
@@ -172,6 +173,11 @@ export const migrations = [
   {
     up: migration_20261206_140516_language_switcher.up,
     down: migration_20261206_140516_language_switcher.down,
-    name: '20261206_140516_language_switcher'
+    name: '20261206_140516_language_switcher',
+  },
+  {
+    up: migration_20261207_134640_hero_mobile_background.up,
+    down: migration_20261207_134640_hero_mobile_background.down,
+    name: '20261207_134640_hero_mobile_background'
   },
 ];

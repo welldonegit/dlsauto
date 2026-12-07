@@ -660,6 +660,10 @@ export interface Page {
             subheading?: string | null;
             background?: (number | null) | Media;
             /**
+             * Необовʼязково. На телефонах (ширина до 768 px) показується замість фонового фото. Порожнє — фонове фото на всіх ширинах.
+             */
+            mobileBackground?: (number | null) | Media;
+            /**
              * Чотири плитки під лідом у варіанті B.
              */
             tiles?:
@@ -1567,6 +1571,7 @@ export interface PagesSelect<T extends boolean = true> {
               heading?: T;
               subheading?: T;
               background?: T;
+              mobileBackground?: T;
               tiles?:
                 | T
                 | {

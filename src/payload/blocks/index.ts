@@ -59,6 +59,16 @@ export const heroBlock: Block = {
     area('subheading', 'Підзаголовок'),
     { name: 'background', type: 'upload', relationTo: 'media', label: 'Фонове фото' },
     {
+      name: 'mobileBackground',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Фото для мобільного (вертикальне)',
+      admin: {
+        description:
+          'Необовʼязково. На телефонах (ширина до 768 px) показується замість фонового фото. Порожнє — фонове фото на всіх ширинах.',
+      },
+    },
+    {
       name: 'tiles',
       type: 'array',
       label: 'Плитки довіри (варіант B)',

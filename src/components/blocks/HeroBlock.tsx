@@ -1,4 +1,4 @@
-import { MediaImage } from '@/components/ui/MediaImage'
+import { ArtDirectedMediaImage } from '@/components/ui/MediaImage'
 import { Container } from '@/components/ui/layout'
 import { getBrands, getModelsByBrand } from '@/lib/data'
 import { modelLabel } from '@/lib/rules'
@@ -16,7 +16,8 @@ import { HeroCarPicker, type PickerBrand } from './HeroCarPicker'
  * nothing.
  *
  * Brands and their models (with in-stock part counts) come from Payload. Texts
- * and the four tiles come from the block.
+ * and the four tiles come from the block. An optional `mobileBackground` replaces
+ * the photo below 768 px (only one of the two is fetched and preloaded).
  */
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -58,6 +59,7 @@ export async function HeroBlock({
   heading,
   subheading,
   background,
+  mobileBackground,
   tiles,
   locale,
 }: BlockComponentProps<'hero'>) {
@@ -92,8 +94,12 @@ export async function HeroBlock({
         className="pointer-events-none absolute inset-0"
         style={{ zIndex: -1 }}
       >
-        <MediaImage
+        {/* Optional vertical photo for phones (< md, where the tiles go 2×2) —
+            owner 07.12; empty → `background` on every width, as before. */}
+        <ArtDirectedMediaImage
           media={background}
+          narrow={mobileBackground}
+          narrowQuery="(max-width: 767px)"
           size="gallery"
           alt=""
           priority
