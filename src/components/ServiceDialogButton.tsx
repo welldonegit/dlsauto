@@ -13,17 +13,21 @@ export function ServiceDialogButton({
   variant,
   className,
   style,
+  ariaLabel,
   children,
 }: {
   variant: ServiceVariant
   className?: string
   style?: CSSProperties
+  /** For icon-only openers (the «Що ще ми робимо» card arrow). */
+  ariaLabel?: string
   children: ReactNode
 }) {
   return (
     <button
       type="button"
       aria-haspopup="dialog"
+      aria-label={ariaLabel}
       onClick={() => openServiceDialog(variant)}
       className={className}
       style={style}

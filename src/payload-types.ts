@@ -867,6 +867,10 @@ export interface Page {
                   text?: string | null;
                   image?: (number | null) | Media;
                   link?: string | null;
+                  /**
+                   * Необовʼязково. Вибрано — клік по стрілці картки відкриває вікно заявки, посилання не діє.
+                   */
+                  openDialog?: ('sto' | 'fuel' | 'buyout' | 'car-order') | null;
                   id?: string | null;
                 }[]
               | null;
@@ -1767,6 +1771,7 @@ export interface PagesSelect<T extends boolean = true> {
                     text?: T;
                     image?: T;
                     link?: T;
+                    openDialog?: T;
                     id?: T;
                   };
               id?: T;

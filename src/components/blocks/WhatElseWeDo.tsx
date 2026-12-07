@@ -1,7 +1,11 @@
 import Link from 'next/link'
+import type { CSSProperties } from 'react'
+
+import { ServiceDialogButton } from '@/components/ServiceDialogButton'
 
 import { Container } from '@/components/ui/layout'
 import { MediaImage, type MediaLike } from '@/components/ui/MediaImage'
+import { type ServiceVariant, isServiceVariant } from '@/lib/service-dialog'
 
 import type { BlockComponentProps } from './BlockRenderer'
 import { SectionHeading } from '@/components/ui/SectionHeading'
@@ -12,9 +16,27 @@ import { SectionHeading } from '@/components/ui/SectionHeading'
  * .dls-svc-card utility). Each card: cover photo + bottom-left title; a
  * description that reveals on hover (always visible on touch / below lg) and a
  * round arrow link that turns red and rotates on hover. Texts/media from the
- * block. CSS-only interactions → server component.
+ * block. CSS-only interactions → server component. A card with «Відкривати
+ * вікно заявки» set (STAGE_WALK_11) gets the same arrow as a button that opens
+ * that service dialog; its link is ignored.
  */
-type Card = { title: string; text: string; image: MediaLike; link: string }
+type Card = {
+  title: string
+  text: string
+  image: MediaLike
+  link: string
+  dialog: ServiceVariant | null
+}
+
+const ARROW_CLASS =
+  'absolute right-[var(--space-16)] bottom-[var(--space-16)] flex items-center justify-center transition-colors duration-300 md:right-[var(--space-24)] md:bottom-[var(--space-24)] lg:group-hover:bg-[var(--color-primary)] lg:group-hover:text-[var(--color-neutral-0)]'
+const ARROW_STYLE: CSSProperties = {
+  width: 'var(--control-h-48)',
+  height: 'var(--control-h-48)',
+  borderRadius: 'var(--radius-full)',
+  background: 'var(--color-neutral-0)',
+  color: 'var(--color-neutral-900)',
+}
 
 export function WhatElseWeDo({
   heading,
@@ -27,6 +49,7 @@ export function WhatElseWeDo({
     text: c.text ?? '',
     image: c.image,
     link: c.link ?? '#',
+    dialog: isServiceVariant(c.openDialog) ? c.openDialog : null,
   }))
   if (!wideImage && !list.length) return null
 
@@ -140,38 +163,49 @@ export function WhatElseWeDo({
                     </div>
                   ) : null}
                 </div>
-                {/* arrow link */}
-                <Link
-                  href={c.link}
-                  aria-label={c.title}
-                  className="absolute right-[var(--space-16)] bottom-[var(--space-16)] flex items-center justify-center transition-colors duration-300 md:right-[var(--space-24)] md:bottom-[var(--space-24)] lg:group-hover:bg-[var(--color-primary)] lg:group-hover:text-[var(--color-neutral-0)]"
-                  style={{
-                    width: 'var(--control-h-48)',
-                    height: 'var(--control-h-48)',
-                    borderRadius: 'var(--radius-full)',
-                    background: 'var(--color-neutral-0)',
-                    color: 'var(--color-neutral-900)',
-                  }}
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="transition-transform duration-300 lg:group-hover:-rotate-45"
-                    style={{ width: 'var(--icon-20)', height: 'var(--icon-20)' }}
+                {/* arrow — a link, or a button opening the service dialog */}
+                {c.dialog ? (
+                  <ServiceDialogButton
+                    variant={c.dialog}
+                    ariaLabel={c.title}
+                    className={`${ARROW_CLASS} cursor-pointer`}
+                    style={ARROW_STYLE}
                   >
-                    <path d="M5 12H19M13 6L19 12L13 18" />
-                  </svg>
-                </Link>
+                    <ArrowGlyph />
+                  </ServiceDialogButton>
+                ) : (
+                  <Link
+                    href={c.link}
+                    aria-label={c.title}
+                    className={ARROW_CLASS}
+                    style={ARROW_STYLE}
+                  >
+                    <ArrowGlyph />
+                  </Link>
+                )}
               </article>
             ))}
           </div>
         ) : null}
       </Container>
     </section>
+  )
+}
+
+function ArrowGlyph() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="transition-transform duration-300 lg:group-hover:-rotate-45"
+      style={{ width: 'var(--icon-20)', height: 'var(--icon-20)' }}
+    >
+      <path d="M5 12H19M13 6L19 12L13 18" />
+    </svg>
   )
 }
