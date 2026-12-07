@@ -486,10 +486,18 @@ export type CatalogParams = {
   locale?: Locale
 }
 export type CatalogFacet = { slug: string; name: string; count: number }
+/** In-stock count per `conditionLabel` value in the current results (only values with products). */
+export type ConditionFacet = { value: string; count: number }
 export type CatalogResult = {
   products: Product[]
   total: number
   categoryFacets: CatalogFacet[]
+  /**
+   * «Стан» facet (owner 07.12): products per condition among the current results
+   * with every filter except «Стан» itself — the same rule as the category facet,
+   * which leaves out its own group. Only values that have products.
+   */
+  conditionFacets: ConditionFacet[]
   /** Any product in the base set has an inspection video → show the «З відео перевірки» facet. */
   hasVideo: boolean
 }
@@ -554,30 +562,60 @@ export type FacetPassDoc = {
   id: number
   category?: number | { id: number } | null
   photos?: (number | { id: number } | null)[] | null
+  conditionLabel?: string | null
+}
+
+/** Narrowing the facet pass leaves off its query (each facet drops only its own group). */
+export type FacetPassFilters = {
+  conditions?: string[] // «Стан» values — narrows the category facet and the video set
+  categoryIds?: ReadonlySet<number> | null // selected categories — narrows the «Стан» facet
+  video?: boolean // «З відео перевірки» — narrows the «Стан» facet
 }
 
 /**
- * Category facet counts + the ids of products with an inspection video, from the
- * catalog's base pass (ids only). A product has a video when one of its photo
- * media ids is a video (`videoMediaIds`) — the same rule as `hasVideoPhoto` on
- * populated photos.
+ * Category facet counts, the ids of products with an inspection video and the
+ * «Стан» counts, from one base pass (ids only) that carries every filter except
+ * category, video and «Стан». A product has a video when one of its photo media
+ * ids is a video (`videoMediaIds`) — the same rule as `hasVideoPhoto` on
+ * populated photos. Each facet counts the products that pass every OTHER filter:
+ * categories over the «Стан» selection (as before, when «Стан» sat in the base
+ * query), «Стан» over the category + video selection.
  */
 export function catalogFacetPass(
   docs: FacetPassDoc[],
   videoMediaIds: ReadonlySet<number>,
-): { facetMap: Map<number, number>; videoIds: number[] } {
+  filters: FacetPassFilters = {},
+): { facetMap: Map<number, number>; videoIds: number[]; conditionCounts: Map<string, number> } {
+  const conds = filters.conditions?.length ? new Set(filters.conditions) : null
+  const catIds = filters.categoryIds ?? null
   const facetMap = new Map<number, number>()
   const videoIds: number[] = []
+  const conditionCounts = new Map<string, number>()
   for (const d of docs) {
     const c = typeof d.category === 'object' ? d.category?.id : d.category
-    if (c != null) facetMap.set(c, (facetMap.get(c) ?? 0) + 1)
     const hasVideo = (d.photos ?? []).some((ph) => {
       const id = ph != null && typeof ph === 'object' ? ph.id : ph
       return id != null && videoMediaIds.has(id)
     })
-    if (hasVideo) videoIds.push(d.id)
+    const passesCond = !conds || (d.conditionLabel != null && conds.has(d.conditionLabel))
+    if (passesCond) {
+      if (c != null) facetMap.set(c, (facetMap.get(c) ?? 0) + 1)
+      if (hasVideo) videoIds.push(d.id)
+    }
+    const passesCat = !catIds || (c != null && catIds.has(c))
+    if (passesCat && (!filters.video || hasVideo) && d.conditionLabel) {
+      conditionCounts.set(d.conditionLabel, (conditionCounts.get(d.conditionLabel) ?? 0) + 1)
+    }
   }
-  return { facetMap, videoIds }
+  return { facetMap, videoIds, conditionCounts }
+}
+
+/** Condition counts → facet list (only values with products), in a stable order. */
+export function toConditionFacets(counts: ReadonlyMap<string, number>): ConditionFacet[] {
+  return [...counts.entries()]
+    .filter(([, n]) => n > 0)
+    .map(([value, count]) => ({ value, count }))
+    .sort((a, b) => a.value.localeCompare(b.value))
 }
 
 /** Ids of all video media (mp4 among product photos, Р14) — a handful of rows. */
@@ -603,40 +641,55 @@ export const getCatalog = cachedRead(
     const baseAnd = catalogWhere(p)
     const limit = p.limit ?? 20
 
-    // One pass over the base-filtered set (no category filter) gives the category
-    // facet counts in memory — far cheaper than a count query per category — and
-    // the set of products that carry an inspection video. Video lives as an mp4
-    // among `photos` (no queryable field, Р14). The pass reads ids only (depth 0):
-    // populating every photo of ~1100 parts was most of a cold catalog request
-    // (render audit 06.12, 1.4 s); the video media ids come from one small query.
-    const [baseList, videoMedia] = await Promise.all([
+    // One pass over the base-filtered set (no category, video or «Стан» filter)
+    // gives the category and «Стан» facet counts in memory — far cheaper than a
+    // count query per value — and the set of products that carry an inspection
+    // video. Video lives as an mp4 among `photos` (no queryable field, Р14). The
+    // pass reads ids only (depth 0): populating every photo of ~1100 parts was
+    // most of a cold catalog request (render audit 06.12, 1.4 s); the video media
+    // ids come from one small query.
+    const facetAnd = [...IN_STOCK_WHERE, ...facetClauses({ ...p, conditions: undefined })]
+    const [baseList, videoMedia, cats] = await Promise.all([
       payload.find({
         collection: 'products',
-        where: { and: baseAnd } as never,
+        where: { and: facetAnd } as never,
         depth: 0,
         limit: 5000,
-        select: { category: true, photos: true } as never,
+        select: { category: true, photos: true, conditionLabel: true } as never,
       }),
       getVideoMediaIds(),
+      payload.find({
+        collection: 'categories',
+        locale,
+        where: { published: { equals: true } },
+        depth: 0,
+        limit: 100,
+        sort: '_order', // orderable collection → insertion order = client's Р51 site order (rail)
+      }),
     ])
-    const { facetMap, videoIds } = catalogFacetPass(
+    const selectedCats = p.categories?.length ? new Set(p.categories) : null
+    const { facetMap, videoIds, conditionCounts } = catalogFacetPass(
       baseList.docs as FacetPassDoc[],
       new Set(videoMedia),
+      {
+        conditions: p.conditions,
+        categoryIds: selectedCats
+          ? new Set(
+              cats.docs
+                .filter((c) => selectedCats.has(c.slug as string))
+                .map((c) => c.id as number),
+            )
+          : null,
+        video: p.video,
+      },
     )
     const hasVideo = videoIds.length > 0
-    const cats = await payload.find({
-      collection: 'categories',
-      locale,
-      where: { published: { equals: true } },
-      depth: 0,
-      limit: 100,
-      sort: '_order', // orderable collection → insertion order = client's Р51 site order (rail)
-    })
     const categoryFacets = cats.docs.map((c) => ({
       slug: c.slug as string,
       name: c.name,
       count: facetMap.get(c.id as number) ?? 0,
     }))
+    const conditionFacets = toConditionFacets(conditionCounts)
 
     // The page itself (category + video filters layered on the base), depth 1 for
     // rendering. The video filter restricts to the ids found to carry a video.
@@ -658,7 +711,7 @@ export const getCatalog = cachedRead(
             depth: 1, // model/category/photos/pickup/alsoFits as objects; brand id via a map
           })
 
-    return { products: res.docs, total: res.totalDocs, categoryFacets, hasVideo }
+    return { products: res.docs, total: res.totalDocs, categoryFacets, conditionFacets, hasVideo }
   },
   ['catalog'],
   { tags: [TAG.products, TAG.categories] },

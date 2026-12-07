@@ -13,6 +13,7 @@ import {
   type CatalogResult,
   facetClauses,
   hasVideoPhoto,
+  toConditionFacets,
 } from './index'
 import { cachedRead } from './cache'
 import { TAG } from './revalidate'
@@ -250,15 +251,20 @@ export const getSearchResults = cachedRead(
       ? { or: [{ and: [...IN_STOCK_WHERE] }, { id: { in: exactSoldIds } }] }
       : { and: [...IN_STOCK_WHERE] }
 
-    // 3. Base pass (facets, minus the category filter) — small select for facets,
-    // video detection, ordering and total.
-    const baseAnd: Record<string, unknown>[] = [availabilityClause, ...facetClauses(p)]
+    // 3. Base pass (facets, minus the category, video and «Стан» filters) — small
+    // select for facets, video detection, ordering and total. Each facet counts
+    // over every OTHER filter; «Стан» is applied in memory below.
+    const baseAnd: Record<string, unknown>[] = [
+      availabilityClause,
+      ...facetClauses({ ...p, conditions: undefined }),
+    ]
     if (candidateIds) {
       if (!candidateIds.length) {
         return {
           products: [],
           total: 0,
           categoryFacets: await emptyFacets(payload, locale),
+          conditionFacets: [],
           hasVideo: false,
           exactSoldIds: [],
         }
@@ -277,6 +283,7 @@ export const getSearchResults = cachedRead(
         receivedAt: true,
         pinnedNew: true,
         createdAt: true,
+        conditionLabel: true,
       } as never,
     })
 
@@ -288,16 +295,24 @@ export const getSearchResults = cachedRead(
       receivedAt?: string | null
       pinnedNew?: boolean | null
       createdAt?: string | null
+      conditionLabel?: string | null
     }
-    const rows = base.docs as Row[]
+    const allRows = base.docs as Row[]
+    // «Стан» narrows everything but its own facet.
+    const conds = p.conditions?.length ? new Set(p.conditions) : null
+    const passesCond = (d: Row) =>
+      !conds || (d.conditionLabel != null && conds.has(d.conditionLabel))
+    const rows = allRows.filter(passesCond)
     const facetMap = new Map<number, number>()
     const videoIds = new Set<number>()
+    for (const d of allRows) {
+      if (hasVideoPhoto(d.photos)) videoIds.add(d.id)
+    }
     for (const d of rows) {
       const c = typeof d.category === 'object' ? d.category?.id : d.category
       if (c != null) facetMap.set(c, (facetMap.get(c) ?? 0) + 1)
-      if (hasVideoPhoto(d.photos)) videoIds.add(d.id)
     }
-    const hasVideo = videoIds.size > 0
+    const hasVideo = rows.some((d) => videoIds.has(d.id))
 
     const cats = await payload.find({
       collection: 'categories',
@@ -315,15 +330,23 @@ export const getSearchResults = cachedRead(
     }))
 
     // 4. Apply the category + video filters that the base pass left off, then order.
+    // The «Стан» facet counts over the same selection without its own filter.
     const catSlugs = p.categories?.length ? new Set(p.categories) : null
-    const list = rows.filter((d) => {
+    const passesCatVideo = (d: Row) => {
       if (catSlugs) {
         const cid = typeof d.category === 'object' ? d.category?.id : d.category
         if (cid == null || !catSlugs.has(slugById.get(cid) ?? '')) return false
       }
       if (p.video && !videoIds.has(d.id)) return false
       return true
-    })
+    }
+    const conditionCounts = new Map<string, number>()
+    for (const d of allRows) {
+      if (d.conditionLabel && passesCatVideo(d))
+        conditionCounts.set(d.conditionLabel, (conditionCounts.get(d.conditionLabel) ?? 0) + 1)
+    }
+    const conditionFacets = toConditionFacets(conditionCounts)
+    const list = rows.filter(passesCatVideo)
 
     const ordered = orderSearchRows(list, { rank: rankMap, exactSoldIds, sort: p.sort })
 
@@ -344,7 +367,7 @@ export const getSearchResults = cachedRead(
       products = pageIds.map((id) => byId.get(id)).filter((d): d is Product => !!d)
     }
 
-    return { products, total, categoryFacets, hasVideo, exactSoldIds }
+    return { products, total, categoryFacets, conditionFacets, hasVideo, exactSoldIds }
   },
   ['search-results'],
   { tags: [TAG.products, TAG.categories] },

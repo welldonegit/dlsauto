@@ -176,7 +176,7 @@ export async function CatalogView({
     search.body === 'pickup' || search.body === 'suv' || search.body === 'passenger'
       ? search.body
       : undefined
-  const { products, total, categoryFacets, hasVideo } = await getCatalog({
+  const { products, total, categoryFacets, conditionFacets, hasVideo } = await getCatalog({
     categories: cats,
     partType: effPartType,
     brand: effBrand,
@@ -352,6 +352,7 @@ export async function CatalogView({
             brands={brands}
             modelsByBrand={modelsByBrand}
             categoryFacets={facets}
+            conditionValues={conditionFacets.map((f) => f.value)}
             basePath={basePath}
             categoryLocked={category?.slug ?? null}
             carFromCookie={cookieApplies}

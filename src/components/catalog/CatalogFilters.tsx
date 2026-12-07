@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { CatalogSort } from '@/lib/data'
+import { conditionOptions } from '@/lib/rules/conditionFacet'
 
 /**
  * Catalog filter island (DLSCatalog). Wraps the server-rendered product grid
@@ -15,7 +16,9 @@ import type { CatalogSort } from '@/lib/data'
  * method (field removed in Р14) — replaced by «Стан» (conditionLabel). «Акція»
  * (discountPercent) and «З відео перевірки» stay in «Додатково»; the latter is
  * computed from the photos (a video among them, no stored field) and only shown
- * when some product actually carries one (`hasVideo`).
+ * when some product actually carries one (`hasVideo`). «Стан» lists only the
+ * values with products in the current results and hides with fewer than two;
+ * an active value stays listed (owner 07.12, `conditionOptions`).
  */
 
 export type Opt = { value: string; label: string; count?: number }
@@ -25,6 +28,7 @@ export type CatalogFiltersProps = {
   brands: BrandOpt[]
   modelsByBrand: Record<string, BrandOpt[]>
   categoryFacets: Opt[]
+  conditionValues: string[] // «Стан» values with products in the current results (owner 07.12)
   current: {
     brand: string
     model: string
@@ -100,6 +104,7 @@ export function CatalogFilters({
   brands,
   modelsByBrand,
   categoryFacets,
+  conditionValues,
   current,
   basePath,
   categoryLocked,
@@ -161,6 +166,8 @@ export function CatalogFilters({
     },
     [router, basePath, searchParams],
   )
+
+  const condOpts = conditionOptions(COND_OPTS, conditionValues, current.conds)
 
   const toggleArr = (arr: string[], v: string) =>
     arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]
@@ -386,21 +393,23 @@ export function CatalogFilters({
                 ))}
               </Accordion>
 
-              <Accordion
-                id="cond"
-                title="Стан"
-                open={acc.cond}
-                onToggle={() => setAcc((s) => ({ ...s, cond: !s.cond }))}
-              >
-                {COND_OPTS.map((o) => (
-                  <Check
-                    key={o.value}
-                    label={o.label}
-                    checked={current.conds.includes(o.value)}
-                    onToggle={() => push({ cond: toggleArr(current.conds, o.value) })}
-                  />
-                ))}
-              </Accordion>
+              {condOpts.length ? (
+                <Accordion
+                  id="cond"
+                  title="Стан"
+                  open={acc.cond}
+                  onToggle={() => setAcc((s) => ({ ...s, cond: !s.cond }))}
+                >
+                  {condOpts.map((o) => (
+                    <Check
+                      key={o.value}
+                      label={o.label}
+                      checked={current.conds.includes(o.value)}
+                      onToggle={() => push({ cond: toggleArr(current.conds, o.value) })}
+                    />
+                  ))}
+                </Accordion>
+              ) : null}
 
               <Accordion
                 id="extra"

@@ -9,7 +9,7 @@ vi.mock('next/cache', () => ({
 const find = vi.fn()
 vi.mock('@/lib/payload', () => ({ getPayloadClient: async () => ({ find }) }))
 
-import { catalogFacetPass, getCatalog, hasVideoPhoto } from './index'
+import { catalogFacetPass, getCatalog, hasVideoPhoto, toConditionFacets } from './index'
 
 /**
  * Catalog facets (render fix A2, 06.12). The base pass reads ids only (depth 0)
@@ -54,6 +54,50 @@ describe('catalogFacetPass', () => {
   })
 })
 
+/**
+ * «Стан» facet (owner 07.12): each facet counts over every OTHER filter — «Стан»
+ * over the category + video selection, the category facet over the «Стан»
+ * selection.
+ */
+describe('catalogFacetPass — «Стан»', () => {
+  const docs = [
+    { id: 1, category: 10, photos: [], conditionLabel: 'used' },
+    { id: 2, category: 10, photos: [900], conditionLabel: 'used' },
+    { id: 3, category: 10, photos: [], conditionLabel: 'new' },
+    { id: 4, category: 11, photos: [], conditionLabel: 'used_defects' },
+    { id: 5, category: 11, photos: [900], conditionLabel: null },
+  ]
+  const video = new Set([900])
+
+  it('counts every condition when nothing narrows', () => {
+    const { conditionCounts } = catalogFacetPass(docs, video)
+    expect(toConditionFacets(conditionCounts)).toEqual([
+      { value: 'new', count: 1 },
+      { value: 'used', count: 2 },
+      { value: 'used_defects', count: 1 },
+    ])
+  })
+
+  it('narrows «Стан» by the selected categories and video, not by itself', () => {
+    const byCat = catalogFacetPass(docs, video, {
+      categoryIds: new Set([10]),
+      conditions: ['new'],
+    })
+    expect([...byCat.conditionCounts]).toEqual([
+      ['used', 2],
+      ['new', 1],
+    ])
+    const byVideo = catalogFacetPass(docs, video, { video: true })
+    expect([...byVideo.conditionCounts]).toEqual([['used', 1]])
+  })
+
+  it('narrows the category facet and the video set by «Стан»', () => {
+    const { facetMap, videoIds } = catalogFacetPass(docs, video, { conditions: ['used'] })
+    expect([...facetMap]).toEqual([[10, 2]])
+    expect(videoIds).toEqual([2])
+  })
+})
+
 describe('getCatalog — base pass', () => {
   beforeEach(() => {
     find.mockReset()
@@ -83,7 +127,7 @@ describe('getCatalog — base pass', () => {
     const res = await getCatalog({ sort: 'cheap', video: true, locale: 'uk' })
 
     const base = find.mock.calls.find((c) => c[0].collection === 'products' && c[0].depth === 0)![0]
-    expect(base.select).toEqual({ category: true, photos: true })
+    expect(base.select).toEqual({ category: true, photos: true, conditionLabel: true })
     const media = find.mock.calls.filter((c) => c[0].collection === 'media')
     expect(media).toHaveLength(1)
     expect(res.categoryFacets).toEqual([{ slug: 'dvyguny', name: 'Двигуни', count: 3 }])
@@ -91,5 +135,31 @@ describe('getCatalog — base pass', () => {
     // The listing is restricted to the one product whose photo is a real video/*.
     const list = find.mock.calls.find((c) => c[0].collection === 'products' && c[0].depth === 1)![0]
     expect(JSON.stringify(list.where)).toContain('{"id":{"in":[3]}}')
+  })
+
+  it('leaves «Стан» off the facet pass but filters the listing by it', async () => {
+    find.mockImplementation(async (args: { collection: string; depth?: number }) => {
+      if (args.collection === 'media') return { docs: [] }
+      if (args.collection === 'categories')
+        return { docs: [{ id: 10, slug: 'dvyguny', name: 'Двигуни' }] }
+      if (args.depth === 0)
+        return {
+          docs: [
+            { id: 1, category: 10, photos: [], conditionLabel: 'used' },
+            { id: 2, category: 10, photos: [], conditionLabel: 'new' },
+          ],
+        }
+      return { docs: [], totalDocs: 0 }
+    })
+    const res = await getCatalog({ sort: 'cheap', conditions: ['new'], locale: 'uk' })
+    const base = find.mock.calls.find((c) => c[0].collection === 'products' && c[0].depth === 0)![0]
+    expect(JSON.stringify(base.where)).not.toContain('conditionLabel')
+    const list = find.mock.calls.find((c) => c[0].collection === 'products' && c[0].depth === 1)![0]
+    expect(JSON.stringify(list.where)).toContain('{"conditionLabel":{"in":["new"]}}')
+    expect(res.conditionFacets).toEqual([
+      { value: 'new', count: 1 },
+      { value: 'used', count: 1 },
+    ])
+    expect(res.categoryFacets).toEqual([{ slug: 'dvyguny', name: 'Двигуни', count: 1 }])
   })
 })
