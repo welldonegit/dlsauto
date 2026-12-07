@@ -94,7 +94,8 @@ async function deliver(
     log('email', 'info', `${msg.tag} (no recipient) — logged`)
     return { delivered: false, transport: 'log' }
   }
-  if (isConfigured()) {
+  const configured = isConfigured()
+  if (configured) {
     try {
       await requestJson('email', 'https://api.resend.com/emails', {
         method: 'POST',
@@ -108,7 +109,10 @@ async function deliver(
       log('email', 'error', `${msg.tag} send failed: ${sendFailureReason(err)}`)
     }
   }
-  log('email', 'info', `${msg.tag} (no provider):\n${msg.logText ?? msg.text}`)
+  // The label names the real reason: no provider configured, or the provider
+  // is set but the send failed (the error line above carries the status).
+  const reason = configured ? 'send failed, letter logged' : 'no provider'
+  log('email', 'info', `${msg.tag} (${reason}):\n${msg.logText ?? msg.text}`)
   return { delivered: false, transport: 'log' }
 }
 

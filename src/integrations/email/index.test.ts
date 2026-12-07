@@ -291,6 +291,24 @@ describe('email order letters in the log (batch 4: no personal data)', () => {
     noPersonalData(out)
   })
 
+  it('provider set but the send fails → the label says so, not «no provider»', async () => {
+    process.env.RESEND_API_KEY = 'k'
+    process.env.EMAIL_FROM = 'shop@dls.ua'
+    const fetchImpl = vi.fn(async () => new Response('bad', { status: 422 }))
+    await sendOrderNotification(notify, { fetchImpl })
+    const out = lines.join('\n')
+    expect(out).toContain('order DLS-1001 notify (send failed, letter logged)')
+    expect(out).not.toContain('no provider')
+    noPersonalData(out)
+  })
+
+  it('no provider → the label is «no provider»', async () => {
+    await sendOrderNotification(notify)
+    const out = lines.join('\n')
+    expect(out).toContain('order DLS-1001 notify (no provider)')
+    expect(out).not.toContain('send failed')
+  })
+
   it('buyer letter, no provider → logged without the name or the address', async () => {
     const r = await sendOrderConfirmation({ ...order, customerName: 'Іван Петренко' })
     expect(r).toEqual({ delivered: false, transport: 'log' })
