@@ -422,8 +422,13 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
               >
                 <span className="dls-underline">Публічна оферта</span>
               </Link>
-              {/* no «Умови повернення» page yet — stays a placeholder */}
-              <a href="#" className="no-underline" style={{ color: 'var(--color-neutral-600)' }}>
+              {/* «Умови повернення» → where the header's «Гарантія та повернення» goes:
+                  the Оферта returns section (batch 11, owner 07.12) */}
+              <a
+                href={warrantyHref ?? '#'}
+                className="no-underline"
+                style={{ color: 'var(--color-neutral-600)' }}
+              >
                 <span className="dls-underline">Умови повернення</span>
               </a>
               <a
