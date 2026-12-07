@@ -1,10 +1,11 @@
-'use client'
-
 /**
  * Service-dialog opener (STAGE_SERVICE_DIALOGS). A «Гарячі пропозиції» banner or
  * the footer СТО strip fires `openServiceDialog(variant)`; the ServiceDialogHost
  * (mounted once in the layout) catches the window event, lazy-loads the dialog
  * and shows that variant — the «Замовити дзвінок» pattern (`lib/callback`).
+ * No 'use client': server components (HotOffersBlock, WhatElseWeDo) call
+ * `isServiceVariant` — a client module would hand them a client reference.
+ * `openServiceDialog` is called only from client components.
  */
 
 /** Dialog variants = the lead forms they send (`LEAD_FORMS` in lib/leads/validate). */
