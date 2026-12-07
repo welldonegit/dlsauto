@@ -114,7 +114,7 @@ export function toProductCardData(
   )
   // Badge label/logo fall back to the first «також підходить» model when a part
   // has no primary model (wheels/tyres matched by size, Р49) — never an empty
-  // chip (point C). `modelSlug` keeps the primary model only (car-fit matching).
+  // chip (point C).
   const model = ownModel ?? alsoFitsModels[0] ?? null
   const brand = model && model.brand && typeof model.brand === 'object' ? model.brand : null
   const pickup = p.pickupPoint && typeof p.pickupPoint === 'object' ? p.pickupPoint : null
@@ -135,7 +135,6 @@ export function toProductCardData(
     price: p.price,
     discountPercent: p.discountPercent ?? null,
     model: model ? modelShort(model) : '',
-    modelSlug: ownModel?.slug ?? null,
     warrantyDays: p.warrantyDays ?? 0,
     compat,
     brandLogo: brand ? brandLogo(brand.id) : null,

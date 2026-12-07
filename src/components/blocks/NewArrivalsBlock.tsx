@@ -1,5 +1,6 @@
 import { getBrands, getNewArrivalCards } from '@/lib/data'
 import { withBrandLogo } from '@/lib/productCard'
+import { newArrivalTabs } from '@/lib/rules/newArrivalTabs'
 import type { Media } from '@/payload-types'
 
 import type { BlockComponentProps } from './BlockRenderer'
@@ -8,8 +9,8 @@ import { NewArrivals, type ArrivalCard } from './NewArrivals'
 /**
  * "Нові надходження" server wrapper. Loads the newest in-stock cards
  * (DEV_CONTEXT §5) and the brand-logo map, resolves the card logos, and derives
- * the category tabs from the products actually shown. Hands the carousel to the
- * client component.
+ * the category tabs from the products actually shown (`newArrivalTabs` — no
+ * empty tab; no cards → no block). Hands the carousel to the client component.
  */
 
 function logoUrl(m: number | Media | null | undefined): string | null {
@@ -27,15 +28,9 @@ export async function NewArrivalsBlock({
   const logoByBrand = new Map(brands.map((b) => [b.id, logoUrl(b.logoMono)]))
   const cards: ArrivalCard[] = cached.map((c) => withBrandLogo(c, logoByBrand))
 
-  // Tabs: "Усі" + each category present, in first-seen order.
-  const seen = new Set<string>()
-  const tabs = [{ key: 'all', label: 'Усі' }]
-  for (const c of cards) {
-    if (c.cat && !seen.has(c.cat)) {
-      seen.add(c.cat)
-      tabs.push({ key: c.cat, label: c.cat })
-    }
-  }
+  // Tabs: «Усі» + each category that has a card, in first-seen order (no empty tab).
+  const tabs = newArrivalTabs(cards)
+  if (!tabs.length) return null
 
   const prefix = locale === 'uk' ? '' : '/ru'
   // «Усі надходження» → «спочатку нові»: the same order as this block (§5).

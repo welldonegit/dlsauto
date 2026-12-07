@@ -6,7 +6,6 @@ import { ProductCard, type ProductCardData } from '@/components/ProductCard'
 import { trackViewItemList } from '@/lib/analytics'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/layout'
-import { useSelectedCar } from '@/lib/selectedCar'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
@@ -17,9 +16,9 @@ import { SectionHeading } from '@/components/ui/SectionHeading'
  * at the edges. The row reserves bottom room so the card's hover "Характеристики"
  * panel is never clipped.
  *
- * Deferred: the car-fit filter ("Показуємо новинки на …") and the seasonal
- * decals — both are inert at the current state (no car cookie, season = none)
- * and land with the car selector / festive assets (see stage batch).
+ * The selected car does not filter the block (owner 07.12) — no «Показуємо
+ * новинки на …» line. Every tab has cards (`newArrivalTabs`), so there is no
+ * empty state. Deferred: the seasonal decals (season = none).
  */
 
 export type ArrivalCard = ProductCardData & { cat: string }
@@ -41,22 +40,9 @@ export function NewArrivals({
   const [fading, setFading] = useState(false)
   const [atStart, setAtStart] = useState(true)
   const [atEnd, setAtEnd] = useState(false)
-  const [ignoreCar, setIgnoreCar] = useState(false)
   const fadeT = useRef<ReturnType<typeof setTimeout>>(undefined)
 
-  const car = useSelectedCar()
-  // A newly chosen car re-applies the filter and resets the row (render-phase
-  // derived-state reset — the React-recommended way, no effect needed).
-  const [prevCar, setPrevCar] = useState(car)
-  if (car !== prevCar) {
-    setPrevCar(car)
-    setIgnoreCar(false)
-    setTab('all')
-  }
-  const activeCar = car && !ignoreCar ? car : null
-  // Car selected → only parts that fit it; "Показати всі" drops the filter.
-  const pool = activeCar ? cards.filter((c) => c.modelSlug === activeCar.slug) : cards
-  const shown = tab === 'all' ? pool : pool.filter((c) => c.cat === tab)
+  const shown = tab === 'all' ? cards : cards.filter((c) => c.cat === tab)
 
   const syncEdges = useCallback(() => {
     const el = scrollRef.current
@@ -152,57 +138,33 @@ export function NewArrivals({
             )
           })}
         </div>
-        {activeCar ? (
-          <p
-            className="mt-[var(--space-12)] text-14"
-            style={{ margin: 'var(--space-12) 0 0', color: 'var(--color-neutral-600)' }}
-          >
-            Показуємо новинки на {activeCar.label} ·{' '}
-            <button
-              type="button"
-              onClick={() => setIgnoreCar(true)}
-              className="cursor-pointer border-0 bg-transparent p-0 font-sans text-14 underline"
-              style={{ color: 'var(--color-neutral-900)', textUnderlineOffset: '0.1875rem' }}
-            >
-              Показати всі
-            </button>
-          </p>
-        ) : null}
       </Container>
 
       {/* carousel */}
       <div style={{ opacity: fading ? 0 : 1, transition: 'opacity var(--duration-200) ease-out' }}>
-        {shown.length ? (
-          <div
-            ref={scrollRef}
-            onScroll={syncEdges}
-            className="dls-rail flex items-stretch gap-[var(--space-24)] overflow-x-auto"
-            style={{
-              scrollSnapType: 'x mandatory',
-              scrollbarWidth: 'none',
-              paddingTop: 'var(--space-24)',
-              paddingBottom: '10.5rem',
-              marginTop: 'var(--space-8)',
-              marginBottom: '-9rem',
-            }}
-          >
-            {shown.map((c) => (
-              <div
-                key={c.id}
-                data-raised={c.discountPercent || c.featured ? true : undefined}
-                className="dls-pc-slot relative flex min-w-0"
-              >
-                <ProductCard data={c} listId="new-arrivals" listName={title} />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <Container className="py-[var(--space-48)]">
-            <p className="text-16" style={{ margin: 0, color: 'var(--color-neutral-600)' }}>
-              Нових карток цієї категорії тут поки немає.
-            </p>
-          </Container>
-        )}
+        <div
+          ref={scrollRef}
+          onScroll={syncEdges}
+          className="dls-rail flex items-stretch gap-[var(--space-24)] overflow-x-auto"
+          style={{
+            scrollSnapType: 'x mandatory',
+            scrollbarWidth: 'none',
+            paddingTop: 'var(--space-24)',
+            paddingBottom: '10.5rem',
+            marginTop: 'var(--space-8)',
+            marginBottom: '-9rem',
+          }}
+        >
+          {shown.map((c) => (
+            <div
+              key={c.id}
+              data-raised={c.discountPercent || c.featured ? true : undefined}
+              className="dls-pc-slot relative flex min-w-0"
+            >
+              <ProductCard data={c} listId="new-arrivals" listName={title} />
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* arrows (desktop/tablet) */}
