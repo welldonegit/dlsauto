@@ -61,8 +61,9 @@ const REGISTRY: Registry = {
 
 export function BlockRenderer({ blocks, locale }: { blocks: Page['layout']; locale: Locale }) {
   if (!blocks?.length) return null
+  // One stack: the section gap lives here, not in the blocks (batch 13).
   return (
-    <>
+    <div className="dls-sections">
       {blocks.map((block) => {
         const Component = REGISTRY[block.blockType] as
           | ((props: PageBlock & { locale: Locale }) => React.ReactNode | Promise<React.ReactNode>)
@@ -71,7 +72,7 @@ export function BlockRenderer({ blocks, locale }: { blocks: Page['layout']; loca
         if (Component) return <Component key={key} {...block} locale={locale} />
         return <BlockPlaceholder key={key} type={block.blockType} />
       })}
-    </>
+    </div>
   )
 }
 

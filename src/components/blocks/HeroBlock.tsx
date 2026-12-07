@@ -87,7 +87,7 @@ export async function HeroBlock({
   return (
     <section
       aria-labelledby="heroB-h1"
-      className="relative isolate"
+      className="dls-band relative isolate"
       style={{ background: 'var(--color-neutral-950)', color: 'var(--color-neutral-0)' }}
     >
       <div

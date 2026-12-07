@@ -40,10 +40,7 @@ export async function CategoriesBentoBlock({
   const total = tree.reduce((s, c) => s + c.partsCount, 0)
 
   return (
-    <section
-      aria-labelledby="cats-bento-title"
-      className="bg-neutral-50 pt-[var(--space-64)] pb-[var(--space-64)] lg:pt-[var(--space-96)] lg:pb-[var(--space-96)]"
-    >
+    <section aria-labelledby="cats-bento-title" className="bg-neutral-50">
       <Container>
         <SectionHeading id="cats-bento-title" style={{ color: 'var(--color-neutral-900)' }}>
           {heading}

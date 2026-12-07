@@ -264,6 +264,34 @@
   }
 
   /*
+   * Vertical rhythm between page sections (owner 07.12, batch 13; PROJECT_CONTEXT
+   * §2). ONE gap between the content of neighbouring sections — space-64 below
+   * 1024, space-96 from 1024 — set here and nowhere else: the stack puts the gap
+   * between sections and before the footer; sections carry no outer vertical
+   * padding of their own, so nothing adds up. A full-width band (`.dls-band`,
+   * own background) keeps the same value inside, top and bottom, and gets the
+   * gap before and after from the stack. A band first in the stack (first
+   * screen) sits right under the header; `--flush-top` is for pages whose first
+   * section sets its own space under the header.
+   */
+  .dls-sections {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-64);
+    padding-block: var(--space-64);
+  }
+  @media (min-width: 1024px) {
+    .dls-sections {
+      row-gap: var(--space-96);
+      padding-block: var(--space-96);
+    }
+  }
+  .dls-sections:has(> .dls-band:first-child),
+  .dls-sections--flush-top {
+    padding-top: 0;
+  }
+
+  /*
    * Bleed inset as a variable, for rails that live inside a custom layout
    * (e.g. a video banner + carousel grid) and can't use `.dls-rail` directly.
    * Reads the element's own `--dls-pad`; exposes `--dls-bleed` to use in
@@ -3646,14 +3674,7 @@
   }
 
   /* ----------------------------------------- «Гарячі пропозиції» banners (Р55) */
-  .dls-hot {
-    padding: var(--space-64) 0;
-  }
-  @media (min-width: 1024px) {
-    .dls-hot {
-      padding: var(--space-96) 0;
-    }
-  }
+  /* no outer vertical padding — the section gap comes from .dls-sections (batch 13) */
   .dls-hot__head {
     display: flex;
     align-items: center;

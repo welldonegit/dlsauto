@@ -81,11 +81,7 @@ export function StatsBlock({ heading, items }: BlockComponentProps<'stats'>) {
   if (!cards.length) return null
 
   return (
-    <section
-      ref={rootRef}
-      aria-labelledby="stats-h"
-      className="bg-neutral-50 pt-[var(--space-64)] pb-[var(--space-64)] lg:pt-[var(--space-96)] lg:pb-[var(--space-96)]"
-    >
+    <section ref={rootRef} aria-labelledby="stats-h" className="bg-neutral-50">
       <Container>
         <h2 id="stats-h" className="sr-only">
           {heading}

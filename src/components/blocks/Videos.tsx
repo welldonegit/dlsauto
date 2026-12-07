@@ -79,11 +79,7 @@ export function Videos({
   if (!videos.length) return null
 
   return (
-    <section
-      ref={sectionRef}
-      aria-labelledby="videos-title"
-      className="bg-neutral-50 pt-[var(--space-64)] lg:pt-[var(--space-96)]"
-    >
+    <section ref={sectionRef} aria-labelledby="videos-title" className="bg-neutral-50">
       <Container>
         <SectionHeading id="videos-title" style={{ color: 'var(--color-neutral-900)' }}>
           {heading}
@@ -225,7 +221,7 @@ export function Videos({
         })}
       </div>
 
-      <Container className="hidden justify-end gap-[var(--space-8)] pt-[var(--space-24)] pb-[var(--space-64)] md:flex lg:pb-[var(--space-96)]">
+      <Container className="hidden justify-end gap-[var(--space-8)] pt-[var(--space-24)] md:flex">
         <VideoArrow dir="prev" disabled={atStart} onClick={() => scrollBy(-1)} />
         <VideoArrow dir="next" disabled={atEnd} onClick={() => scrollBy(1)} />
       </Container>

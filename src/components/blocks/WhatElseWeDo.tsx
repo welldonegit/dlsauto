@@ -54,10 +54,7 @@ export function WhatElseWeDo({
   if (!wideImage && !list.length) return null
 
   return (
-    <section
-      aria-labelledby="wewd-h"
-      className="bg-neutral-50 pt-[var(--space-64)] pb-[var(--space-64)] lg:pt-[var(--space-96)] lg:pb-[var(--space-96)]"
-    >
+    <section aria-labelledby="wewd-h" className="bg-neutral-50">
       <Container>
         {/* header: H2 left, lead right */}
         <div className="grid grid-cols-1 items-start gap-x-[var(--space-24)] gap-y-[var(--space-16)] md:grid-cols-12">

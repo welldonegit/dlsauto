@@ -202,7 +202,7 @@ export function VehicleCarousel({
   return (
     <section
       aria-labelledby={titleId}
-      className="dls-bleed bg-neutral-50 pb-[var(--space-64)] [--dls-pad:var(--space-16)] md:[--dls-pad:var(--space-32)] lg:pb-[var(--space-96)]"
+      className="dls-bleed bg-neutral-50 [--dls-pad:var(--space-16)] md:[--dls-pad:var(--space-32)]"
     >
       <div
         className="grid grid-cols-1 items-stretch gap-[var(--space-24)] md:grid-cols-[17rem_minmax(0,1fr)] wide:grid-cols-[20.5rem_minmax(0,1fr)]"

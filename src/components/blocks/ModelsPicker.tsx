@@ -186,10 +186,7 @@ export function ModelsPicker({
   const box = mobile ? { w: 56, h: 24 } : { w: 80, h: 32 }
 
   return (
-    <section
-      aria-labelledby="models-picker-title"
-      className="bg-neutral-50 pt-[var(--space-64)] pb-[var(--space-64)] lg:pt-[var(--space-96)] lg:pb-[var(--space-96)]"
-    >
+    <section aria-labelledby="models-picker-title" className="bg-neutral-50">
       <Container>
         <SectionHeading
           id="models-picker-title"

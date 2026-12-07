@@ -88,10 +88,7 @@ export function NewArrivals({
     scrollRef.current?.scrollBy({ left: dir * (224 + 24), behavior: 'smooth' })
 
   return (
-    <section
-      aria-labelledby="arrivals-title"
-      className="bg-neutral-50 pt-[var(--space-64)] lg:pt-[var(--space-96)]"
-    >
+    <section aria-labelledby="arrivals-title" className="bg-neutral-50">
       <Container className="flex items-start justify-between gap-[var(--space-24)] max-md:flex-col">
         <SectionHeading
           id="arrivals-title"
@@ -169,7 +166,7 @@ export function NewArrivals({
 
       {/* arrows (desktop/tablet) */}
       <Container
-        className="relative hidden justify-end gap-[var(--space-8)] pb-[var(--space-64)] md:flex lg:pb-[var(--space-96)]"
+        className="relative hidden justify-end gap-[var(--space-8)] md:flex"
         style={{ zIndex: 2 }}
       >
         <ScrollArrow dir="prev" disabled={atStart} onClick={() => scrollBy(-1)} />

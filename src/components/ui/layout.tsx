@@ -49,9 +49,11 @@ export function Container({
 }
 
 /**
- * A page section with the vertical-rhythm rule baked in. `band` paints a
- * full-width background; `padTop="header"` is the first section under the
- * header (space-24 instead of a full section gap).
+ * A page section. The gap between sections comes from the `.dls-sections`
+ * stack it sits in (batch 13 — one value, nothing adds up), so a plain section
+ * has no vertical padding. `band` paints a full-width background and keeps the
+ * section gap inside it, top and bottom. `padTop="header"` is the first section
+ * under the header (space-24; the stack is then `dls-sections--flush-top`).
  */
 export function Section({
   children,
@@ -67,14 +69,17 @@ export function Section({
   'aria-label'?: string
 }) {
   const topClass =
-    padTop === 'header' ? 'pt-[var(--space-24)]' : 'pt-[var(--space-64)] lg:pt-[var(--space-96)]'
+    padTop === 'header'
+      ? 'pt-[var(--space-24)]'
+      : band
+        ? 'pt-[var(--space-64)] lg:pt-[var(--space-96)]'
+        : ''
   return (
     <section
       aria-label={ariaLabel}
       className={[
         topClass,
-        'pb-[var(--space-64)] lg:pb-[var(--space-96)]',
-        band ? 'bg-neutral-50' : '',
+        band ? 'dls-band bg-neutral-50 pb-[var(--space-64)] lg:pb-[var(--space-96)]' : '',
         className,
       ]
         .filter(Boolean)

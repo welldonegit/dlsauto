@@ -78,7 +78,7 @@ export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel
     <section
       ref={rootRef}
       aria-label="Наші переваги"
-      className="bg-neutral-950 pt-[var(--space-64)] pb-[var(--space-64)] lg:pt-[var(--space-96)] lg:pb-[var(--space-96)]"
+      className="dls-band bg-neutral-950 pt-[var(--space-64)] pb-[var(--space-64)] lg:pt-[var(--space-96)] lg:pb-[var(--space-96)]"
     >
       <Container className="grid grid-cols-1 items-stretch gap-[var(--space-16)] lg:grid-cols-3 wide:gap-[var(--space-24)]">
         {items.map((c, i) => {

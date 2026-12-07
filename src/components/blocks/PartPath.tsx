@@ -203,6 +203,7 @@ export function PartPath({ heading, steps }: BlockComponentProps<'partPath'>) {
   return (
     <section
       aria-label={heading ?? 'Шлях деталі'}
+      className="dls-band"
       style={{ background: 'var(--color-neutral-950)', color: 'var(--color-neutral-0)' }}
     >
       <div

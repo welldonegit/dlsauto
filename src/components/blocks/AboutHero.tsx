@@ -113,7 +113,7 @@ export function AboutHero({ eyebrow, heading, text }: BlockComponentProps<'about
     <section
       ref={heroRef}
       aria-labelledby="about-hero-h1"
-      className="relative flex items-center justify-center overflow-hidden"
+      className="dls-band relative flex items-center justify-center overflow-hidden"
       style={{
         isolation: 'isolate',
         minHeight: d === 'desktop' || d === 'laptop' ? '85vh' : '0',

@@ -104,7 +104,10 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
       <JsonLd data={storeJsonLd({ settings, points })} />
       <JsonLd data={crumbs} />
       <SiteHeader locale={locale} />
-      <main style={{ background: 'var(--color-neutral-0)', color: 'var(--color-neutral-900)' }}>
+      <main
+        className="dls-sections dls-sections--flush-top"
+        style={{ background: 'var(--color-neutral-0)', color: 'var(--color-neutral-900)' }}
+      >
         {/* ----------------------------------- pickup points + channels + map */}
         <Section padTop="header" aria-label="Контакти — пункти видачі та канали">
           <Container>
