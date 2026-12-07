@@ -1,0 +1,697 @@
+{
+  "cond": {
+    "catalog@1280": {
+      "status": 200,
+      "h1": "Каталог запчастин",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "cat-engines@1280": {
+      "status": 200,
+      "h1": "Двигуни",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "cat-tires@1280": {
+      "status": 200,
+      "h1": "Шини та диски",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "cat-tires-cond-new@1280": {
+      "status": 200,
+      "h1": "Шини та диски",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "true"
+        }
+      ]
+    },
+    "catalog-cond-new@1280": {
+      "status": 200,
+      "h1": "Каталог запчастин",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "true"
+        }
+      ]
+    },
+    "model-ranger06@1280": {
+      "status": 200,
+      "h1": "Ford Ranger / BT-50 2006–2012",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "model-navara-d40@1280": {
+      "status": 200,
+      "h1": "Nissan Navara / Pathfinder D40 2005–2015",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "search-dvygun@1280": {
+      "status": 200,
+      "h1": "Результати за запитом «двигун»",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "search-dvygun-checked@1280": {
+      "status": 200,
+      "h1": "Результати за запитом «двигун»",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "true"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "catalog@390": {
+      "status": 200,
+      "h1": "Каталог запчастин",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "cat-engines@390": {
+      "status": 200,
+      "h1": "Двигуни",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "cat-tires@390": {
+      "status": 200,
+      "h1": "Шини та диски",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "cat-tires-cond-new@390": {
+      "status": 200,
+      "h1": "Шини та диски",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "true"
+        }
+      ]
+    },
+    "catalog-cond-new@390": {
+      "status": 200,
+      "h1": "Каталог запчастин",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "true"
+        }
+      ]
+    },
+    "model-ranger06@390": {
+      "status": 200,
+      "h1": "Ford Ranger / BT-50 2006–2012",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "model-navara-d40@390": {
+      "status": 200,
+      "h1": "Nissan Navara / Pathfinder D40 2005–2015",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "search-dvygun@390": {
+      "status": 200,
+      "h1": "Результати за запитом «двигун»",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    },
+    "search-dvygun-checked@390": {
+      "status": 200,
+      "h1": "Результати за запитом «двигун»",
+      "shown": true,
+      "opts": [
+        {
+          "label": "Б/в, перевірений",
+          "checked": "true"
+        },
+        {
+          "label": "Б/в",
+          "checked": "false"
+        },
+        {
+          "label": "Б/в, з дефектами",
+          "checked": "false"
+        },
+        {
+          "label": "Новий",
+          "checked": "false"
+        }
+      ]
+    }
+  },
+  "condTotals": {
+    "catalog:all": 1093,
+    "catalog:used_checked": 5,
+    "catalog:used": 1085,
+    "catalog:used_defects": 3,
+    "catalog:new": 0,
+    "cat-engines:all": 190,
+    "cat-engines:used_checked": 5,
+    "cat-engines:used": 185,
+    "cat-engines:used_defects": 0,
+    "cat-engines:new": 0,
+    "model-ranger06:all": 79,
+    "model-ranger06:used_checked": 5,
+    "model-ranger06:used": 71,
+    "model-ranger06:used_defects": 3,
+    "model-ranger06:new": 0
+  },
+  "slider": {
+    "ends@1280": {
+      "thumbs": [
+        {
+          "label": "Мінімальна ціна",
+          "value": 100,
+          "left": 41,
+          "right": 61,
+          "clipLeft": 49,
+          "clipRight": 253.39,
+          "hiddenPx": 8,
+          "insidePanel": true
+        },
+        {
+          "label": "Максимальна ціна",
+          "value": 120000,
+          "left": 241.39,
+          "right": 261.39,
+          "clipLeft": 49,
+          "clipRight": 253.39,
+          "hiddenPx": 8,
+          "insidePanel": true
+        }
+      ],
+      "inputs": [
+        {
+          "left": 51,
+          "right": 147.19
+        },
+        {
+          "left": 155.19,
+          "right": 251.39
+        }
+      ],
+      "track": {
+        "left": 51,
+        "right": 251.39,
+        "width": 200.39
+      },
+      "aside": {
+        "scrollWidth": 236,
+        "clientWidth": 236
+      },
+      "asideBody": {
+        "scrollWidth": 204,
+        "clientWidth": 204
+      },
+      "page": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      }
+    },
+    "middle@1280": {
+      "thumbs": [
+        {
+          "label": "Мінімальна ціна",
+          "value": 20000,
+          "left": 122.63,
+          "right": 142.63,
+          "clipLeft": 49,
+          "clipRight": 253.39,
+          "hiddenPx": 0,
+          "insidePanel": true
+        },
+        {
+          "label": "Максимальна ціна",
+          "value": 60000,
+          "left": 182.63,
+          "right": 202.63,
+          "clipLeft": 49,
+          "clipRight": 253.39,
+          "hiddenPx": 0,
+          "insidePanel": true
+        }
+      ],
+      "inputs": [
+        {
+          "left": 51,
+          "right": 147.19
+        },
+        {
+          "left": 155.19,
+          "right": 251.39
+        }
+      ],
+      "track": {
+        "left": 51,
+        "right": 251.39,
+        "width": 200.39
+      },
+      "aside": {
+        "scrollWidth": 236,
+        "clientWidth": 236
+      },
+      "asideBody": {
+        "scrollWidth": 204,
+        "clientWidth": 204
+      },
+      "page": {
+        "scrollWidth": 1280,
+        "clientWidth": 1280
+      }
+    },
+    "ends@390": {
+      "thumbs": [
+        {
+          "label": "Мінімальна ціна",
+          "value": 100,
+          "left": 16,
+          "right": 36,
+          "clipLeft": 24,
+          "clipRight": 366,
+          "hiddenPx": 8,
+          "insidePanel": true
+        },
+        {
+          "label": "Максимальна ціна",
+          "value": 120000,
+          "left": 354,
+          "right": 374,
+          "clipLeft": 24,
+          "clipRight": 366,
+          "hiddenPx": 8,
+          "insidePanel": true
+        }
+      ],
+      "inputs": [
+        {
+          "left": 26,
+          "right": 191
+        },
+        {
+          "left": 199,
+          "right": 364
+        }
+      ],
+      "track": {
+        "left": 26,
+        "right": 364,
+        "width": 338
+      },
+      "aside": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "asideBody": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "page": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    },
+    "middle@390": {
+      "thumbs": [
+        {
+          "label": "Мінімальна ціна",
+          "value": 20000,
+          "left": 153.69,
+          "right": 173.69,
+          "clipLeft": 24,
+          "clipRight": 366,
+          "hiddenPx": 0,
+          "insidePanel": true
+        },
+        {
+          "label": "Максимальна ціна",
+          "value": 60000,
+          "left": 254.89,
+          "right": 274.89,
+          "clipLeft": 24,
+          "clipRight": 366,
+          "hiddenPx": 0,
+          "insidePanel": true
+        }
+      ],
+      "inputs": [
+        {
+          "left": 26,
+          "right": 191
+        },
+        {
+          "left": 199,
+          "right": 364
+        }
+      ],
+      "track": {
+        "left": 26,
+        "right": 364,
+        "width": 338
+      },
+      "aside": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "asideBody": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      },
+      "page": {
+        "scrollWidth": 390,
+        "clientWidth": 390
+      }
+    }
+  },
+  "hero": {
+    "390": {
+      "currentSrc": "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=640&q=75",
+      "preloads": [
+        {
+          "href": null,
+          "imagesrcset": "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=640&q=75 640w, /_next/image?url=/api/media/file/hero2-33-1600x900.",
+          "media": null
+        }
+      ],
+      "heroImageRequests": [
+        "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=640&q=75"
+      ]
+    },
+    "1280": {
+      "currentSrc": "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=1920&q=75",
+      "preloads": [
+        {
+          "href": null,
+          "imagesrcset": "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=640&q=75 640w, /_next/image?url=/api/media/file/hero2-33-1600x900.",
+          "media": null
+        }
+      ],
+      "heroImageRequests": [
+        "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=1920&q=75"
+      ]
+    }
+  },
+  "hero2": {
+    "390": {
+      "currentSrc": "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=640&q=75",
+      "preloads": [
+        {
+          "href": null,
+          "imagesrcset": "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=640&q=75 640w, /_next/image?url=/api/media/file/hero2-33-1600x900.",
+          "media": null
+        }
+      ],
+      "heroImageRequests": [
+        "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=640&q=75"
+      ]
+    },
+    "1280": {
+      "currentSrc": "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=1920&q=75",
+      "preloads": [
+        {
+          "href": null,
+          "imagesrcset": "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=640&q=75 640w, /_next/image?url=/api/media/file/hero2-33-1600x900.",
+          "media": null
+        }
+      ],
+      "heroImageRequests": [
+        "/_next/image?url=/api/media/file/hero2-33-1600x900.webp&w=1920&q=75"
+      ]
+    }
+  }
+}
