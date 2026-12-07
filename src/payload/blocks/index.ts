@@ -189,6 +189,23 @@ export const hotOffersBlock: Block = {
         text('title', 'Назва'),
         text('subtitle', 'Підпис'),
         { name: 'link', type: 'text', label: 'Посилання (необовʼязково)' },
+        {
+          // STAGE_SERVICE_DIALOGS (owner 07.12): values = the service-dialog variants
+          // (src/lib/service-dialog.ts). Set — the banner opens that dialog, `link` is ignored.
+          name: 'openDialog',
+          type: 'select',
+          label: 'Відкривати вікно заявки',
+          options: [
+            { label: 'СТО', value: 'sto' },
+            { label: 'Ремонт паливної апаратури', value: 'fuel' },
+            { label: 'Викуп авто', value: 'buyout' },
+            { label: 'Пригін авто', value: 'car-order' },
+          ],
+          admin: {
+            description:
+              'Необовʼязково. Вибрано — клік по банеру відкриває вікно заявки, посилання не діє.',
+          },
+        },
       ],
     },
   ],

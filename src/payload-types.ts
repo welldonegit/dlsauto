@@ -734,6 +734,10 @@ export interface Page {
                   title?: string | null;
                   subtitle?: string | null;
                   link?: string | null;
+                  /**
+                   * Необовʼязково. Вибрано — клік по банеру відкриває вікно заявки, посилання не діє.
+                   */
+                  openDialog?: ('sto' | 'fuel' | 'buyout' | 'car-order') | null;
                   id?: string | null;
                 }[]
               | null;
@@ -1633,6 +1637,7 @@ export interface PagesSelect<T extends boolean = true> {
                     title?: T;
                     subtitle?: T;
                     link?: T;
+                    openDialog?: T;
                     id?: T;
                   };
               id?: T;

@@ -29,6 +29,7 @@ import * as migration_20261203_203829_keycrm_sync_fields from './20261203_203829
 import * as migration_20261206_140516_language_switcher from './20261206_140516_language_switcher';
 import * as migration_20261207_134640_hero_mobile_background from './20261207_134640_hero_mobile_background';
 import * as migration_20261207_180321_leads_service_types from './20261207_180321_leads_service_types';
+import * as migration_20261207_180833_hot_offers_open_dialog from './20261207_180833_hot_offers_open_dialog';
 
 export const migrations = [
   {
@@ -184,6 +185,11 @@ export const migrations = [
   {
     up: migration_20261207_180321_leads_service_types.up,
     down: migration_20261207_180321_leads_service_types.down,
-    name: '20261207_180321_leads_service_types'
+    name: '20261207_180321_leads_service_types',
+  },
+  {
+    up: migration_20261207_180833_hot_offers_open_dialog.up,
+    down: migration_20261207_180833_hot_offers_open_dialog.down,
+    name: '20261207_180833_hot_offers_open_dialog'
   },
 ];

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Container } from '@/components/ui/layout'
 import { SectionHeading } from '@/components/ui/SectionHeading'
+import { type ServiceVariant, openServiceDialog } from '@/lib/service-dialog'
 
 /**
  * «Гарячі пропозиції» (home banner slider, Р55 — DLSAuto-Головна-B export). A
@@ -12,13 +13,16 @@ import { SectionHeading } from '@/components/ui/SectionHeading'
  * mobile, 3 on tablet, 4 on desktop; 16px radius applied by the site; prev/next
  * arrows on tablet+desktop. Each card is an uploaded image; until one is set it
  * shows the dark placeholder with the title + subtitle (export demo state). The
- * link is optional — with it the card is a link, without it a static tile.
+ * link is optional — with it the card is a link, without it a static tile. A
+ * card with a service dialog (STAGE_SERVICE_DIALOGS) is a button that opens it.
  */
 export type HotOfferCard = {
   src: string | null
   title: string
   subtitle: string
   href: string | null
+  /** Service dialog the banner opens; set → the card is a button, `href` is null. */
+  dialog: ServiceVariant | null
 }
 
 export function HotOffers({ heading, items }: { heading: string; items: HotOfferCard[] }) {
@@ -75,6 +79,21 @@ export function HotOffers({ heading, items }: { heading: string; items: HotOffer
               </span>
             )
             const label = c.title || 'Банер'
+            const dialog = c.dialog
+            if (dialog) {
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => openServiceDialog(dialog)}
+                  aria-label={label}
+                  aria-haspopup="dialog"
+                  className="dls-hot__card cursor-pointer text-left"
+                >
+                  {inner}
+                </button>
+              )
+            }
             return c.href ? (
               <Link key={i} href={c.href} aria-label={label} className="dls-hot__card">
                 {inner}
