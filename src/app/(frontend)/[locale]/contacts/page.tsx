@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { ContactForm } from '@/components/blocks/ContactForm'
 import {
   ChannelCard,
+  MapEmbed,
   MapStub,
   PickupCard,
   type Channel,
@@ -18,6 +19,7 @@ import { Container, Section } from '@/components/ui/layout'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale } from '@/i18n/config'
 import { getPickupPoints, getSettings } from '@/lib/data'
+import { mapEmbedUrl } from '@/lib/maps-embed'
 import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
 import { formatScheduleLabel, pickupOpenStatus } from '@/lib/schedule'
 import { storeJsonLd } from '@/lib/seo/jsonld'
@@ -59,6 +61,12 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
   // Main-point status shown as the page status line (Запоріжжя); the cards carry
   // address + schedule only, so the status is not duplicated.
   const zpStatus = defaultPoint ? pickupOpenStatus(defaultPoint.schedule, now) : null
+  // Google map (batch 14): the default point's embed link, else the first point
+  // that has one; re-checked here so only a Google embed is ever framed.
+  const mapPoint = [defaultPoint, ...points].find(
+    (p) => p?.mapEmbedUrl && mapEmbedUrl(p.mapEmbedUrl),
+  )
+  const mapSrc = mapPoint?.mapEmbedUrl ? mapEmbedUrl(mapPoint.mapEmbedUrl) : null
   const pickups: Pickup[] = points.map((p) => ({
     city: p.name,
     address: p.address,
@@ -139,7 +147,14 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
                 </div>
               </div>
               <div className="min-w-0">
-                <MapStub markers={points.map((p) => p.name)} />
+                {mapSrc && mapPoint ? (
+                  <MapEmbed
+                    src={mapSrc}
+                    title={`Карта Google: ${mapPoint.name}, ${mapPoint.address}`}
+                  />
+                ) : (
+                  <MapStub markers={points.map((p) => p.name)} />
+                )}
               </div>
             </div>
           </Container>

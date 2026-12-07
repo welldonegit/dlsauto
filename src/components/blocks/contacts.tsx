@@ -137,6 +137,35 @@ export function ChannelCard({ channel }: { channel: Channel }) {
 }
 
 /**
+ * Google Maps embed (batch 14, owner 07.12) in the map stub's box — same
+ * size, radius and dark fill while it loads. Keyless iframe, no Maps script;
+ * the address is the pickup point's `mapEmbedUrl` (checked by `mapEmbedUrl`).
+ */
+export function MapEmbed({ src, title }: { src: string; title: string }) {
+  return (
+    <div
+      className="relative overflow-hidden"
+      style={{
+        height: '100%',
+        minHeight: 'var(--space-320)',
+        borderRadius: 'var(--radius-lg)',
+        background: 'var(--color-neutral-950)',
+      }}
+    >
+      <iframe
+        src={src}
+        title={title}
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+        className="absolute inset-0 block h-full w-full"
+        style={{ border: 0 }}
+      />
+    </div>
+  )
+}
+
+/**
  * Static map placeholder with the export's proportions (fills the column,
  * min-height 520 on desktop / 50vh (≥320) below). A marker per published point
  * (Запоріжжя today); a live map is wired in a later stage via an integration.
