@@ -42,7 +42,7 @@ export function NotFound404({ text, locale }: { text: NotFoundText; locale: 'uk'
   return (
     <section
       aria-labelledby="nf-h1"
-      className="py-[var(--space-48)] md:py-[var(--space-64)] wide:py-[var(--space-96)]"
+      className="pt-[var(--space-48)] pb-[var(--space-64)] md:pt-[var(--space-64)] lg:pb-[var(--space-96)] wide:pt-[var(--space-96)]"
     >
       <Container className="grid grid-cols-1 items-center gap-[var(--space-32)] lg:grid-cols-2 lg:gap-[var(--space-48)] wide:gap-[var(--space-64)]">
         {/* text — second on narrow (art leads), first from laptop up */}

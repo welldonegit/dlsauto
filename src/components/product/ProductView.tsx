@@ -274,7 +274,7 @@ export function ProductView({
   }
 
   return (
-    <main className="dls-pd">
+    <main className="dls-pd dls-sections">
       <ViewItemTracker item={favItem} />
       <Container>
         <nav aria-label="Хлібні крихти" className="dls-pd__crumbs">

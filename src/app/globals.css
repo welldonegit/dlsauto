@@ -496,7 +496,13 @@
   .dls-cat-page {
     background: var(--color-neutral-50);
     color: var(--color-neutral-900);
-    padding-bottom: var(--space-96);
+    /* section gap (batch 13): space-64 below 1024, space-96 from 1024 — the .dls-sections value */
+    padding-bottom: var(--space-64);
+  }
+  @media (min-width: 1024px) {
+    .dls-cat-page {
+      padding-bottom: var(--space-96);
+    }
   }
   .dls-cat-page__crumbs {
     display: flex;
@@ -596,12 +602,20 @@
     color: var(--color-neutral-500);
   }
 
+  /* Top: search — heading area → results, unchanged (64 / 96 from 1280); catalog
+     rail → body is a section gap (96 from 1024). No bottom: the gap before the
+     footer is the page's (batch 13). */
   .dls-cat-page__body {
-    padding: var(--space-64) 0;
+    padding-top: var(--space-64);
+  }
+  @media (min-width: 1024px) {
+    .dls-cat-page__body[data-rail='true'] {
+      padding-top: var(--space-96);
+    }
   }
   @media (min-width: 1280px) {
     .dls-cat-page__body {
-      padding: var(--space-96) 0;
+      padding-top: var(--space-96);
     }
   }
   /* No rail (category page, 06.12): the body starts where the rail did —
@@ -1556,9 +1570,11 @@
   }
 
   /* ---------------------------------------------------------- product (DLSProduct) */
+  /* also .dls-sections: product top → «Може знадобитися» → reviews → «Ви дивилися»
+     → footer, one section gap (batch 13); 24 under the header stays */
   .dls-pd {
     background: var(--color-neutral-50);
-    padding: var(--space-24) 0 var(--space-80);
+    padding-top: var(--space-24);
     color: var(--color-neutral-900);
   }
   .dls-pd__crumbs {
@@ -2838,8 +2854,14 @@
   /* ---------------------------------------------------------- favorites (DLSFavorites) */
   .dls-fav {
     background: var(--color-neutral-50);
-    padding: var(--space-24) 0 var(--space-80);
+    /* section gap (batch 13): space-64 below 1024, space-96 from 1024 — the .dls-sections value */
+    padding: var(--space-24) 0 var(--space-64);
     color: var(--color-neutral-900);
+  }
+  @media (min-width: 1024px) {
+    .dls-fav {
+      padding-bottom: var(--space-96);
+    }
   }
   .dls-fav__crumbs {
     display: flex;
@@ -3239,7 +3261,12 @@
   }
 
   .dls-fav__more {
-    padding-top: var(--space-80);
+    padding-top: var(--space-64);
+  }
+  @media (min-width: 1024px) {
+    .dls-fav__more {
+      padding-top: var(--space-96);
+    }
   }
   .dls-fav__moreHead {
     display: flex;
@@ -3405,7 +3432,6 @@
   /* ------------------------------------------------- «Може знадобитися» (5a) */
   .dls-rec {
     background: var(--color-neutral-50);
-    padding: var(--space-64) 0;
   }
   .dls-rec__title {
     margin: 0;
@@ -3629,7 +3655,6 @@
   /* -------------------------------------------------------- «Ви дивилися» (5b) */
   .dls-rct {
     background: var(--color-neutral-50);
-    padding: var(--space-64) 0;
   }
   .dls-rct__head {
     display: flex;
@@ -4192,7 +4217,8 @@
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
     row-gap: var(--space-32);
-    padding-block: var(--space-24) var(--space-128);
+    /* bottom = the section gap before the footer (batch 13; 96 from 1024 below) */
+    padding-block: var(--space-24) var(--space-64);
   }
   .dls-co__form {
     order: 2;
@@ -4815,12 +4841,18 @@
 
   /* empty */
   .dls-co--empty .dls-co__emptyBox {
-    padding: var(--space-64) 0 var(--space-96);
+    padding: var(--space-64) 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--space-16);
     text-align: center;
+  }
+  /* bottom = the section gap before the footer (batch 13) */
+  @media (min-width: 1024px) {
+    .dls-co--empty .dls-co__emptyBox {
+      padding-bottom: var(--space-96);
+    }
   }
   .dls-co__emptyTitle {
     margin: 0;
@@ -4926,12 +4958,18 @@
   .dls-ok__box {
     max-width: 560px;
     margin: 0 auto;
-    padding: var(--space-64) 0 var(--space-96);
+    padding: var(--space-64) 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: var(--space-16);
+  }
+  /* bottom = the section gap before the footer (batch 13) */
+  @media (min-width: 1024px) {
+    .dls-ok__box {
+      padding-bottom: var(--space-96);
+    }
   }
   .dls-ok__badge {
     width: 80px;

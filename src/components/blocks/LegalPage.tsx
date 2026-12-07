@@ -56,11 +56,10 @@ export function LegalPage({
   const homeHref = locale === 'uk' ? '/' : '/ru'
 
   return (
+    // bottom = the section gap before the footer (batch 13)
     <Container
-      style={{
-        paddingTop: 'var(--space-24)',
-        paddingBottom: 'var(--space-64)',
-      }}
+      className="pb-[var(--space-64)] lg:pb-[var(--space-96)]"
+      style={{ paddingTop: 'var(--space-24)' }}
     >
       <Breadcrumbs items={[{ label: labels.home, href: homeHref }, { label: title }]} />
       <PageHeading style={{ margin: 'var(--space-16) 0 0', textWrap: 'balance' }}>
