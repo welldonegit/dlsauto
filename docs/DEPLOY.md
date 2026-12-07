@@ -1009,7 +1009,8 @@ postgres** (версия pg_dump совпадает с сервером; хос�
    (только читает KeyCRM, показывает план и конфликты) → если всё чисто,
    `docker exec "$WK" pnpm keycrm:link-ids --write`. Нужен только `KEYCRM_API_KEY`.
 3. Сгенерировать оба секрета вебхуков, задать `KEYCRM_*` в env набора,
-   `KEYCRM_ENABLED=true`, перезапустить web и worker.
+   `KEYCRM_ENABLED=true`, затем **Deploy** набора: новое env попадает в
+   контейнеры только при их пересоздании, Restart его не подхватит (§9.5).
 4. **Вебхук остатков — ДО файла остатков**: «Налаштування → Товари → Склад →
    Webhooks → Додати»: URL `https://<домен>/api/webhooks/keycrm/stock/<KEYCRM_STOCK_WEBHOOK_SECRET>`.
    (Остатки, загруженные до добавления вебхука, KeyCRM сайту не пришлёт.)
