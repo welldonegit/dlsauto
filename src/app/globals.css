@@ -1599,9 +1599,12 @@
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
   }
+  /* Gallery 4 : panel 5 (owner 07.12, departure from the export's 55 : 45): the
+     1:1 main photo is ~520px on 1280 (content 1216 − gap 48 → 519) and stays
+     under 600 at the 1376 container cap (590); the panel takes the rest. */
   @media (min-width: 1280px) {
     .dls-pd__layout {
-      grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
       column-gap: var(--space-48);
     }
   }
