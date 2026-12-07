@@ -29,9 +29,9 @@ import type { Product } from '@/payload-types'
  * modal (or an `onQuickView` override). Links are real §8 URLs (pages in 3c).
  */
 
-const EASE = 'var(--ease-brand)'
-const tr = (props: string[], ms: number, delay = 0) =>
-  props.map((p) => `${p} ${ms}ms ${EASE} ${delay}ms`).join(', ')
+/* Styles live in globals.css («product card», .dls-pc*): the card renders on
+   every listing, so its repeated values are one rule each, not inline on each
+   card (home weight A6, 07.12). State comes in as data-* attributes. */
 
 export type ProductCardData = {
   id: string
@@ -141,16 +141,6 @@ export function ProductCard({
   // visibility:hidden — out of the tab order (owner 06.12, batch 4: invisible
   // arrows took keyboard focus).
   const arrowsShown = hov || kbFocus
-  const badgeStyle = {
-    position: 'absolute' as const,
-    top: 'var(--space-8)',
-    left: 'var(--space-8)',
-    padding: 'var(--space-2) var(--space-8)',
-    borderRadius: 'var(--radius-sm)',
-    fontSize: 'var(--text-14)',
-    lineHeight: 'var(--text-14--line-height)',
-    fontWeight: 500,
-  }
 
   return (
     <article
@@ -160,42 +150,16 @@ export function ProductCard({
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbFocus(false)
       }}
-      className="relative box-border flex h-full w-full min-w-0 font-sans"
-      style={{
-        color: 'var(--color-neutral-900)',
-        transform: hov ? 'translateY(-0.25rem)' : 'none',
-        transition: tr(['transform'], hov ? 420 : 280),
-      }}
+      data-hov={hov || undefined}
+      className="dls-pc relative box-border flex h-full w-full min-w-0 font-sans"
     >
       {/* backing card (grows in on hover, extends down over the specs panel) */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          top: 'calc(var(--space-16) * -1)',
-          left: 'calc(var(--space-16) * -1)',
-          right: 'calc(var(--space-16) * -1)',
-          bottom: hov ? '-9.125rem' : 'calc(var(--space-16) * -1)',
-          borderRadius: 'var(--radius-lg)',
-          background: 'var(--color-neutral-white)',
-          opacity: hov ? 1 : 0,
-          boxShadow: hov ? '0 0.25rem 1rem rgba(18,22,28,0.08)' : 'none',
-          transform: hov ? 'scale(1)' : 'scale(0.98)',
-          transformOrigin: '50% 0',
-          transition: tr(['bottom', 'opacity', 'box-shadow', 'transform'], hov ? 420 : 280),
-        }}
-      />
+      <div aria-hidden="true" className="dls-pc__back" />
 
       <div className="relative flex min-w-0 flex-1 flex-col">
         {/* photo */}
-        <div
-          className="relative overflow-hidden"
-          style={{
-            aspectRatio: '1 / 1', // square photo everywhere (owner 02.12); object-fit:cover crops, no distortion
-            borderRadius: 'var(--radius-sm)',
-            background: 'var(--color-neutral-white)',
-          }}
-        >
+        {/* square photo everywhere (owner 02.12); object-fit:cover crops, no distortion */}
+        <div className="dls-pc__photo relative overflow-hidden">
           {/* Photo or placeholder — one decision shared with every image slot. */}
           {(() => {
             const img = productImageSrc(photos[k])
@@ -209,53 +173,23 @@ export function ProductCard({
                 alt={alt}
                 loading="lazy"
                 decoding="async"
-                className="absolute inset-0 block h-full w-full"
-                style={{ objectFit: 'cover', opacity: closed ? 0.5 : 1 }}
+                data-dim={closed || undefined}
+                className="dls-pc__img absolute inset-0 block h-full w-full"
               />
             )
           })()}
           {data.featured && !closed ? <RunningFrame /> : null}
 
           {promo ? (
-            <span
-              style={{
-                ...badgeStyle,
-                background: 'var(--color-primary)',
-                color: 'var(--color-neutral-0)',
-              }}
-            >
-              −{data.discountPercent}%
-            </span>
+            <span className="dls-pc__badge dls-pc__badge--promo">−{data.discountPercent}%</span>
           ) : closed ? (
-            <span
-              style={{
-                ...badgeStyle,
-                background: 'var(--color-neutral-900)',
-                color: 'var(--color-neutral-0)',
-              }}
-            >
+            <span className="dls-pc__badge dls-pc__badge--closed">
               {sold ? 'Продано' : 'Заброньовано'}
             </span>
           ) : showNew ? (
-            <span
-              style={{
-                ...badgeStyle,
-                background: 'var(--color-neutral-0)',
-                color: 'var(--color-neutral-900)',
-              }}
-            >
-              Нове
-            </span>
+            <span className="dls-pc__badge">Нове</span>
           ) : showPopular ? (
-            <span
-              style={{
-                ...badgeStyle,
-                background: 'var(--color-neutral-0)',
-                color: 'var(--color-neutral-900)',
-              }}
-            >
-              Популярне
-            </span>
+            <span className="dls-pc__badge">Популярне</span>
           ) : null}
 
           {/* Photo → product page, like the title (owner 06.12). A sibling overlay,
@@ -296,40 +230,26 @@ export function ProductCard({
           />
 
           {/* top-right actions */}
-          <div
-            className="absolute flex flex-col"
-            style={{
-              zIndex: 1,
-              top: 'var(--space-8)',
-              right: 'var(--space-8)',
-              gap: 'var(--space-8)',
-            }}
-          >
+          <div className="dls-pc__actions absolute flex flex-col">
             <RoundButton
               label={fav ? 'Прибрати з обраного' : 'Додати в обране'}
               onClick={toggleFav}
               ariaPressed={fav}
-              color={fav ? 'var(--color-primary)' : 'var(--color-neutral-900)'}
             >
               <svg
                 viewBox="0 0 24 24"
                 width="18"
                 height="18"
                 aria-hidden="true"
-                style={{
-                  width: '1.125rem',
-                  height: '1.125rem',
-                  fill: fav ? 'var(--color-primary)' : 'none',
-                  stroke: 'currentColor',
-                  strokeWidth: 1.5,
-                  strokeLinecap: 'round',
-                  strokeLinejoin: 'round',
-                  transition: 'fill var(--duration-200) var(--ease-brand)',
-                  animation:
-                    pop && fav
-                      ? `dls-heart-pop-${pop % 2 ? 'a' : 'b'} var(--duration-300) var(--ease-brand)`
-                      : 'none',
-                }}
+                data-on={fav || undefined}
+                className="dls-pc__i18 dls-pc__heart"
+                style={
+                  pop && fav
+                    ? {
+                        animation: `dls-heart-pop-${pop % 2 ? 'a' : 'b'} var(--duration-300) var(--ease-brand)`,
+                      }
+                    : undefined
+                }
               >
                 <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
               </svg>
@@ -337,22 +257,13 @@ export function ProductCard({
             <RoundButton
               label="Швидкий перегляд"
               onClick={() => (onQuickView ? onQuickView(data) : openQuickView(data))}
-              color="var(--color-neutral-900)"
             >
               <svg
                 viewBox="0 0 24 24"
                 width="18"
                 height="18"
                 aria-hidden="true"
-                style={{
-                  width: '1.125rem',
-                  height: '1.125rem',
-                  fill: 'none',
-                  stroke: 'currentColor',
-                  strokeWidth: 1.5,
-                  strokeLinecap: 'round',
-                  strokeLinejoin: 'round',
-                }}
+                className="dls-pc__i18"
               >
                 <path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0" />
                 <circle cx="12" cy="12" r="3" />
@@ -362,37 +273,12 @@ export function ProductCard({
 
           {/* carousel (hover) */}
           {hasCarousel ? (
-            <div
-              style={{
-                opacity: arrowsShown ? 1 : 0,
-                visibility: arrowsShown ? 'visible' : 'hidden',
-                pointerEvents: arrowsShown ? 'auto' : 'none',
-                // visibility flips at once on show, after the fade on hide
-                transition: `${tr(['opacity'], arrowsShown ? 320 : 160, arrowsShown ? 60 : 0)}, visibility 0ms linear ${arrowsShown ? 0 : 160}ms`,
-              }}
-            >
-              <CarouselArrow side="left" hovered={arrowsShown} onClick={() => step(-1)} />
-              <CarouselArrow side="right" hovered={arrowsShown} onClick={() => step(1)} />
-              <div
-                className="absolute flex justify-center"
-                style={{
-                  left: 0,
-                  right: 0,
-                  bottom: 'var(--space-8)',
-                  gap: 'var(--space-4)',
-                  pointerEvents: 'none', // dots are not controls — clicks reach the photo link
-                }}
-              >
+            <div data-on={arrowsShown || undefined} className="dls-pc__nav">
+              <CarouselArrow side="left" onClick={() => step(-1)} />
+              <CarouselArrow side="right" onClick={() => step(1)} />
+              <div className="dls-pc__dots absolute flex justify-center">
                 {photos.map((_, j) => (
-                  <span
-                    key={j}
-                    style={{
-                      width: 'var(--space-8)',
-                      height: 'var(--space-8)',
-                      borderRadius: 'var(--radius-full)',
-                      background: j === k ? 'var(--color-neutral-900)' : 'var(--color-neutral-300)',
-                    }}
-                  />
+                  <span key={j} data-on={j === k || undefined} className="dls-pc__dot" />
                 ))}
               </div>
             </div>
@@ -427,118 +313,46 @@ export function ProductCard({
           <Pill title={data.model}>
             {data.brandLogo ? (
               // eslint-disable-next-line @next/next/no-img-element -- small brand mark
-              <img
-                src={data.brandLogo}
-                alt=""
-                className="block shrink-0"
-                style={{ width: 'var(--icon-16)', height: 'var(--icon-16)', objectFit: 'contain' }}
-              />
+              <img src={data.brandLogo} alt="" className="dls-pc__logo block shrink-0" />
             ) : (
               <span
                 aria-hidden="true"
-                className="box-border shrink-0 rounded-full"
-                style={{
-                  width: 'var(--icon-16)',
-                  height: 'var(--icon-16)',
-                  border: 'calc(var(--border-hairline) * 1.5) solid var(--color-neutral-900)',
-                }}
+                className="dls-pc__nologo box-border shrink-0 rounded-full"
               />
             )}
             <PillText>{data.model}</PillText>
           </Pill>
         ) : null}
 
+        {/* name: the class sets font-size (--text-16) with its own 1.375rem line */}
         <h3
           title={data.name}
-          className="overflow-hidden text-ellipsis whitespace-nowrap text-16"
-          style={{
-            margin: 'var(--space-8) 0 0',
-            height: '1.375rem',
-            lineHeight: '1.375rem',
-            fontWeight: 600,
-            color: 'var(--color-neutral-900)',
-          }}
+          className="dls-pc__name overflow-hidden text-ellipsis whitespace-nowrap"
         >
-          <a
-            href={data.href}
-            onClick={selectItem}
-            style={{ color: 'inherit', textDecoration: 'none' }}
-          >
+          <a href={data.href} onClick={selectItem}>
             {data.name}
           </a>
         </h3>
-        <p
-          className="overflow-hidden text-ellipsis whitespace-nowrap text-13"
-          style={{ margin: 'var(--space-4) 0 0', color: 'var(--color-neutral-600)' }}
-        >
+        <p className="dls-pc__meta overflow-hidden text-ellipsis whitespace-nowrap text-13">
           {data.oem ? `OEM ${data.oem}` : `Артикул: ${data.sku}`}
         </p>
         {!closed ? (
-          <p
-            className="flex items-center whitespace-nowrap text-13"
-            style={{
-              margin: 'var(--space-4) 0 0',
-              gap: '0.375rem',
-              color: 'var(--color-neutral-600)',
-            }}
-          >
-            <span
-              aria-hidden="true"
-              style={{
-                width: 'var(--space-8)',
-                height: 'var(--space-8)',
-                flexShrink: 0,
-                borderRadius: 'var(--radius-full)',
-                background: 'var(--color-success)',
-                animation: 'dls-stock-pulse 1.8s ease-in-out infinite',
-              }}
-            />
+          <p className="dls-pc__stock flex items-center whitespace-nowrap text-13">
+            <span aria-hidden="true" className="dls-pc__pulse" />
             <span>В наявності, {data.city}</span>
           </p>
         ) : null}
 
         {/* price + cart */}
-        <div
-          className="flex items-end"
-          style={{ marginTop: 'auto', paddingTop: 'var(--space-16)', gap: 'var(--space-8)' }}
-        >
+        <div className="dls-pc__buy flex items-end">
           <div className="min-w-0 flex-1">
-            {promo ? (
-              <p
-                className="text-13"
-                style={{
-                  margin: 0,
-                  color: 'var(--color-neutral-600)',
-                  textDecoration: 'line-through',
-                }}
-              >
-                {uah(oldPrice)}
-              </p>
-            ) : null}
+            {promo ? <p className="dls-pc__old text-13">{uah(oldPrice)}</p> : null}
             {!closed ? (
-              <p
-                className="whitespace-nowrap text-20"
-                style={{
-                  margin: 0,
-                  lineHeight: 1.2,
-                  fontWeight: 600,
-                  letterSpacing: '-0.01em',
-                  color: promo ? 'var(--color-primary)' : 'var(--color-neutral-900)',
-                }}
-              >
+              <p data-promo={promo || undefined} className="dls-pc__price whitespace-nowrap">
                 {uah(data.price)}
               </p>
             ) : (
-              <p
-                className="text-14"
-                style={{
-                  margin: 0,
-                  lineHeight: 'var(--space-24)',
-                  color: 'var(--color-neutral-600)',
-                }}
-              >
-                Деталі вже немає
-              </p>
+              <p className="dls-pc__gone">Деталі вже немає</p>
             )}
           </div>
           {!fullCart && !closed ? (
@@ -546,14 +360,7 @@ export function ProductCard({
               type="button"
               onClick={addToCart}
               aria-label="Додати в кошик"
-              className="flex shrink-0 cursor-pointer items-center justify-center border-0"
-              style={{
-                width: 'var(--control-h-40)',
-                height: 'var(--control-h-40)',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--color-primary)',
-                color: 'var(--color-neutral-0)',
-              }}
+              className="dls-pc__cart flex shrink-0 cursor-pointer items-center justify-center border-0"
             >
               <CartGlyph />
             </button>
@@ -565,17 +372,7 @@ export function ProductCard({
             type="button"
             onClick={addToCart}
             aria-label="Додати в кошик"
-            className="dls-fill mt-[var(--space-12)] flex h-[var(--control-h-48)] w-full cursor-pointer items-center justify-center border-0 font-sans text-16"
-            style={{
-              boxSizing: 'border-box',
-              padding: '0 var(--space-16)',
-              gap: 'var(--space-8)',
-              borderRadius: 'var(--radius-sm)',
-              fontWeight: 600,
-              backgroundColor: 'var(--color-primary)',
-              color: 'var(--color-neutral-0)',
-              ['--dls-fill' as string]: 'var(--color-primary-dark)',
-            }}
+            className="dls-fill dls-pc__cta mt-[var(--space-12)] flex h-[var(--control-h-48)] w-full cursor-pointer items-center justify-center border-0 font-sans text-16"
           >
             <span>В кошик</span>
           </button>
@@ -585,75 +382,29 @@ export function ProductCard({
           <a
             href={data.href}
             aria-label={`Знайти схожу: ${data.name}`}
-            className="dls-fill mt-[var(--space-12)] flex h-[var(--control-h-48)] w-full items-center justify-center whitespace-nowrap text-16 no-underline"
-            style={{
-              boxSizing: 'border-box',
-              padding: '0 var(--space-16)',
-              border: 'var(--border-hairline) solid var(--color-primary)',
-              borderRadius: 'var(--radius-sm)',
-              fontWeight: 600,
-              color: 'var(--color-primary)',
-              ['--dls-fill' as string]: 'var(--color-primary-tint)',
-            }}
+            className="dls-fill dls-pc__similar mt-[var(--space-12)] flex h-[var(--control-h-48)] w-full items-center justify-center whitespace-nowrap text-16 no-underline"
           >
             Знайти схожу
           </a>
         ) : null}
 
         {/* specs panel (revealed under the card on hover) */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + var(--space-16))',
-            left: 0,
-            right: 0,
-            opacity: hov ? 1 : 0,
-            pointerEvents: hov ? 'auto' : 'none',
-            transform: hov ? 'none' : 'translateY(var(--space-8))',
-            transition: tr(['opacity', 'transform'], hov ? 380 : 160, hov ? 100 : 0),
-          }}
-        >
-          <p
-            className="text-14"
-            style={{ margin: 0, fontWeight: 600, color: 'var(--color-neutral-900)' }}
-          >
-            Характеристики
-          </p>
+        <div className="dls-pc__specs">
+          <p className="dls-pc__specs-h text-14">Характеристики</p>
           {data.compat?.length ? (
-            <p
-              className="text-13"
-              style={{ margin: 'var(--space-8) 0 0', color: 'var(--color-neutral-600)' }}
-            >
-              <span style={{ color: 'var(--color-neutral-900)' }}>Сумісність: </span>
+            <p className="dls-pc__compat text-13">
+              <span>Сумісність: </span>
               {data.compat.slice(0, 3).join(', ')}
               {data.compat.length > 3 ? ` · ще ${data.compat.length - 3}` : ''}
             </p>
           ) : null}
-          <dl
-            className="flex flex-col"
-            style={{ margin: 'var(--space-8) 0 0', gap: 'var(--space-4)' }}
-          >
+          <dl className="dls-pc__dl flex flex-col">
             {data.specs.slice(0, 4).map((sp, i) => (
-              <div
-                key={i}
-                className="flex justify-between text-13"
-                style={{ gap: 'var(--space-12)' }}
-              >
-                <dt
-                  className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
-                  style={{ color: 'var(--color-neutral-600)' }}
-                >
+              <div key={i} className="dls-pc__row flex justify-between text-13">
+                <dt className="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap">
                   {sp.k}
                 </dt>
-                <dd
-                  className="overflow-hidden text-ellipsis whitespace-nowrap text-right"
-                  style={{
-                    margin: 0,
-                    flexShrink: 0,
-                    maxWidth: '60%',
-                    color: 'var(--color-neutral-900)',
-                  }}
-                >
+                <dd className="overflow-hidden text-ellipsis whitespace-nowrap text-right">
                   {sp.v}
                 </dd>
               </div>
@@ -666,40 +417,19 @@ export function ProductCard({
 }
 
 function RunningFrame() {
-  const mask = 'linear-gradient(rgba(0,0,0,1) 0 0) content-box, linear-gradient(rgba(0,0,0,1) 0 0)'
-  return (
-    <span
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        inset: 0,
-        padding: 'var(--border-thick)',
-        boxSizing: 'border-box',
-        borderRadius: 'var(--radius-sm)',
-        pointerEvents: 'none',
-        background:
-          'conic-gradient(from var(--dlsA), rgba(224,0,27,0) 0deg, rgba(224,0,27,0) 144deg, var(--color-primary) 360deg)',
-        WebkitMask: mask,
-        WebkitMaskComposite: 'xor',
-        mask,
-        maskComposite: 'exclude',
-        animation: 'dls-spin 3.5s linear infinite',
-      }}
-    />
-  )
+  return <span aria-hidden="true" className="dls-pc__frame" />
 }
 
+/** Resting glyph: neutral-900; a pressed (favourite) one: primary — .dls-pc__round. */
 function RoundButton({
   label,
   onClick,
   ariaPressed,
-  color,
   children,
 }: {
   label: string
   onClick: () => void
   ariaPressed?: boolean
-  color: string
   children: React.ReactNode
 }) {
   return (
@@ -708,64 +438,23 @@ function RoundButton({
       onClick={onClick}
       aria-label={label}
       aria-pressed={ariaPressed}
-      className="dls-round-fill flex cursor-pointer items-center justify-center border-0"
-      style={{
-        width: 'var(--control-h-32)',
-        height: 'var(--control-h-32)',
-        padding: 0,
-        borderRadius: 'var(--radius-full)',
-        ['--dls-rf-color' as string]: color,
-      }}
+      className="dls-round-fill dls-pc__round flex cursor-pointer items-center justify-center border-0"
     >
       {children}
     </button>
   )
 }
 
-function CarouselArrow({
-  side,
-  hovered,
-  onClick,
-}: {
-  side: 'left' | 'right'
-  hovered: boolean
-  onClick: () => void
-}) {
-  const hidden = side === 'left' ? 'translateX(-0.5rem)' : 'translateX(0.5rem)'
+/** Photo arrow; slides in when the parent .dls-pc__nav is shown (data-on). */
+function CarouselArrow({ side, onClick }: { side: 'left' | 'right'; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={side === 'left' ? 'Попереднє фото' : 'Наступне фото'}
-      className="absolute flex cursor-pointer items-center justify-center border-0"
-      style={{
-        top: '50%',
-        [side]: 'var(--space-8)',
-        width: 'var(--control-h-32)',
-        height: 'var(--control-h-32)',
-        marginTop: 'calc(var(--control-h-32) * -0.5)',
-        transform: hovered ? 'none' : hidden,
-        transition: tr(['transform'], hovered ? 420 : 200, hovered ? 60 : 0),
-        borderRadius: 'var(--radius-full)',
-        background: 'var(--color-neutral-0)',
-        color: 'var(--color-neutral-900)',
-      }}
+      className={`dls-pc__arrow dls-pc__arrow--${side === 'left' ? 'l' : 'r'} absolute flex cursor-pointer items-center justify-center border-0`}
     >
-      <svg
-        viewBox="0 0 24 24"
-        width="20"
-        height="20"
-        aria-hidden="true"
-        style={{
-          width: 'var(--icon-20)',
-          height: 'var(--icon-20)',
-          fill: 'none',
-          stroke: 'currentColor',
-          strokeWidth: 2,
-          strokeLinecap: 'round',
-          strokeLinejoin: 'round',
-        }}
-      >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" className="dls-pc__i20">
         <path d={side === 'left' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />
       </svg>
     </button>
@@ -774,21 +463,7 @@ function CarouselArrow({
 
 function CartGlyph() {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      aria-hidden="true"
-      style={{
-        width: 'var(--icon-20)',
-        height: 'var(--icon-20)',
-        fill: 'none',
-        stroke: 'currentColor',
-        strokeWidth: 2,
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-      }}
-    >
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" className="dls-pc__i20">
       <circle cx="8" cy="21" r="1" />
       <circle cx="19" cy="21" r="1" />
       <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
@@ -798,17 +473,7 @@ function CartGlyph() {
 
 function Pill({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <span
-      title={title}
-      className="box-border flex max-w-full items-center self-start"
-      style={{
-        marginTop: 'var(--space-16)',
-        padding: 'var(--space-4) var(--space-8) var(--space-4) 0.375rem',
-        gap: '0.375rem',
-        borderRadius: 'var(--radius-sm)',
-        background: 'var(--color-neutral-100)',
-      }}
-    >
+    <span title={title} className="dls-pc__pill box-border flex max-w-full items-center self-start">
       {children}
     </span>
   )
@@ -816,10 +481,7 @@ function Pill({ title, children }: { title?: string; children: React.ReactNode }
 
 function PillText({ children }: { children: React.ReactNode }) {
   return (
-    <span
-      className="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-13"
-      style={{ color: 'var(--color-neutral-600)' }}
-    >
+    <span className="dls-pc__pilltext min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-13">
       {children}
     </span>
   )

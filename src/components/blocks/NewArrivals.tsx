@@ -197,13 +197,8 @@ export function NewArrivals({
             {shown.map((c) => (
               <div
                 key={c.id}
-                className="relative flex min-w-0 hover:z-[3]"
-                style={{
-                  flex: '0 0 14rem',
-                  width: '14rem',
-                  zIndex: c.discountPercent || c.featured ? 2 : 1,
-                  scrollSnapAlign: 'start',
-                }}
+                data-raised={c.discountPercent || c.featured ? true : undefined}
+                className="dls-pc-slot relative flex min-w-0"
               >
                 <ProductCard data={c} listId="new-arrivals" listName={title} />
               </div>
