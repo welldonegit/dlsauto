@@ -3,7 +3,8 @@ import type { CollectionConfig } from 'payload'
 import { isAdmin, isAdminOrManager } from '../access'
 
 /**
- * Leads (DEV_CONTEXT §4): form submissions — callback, ask-about-part, sto.
+ * Leads (DEV_CONTEXT §4): form submissions — callback, ask-about-part, sto,
+ * buyout, car-order.
  * Created by the site forms through the `submitLead` server action
  * (src/lib/leads); read by staff. UTM captured first-touch.
  */
@@ -35,6 +36,8 @@ export const Leads: CollectionConfig = {
         { label: 'Замовити дзвінок', value: 'callback' },
         { label: 'Запитати про деталь', value: 'ask-about-part' },
         { label: 'СТО', value: 'sto' },
+        { label: 'Викуп авто', value: 'buyout' },
+        { label: 'Пригін авто', value: 'car-order' },
       ],
     },
     {

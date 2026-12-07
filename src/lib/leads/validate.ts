@@ -7,7 +7,7 @@
  */
 
 /** Lead types — DEV_CONTEXT §4 `leads.type`. */
-export type LeadType = 'callback' | 'ask-about-part' | 'sto'
+export type LeadType = 'callback' | 'ask-about-part' | 'sto' | 'buyout' | 'car-order'
 
 /**
  * Site forms that create a lead → the type they create. The client names the
@@ -22,9 +22,34 @@ export const LEAD_FORMS = {
   contacts: 'ask-about-part',
   /** Empty search result → «Запитати про деталь» with the query filled in. */
   search: 'ask-about-part',
+  /** Service dialog «Запис на СТО». */
+  sto: 'sto',
+  /** Service dialog «Ремонт паливної апаратури» — an СТО job too. */
+  fuel: 'sto',
+  /** Service dialog «Викуп авто на розбірку». */
+  buyout: 'buyout',
+  /** Service dialog «Пригін авто під замовлення». */
+  'car-order': 'car-order',
 } as const satisfies Record<string, LeadType>
 
 export type LeadForm = keyof typeof LEAD_FORMS
+
+/** The service dialogs (STAGE_SERVICE_DIALOGS) — their uk service name, the «Послуга» line. */
+export const SERVICE_FORMS = {
+  sto: 'Запис на СТО',
+  fuel: 'Ремонт паливної апаратури',
+  buyout: 'Викуп авто на розбірку',
+  'car-order': 'Пригін авто під замовлення',
+} as const satisfies Partial<Record<LeadForm, string>>
+
+export type ServiceForm = keyof typeof SERVICE_FORMS
+
+export function isServiceForm(form: unknown): form is ServiceForm {
+  return typeof form === 'string' && Object.hasOwn(SERVICE_FORMS, form)
+}
+
+/** Service forms where «Авто» is required (buyout: the car; car-order: the car wanted). */
+const CAR_REQUIRED: readonly LeadForm[] = ['buyout', 'car-order']
 
 export function leadTypeForForm(form: unknown): LeadType | null {
   return typeof form === 'string' && Object.hasOwn(LEAD_FORMS, form)
@@ -39,6 +64,9 @@ export const LEAD_LIMITS = {
   what: 1000,
   query: 200,
   page: 300,
+  /** Multi-line service-dialog field («Що потрібно зробити», «Що турбує», «Стан авто»). */
+  comment: 1000,
+  budget: 100,
 } as const
 
 /** What a form may send. Anything else is dropped by {@link validateLead}. */
@@ -46,12 +74,16 @@ export type LeadInput = {
   form: LeadForm
   phone: string
   name?: string
-  /** «Марка і модель авто» (Контакти / search). */
+  /** «Марка і модель авто» (Контакти / search); service dialogs: «Авто» / «Яке авто шукаєте». */
   car?: string
   /** «Що шукаєте» (Контакти / search). */
   what?: string
   /** The search query the empty-result form was shown for. */
   query?: string
+  /** Service dialogs: the multi-line field, line breaks kept. */
+  comment?: string
+  /** «Бюджет» (car-order). */
+  budget?: string
   /** Product id when the lead is about a product page. */
   productId?: number
   /** Path of the page the form was sent from (for the manager email). */
@@ -68,11 +100,13 @@ export type ValidLead = {
   car?: string
   what?: string
   query?: string
+  comment?: string
+  budget?: string
   productId?: number
   page?: string
 }
 
-export type LeadInvalid = 'form' | 'phone' | 'what' | 'too_long'
+export type LeadInvalid = 'form' | 'phone' | 'what' | 'car' | 'too_long'
 
 /**
  * Ukrainian number → `+380XXXXXXXXX`, or null when it is not one. Accepts what
@@ -107,6 +141,25 @@ function text(v: unknown, cap: number): string | undefined | false {
 }
 
 /**
+ * Multi-line text field: line breaks kept (CRLF → LF), spaces inside a line
+ * collapsed, edge blank lines dropped, runs of blank lines cut to one;
+ * '' → undefined; over cap → false.
+ */
+function textBlock(v: unknown, cap: number): string | undefined | false {
+  if (v == null) return undefined
+  if (typeof v !== 'string') return false
+  const s = v
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  if (!s) return undefined
+  return s.length > cap ? false : s
+}
+
+/**
  * The server check. Picks only the known keys (extra fields are dropped),
  * requires a valid phone, caps lengths, and requires «Що шукаєте» on the
  * ask-about-part forms (as their client validation does).
@@ -128,9 +181,14 @@ export function validateLead(
   const what = text(raw.what, LEAD_LIMITS.what)
   const query = text(raw.query, LEAD_LIMITS.query)
   const page = text(raw.page, LEAD_LIMITS.page)
-  if ([name, car, what, query, page].includes(false)) return { ok: false, error: 'too_long' }
+  const comment = textBlock(raw.comment, LEAD_LIMITS.comment)
+  const budget = text(raw.budget, LEAD_LIMITS.budget)
+  if ([name, car, what, query, page, comment, budget].includes(false)) {
+    return { ok: false, error: 'too_long' }
+  }
 
   if (type === 'ask-about-part' && !what) return { ok: false, error: 'what' }
+  if (CAR_REQUIRED.includes(form) && !car) return { ok: false, error: 'car' }
 
   const productId =
     typeof raw.productId === 'number' && Number.isSafeInteger(raw.productId) && raw.productId > 0
@@ -142,17 +200,25 @@ export function validateLead(
   if (car) lead.car = car
   if (what) lead.what = what
   if (query) lead.query = query
+  if (comment) lead.comment = comment
+  if (budget) lead.budget = budget
   if (page && page.startsWith('/')) lead.page = page
   if (productId) lead.productId = productId
   return { ok: true, lead }
 }
 
-/** The lead's `message` (uk): the form's free-text fields, one per line. */
+/**
+ * The lead's `message` (uk): the form's free-text fields, one per line; a
+ * service dialog leads with «Послуга: …».
+ */
 export function buildLeadMessage(lead: ValidLead): string | undefined {
   const lines = [
+    isServiceForm(lead.form) ? `Послуга: ${SERVICE_FORMS[lead.form]}` : '',
     lead.car ? `Авто: ${lead.car}` : '',
     lead.what ? `Що шукає: ${lead.what}` : '',
     lead.query && lead.query !== lead.what ? `Пошуковий запит: ${lead.query}` : '',
+    lead.comment ? `Коментар: ${lead.comment}` : '',
+    lead.budget ? `Бюджет: ${lead.budget}` : '',
   ].filter(Boolean)
   return lines.length ? lines.join('\n') : undefined
 }

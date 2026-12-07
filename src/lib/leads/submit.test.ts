@@ -185,4 +185,53 @@ describe('acceptLead', () => {
       expect(l).not.toContain('Іван')
     }
   })
+
+  it('service forms: created with the type the server picks and the built message', async () => {
+    const h = harness()
+    await acceptLead({ form: 'fuel', phone: PHONE, comment: 'Димить', type: 'callback' }, h.deps)
+    await acceptLead({ form: 'buyout', phone: PHONE, car: 'Ford Ranger 2008' }, h.deps)
+    await acceptLead({ form: 'car-order', phone: PHONE, car: 'L200', budget: '12000$' }, h.deps)
+    expect(h.rows.map((r) => [r.type, r.message])).toEqual([
+      ['sto', 'Послуга: Ремонт паливної апаратури\nКоментар: Димить'],
+      ['buyout', 'Послуга: Викуп авто на розбірку\nАвто: Ford Ranger 2008'],
+      ['car-order', 'Послуга: Пригін авто під замовлення\nАвто: L200\nБюджет: 12000$'],
+    ])
+    expect(h.deps.notify).toHaveBeenCalledTimes(3)
+  })
+
+  it('service forms: the bot trap drops them silently', async () => {
+    const h = harness()
+    for (const form of ['sto', 'fuel', 'buyout', 'car-order']) {
+      expect(
+        await acceptLead({ form, phone: PHONE, car: 'Ford Ranger', website: 'spam' }, h.deps),
+      ).toEqual({ ok: true })
+    }
+    expect(h.rows).toHaveLength(0)
+    expect(h.deps.notify).not.toHaveBeenCalled()
+  })
+
+  it('service forms: a repeat within the window is one lead; sto and fuel share the type', async () => {
+    const h = harness()
+    await acceptLead({ form: 'sto', phone: PHONE }, h.deps)
+    h.tick(60_000)
+    // fuel is an sto lead too — same phone+type, no second record
+    expect(await acceptLead({ form: 'fuel', phone: '0671234567' }, h.deps)).toEqual({ ok: true })
+    await acceptLead({ form: 'buyout', phone: PHONE, car: 'Ford Ranger' }, h.deps)
+    await acceptLead({ form: 'buyout', phone: PHONE, car: 'Ford Ranger' }, h.deps)
+    await acceptLead({ form: 'car-order', phone: PHONE, car: 'L200' }, h.deps)
+    await acceptLead({ form: 'car-order', phone: PHONE, car: 'L200' }, h.deps)
+    expect(h.rows.map((r) => r.type)).toEqual(['sto', 'buyout', 'car-order'])
+    h.tick(LEAD_DEDUPE_WINDOW_MS + 1)
+    await acceptLead({ form: 'fuel', phone: PHONE }, h.deps)
+    expect(h.rows).toHaveLength(4)
+  })
+
+  it('service forms: a missing required car is invalid, nothing created', async () => {
+    const h = harness()
+    expect(await acceptLead({ form: 'buyout', phone: PHONE }, h.deps)).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
+    expect(h.rows).toHaveLength(0)
+  })
 })

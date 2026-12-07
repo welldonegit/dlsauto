@@ -27,6 +27,8 @@ const TYPE_LABEL: Record<LeadType, string> = {
   callback: 'Замовити дзвінок',
   'ask-about-part': 'Запитати про деталь',
   sto: 'СТО',
+  buyout: 'Викуп авто',
+  'car-order': 'Пригін авто',
 }
 
 export async function submitLead(input: LeadInput): Promise<LeadResult> {

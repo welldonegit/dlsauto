@@ -49,14 +49,25 @@ describe('form → lead type', () => {
       header: 'callback',
       contacts: 'ask-about-part',
       search: 'ask-about-part',
+      sto: 'sto',
+      fuel: 'sto',
+      buyout: 'buyout',
+      'car-order': 'car-order',
     })
     expect(leadTypeForForm('footer')).toBe('callback')
     expect(leadTypeForForm('search')).toBe('ask-about-part')
   })
 
+  it('service dialogs: sto and fuel → sto, buyout → buyout, car-order → car-order', () => {
+    expect(leadTypeForForm('sto')).toBe('sto')
+    expect(leadTypeForForm('fuel')).toBe('sto')
+    expect(leadTypeForForm('buyout')).toBe('buyout')
+    expect(leadTypeForForm('car-order')).toBe('car-order')
+  })
+
   it('does not let a request pick a type or a prototype key', () => {
     expect(leadTypeForForm('callback')).toBeNull()
-    expect(leadTypeForForm('sto')).toBeNull()
+    expect(leadTypeForForm('ask-about-part')).toBeNull()
     expect(leadTypeForForm('toString')).toBeNull()
     expect(leadTypeForForm(undefined)).toBeNull()
   })
@@ -191,6 +202,140 @@ describe('buildLeadMessage', () => {
     expect(buildLeadMessage({ form: 'footer', type: 'callback', phone: '+380671234567' })).toBe(
       undefined,
     )
+  })
+})
+
+describe('service dialogs (STAGE_SERVICE_DIALOGS)', () => {
+  const P = '0671234567'
+  const E164 = '+380671234567'
+
+  it('sto: phone only is enough; car and the multi-line field are optional', () => {
+    expect(validateLead({ form: 'sto', phone: P })).toEqual({
+      ok: true,
+      lead: { form: 'sto', type: 'sto', phone: E164 },
+    })
+    const r = validateLead({
+      form: 'sto',
+      phone: P,
+      name: ' Іван ',
+      car: ' Mitsubishi  L200 2010 ',
+      comment: 'Заміна  зчеплення\r\n\n\n\nі ТО ',
+    })
+    expect(r).toEqual({
+      ok: true,
+      lead: {
+        form: 'sto',
+        type: 'sto',
+        phone: E164,
+        name: 'Іван',
+        car: 'Mitsubishi L200 2010',
+        comment: 'Заміна зчеплення\n\nі ТО',
+      },
+    })
+    if (!r.ok) throw new Error('unreachable')
+    expect(buildLeadMessage(r.lead)).toBe(
+      'Послуга: Запис на СТО\nАвто: Mitsubishi L200 2010\nКоментар: Заміна зчеплення\n\nі ТО',
+    )
+  })
+
+  it('fuel: an sto lead with its own service line', () => {
+    const r = validateLead({ form: 'fuel', phone: P, comment: 'Не заводиться' })
+    expect(r).toEqual({
+      ok: true,
+      lead: { form: 'fuel', type: 'sto', phone: E164, comment: 'Не заводиться' },
+    })
+    if (!r.ok) throw new Error('unreachable')
+    expect(buildLeadMessage(r.lead)).toBe(
+      'Послуга: Ремонт паливної апаратури\nКоментар: Не заводиться',
+    )
+    expect(buildLeadMessage({ form: 'fuel', type: 'sto', phone: E164 })).toBe(
+      'Послуга: Ремонт паливної апаратури',
+    )
+  })
+
+  it('buyout: the car is required', () => {
+    expect(validateLead({ form: 'buyout', phone: P })).toEqual({ ok: false, error: 'car' })
+    expect(validateLead({ form: 'buyout', phone: P, car: '   ' })).toEqual({
+      ok: false,
+      error: 'car',
+    })
+    const r = validateLead({
+      form: 'buyout',
+      phone: P,
+      car: 'Nissan Navara 2008',
+      comment: 'Битий',
+    })
+    expect(r).toEqual({
+      ok: true,
+      lead: {
+        form: 'buyout',
+        type: 'buyout',
+        phone: E164,
+        car: 'Nissan Navara 2008',
+        comment: 'Битий',
+      },
+    })
+    if (!r.ok) throw new Error('unreachable')
+    expect(buildLeadMessage(r.lead)).toBe(
+      'Послуга: Викуп авто на розбірку\nАвто: Nissan Navara 2008\nКоментар: Битий',
+    )
+  })
+
+  it('car-order: the car wanted is required; budget goes to its own line', () => {
+    expect(validateLead({ form: 'car-order', phone: P, budget: '15000$' })).toEqual({
+      ok: false,
+      error: 'car',
+    })
+    const r = validateLead({
+      form: 'car-order',
+      phone: P,
+      car: 'Ford Ranger',
+      budget: ' 15 000 $ ',
+    })
+    expect(r).toEqual({
+      ok: true,
+      lead: {
+        form: 'car-order',
+        type: 'car-order',
+        phone: E164,
+        car: 'Ford Ranger',
+        budget: '15 000 $',
+      },
+    })
+    if (!r.ok) throw new Error('unreachable')
+    expect(buildLeadMessage(r.lead)).toBe(
+      'Послуга: Пригін авто під замовлення\nАвто: Ford Ranger\nБюджет: 15 000 $',
+    )
+  })
+
+  it('phone is required on every service form', () => {
+    for (const form of ['sto', 'fuel', 'buyout', 'car-order']) {
+      expect(validateLead({ form, car: 'Ford Ranger', phone: '067' })).toEqual({
+        ok: false,
+        error: 'phone',
+      })
+    }
+  })
+
+  it('caps: car 200, multi-line 1000, budget 100', () => {
+    const base = { form: 'buyout', phone: P }
+    expect(validateLead({ ...base, car: 'x'.repeat(200) }).ok).toBe(true)
+    expect(validateLead({ ...base, car: 'x'.repeat(201) })).toEqual({
+      ok: false,
+      error: 'too_long',
+    })
+    expect(validateLead({ ...base, car: 'a', comment: 'x'.repeat(1000) }).ok).toBe(true)
+    expect(validateLead({ ...base, car: 'a', comment: 'x'.repeat(1001) })).toEqual({
+      ok: false,
+      error: 'too_long',
+    })
+    const order = { form: 'car-order', phone: P, car: 'Ford Ranger' }
+    expect(validateLead({ ...order, budget: 'x'.repeat(100) }).ok).toBe(true)
+    expect(validateLead({ ...order, budget: 'x'.repeat(101) })).toEqual({
+      ok: false,
+      error: 'too_long',
+    })
+    expect(validateLead({ ...order, comment: 42 })).toEqual({ ok: false, error: 'too_long' })
   })
 })
 

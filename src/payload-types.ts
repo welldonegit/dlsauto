@@ -1076,7 +1076,7 @@ export interface Order {
  */
 export interface Lead {
   id: number;
-  type: 'callback' | 'ask-about-part' | 'sto';
+  type: 'callback' | 'ask-about-part' | 'sto' | 'buyout' | 'car-order';
   name?: string | null;
   phone: string;
   message?: string | null;
