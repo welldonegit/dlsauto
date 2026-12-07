@@ -14,6 +14,7 @@ import {
 } from '@/lib/rules'
 import { type CachedCard, toCachedCard, toVehicleCardGroup } from '@/lib/productCard'
 import { COMBO_INDEX_MIN } from '@/lib/seo/combo'
+import { AUTO_FILL_LIMIT } from '@/payload/blocks'
 import type {
   Brand,
   Category,
@@ -446,7 +447,7 @@ export const getVehicleCards = cachedRead(
   async (
     bodyType: 'pickup' | 'suv',
     locale: Locale = 'uk',
-    limit: number = 24,
+    limit: number = AUTO_FILL_LIMIT.default,
     pinnedIds: number[] = [],
   ): Promise<VehicleCardGroup[]> => {
     const payload = await getPayloadClient()
@@ -513,7 +514,7 @@ export const getVehicleCards = cachedRead(
   },
   ['vehicle-cards'],
   { tags: [TAG.models, TAG.products] },
-  [undefined, 'uk', 24, []],
+  [undefined, 'uk', AUTO_FILL_LIMIT.default, []],
 )
 
 // -------------------------------------------------------------- catalog

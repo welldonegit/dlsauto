@@ -138,7 +138,7 @@
 - `modelsPicker` — heading, defaultBrand (rel→brands).
 - `hotOffers` — heading, items[] (image upload 1040×480 опц., title, subtitle, link опц.) — слайдер баннеров на главной перед категориями (Р55); без image — карточка-заглушка с title/subtitle; углы (16px) и формат скругляет сайт.
 - `newArrivals` — heading, limit, pinned[] (rel→products; остальное — автоматически, новейшие в наличии).
-- `pickupsParts` / `suvsParts` — heading, subheading, limit (1–40, дефолт 15), pinned[] (rel→products, hasMany, порядок списка = порядок показа; блоки страницы не локализованы — закрепление общее для uk/ru), video (upload).
+- `pickupsParts` / `suvsParts` — heading, subheading, limit (1–40, дефолт 15 — единственный источник `AUTO_FILL_LIMIT` в `src/payload/blocks`, им же пользуется код при пустом `limit`), pinned[] (rel→products, hasMany, порядок списка = порядок показа; блоки страницы не локализованы — закрепление общее для uk/ru), video (upload).
 - `videoCheck` — heading, text, videos[] (video upload, badge, duration).
 - `faq` — heading, subheading, items[] (question, answer).
 - `reviewsBlock` — heading, limit.

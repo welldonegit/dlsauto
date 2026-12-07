@@ -2,6 +2,7 @@ import type { ProductCardData } from '@/components/ProductCard'
 import { withBrandLogo } from '@/lib/productCard'
 import type { VehicleCardGroup } from '@/lib/data'
 import type { Brand, Media, Page } from '@/payload-types'
+import { AUTO_FILL_LIMIT } from '@/payload/blocks'
 
 /**
  * «Запчастини на пікапи / позашляховики» tabs (home weight A6, 07.12). The page
@@ -60,13 +61,16 @@ type VehicleBlock = Extract<
   { blockType: 'pickupsParts' | 'suvsParts' }
 >
 
-/** The block's own settings the tabs are built from: `limit` and the pinned product ids, in order. */
-export function vehicleBlockSettings(
-  block: Pick<VehicleBlock, 'limit' | 'pinned'>,
-  defaultLimit: number,
-): { limit: number; pinnedIds: number[] } {
+/**
+ * The block's own settings the tabs are built from: `limit` (empty → the field's
+ * default, `AUTO_FILL_LIMIT`) and the pinned product ids, in order.
+ */
+export function vehicleBlockSettings(block: Pick<VehicleBlock, 'limit' | 'pinned'>): {
+  limit: number
+  pinnedIds: number[]
+} {
   const pinnedIds = (block.pinned ?? []).map((p) => (typeof p === 'object' ? p.id : p))
-  return { limit: block.limit ?? defaultLimit, pinnedIds }
+  return { limit: block.limit ?? AUTO_FILL_LIMIT.default, pinnedIds }
 }
 
 /**

@@ -67,7 +67,7 @@ export function PickupsBlock({
     heading ?? 'Запчастини на пікапи',
     subheading ?? '',
     video,
-    vehicleBlockSettings({ limit, pinned }, 24),
+    vehicleBlockSettings({ limit, pinned }),
     locale,
     {
       allLabel: 'Усі пікапи',
@@ -91,7 +91,7 @@ export function SuvsBlock({
     heading ?? 'Запчастини на позашляховики',
     subheading ?? '',
     video,
-    vehicleBlockSettings({ limit, pinned }, 24),
+    vehicleBlockSettings({ limit, pinned }),
     locale,
     {
       allLabel: 'Усі позашляховики',

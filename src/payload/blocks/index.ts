@@ -26,12 +26,26 @@ const area = (name: string, label: string): Field => ({
 const eyebrow: Field = text('eyebrow', 'Напис зверху (eyebrow)')
 const heading: Field = text('heading', 'Заголовок')
 
+/**
+ * «Скільки показувати» of the auto-filled blocks: the field's bounds and default.
+ * The one source of the default — code that reads a block with an empty `limit`
+ * (home vehicle tabs) uses `AUTO_FILL_LIMIT.default`, not its own number.
+ */
+export const AUTO_FILL_LIMIT = { min: 1, max: 40, default: 15 } as const
+
 const autoFillFields = (
   relationTo: 'products',
   pinnedHint = 'Решта — автоматично, найновіші в наявності.',
 ): Field[] => [
   heading,
-  { name: 'limit', type: 'number', defaultValue: 15, min: 1, max: 40, label: 'Скільки показувати' },
+  {
+    name: 'limit',
+    type: 'number',
+    defaultValue: AUTO_FILL_LIMIT.default,
+    min: AUTO_FILL_LIMIT.min,
+    max: AUTO_FILL_LIMIT.max,
+    label: 'Скільки показувати',
+  },
   {
     name: 'pinned',
     type: 'relationship',

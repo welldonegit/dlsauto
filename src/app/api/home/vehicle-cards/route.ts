@@ -34,7 +34,7 @@ export async function GET(request: Request) {
 
   const block = findVehicleBlock(await getPage('home', locale), body)
   if (!block) return NextResponse.json({ cards: null }, { headers: noStore })
-  const { limit, pinnedIds } = vehicleBlockSettings(block, 24)
+  const { limit, pinnedIds } = vehicleBlockSettings(block)
   const [groups, brands] = await Promise.all([
     getVehicleCards(body, locale, limit, pinnedIds),
     getBrands(),
