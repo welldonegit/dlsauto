@@ -58,3 +58,23 @@ export function vehicleTabItems<P extends VehicleTabItem>(opts: {
   }
   return out
 }
+
+/**
+ * The automatic fill order (owner 07.12): parts with photos first, then parts
+ * without, each newest first (`-createdAt`). Pins are not reordered by this.
+ * Stable: equal keys keep their input order.
+ */
+export function autoFillOrder<P>(
+  items: readonly P[],
+  hasPhoto: (p: P) => boolean,
+  createdAt: (p: P) => string,
+): P[] {
+  return items
+    .map((p, i) => ({ p, i, photo: hasPhoto(p), at: createdAt(p) }))
+    .sort((a, b) => {
+      if (a.photo !== b.photo) return a.photo ? -1 : 1
+      if (a.at !== b.at) return a.at < b.at ? 1 : -1
+      return a.i - b.i
+    })
+    .map((x) => x.p)
+}

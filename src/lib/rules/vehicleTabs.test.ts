@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { vehicleTabItems, type VehicleTabModel, type VehicleTabPinned } from './vehicleTabs'
+import {
+  autoFillOrder,
+  vehicleTabItems,
+  type VehicleTabModel,
+  type VehicleTabPinned,
+} from './vehicleTabs'
 
 type It = { id: number }
 const it_ = (id: number): It => ({ id })
@@ -99,5 +104,42 @@ describe('vehicleTabItems', () => {
       limit: 3,
     })
     expect(ids(r[0])).toEqual([101, 11])
+  })
+})
+
+describe('autoFillOrder', () => {
+  type P = { sku: string; photo: boolean; at: string }
+  const p = (sku: string, photo: boolean, at: string): P => ({ sku, photo, at })
+  const order = (xs: P[]) =>
+    autoFillOrder(
+      xs,
+      (x) => x.photo,
+      (x) => x.at,
+    ).map((x) => x.sku)
+
+  it('puts parts without photos last, each group newest first', () => {
+    expect(
+      order([
+        p('noPhotoNew', false, '2026-12-05T00:00:00.000Z'),
+        p('photoOld', true, '2026-01-01T00:00:00.000Z'),
+        p('noPhotoOld', false, '2026-02-01T00:00:00.000Z'),
+        p('photoNew', true, '2026-11-01T00:00:00.000Z'),
+      ]),
+    ).toEqual(['photoNew', 'photoOld', 'noPhotoNew', 'noPhotoOld'])
+  })
+
+  it('keeps input order for equal keys', () => {
+    const at = '2026-01-01T00:00:00.000Z'
+    expect(order([p('a', true, at), p('b', true, at)])).toEqual(['a', 'b'])
+  })
+
+  it('does not touch pins: a pinned part without photo still leads its tab', () => {
+    const r = vehicleTabItems({
+      models: [{ id: 1, inStock: 2, auto: [it_(11)] }],
+      pinnedIds: [12], // 12 has no photo — pins are placed as given
+      pinned: [pin(12, 1)],
+      limit: 2,
+    })
+    expect(ids(r[0])).toEqual([12, 11])
   })
 })

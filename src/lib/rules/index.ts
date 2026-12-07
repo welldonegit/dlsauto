@@ -70,6 +70,7 @@ export {
 export { dispatchDay, dispatchLabel, DISPATCH_LABEL_UK, type Dispatch } from './shipping'
 export { isBulky, paymentMethods, type BulkyOverride, type PaymentConfig } from './bulky'
 export {
+  autoFillOrder,
   vehicleTabItems,
   type VehicleTabModel,
   type VehicleTabPinned,

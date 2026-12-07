@@ -8,6 +8,7 @@ import {
   IN_STOCK_WHERE,
   modelDisplayName,
   modelYears,
+  autoFillOrder,
   partsLabel,
   vehicleTabItems,
 } from '@/lib/rules'
@@ -422,23 +423,23 @@ export type VehicleCardGroup = {
   cards: CachedCard[]
 }
 
-/**
- * The «Запчастини на пікапи / позашляховики» tabs (DEV_CONTEXT §5): published
- * models of a body type that have in-stock parts, each with its cards — the
- * block's pinned parts of that model first (in `pinned` order), then the
- * automatic fill, up to `limit` (rule: `vehicleTabItems`). `pinned` (product
- * ids) and `limit` are the block's fields and part of the cache key, so a block
- * edit in the admin (`pages` reset → new page → new key) is shown on the very
- * next request. Cached as finished card data, not depth-2 product docs: the SUV
- * block's docs were 1.86 M chars, over Next's 2 MB `unstable_cache` limit, so
- * they were never cached and the home page rebuilt them on every request
- * (render audit 06.12).
- */
 /** A relation's id whether populated or not. */
 function relId(v: number | { id: number } | null | undefined): number | null {
   return v == null ? null : typeof v === 'object' ? v.id : v
 }
 
+/**
+ * The «Запчастини на пікапи / позашляховики» tabs (DEV_CONTEXT §5): published
+ * models of a body type that have in-stock parts, each with its cards — the
+ * block's pinned parts of that model first (in `pinned` order), then the
+ * automatic fill (with photo first, each newest first), up to `limit` (rule:
+ * `vehicleTabItems`). `pinned` (product ids) and `limit` are the block's fields
+ * and part of the cache key, so a block edit in the admin (`pages` reset → new
+ * page → new key) is shown on the very next request. Cached as finished card
+ * data, not depth-2 product docs: the SUV block's docs were 1.86 M chars, over
+ * Next's 2 MB `unstable_cache` limit, so they were never cached and the home
+ * page rebuilt them on every request (render audit 06.12).
+ */
 export const getVehicleCards = cachedRead(
   async (
     bodyType: 'pickup' | 'suv',
@@ -475,16 +476,30 @@ export const getVehicleCards = cachedRead(
       models.docs.map(async (model) => {
         // Enough to fill the tab even if every pin of this model is also a candidate.
         const pinsHere = pinned.filter((p) => p.modelId === model.id).length
-        const res = await payload.find({
-          collection: 'products',
-          locale,
-          where: { and: [{ model: { equals: model.id } }, ...IN_STOCK_WHERE] },
-          sort: '-createdAt',
-          limit: limit + pinsHere,
-          depth: 1,
-          select: CARD_SELECT as never,
-        })
-        return { id: model.id, inStock: res.totalDocs, auto: res.docs as Product[] }
+        // Fill order (owner 07.12): with photo, then without, each `-createdAt`.
+        const part = (photo: boolean) =>
+          payload.find({
+            collection: 'products',
+            locale,
+            where: {
+              and: [
+                { model: { equals: model.id } },
+                ...IN_STOCK_WHERE,
+                { photos: { exists: photo } },
+              ],
+            },
+            sort: '-createdAt',
+            limit: limit + pinsHere,
+            depth: 1,
+            select: CARD_SELECT as never,
+          })
+        const [withPhoto, noPhoto] = await Promise.all([part(true), part(false)])
+        const auto = autoFillOrder(
+          [...withPhoto.docs, ...noPhoto.docs] as Product[],
+          (p) => (p.photos?.length ?? 0) > 0,
+          (p) => p.createdAt,
+        )
+        return { id: model.id, inStock: withPhoto.totalDocs + noPhoto.totalDocs, auto }
       }),
     )
     const tabs = vehicleTabItems({ models: auto, pinnedIds, pinned, limit })
