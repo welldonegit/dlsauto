@@ -31,8 +31,9 @@ function resolveCar(car: SelectedCar | null, data: MegaMenuData): CarInfo {
  *   under the header — Марки (brand list) · Моделі (the active brand's models,
  *   switched on hover with a cross-fade, plus a "Популярне у …" filler when the
  *   brand is short) · Категорії (Новинки + category rows; «Популярне» removed 06.12
- *   until stage 7). A car
- *   banner shows when a car is selected.
+ *   until stage 7). The selected
+ *   car only pre-opens its brand; the «Показуємо наявність для … · Змінити» row
+ *   is removed (owner 07.12).
  * • **Drawer** (<1360, the hamburger): a right-sliding sheet with two screens —
  *   the main nav, and a "Каталог" screen (search, car card, За маркою / За
  *   категорією accordions).
@@ -219,11 +220,6 @@ export function MegaMenu({
   // resolve the selected car against the menu data (brand logo + model label)
   const carInfo = resolveCar(car, data)
 
-  const changeCar = useCallback(() => {
-    onClose()
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [onClose])
-
   return wide ? (
     <WidePanel
       anchorRef={anchorRef}
@@ -235,7 +231,6 @@ export function MegaMenu({
       prefix={prefix}
       carInfo={carInfo}
       onClose={onClose}
-      changeCar={changeCar}
     />
   ) : (
     <Drawer
@@ -267,7 +262,6 @@ function WidePanel({
   prefix,
   carInfo,
   onClose,
-  changeCar,
 }: {
   anchorRef: React.RefObject<HTMLDivElement | null>
   dialogRef: React.RefObject<HTMLDivElement | null>
@@ -278,7 +272,6 @@ function WidePanel({
   prefix: string
   carInfo: CarInfo
   onClose: () => void
-  changeCar: () => void
 }) {
   const [active, setActive] = useState(carInfo?.brand.slug ?? data.brands[0]?.slug ?? '')
   const [ctxOn, setCtxOn] = useState(true)
@@ -347,8 +340,6 @@ function WidePanel({
           }}
         >
           <Container>
-            {carInfo ? <CarBanner carInfo={carInfo} changeCar={changeCar} /> : null}
-
             <div
               className="grid items-start"
               style={{
@@ -543,79 +534,6 @@ function ColLabel({ children }: { children: React.ReactNode }) {
     >
       {children}
     </p>
-  )
-}
-
-function CarBanner({
-  carInfo,
-  changeCar,
-}: {
-  carInfo: NonNullable<CarInfo>
-  changeCar: () => void
-}) {
-  return (
-    <div
-      className="flex items-center"
-      style={{
-        marginTop: 'var(--space-16)',
-        padding: 'var(--space-4) var(--space-8) var(--space-4) var(--space-12)',
-        gap: 'var(--space-12)',
-        borderRadius: 'var(--radius-sm)',
-        background: 'var(--color-neutral-100)',
-      }}
-    >
-      <span
-        className="flex items-center"
-        style={{
-          padding: 'var(--space-4) var(--space-8) var(--space-4) var(--space-4)',
-          gap: 'var(--space-4)',
-          borderRadius: 'var(--radius-sm)',
-          background: 'var(--color-neutral-0)',
-        }}
-      >
-        {carInfo.brand.logo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- small brand mark
-          <img
-            src={carInfo.brand.logo}
-            alt=""
-            className="block shrink-0"
-            style={{
-              width: 'var(--icon-16)',
-              height: 'var(--icon-16)',
-              objectFit: 'contain',
-              filter: GRAY,
-            }}
-          />
-        ) : null}
-        <span className="whitespace-nowrap text-13" style={{ color: 'var(--color-neutral-600)' }}>
-          {carInfo.modelName}
-        </span>
-      </span>
-      <p
-        className="min-w-0 flex-1 text-14"
-        style={{ margin: 0, color: 'var(--color-neutral-600)' }}
-      >
-        Показуємо наявність для{' '}
-        <strong style={{ fontWeight: 600, color: 'var(--color-neutral-900)' }}>
-          {carInfo.name}
-        </strong>
-      </p>
-      <button
-        type="button"
-        onClick={changeCar}
-        className="flex cursor-pointer items-center border-0 bg-transparent font-sans font-medium text-14"
-        style={{
-          height: 'var(--control-h-40)',
-          padding: '0 var(--space-12)',
-          color: 'var(--color-neutral-900)',
-          textDecoration: 'underline',
-          textUnderlineOffset: 'var(--space-4)',
-          textDecorationColor: 'var(--color-neutral-400)',
-        }}
-      >
-        Змінити
-      </button>
-    </div>
   )
 }
 
