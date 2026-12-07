@@ -7,6 +7,7 @@ import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import type { FavoritesData } from '@/lib/favorites'
 import { viewedAdd, viewedItems } from '@/lib/viewed'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * «Ви дивилися» (DLSRecent) — a rail of recently-viewed products (localStorage).
@@ -56,9 +57,9 @@ export function ProductRecent({ currentSku, locale }: { currentSku: string; loca
   return (
     <section aria-labelledby="pd-recent-title" className="dls-rct">
       <Container className="dls-rct__head">
-        <h2 id="pd-recent-title" className="dls-rec__title">
+        <SectionHeading id="pd-recent-title" className="dls-rec__title">
           Ви дивилися
-        </h2>
+        </SectionHeading>
         <div className="dls-rct__arrows">
           <RecentArrow dir="prev" disabled={atStart} onClick={() => scrollBy(-1)} />
           <RecentArrow dir="next" disabled={atEnd} onClick={() => scrollBy(1)} />

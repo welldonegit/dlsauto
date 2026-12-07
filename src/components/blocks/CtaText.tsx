@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Container, Section } from '@/components/ui/layout'
 
 import type { BlockComponentProps } from './BlockRenderer'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * Text CTA ("Приїжджайте"/"Зв'яжіться з нами" family, STAGE_3A §3). A primary
@@ -70,10 +71,10 @@ export function CtaText({
             transition: 'opacity 500ms ease-out, transform 500ms ease-out',
           }}
         >
-          <h2
+          <SectionHeading
             aria-label={heading ?? undefined}
-            className="flex flex-wrap justify-center text-24 font-semibold md:text-28 lg:text-40"
-            style={{ margin: 0, columnGap: '0.26em', letterSpacing: '-0.02em' }}
+            className="flex flex-wrap justify-center"
+            style={{ columnGap: '0.26em' }}
           >
             {words.map((w, i) => (
               <span
@@ -90,7 +91,7 @@ export function CtaText({
                 {w}
               </span>
             ))}
-          </h2>
+          </SectionHeading>
           {text ? (
             <p
               className="text-16 wide:text-18"

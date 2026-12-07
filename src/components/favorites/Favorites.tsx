@@ -9,6 +9,7 @@ import type { Locale } from '@/i18n/config'
 import { addProductsToCart } from '@/lib/cartAdd'
 import type { CarInfo, FavoritesData } from '@/lib/favorites'
 import { useWishlistIds, wishlistClear, wishlistItems } from '@/lib/wishlist'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * «Обране» page (DLSFavorites). The wishlist lives in localStorage, so on mount we
@@ -132,9 +133,9 @@ export function Favorites({ locale }: { locale: Locale }) {
         <section aria-labelledby="fav-more" className="dls-fav__more">
           <Container>
             <div className="dls-fav__moreHead">
-              <h2 id="fav-more" className="dls-fav__moreTitle">
+              <SectionHeading id="fav-more" className="dls-fav__moreTitle">
                 Ще на ваше авто
-              </h2>
+              </SectionHeading>
               <p className="dls-fav__moreCar">
                 {carInfo.logo ? (
                   // eslint-disable-next-line @next/next/no-img-element

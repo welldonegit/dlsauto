@@ -4,6 +4,7 @@ import { Container } from '@/components/ui/layout'
 import { MediaImage, type MediaLike } from '@/components/ui/MediaImage'
 
 import type { BlockComponentProps } from './BlockRenderer'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * "Що ще ми робимо" (DLSServicesWide export). Header (H2 left, lead right), a
@@ -37,13 +38,9 @@ export function WhatElseWeDo({
       <Container>
         {/* header: H2 left, lead right */}
         <div className="grid grid-cols-1 items-start gap-x-[var(--space-24)] gap-y-[var(--space-16)] md:grid-cols-12">
-          <h2
-            id="wewd-h"
-            className="text-24 font-semibold md:col-span-6 md:text-28 lg:text-40"
-            style={{ margin: 0, letterSpacing: '-0.02em', textWrap: 'balance' }}
-          >
+          <SectionHeading id="wewd-h" className="md:col-span-6" style={{ textWrap: 'balance' }}>
             {heading}
-          </h2>
+          </SectionHeading>
           {text ? (
             <p
               className="text-16 md:col-span-5 md:col-start-8"

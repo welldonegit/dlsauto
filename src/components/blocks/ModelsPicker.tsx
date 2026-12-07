@@ -6,6 +6,7 @@ import { CardArrow } from '@/components/ui/CardArrow'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import { partsLabel } from '@/lib/rules'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * "Деталі для вашого авто" (DLSBrandIndex-v4 export). A tablist of brand chips
@@ -190,20 +191,12 @@ export function ModelsPicker({
       className="bg-neutral-50 pt-[var(--space-64)] pb-[var(--space-64)] lg:pt-[var(--space-96)] lg:pb-[var(--space-96)]"
     >
       <Container>
-        <h2
+        <SectionHeading
           id="models-picker-title"
-          className="text-24 md:text-28 wide:text-40"
-          style={{
-            margin: 0,
-            lineHeight: 1.15,
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
-            color: 'var(--color-neutral-900)',
-            textWrap: 'balance',
-          }}
+          style={{ color: 'var(--color-neutral-900)', textWrap: 'balance' }}
         >
           {heading}
-        </h2>
+        </SectionHeading>
 
         <h3
           className="text-18 mt-[var(--space-32)]"

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Container } from '@/components/ui/layout'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * «Гарячі пропозиції» (home banner slider, Р55 — DLSAuto-Головна-B export). A
@@ -53,9 +54,9 @@ export function HotOffers({ heading, items }: { heading: string; items: HotOffer
   return (
     <section aria-labelledby="hot-title" className="dls-hot">
       <Container className="dls-hot__head">
-        <h2 id="hot-title" className="dls-hot__title">
+        <SectionHeading id="hot-title" className="dls-hot__title">
           {heading}
-        </h2>
+        </SectionHeading>
         <div className="dls-hot__arrows">
           <HotArrow dir="prev" disabled={atStart} onClick={() => scrollBy(-1)} />
           <HotArrow dir="next" disabled={atEnd} onClick={() => scrollBy(1)} />

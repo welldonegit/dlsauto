@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Container } from '@/components/ui/layout'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 export type VideoTile = { src: string; badge: string; duration: string }
 
@@ -84,19 +85,9 @@ export function Videos({
       className="bg-neutral-50 pt-[var(--space-64)] lg:pt-[var(--space-96)]"
     >
       <Container>
-        <h2
-          id="videos-title"
-          className="text-24 md:text-28 wide:text-40"
-          style={{
-            margin: 0,
-            lineHeight: 1.15,
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
-            color: 'var(--color-neutral-900)',
-          }}
-        >
+        <SectionHeading id="videos-title" style={{ color: 'var(--color-neutral-900)' }}>
           {heading}
-        </h2>
+        </SectionHeading>
         {subtitle ? (
           <p
             className="text-16 wide:text-18"

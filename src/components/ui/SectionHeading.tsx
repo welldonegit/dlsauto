@@ -1,25 +1,63 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 /**
- * Section heading. One H2 token/weight everywhere (responsive 24→28→40,
- * semibold). Optional eyebrow (uppercase label) and numbered step H3
- * ("01 Оберіть марку", PROJECT_CONTEXT §2). The vertical gaps (H2→content
- * space-32/24, H2→H3 space-32, H3→content space-16) are applied by the
- * consumer via the layout rule; this renders only the text block.
+ * Heading scale (owner 07.12, PROJECT_CONTEXT §2): one breakpoint for the whole
+ * site — 1024 (`lg`). Size, line-height, weight and tracking come only from the
+ * type tokens (`--text-*--line-height/--font-weight/--letter-spacing`), never
+ * from inline styles at the call site.
+ *   hero    — home first-screen H1: 40 → 56
+ *   page    — page H1 (catalog, search, favorites, contacts, legal…): 40 → 48
+ *   section — section H2: 32 → 40
+ * A deliberate departure from the export (which mixes 1024/1280/1360).
+ */
+export const HEADING_SCALE = {
+  hero: 'text-40 lg:text-d',
+  page: 'text-40 lg:text-48',
+  section: 'text-32 lg:text-40',
+} as const
+
+type HeadingProps = {
+  children: ReactNode
+  id?: string
+  /** Layout-only classes (grid placement, flex, margins). Not typography. */
+  className?: string
+  /** Layout/colour only (margin, color, textWrap, minWidth…). Not typography. */
+  style?: CSSProperties
+  'aria-label'?: string
+}
+
+/**
+ * Section heading — the one H2 style on the site (32 → 40 at 1024, semibold).
+ * `as="h1"` renders the page-H1 scale (40 → 48). Optional eyebrow (uppercase
+ * label) and numbered step H3 ("01 Оберіть марку"); without them the heading
+ * element is rendered bare so it can sit directly in the caller's grid/flex.
  */
 export function SectionHeading({
   children,
   eyebrow,
   step,
   as: As = 'h2',
-}: {
-  children: ReactNode
+  id,
+  className,
+  style,
+  'aria-label': ariaLabel,
+}: HeadingProps & {
   eyebrow?: string
   step?: { num: string; title: ReactNode }
   as?: 'h1' | 'h2'
 }) {
-  const sizeClass =
-    As === 'h1' ? 'text-28 md:text-32 lg:text-40' : 'text-24 md:text-28 lg:text-40'
+  const size = As === 'h1' ? HEADING_SCALE.page : HEADING_SCALE.section
+  const heading = (
+    <As
+      id={id}
+      aria-label={ariaLabel}
+      className={className ? `${size} ${className}` : size}
+      style={{ margin: 0, ...style }}
+    >
+      {children}
+    </As>
+  )
+  if (!eyebrow && !step) return heading
   return (
     <div className="flex flex-col" style={{ gap: 'var(--space-16)' }}>
       {eyebrow ? (
@@ -34,12 +72,15 @@ export function SectionHeading({
           {eyebrow}
         </span>
       ) : null}
-      <As className={sizeClass} style={{ margin: 0 }}>
-        {children}
-      </As>
+      {heading}
       {step ? <StepHeading num={step.num} title={step.title} /> : null}
     </div>
   )
+}
+
+/** Page H1 (40 → 48 at 1024): catalog, search, favorites, contacts, legal, order. */
+export function PageHeading(props: HeadingProps) {
+  return <SectionHeading {...props} as="h1" />
 }
 
 /** Numbered step subheading — "01 Оберіть марку". */

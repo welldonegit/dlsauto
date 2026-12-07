@@ -5,6 +5,7 @@ import { getCategoryTree, type CategoryWithCount } from '@/lib/data'
 import { partsLabel } from '@/lib/rules'
 
 import type { BlockComponentProps } from './BlockRenderer'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * "Категорії запчастин" bento, variant A (DLSCategoriesBento export). A light
@@ -44,19 +45,9 @@ export async function CategoriesBentoBlock({
       className="bg-neutral-50 pt-[var(--space-64)] pb-[var(--space-64)] lg:pt-[var(--space-96)] lg:pb-[var(--space-96)]"
     >
       <Container>
-        <h2
-          id="cats-bento-title"
-          className="text-24 md:text-28 wide:text-40"
-          style={{
-            margin: 0,
-            lineHeight: 1.15,
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
-            color: 'var(--color-neutral-900)',
-          }}
-        >
+        <SectionHeading id="cats-bento-title" style={{ color: 'var(--color-neutral-900)' }}>
           {heading}
-        </h2>
+        </SectionHeading>
 
         <div className="mt-[var(--space-24)] grid grid-cols-2 gap-[var(--space-12)] md:gap-[var(--space-24)] lg:mt-[var(--space-32)] lg:auto-rows-[20rem] lg:grid-cols-4">
           {ordered.map((c, i) => {

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Container } from '@/components/ui/layout'
 
 import type { BlockComponentProps } from './BlockRenderer'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * "Шлях деталі" (STAGE_3A §3). A scroll-scrubbed, pinned narrative: a line car
@@ -216,12 +217,9 @@ export function PartPath({ heading, steps }: BlockComponentProps<'partPath'>) {
           <Container className="grid items-center gap-[var(--space-32)] py-[var(--space-64)] lg:grid-cols-[minmax(0,40fr)_minmax(0,60fr)] lg:gap-[var(--space-48)] lg:py-[var(--space-96)]">
             {/* left: heading + vertical stepper (desktop) */}
             <div className="hidden min-w-0 flex-col gap-[var(--space-48)] lg:flex">
-              <h2
-                className="text-24 font-semibold md:text-28 lg:text-40"
-                style={{ margin: 0, letterSpacing: '-0.02em', textWrap: 'balance' }}
-              >
+              <SectionHeading style={{ textWrap: 'balance' }}>
                 {heading ?? 'Шлях деталі'}
-              </h2>
+              </SectionHeading>
               <div className="flex flex-col" style={{ gap: 'var(--space-32)' }}>
                 <ol
                   className="relative flex flex-col"
@@ -303,12 +301,7 @@ export function PartPath({ heading, steps }: BlockComponentProps<'partPath'>) {
               className="flex min-w-0 flex-col"
               style={{ gap: wide ? 'var(--space-64)' : 'var(--space-32)' }}
             >
-              <h2
-                className="text-24 font-semibold md:text-28 lg:hidden"
-                style={{ margin: 0, letterSpacing: '-0.02em' }}
-              >
-                {heading ?? 'Шлях деталі'}
-              </h2>
+              <SectionHeading className="lg:hidden">{heading ?? 'Шлях деталі'}</SectionHeading>
               <PartScene f={f} label={list[active]?.title ?? ''} wide={wide} />
               {!wide ? (
                 <div className="flex flex-col" style={{ gap: 'var(--space-24)' }}>

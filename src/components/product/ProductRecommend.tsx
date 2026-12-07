@@ -8,6 +8,7 @@ import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import type { FavoritesData } from '@/lib/favorites'
 import { useSelectedCar } from '@/lib/selectedCar'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * «Може знадобитися» (DLSRecommend) — a tabbed block on the product page:
@@ -102,9 +103,9 @@ export function ProductRecommend({
   return (
     <section aria-labelledby="pd-rec-title" className="dls-rec">
       <Container>
-        <h2 id="pd-rec-title" className="dls-rec__title">
+        <SectionHeading id="pd-rec-title" className="dls-rec__title">
           Може знадобитися
-        </h2>
+        </SectionHeading>
         <div role="tablist" aria-label="Рекомендації" className="dls-rec__tabs">
           {tabs.map((t) => {
             const on = t.key === active

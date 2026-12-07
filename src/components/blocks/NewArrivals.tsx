@@ -7,6 +7,7 @@ import { trackViewItemList } from '@/lib/analytics'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/layout'
 import { useSelectedCar } from '@/lib/selectedCar'
+import { SectionHeading } from '@/components/ui/SectionHeading'
 
 /**
  * "Нові надходження" (DLSNewArrivals export). A category tablist over a
@@ -106,21 +107,12 @@ export function NewArrivals({
       className="bg-neutral-50 pt-[var(--space-64)] lg:pt-[var(--space-96)]"
     >
       <Container className="flex items-start justify-between gap-[var(--space-24)] max-md:flex-col">
-        <h2
+        <SectionHeading
           id="arrivals-title"
-          className="text-24 md:text-28 wide:text-40"
-          style={{
-            margin: 0,
-            minWidth: 0,
-            lineHeight: 1.15,
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
-            color: 'var(--color-neutral-900)',
-            textWrap: 'balance',
-          }}
+          style={{ minWidth: 0, color: 'var(--color-neutral-900)', textWrap: 'balance' }}
         >
           {title}
-        </h2>
+        </SectionHeading>
         <div className="flex shrink-0 items-center">
           <Button variant="secondary" size="md" href={allHref}>
             Усі надходження
