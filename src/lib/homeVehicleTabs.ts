@@ -16,6 +16,7 @@ export type VehicleTab = {
   key: string
   label: string
   logo: string | null
+  /** The model's parts in stock, not the number of cards shown. */
   count: number
   /** The tab's cards, or null when they are loaded on switch. */
   cards: ProductCardData[] | null
@@ -39,7 +40,7 @@ export function toVehicleTabs(
     key: g.key,
     label: g.label,
     logo: g.brandId != null ? (logoByBrand.get(g.brandId) ?? null) : null,
-    count: g.cards.length,
+    count: g.count,
     cards: i === initial ? g.cards.map((c) => withBrandLogo(c, logoByBrand)) : null,
   }))
 }

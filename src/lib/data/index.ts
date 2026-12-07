@@ -420,6 +420,8 @@ export type VehicleCardGroup = {
   key: string // model slug (id as fallback) — the tab key
   label: string // "Name 2006–2012"
   brandId: number | null // tab logo, resolved by the caller from getBrands
+  /** The model's parts in stock (IN_STOCK_WHERE, model = tab) — the number next to the tab. */
+  count: number
   cards: CachedCard[]
 }
 
@@ -504,7 +506,10 @@ export const getVehicleCards = cachedRead(
     )
     const tabs = vehicleTabItems({ models: auto, pinnedIds, pinned, limit })
     const byId = new Map(models.docs.map((m) => [m.id, m]))
-    return tabs.map((t) => toVehicleCardGroup(byId.get(t.modelId)!, t.items, locale))
+    return tabs.map((t) => ({
+      ...toVehicleCardGroup(byId.get(t.modelId)!, t.items, locale),
+      count: t.inStock,
+    }))
   },
   ['vehicle-cards'],
   { tags: [TAG.models, TAG.products] },

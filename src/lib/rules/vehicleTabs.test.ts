@@ -86,6 +86,16 @@ describe('vehicleTabItems', () => {
     expect(r.flatMap(ids)).toEqual([11])
   })
 
+  it('reports the in-stock count of the model, not the number of items shown', () => {
+    const r = vehicleTabItems({
+      models: [model(1, [11, 12, 13], 40)],
+      pinnedIds: [],
+      pinned: [],
+      limit: 2,
+    })
+    expect([r[0].inStock, r[0].items.length]).toEqual([40, 2])
+  })
+
   it('a model with no in-stock parts is not a tab', () => {
     const r = vehicleTabItems({
       models: [model(1, [], 0), model(2, [21])],
