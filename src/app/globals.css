@@ -782,7 +782,11 @@
   }
   @media (min-width: 1024px) {
     .dls-cat__asideBody {
-      padding: 0;
+      /* The clip box reaches 2px past the content (padding + negative margin, the
+         content stays put) so a focus ring at the very edge — the price thumb at
+         either end — is not cut (walk batch 7). The aside's own padding is 16px. */
+      padding: 0 var(--space-2);
+      margin: 0 calc(var(--space-2) * -1);
       /* Keep the sticky filter column within its viewport-capped box: when all
          groups are expanded and taller than the list, `visible` spilled the
          filters past the section and over the footer. Scroll internally instead. */
@@ -833,6 +837,15 @@
   .dls-cat__accPanel[data-open='true'] {
     grid-template-rows: 1fr;
     visibility: visible;
+  }
+  /* Clips the collapsing panel (grid 0fr). Widened 2px each side without moving
+     the content, so with the price row's own 2px a 2px + 2px-offset focus ring
+     on an end thumb stays whole (walk batch 7). */
+  .dls-cat__accClip {
+    min-height: 0;
+    overflow: hidden;
+    padding: 0 var(--space-2);
+    margin: 0 calc(var(--space-2) * -1);
   }
   .dls-cat__accBody {
     padding: 0 0 var(--space-16);

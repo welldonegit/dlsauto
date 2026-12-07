@@ -526,7 +526,7 @@ function Accordion({
         </span>
       </button>
       <div className="dls-cat__accPanel" data-open={open ? 'true' : 'false'}>
-        <div style={{ minHeight: 0, overflow: 'hidden' }}>
+        <div className="dls-cat__accClip">
           <div className="dls-cat__accBody">{children}</div>
         </div>
       </div>
