@@ -412,31 +412,6 @@
     }
   }
 
-  /* ProductCard round action buttons (fav / quick-view): a dark circle grows
-     from the centre on hover (background-size only) and the glyph flips white.
-     Resting glyph colour comes from --dls-rf-color so callers can tint it. */
-  .dls-round-fill {
-    background-color: var(--color-neutral-0);
-    background-image: radial-gradient(
-      circle,
-      var(--color-neutral-900) 0 49%,
-      rgba(30, 35, 43, 0) 50%
-    );
-    background-position: center;
-    background-repeat: no-repeat;
-    background-size: 0% 0%;
-    color: var(--dls-rf-color, var(--color-neutral-900));
-    transition:
-      background-size var(--duration-600) var(--ease-brand),
-      color var(--duration-300) var(--ease-brand);
-  }
-  @media (hover: hover) {
-    .dls-round-fill:hover {
-      background-size: 150% 150%;
-      color: var(--color-neutral-0);
-    }
-  }
-
   /* "Гортайте" swipe hint (pickups / suvs model tabs when they overflow). */
   @keyframes dls-swipe {
     0%,
@@ -5191,14 +5166,34 @@
     right: var(--space-8);
     gap: var(--space-8);
   }
+  /* Heart and quick-view on the photo — the product page buy-card heart's look
+     (owner 07.12, departure from the export's neutral fill-on-hover): white
+     circle, primary border and glyph; hover — the same primary tint (laid over
+     white, the photo stays hidden); in «Обране» — primary fill, white glyph. */
   .dls-pc__round {
     width: var(--control-h-32);
     height: var(--control-h-32);
+    box-sizing: border-box;
     padding: 0;
+    border: var(--border-hairline) solid var(--color-primary);
     border-radius: var(--radius-full);
+    background: var(--color-neutral-white);
+    color: var(--color-primary);
+    transition: background var(--duration-200) var(--ease-brand);
   }
-  .dls-pc__round[aria-pressed='true'] {
-    --dls-rf-color: var(--color-primary);
+  .dls-pc__round:hover {
+    background:
+      linear-gradient(var(--color-primary-tint), var(--color-primary-tint)),
+      var(--color-neutral-white);
+  }
+  .dls-pc__round[aria-pressed='true'],
+  .dls-pc__round[aria-pressed='true']:hover {
+    background: var(--color-primary);
+    color: var(--color-neutral-white);
+  }
+  .dls-pc__round:focus-visible {
+    outline: 2px solid var(--color-neutral-900);
+    outline-offset: 2px;
   }
   .dls-pc__i18 {
     width: 1.125rem;
@@ -5213,7 +5208,7 @@
     transition: fill var(--duration-200) var(--ease-brand);
   }
   .dls-pc__heart[data-on] {
-    fill: var(--color-primary);
+    fill: currentColor;
   }
   .dls-pc__i20 {
     width: var(--icon-20);
