@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 
+import { ServiceDialogButton } from '@/components/ServiceDialogButton'
 import { Accordion } from '@/components/ui/Accordion'
 import { Container } from '@/components/ui/layout'
 import { ArrowRightIcon, TelegramIcon, TikTokIcon, ViberIcon } from '@/components/ui/icons'
@@ -352,7 +353,7 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
             <FooterCallback />
           </div>
 
-          {/* СТО strip */}
+          {/* СТО strip — opens the «Запис на СТО» dialog (STAGE_SERVICE_DIALOGS) */}
           <div
             className="flex flex-wrap items-baseline"
             style={{
@@ -363,9 +364,9 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
               borderBottom: 'var(--border-hairline) solid var(--color-neutral-300)',
             }}
           >
-            <a
-              href="#"
-              className="group flex items-center no-underline"
+            <ServiceDialogButton
+              variant="sto"
+              className="group flex cursor-pointer items-center text-left no-underline"
               style={{
                 gap: 'var(--space-16)',
                 fontSize: 'var(--text-18)',
@@ -389,7 +390,7 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
               >
                 <ArrowRightIcon size="20" />
               </span>
-            </a>
+            </ServiceDialogButton>
           </div>
 
           {/* legal row — stacked under © on mobile, split row from md up */}
