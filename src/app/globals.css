@@ -80,6 +80,11 @@
   --text-d--font-weight: 600;
   --text-d--letter-spacing: -0.02em;
 
+  --text-48: 48px; /* page H1 (desktop, owner 07.12) */
+  --text-48--line-height: 1.15;
+  --text-48--font-weight: 600;
+  --text-48--letter-spacing: -0.02em;
+
   --text-40: 40px; /* H1 / H2 desktop */
   --text-40--line-height: 1.15;
   --text-40--font-weight: 600;

@@ -57,6 +57,7 @@
 | токен | size | line-height | weight | letter-spacing | роль |
 |---|---|---|---|---|---|
 | `--text-d` | `56px` | 1.1 | 600 | -0.02em | hero H1 (desktop) |
+| `--text-48` | `48px` | 1.15 | 600 | -0.02em | page H1 (desktop, owner 07.12) |
 | `--text-40` | `40px` | 1.15 | 600 | -0.02em | H1 / H2 desktop |
 | `--text-36` | `36px` | 1.15 | 600 | -0.02em | product H1 / price (desktop) |
 | `--text-32` | `32px` | 1.15 | 600 | -0.02em | H1 mobile / H2 |
