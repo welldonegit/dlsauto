@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { CatalogSort } from '@/lib/data'
-import { conditionOptions } from '@/lib/rules/conditionFacet'
+import { conditionOptions, facetOptions } from '@/lib/rules/conditionFacet'
 
 /**
  * Catalog filter island (DLSCatalog). Wraps the server-rendered product grid
@@ -18,7 +18,8 @@ import { conditionOptions } from '@/lib/rules/conditionFacet'
  * computed from the photos (a video among them, no stored field) and only shown
  * when some product actually carries one (`hasVideo`). «Стан» lists only the
  * values with products in the current results and hides with fewer than two;
- * an active value stays listed (owner 07.12, `conditionOptions`).
+ * an active value stays listed (owner 07.12, `conditionOptions`). «Гарантія» and
+ * «Сторона» follow the same rule (walk batch 7, `facetOptions`).
  */
 
 export type Opt = { value: string; label: string; count?: number }
@@ -29,6 +30,8 @@ export type CatalogFiltersProps = {
   modelsByBrand: Record<string, BrandOpt[]>
   categoryFacets: Opt[]
   conditionValues: string[] // «Стан» values with products in the current results (owner 07.12)
+  warrantyValues: string[] // «Гарантія» values with products in the current results (walk batch 7)
+  sideValues: string[] // «Сторона» values with products in the current results (walk batch 7)
   current: {
     brand: string
     model: string
@@ -105,6 +108,8 @@ export function CatalogFilters({
   modelsByBrand,
   categoryFacets,
   conditionValues,
+  warrantyValues,
+  sideValues,
   current,
   basePath,
   categoryLocked,
@@ -168,6 +173,8 @@ export function CatalogFilters({
   )
 
   const condOpts = conditionOptions(COND_OPTS, conditionValues, current.conds)
+  const warrOpts = facetOptions(WARR_OPTS, warrantyValues, current.warr)
+  const sideOpts = facetOptions(SIDE_OPTS, sideValues, current.sides)
 
   const toggleArr = (arr: string[], v: string) =>
     arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]
@@ -361,37 +368,41 @@ export function CatalogFilters({
                 />
               </Accordion>
 
-              <Accordion
-                id="warr"
-                title="Гарантія"
-                open={acc.warr}
-                onToggle={() => setAcc((s) => ({ ...s, warr: !s.warr }))}
-              >
-                {WARR_OPTS.map((o) => (
-                  <Check
-                    key={o.value}
-                    label={o.label}
-                    checked={current.warr.includes(o.value)}
-                    onToggle={() => push({ warr: toggleArr(current.warr, o.value) })}
-                  />
-                ))}
-              </Accordion>
+              {warrOpts.length ? (
+                <Accordion
+                  id="warr"
+                  title="Гарантія"
+                  open={acc.warr}
+                  onToggle={() => setAcc((s) => ({ ...s, warr: !s.warr }))}
+                >
+                  {warrOpts.map((o) => (
+                    <Check
+                      key={o.value}
+                      label={o.label}
+                      checked={current.warr.includes(o.value)}
+                      onToggle={() => push({ warr: toggleArr(current.warr, o.value) })}
+                    />
+                  ))}
+                </Accordion>
+              ) : null}
 
-              <Accordion
-                id="side"
-                title="Сторона"
-                open={acc.side}
-                onToggle={() => setAcc((s) => ({ ...s, side: !s.side }))}
-              >
-                {SIDE_OPTS.map((o) => (
-                  <Check
-                    key={o.value}
-                    label={o.label}
-                    checked={current.sides.includes(o.value)}
-                    onToggle={() => push({ side: toggleArr(current.sides, o.value) })}
-                  />
-                ))}
-              </Accordion>
+              {sideOpts.length ? (
+                <Accordion
+                  id="side"
+                  title="Сторона"
+                  open={acc.side}
+                  onToggle={() => setAcc((s) => ({ ...s, side: !s.side }))}
+                >
+                  {sideOpts.map((o) => (
+                    <Check
+                      key={o.value}
+                      label={o.label}
+                      checked={current.sides.includes(o.value)}
+                      onToggle={() => push({ side: toggleArr(current.sides, o.value) })}
+                    />
+                  ))}
+                </Accordion>
+              ) : null}
 
               {condOpts.length ? (
                 <Accordion

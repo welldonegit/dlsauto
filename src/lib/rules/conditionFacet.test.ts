@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { conditionOptions } from './conditionFacet'
+import { conditionOptions, facetOptions } from './conditionFacet'
 
 const ALL = [
   { value: 'used_checked' },
@@ -29,5 +29,24 @@ describe('conditionOptions («Стан» group)', () => {
   })
   it('ignores unknown active values (no option to show)', () => {
     expect(conditionOptions(ALL, ['used'], ['bogus'])).toEqual([])
+  })
+})
+
+describe('facetOptions («Гарантія», «Сторона» — walk batch 7)', () => {
+  const WARR = [{ value: '14' }, { value: '30' }, { value: '60' }]
+  const SIDE = [{ value: 'left' }, { value: 'right' }]
+  it('lists only values with products, in the fixed order', () => {
+    expect(vals(facetOptions(WARR, ['60', '14'], []))).toEqual(['14', '60'])
+    expect(vals(facetOptions(SIDE, ['right', 'left'], []))).toEqual(['left', 'right'])
+  })
+  it('hides the group when fewer than two values have products', () => {
+    expect(facetOptions(WARR, ['30'], [])).toEqual([])
+    expect(facetOptions(SIDE, ['left'], [])).toEqual([])
+    expect(facetOptions(SIDE, [], [])).toEqual([])
+  })
+  it('keeps an active value visible and removable', () => {
+    expect(vals(facetOptions(WARR, ['30'], ['60']))).toEqual(['30', '60'])
+    expect(vals(facetOptions(SIDE, [], ['right']))).toEqual(['right'])
+    expect(vals(facetOptions(SIDE, ['left'], ['left']))).toEqual(['left'])
   })
 })

@@ -177,23 +177,24 @@ export async function CatalogView({
     search.body === 'pickup' || search.body === 'suv' || search.body === 'passenger'
       ? search.body
       : undefined
-  const { products, total, categoryFacets, conditionFacets, hasVideo } = await getCatalog({
-    categories: cats,
-    partType: effPartType,
-    brand: effBrand,
-    model: effModel,
-    body: bodyType,
-    priceFrom: priceFrom > PMIN ? priceFrom : undefined,
-    priceTo: priceTo < PMAX ? priceTo : undefined,
-    warranty: arr(search.warr).map(Number).filter(Boolean),
-    sides: arr(search.side).filter((s) => s === 'left' || s === 'right') as ('left' | 'right')[],
-    conditions: arr(search.cond),
-    promo: search.promo === '1',
-    video,
-    sort,
-    limit: shown,
-    locale,
-  })
+  const { products, total, categoryFacets, conditionFacets, warrantyValues, sideValues, hasVideo } =
+    await getCatalog({
+      categories: cats,
+      partType: effPartType,
+      brand: effBrand,
+      model: effModel,
+      body: bodyType,
+      priceFrom: priceFrom > PMIN ? priceFrom : undefined,
+      priceTo: priceTo < PMAX ? priceTo : undefined,
+      warranty: arr(search.warr).map(Number).filter(Boolean),
+      sides: arr(search.side).filter((s) => s === 'left' || s === 'right') as ('left' | 'right')[],
+      conditions: arr(search.cond),
+      promo: search.promo === '1',
+      video,
+      sort,
+      limit: shown,
+      locale,
+    })
 
   const logoByBrand = new Map(brandsRaw.map((b) => [b.id, logoUrl(b.logoMono)]))
   const cards = products.map((p) => {
@@ -354,6 +355,8 @@ export async function CatalogView({
             modelsByBrand={modelsByBrand}
             categoryFacets={facets}
             conditionValues={conditionFacets.map((f) => f.value)}
+            warrantyValues={warrantyValues}
+            sideValues={sideValues}
             basePath={basePath}
             categoryLocked={category?.slug ?? null}
             carFromCookie={cookieApplies}

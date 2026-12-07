@@ -11,7 +11,11 @@ import {
   type CatalogFacet,
   type CatalogParams,
   type CatalogResult,
+  type AttrFacetCounts,
+  countAttrFacets,
   facetClauses,
+  facetPassChecks,
+  facetValues,
   hasVideoPhoto,
   toConditionFacets,
 } from './index'
@@ -251,12 +255,13 @@ export const getSearchResults = cachedRead(
       ? { or: [{ and: [...IN_STOCK_WHERE] }, { id: { in: exactSoldIds } }] }
       : { and: [...IN_STOCK_WHERE] }
 
-    // 3. Base pass (facets, minus the category, video and «Стан» filters) — small
-    // select for facets, video detection, ordering and total. Each facet counts
-    // over every OTHER filter; «Стан» is applied in memory below.
+    // 3. Base pass (facets, minus the category, video, «Стан», «Гарантія» and
+    // «Сторона» filters) — small select for facets, video detection, ordering and
+    // total. Each facet counts over every OTHER filter; the left-off filters are
+    // applied in memory below.
     const baseAnd: Record<string, unknown>[] = [
       availabilityClause,
-      ...facetClauses({ ...p, conditions: undefined }),
+      ...facetClauses({ ...p, conditions: undefined, warranty: undefined, sides: undefined }),
     ]
     if (candidateIds) {
       if (!candidateIds.length) {
@@ -265,6 +270,8 @@ export const getSearchResults = cachedRead(
           total: 0,
           categoryFacets: await emptyFacets(payload, locale),
           conditionFacets: [],
+          warrantyValues: [],
+          sideValues: [],
           hasVideo: false,
           exactSoldIds: [],
         }
@@ -284,6 +291,8 @@ export const getSearchResults = cachedRead(
         pinnedNew: true,
         createdAt: true,
         conditionLabel: true,
+        warrantyDays: true,
+        position: true,
       } as never,
     })
 
@@ -296,19 +305,25 @@ export const getSearchResults = cachedRead(
       pinnedNew?: boolean | null
       createdAt?: string | null
       conditionLabel?: string | null
+      warrantyDays?: number | null
+      position?: string | null
     }
     const allRows = base.docs as Row[]
-    // «Стан» narrows everything but its own facet.
-    const conds = p.conditions?.length ? new Set(p.conditions) : null
-    const passesCond = (d: Row) =>
-      !conds || (d.conditionLabel != null && conds.has(d.conditionLabel))
-    const rows = allRows.filter(passesCond)
+    // «Стан», «Гарантія» and «Сторона» narrow everything but their own facet.
+    const checks = new Map(allRows.map((d) => [d.id, facetPassChecks(d, p)]))
+    const passesAttrs = (d: Row) => {
+      const ok = checks.get(d.id)!
+      return ok.cond && ok.warr && ok.side
+    }
+    const rows = allRows.filter(passesAttrs)
     const facetMap = new Map<number, number>()
     const videoIds = new Set<number>()
     for (const d of allRows) {
       if (hasVideoPhoto(d.photos)) videoIds.add(d.id)
     }
+    // Category counts also follow «З відео перевірки» (owner 07.12).
     for (const d of rows) {
+      if (p.video && !videoIds.has(d.id)) continue
       const c = typeof d.category === 'object' ? d.category?.id : d.category
       if (c != null) facetMap.set(c, (facetMap.get(c) ?? 0) + 1)
     }
@@ -330,7 +345,8 @@ export const getSearchResults = cachedRead(
     }))
 
     // 4. Apply the category + video filters that the base pass left off, then order.
-    // The «Стан» facet counts over the same selection without its own filter.
+    // The «Стан»/«Гарантія»/«Сторона» facets count over the same selection, each
+    // without its own filter.
     const catSlugs = p.categories?.length ? new Set(p.categories) : null
     const passesCatVideo = (d: Row) => {
       if (catSlugs) {
@@ -340,12 +356,17 @@ export const getSearchResults = cachedRead(
       if (p.video && !videoIds.has(d.id)) return false
       return true
     }
-    const conditionCounts = new Map<string, number>()
-    for (const d of allRows) {
-      if (d.conditionLabel && passesCatVideo(d))
-        conditionCounts.set(d.conditionLabel, (conditionCounts.get(d.conditionLabel) ?? 0) + 1)
+    const counts: AttrFacetCounts = {
+      conditionCounts: new Map(),
+      warrantyCounts: new Map(),
+      sideCounts: new Map(),
     }
-    const conditionFacets = toConditionFacets(conditionCounts)
+    for (const d of allRows) {
+      if (passesCatVideo(d)) countAttrFacets(d, checks.get(d.id)!, counts)
+    }
+    const conditionFacets = toConditionFacets(counts.conditionCounts)
+    const warrantyValues = facetValues(counts.warrantyCounts)
+    const sideValues = facetValues(counts.sideCounts)
     const list = rows.filter(passesCatVideo)
 
     const ordered = orderSearchRows(list, { rank: rankMap, exactSoldIds, sort: p.sort })
@@ -367,7 +388,16 @@ export const getSearchResults = cachedRead(
       products = pageIds.map((id) => byId.get(id)).filter((d): d is Product => !!d)
     }
 
-    return { products, total, categoryFacets, conditionFacets, hasVideo, exactSoldIds }
+    return {
+      products,
+      total,
+      categoryFacets,
+      conditionFacets,
+      warrantyValues,
+      sideValues,
+      hasVideo,
+      exactSoldIds,
+    }
   },
   ['search-results'],
   { tags: [TAG.products, TAG.categories] },
