@@ -1,9 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ProductCard, type ProductCardData } from '@/components/ProductCard'
+import type { Locale } from '@/i18n/config'
 import { trackViewItemList } from '@/lib/analytics'
+import type { VehicleTab } from '@/lib/homeVehicleTabs'
 import { useSelectedCar } from '@/lib/selectedCar'
 
 /**
@@ -13,15 +15,15 @@ import { useSelectedCar } from '@/lib/selectedCar'
  * full-bleed snap-carousel of that model's ProductCards. Switching models
  * cross-fades the row; prev/next arrows disable at the edges. The aside aligns
  * with the content column; the carousel bleeds into the right gutter.
+ *
+ * Only the tab shown on load arrives with its cards (home weight A6); another
+ * tab's cards are fetched from /api/home/vehicle-cards when it is pointed at,
+ * focused or picked. The switch is the same cross-fade: the row fades out and
+ * fades back in with the new cards — if they are still loading, the row simply
+ * stays faded (the previous cards keep its height) until they arrive.
  */
 
-export type VehicleModelTab = {
-  key: string
-  label: string
-  logo: string | null
-  count: number
-  cards: ProductCardData[]
-}
+export type VehicleModelTab = VehicleTab
 
 export function VehicleCarousel({
   title,
@@ -33,6 +35,7 @@ export function VehicleCarousel({
   models,
   ariaLabel,
   titleId,
+  source,
 }: {
   title: string
   subtitle: string
@@ -43,6 +46,8 @@ export function VehicleCarousel({
   models: VehicleModelTab[]
   ariaLabel: string
   titleId: string
+  /** Where the other tabs' cards come from (the block's body type, limit, locale). */
+  source: { body: 'pickup' | 'suv'; limit: number; locale: Locale }
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -67,6 +72,54 @@ export function VehicleCarousel({
   }
 
   const current = models[active] ?? models[0]
+
+  // Loaded cards per tab key: the initial tab from props, the rest on demand.
+  const [loaded, setLoaded] = useState<Record<string, ProductCardData[]>>(() => {
+    const init: Record<string, ProductCardData[]> = {}
+    for (const m of models) if (m.cards) init[m.key] = m.cards
+    return init
+  })
+  const inflight = useRef(new Map<string, Promise<void>>())
+  const [failed, setFailed] = useState<string | null>(null)
+  const load = useCallback(
+    (key: string) => {
+      if (loaded[key] || inflight.current.has(key)) return
+      const qs = new URLSearchParams({
+        body: source.body,
+        model: key,
+        limit: String(source.limit),
+        locale: source.locale,
+      })
+      const p = fetch(`/api/home/vehicle-cards?${qs}`, { cache: 'no-store' })
+        .then((r) => {
+          if (!r.ok) throw new Error(`vehicle-cards ${r.status}`)
+          return r.json() as Promise<{ cards: ProductCardData[] | null }>
+        })
+        .then((d) => setLoaded((o) => ({ ...o, [key]: d.cards ?? [] })))
+        .catch(() => setFailed(key))
+        .finally(() => inflight.current.delete(key))
+      inflight.current.set(key, p)
+    },
+    [loaded, source.body, source.limit, source.locale],
+  )
+
+  // The row shows the active tab's cards once they are loaded; until then it
+  // keeps the previous tab's cards (same height, no page jump) faded out.
+  const [rowKey, setRowKey] = useState(current?.key ?? '')
+  if (current && loaded[current.key] && rowKey !== current.key) setRowKey(current.key)
+  const rowCards = useMemo(() => loaded[rowKey] ?? [], [loaded, rowKey])
+  const waiting = !!current && rowKey !== current.key
+  // The active tab could not be loaded (network) — go back to the tab on screen.
+  if (failed) {
+    setFailed(null)
+    const back = models.findIndex((m) => m.key === rowKey)
+    if (current && failed === current.key && back >= 0) setActive(back)
+  }
+
+  // A tab chosen by the selected car — fetch it.
+  useEffect(() => {
+    if (current && !loaded[current.key]) load(current.key)
+  }, [current, loaded, load])
 
   const syncEdges = useCallback(() => {
     const el = scrollRef.current
@@ -94,7 +147,7 @@ export function VehicleCarousel({
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollLeft = 0
     syncEdges()
-  }, [active, syncEdges])
+  }, [rowKey, syncEdges])
 
   useEffect(() => () => clearTimeout(fadeT.current), [])
 
@@ -103,8 +156,8 @@ export function VehicleCarousel({
   useEffect(() => {
     if (listFired.current) return
     listFired.current = true
-    trackViewItemList(titleId, title, current.cards)
-  }, [titleId, title, current.cards])
+    trackViewItemList(titleId, title, rowCards)
+  }, [titleId, title, rowCards])
 
   // Lazy-load the banner video: don't fetch it (it is ~multi-MB and below the
   // fold) until it nears the viewport; then play, and pause when it leaves.
@@ -132,6 +185,7 @@ export function VehicleCarousel({
 
   const select = (i: number) => {
     if (i === active || fading) return
+    if (models[i]) load(models[i].key)
     setFading(true)
     clearTimeout(fadeT.current)
     fadeT.current = setTimeout(() => {
@@ -265,6 +319,8 @@ export function VehicleCarousel({
                     role="tab"
                     aria-selected={on}
                     onClick={() => select(i)}
+                    onPointerEnter={() => load(mo.key)}
+                    onFocus={() => load(mo.key)}
                     className="flex h-[var(--control-h-40)] shrink-0 cursor-pointer items-center gap-[var(--space-8)] whitespace-nowrap rounded-[var(--radius-sm)] border-[length:var(--border-hairline)] border-solid pr-[var(--space-16)] pl-[var(--space-12)] text-14 transition-colors duration-200 ease-[var(--ease-brand)]"
                     style={{
                       boxSizing: 'border-box',
@@ -318,11 +374,11 @@ export function VehicleCarousel({
               scrollPaddingLeft: 'var(--space-16)',
               scrollSnapType: 'x mandatory',
               scrollbarWidth: 'none',
-              opacity: fading ? 0 : 1,
+              opacity: fading || waiting ? 0 : 1,
               transition: 'opacity var(--duration-200) ease-out',
             }}
           >
-            {current.cards.map((c) => (
+            {rowCards.map((c) => (
               <div
                 key={c.id}
                 className="relative flex min-w-0 hover:z-[3]"

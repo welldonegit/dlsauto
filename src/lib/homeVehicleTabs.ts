@@ -1,0 +1,55 @@
+import type { ProductCardData } from '@/components/ProductCard'
+import { withBrandLogo } from '@/lib/productCard'
+import type { VehicleCardGroup } from '@/lib/data'
+import type { Brand, Media } from '@/payload-types'
+
+/**
+ * «Запчастини на пікапи / позашляховики» tabs (home weight A6, 07.12). The page
+ * ships the cards of the tab shown on load only; the other tabs carry their
+ * label / logo / count and load their cards on switch from
+ * `/api/home/vehicle-cards`. Both the block and the endpoint read the same
+ * `getVehicleCards` cache entry (tags models + products) and resolve the brand
+ * logos the same way, so a loaded tab is exactly the card list it had before.
+ */
+
+export type VehicleTab = {
+  key: string
+  label: string
+  logo: string | null
+  count: number
+  /** The tab's cards, or null when they are loaded on switch. */
+  cards: ProductCardData[] | null
+}
+
+function logoUrl(m: number | Media | null | undefined): string | null {
+  return m && typeof m === 'object' ? (m.url ?? null) : null
+}
+
+export function brandLogoMap(brands: Brand[]): Map<number, string | null> {
+  return new Map(brands.map((b) => [b.id, logoUrl(b.logoMono)]))
+}
+
+/** Tabs for the block: cards only for the tab at `initial` (the one shown on load). */
+export function toVehicleTabs(
+  groups: VehicleCardGroup[],
+  logoByBrand: ReadonlyMap<number, string | null>,
+  initial = 0,
+): VehicleTab[] {
+  return groups.map((g, i) => ({
+    key: g.key,
+    label: g.label,
+    logo: g.brandId != null ? (logoByBrand.get(g.brandId) ?? null) : null,
+    count: g.cards.length,
+    cards: i === initial ? g.cards.map((c) => withBrandLogo(c, logoByBrand)) : null,
+  }))
+}
+
+/** One tab's cards for the endpoint; null when the model has no tab (no in-stock parts). */
+export function vehicleTabCards(
+  groups: VehicleCardGroup[],
+  logoByBrand: ReadonlyMap<number, string | null>,
+  key: string,
+): ProductCardData[] | null {
+  const g = groups.find((x) => x.key === key)
+  return g ? g.cards.map((c) => withBrandLogo(c, logoByBrand)) : null
+}
