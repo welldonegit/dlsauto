@@ -2376,6 +2376,10 @@
     font-size: var(--text-14);
     line-height: var(--text-14--line-height);
   }
+  /* No rule under the last row (owner 07.12, batch 16) — the card closes it. */
+  .dls-pd__specRow:last-child {
+    border-bottom: none;
+  }
   .dls-pd__specRow dt {
     flex-shrink: 0;
     color: var(--color-neutral-600);
