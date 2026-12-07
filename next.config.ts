@@ -16,6 +16,8 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
   `connect-src 'self' https://${domain} https://*.${domain}`,
+  // Google Maps embed on «Контакти» (batch 14) — the only third-party frame source.
+  "frame-src 'self' https://www.google.com",
   "frame-ancestors 'self'",
   "form-action 'self'",
 ].join('; ')
