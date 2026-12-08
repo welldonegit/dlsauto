@@ -203,10 +203,16 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     limit: 200,
     depth: 0,
   })
-  for (const p of prodRes.docs) idBySku.set(p.sku, p.id)
+  const offerIdBySku = new Map<string, number | null>()
+  for (const p of prodRes.docs) {
+    idBySku.set(p.sku, p.id)
+    offerIdBySku.set(p.sku, p.keycrmOfferId ?? null)
+  }
 
-  // KeyCRM availability (Р85). Off / slow / failing → the order goes on.
-  const kc = await checkKeycrmAvailability(toReserve)
+  // KeyCRM availability (Р85), linked parts only. Off / slow / failing → the order goes on.
+  const kc = await checkKeycrmAvailability(
+    toReserve.map((r) => ({ ...r, offerId: offerIdBySku.get(r.sku) ?? null })),
+  )
   if (kc.checked && kc.soldSkus.length) {
     try {
       const client = await pool(payload).connect()

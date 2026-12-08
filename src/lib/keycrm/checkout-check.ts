@@ -6,6 +6,9 @@
  * error, limiter busy — means «unknown»: the order goes on with the local reserve
  * (KeyCRM being down never breaks an order). A sku KeyCRM does not have is also
  * «unknown». Only a definite «available < qty» counts as sold.
+ * Only lines whose product is linked (`offerId` = keycrmOfferId) are asked about
+ * (owner 08.12): an unlinked part stays on the local reserve without a request,
+ * and a cart with no linked part sends nothing.
  */
 import {
   createKeycrmClient,
@@ -22,10 +25,11 @@ export type CheckoutCheck =
 export const CHECKOUT_CHECK_TIMEOUT_MS = 3_000
 
 export async function checkKeycrmAvailability(
-  lines: { sku: string; qty: number }[],
+  all: { sku: string; qty: number; offerId?: number | null }[],
   deps: { client?: KeycrmClient; env?: NodeJS.ProcessEnv } = {},
 ): Promise<CheckoutCheck> {
   const cfg = keycrmConfig(deps.env)
+  const lines = all.filter((l) => l.offerId != null)
   if (!cfg.enabled || !lines.length || lines.length > 50) return { checked: false }
   const client = deps.client ?? createKeycrmClient({ baseUrl: cfg.baseUrl, apiKey: cfg.apiKey })
   try {

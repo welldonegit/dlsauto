@@ -33,9 +33,9 @@ describe('checkKeycrmAvailability', () => {
     })) as unknown as KeycrmClient['get']
     const r = await checkKeycrmAvailability(
       [
-        { sku: 'A', qty: 1 },
-        { sku: 'B', qty: 1 },
-        { sku: 'C', qty: 1 },
+        { sku: 'A', qty: 1, offerId: 1 },
+        { sku: 'B', qty: 1, offerId: 2 },
+        { sku: 'C', qty: 1, offerId: 3 },
       ],
       { client: clientWith(get), env: ON },
     )
@@ -44,7 +44,10 @@ describe('checkKeycrmAvailability', () => {
 
   it('uses one GET, 3 s timeout, no retries, no queue wait', async () => {
     const get = vi.fn(async () => ({ data: [] })) as unknown as KeycrmClient['get']
-    await checkKeycrmAvailability([{ sku: 'A', qty: 1 }], { client: clientWith(get), env: ON })
+    await checkKeycrmAvailability([{ sku: 'A', qty: 1, offerId: 1 }], {
+      client: clientWith(get),
+      env: ON,
+    })
     expect(get).toHaveBeenCalledTimes(1)
     expect(vi.mocked(get).mock.calls[0]?.[2]).toEqual({ noWait: true, retries: 0, timeoutMs: 3000 })
   })
@@ -53,10 +56,38 @@ describe('checkKeycrmAvailability', () => {
     const get = vi.fn(async () => {
       throw new KeycrmError('GET /offers/stocks failed: AbortError')
     }) as unknown as KeycrmClient['get']
-    const r = await checkKeycrmAvailability([{ sku: 'A', qty: 1 }], {
+    const r = await checkKeycrmAvailability([{ sku: 'A', qty: 1, offerId: 1 }], {
       client: clientWith(get),
       env: ON,
     })
     expect(r).toEqual({ checked: false })
+  })
+
+  it('unlinked parts (no keycrmOfferId) are not asked about; none linked → no request', async () => {
+    const get = vi.fn(async () => ({
+      data: [{ id: 1, sku: 'A', quantity: 0, reserve: 0 }],
+    })) as unknown as KeycrmClient['get']
+    const none = await checkKeycrmAvailability(
+      [
+        { sku: 'X', qty: 1 },
+        { sku: 'Y', qty: 1, offerId: null },
+      ],
+      { client: clientWith(get), env: ON },
+    )
+    expect(none).toEqual({ checked: false })
+    expect(get).not.toHaveBeenCalled()
+
+    const mixed = await checkKeycrmAvailability(
+      [
+        { sku: 'A', qty: 1, offerId: 1 },
+        { sku: 'X', qty: 1 },
+      ],
+      { client: clientWith(get), env: ON },
+    )
+    expect(get).toHaveBeenCalledTimes(1)
+    const query = JSON.stringify(vi.mocked(get).mock.calls[0]?.[1])
+    expect(query).toContain('A')
+    expect(query).not.toContain('X')
+    expect(mixed).toMatchObject({ checked: true, soldSkus: ['A'] })
   })
 })
