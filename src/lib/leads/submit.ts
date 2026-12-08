@@ -2,8 +2,9 @@
  * The one place a lead is accepted (STAGE_LEADS §2). Order of checks:
  *   1. bot trap filled → pretend success, create nothing;
  *   2. server validation (phone, lengths, known keys only) → `invalid`;
- *   3. a repeat — same phone and type within {@link LEAD_DEDUPE_WINDOW_MS}, or the
- *      same lead already in flight (double click) → success, no second record;
+ *   3. a repeat — same phone and type (for a vacancy reply: and the same vacancy)
+ *      within {@link LEAD_DEDUPE_WINDOW_MS}, or the same lead already in flight
+ *      (double click) → success, no second record;
  *   4. per-IP rate limit (the orders' in-memory limiter) → `rate_limited`;
  *   5. create the `leads` record → `server` if that fails;
  *   6. manager email — its failure never fails the lead (DEV_CONTEXT §3.8).
@@ -20,6 +21,7 @@ import {
   buildLeadMessage,
   isHoneypotFilled,
   validateLead,
+  vacancyLine,
 } from './validate'
 
 export type LeadResult = { ok: true } | { ok: false; error: 'invalid' | 'rate_limited' | 'server' }
@@ -36,8 +38,12 @@ export type LeadRecord = {
 export type LeadProduct = { name: string; sku: string; path: string }
 
 export type LeadDeps = {
-  /** True if a lead with this phone and type was created at or after `since`. */
-  hasRecent(phone: string, type: LeadType, since: Date): Promise<boolean>
+  /**
+   * True if a lead with this phone and type was created at or after `since`.
+   * With `topic` (vacancy replies) only a lead whose message starts with that
+   * line counts — see {@link vacancyLine}.
+   */
+  hasRecent(phone: string, type: LeadType, since: Date, topic?: string): Promise<boolean>
   create(data: LeadRecord): Promise<{ id: number | string }>
   /** Product for the lead (published, not hidden), or null. */
   findProduct(id: number): Promise<LeadProduct | null>
@@ -80,7 +86,7 @@ export async function acceptLead(input: unknown, deps: LeadDeps): Promise<LeadRe
     return { ok: false, error: 'invalid' }
   }
   const lead = v.lead
-  const key = `${lead.type}|${lead.phone}`
+  const key = `${lead.type}|${lead.phone}${lead.vacancy ? `|${lead.vacancy}` : ''}`
 
   const pending = inFlight.get(key)
   if (pending) {
@@ -99,9 +105,12 @@ export async function acceptLead(input: unknown, deps: LeadDeps): Promise<LeadRe
 
 async function accept(lead: ValidLead, deps: LeadDeps): Promise<LeadResult> {
   const now = deps.now?.() ?? Date.now()
+  const vacancyTitle = lead.vacancy ? await deps.findVacancy(lead.vacancy).catch(() => null) : null
+  const topic = lead.vacancy ? vacancyLine(lead.vacancy, vacancyTitle ?? undefined) : undefined
 
   try {
-    if (await deps.hasRecent(lead.phone, lead.type, new Date(now - LEAD_DEDUPE_WINDOW_MS))) {
+    const since = new Date(now - LEAD_DEDUPE_WINDOW_MS)
+    if (await deps.hasRecent(lead.phone, lead.type, since, topic)) {
       deps.log('info', `lead repeat (form=${lead.form}) — no second record`)
       return { ok: true }
     }
@@ -119,7 +128,6 @@ async function accept(lead: ValidLead, deps: LeadDeps): Promise<LeadResult> {
   const product = lead.productId ? await deps.findProduct(lead.productId).catch(() => null) : null
   const data: LeadRecord = { type: lead.type, phone: lead.phone }
   if (lead.name) data.name = lead.name
-  const vacancyTitle = lead.vacancy ? await deps.findVacancy(lead.vacancy).catch(() => null) : null
   const message = buildLeadMessage(lead, vacancyTitle ?? undefined)
   if (message) data.message = message
   if (product && lead.productId) data.product = lead.productId

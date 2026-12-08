@@ -14,8 +14,14 @@ function harness(over: Partial<LeadDeps> = {}) {
   const logs: string[] = []
   let clock = T0
   const deps: LeadDeps = {
-    hasRecent: async (phone, type, since) =>
-      rows.some((r) => r.phone === phone && r.type === type && r.createdAt >= since.getTime()),
+    hasRecent: async (phone, type, since, topic) =>
+      rows.some(
+        (r) =>
+          r.phone === phone &&
+          r.type === type &&
+          r.createdAt >= since.getTime() &&
+          (topic === undefined || (r.message ?? '').split('\n', 1)[0] === topic),
+      ),
     create: async (data) => {
       const row = { ...data, id: rows.length + 1, createdAt: clock }
       rows.push(row)
@@ -23,7 +29,8 @@ function harness(over: Partial<LeadDeps> = {}) {
     },
     findProduct: async (id) =>
       id === 7 ? { name: 'Фара ліва', sku: 'FR06-0002', path: '/product/fara-FR06-0002' } : null,
-    findVacancy: async (slug) => (slug === 'avtoslyusar' ? 'Автослюсар' : null),
+    findVacancy: async (slug) =>
+      ({ avtoslyusar: 'Автослюсар', avtorozbirnyk: 'Авторозбирник' })[slug] ?? null,
     allow: (key, o) => checkRateLimit(key, { ...o, now: clock }),
     ip: async () => '1.2.3.4',
     utm: async () => ({ source: 'google' }),
@@ -281,6 +288,32 @@ describe('vacancy reply (STAGE_VACANCIES)', () => {
     const again = await acceptLead(reply, h.deps)
     expect(again).toEqual({ ok: true })
     expect(h.rows).toHaveLength(1)
+  })
+
+  it('the same phone replying to another vacancy within the window is a second lead', async () => {
+    const h = harness()
+    await acceptLead(reply, h.deps)
+    h.tick(60_000)
+    expect(await acceptLead({ ...reply, vacancy: 'avtorozbirnyk' }, h.deps)).toEqual({ ok: true })
+    expect(h.rows.map((r) => r.message?.split('\n', 1)[0])).toEqual([
+      'Вакансія: Автослюсар',
+      'Вакансія: Авторозбирник',
+    ])
+    // …and a repeat to either of them is still no third record.
+    h.tick(60_000)
+    await acceptLead({ ...reply, vacancy: 'avtorozbirnyk' }, h.deps)
+    await acceptLead(reply, h.deps)
+    expect(h.rows).toHaveLength(2)
+    expect(h.deps.notify).toHaveBeenCalledTimes(2)
+  })
+
+  it('parallel replies to two vacancies are two leads', async () => {
+    const h = harness()
+    await Promise.all([
+      acceptLead(reply, h.deps),
+      acceptLead({ ...reply, vacancy: 'avtorozbirnyk' }, h.deps),
+    ])
+    expect(h.rows).toHaveLength(2)
   })
 
   it('a parallel double click joins the first submission', async () => {

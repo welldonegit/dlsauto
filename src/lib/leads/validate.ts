@@ -236,11 +236,19 @@ export function validateLead(
  * (`vacancyTitle` — the title the server looked up; the slug when not found)
  * and its «Розкажіть про себе» as «Про себе: …».
  */
+/**
+ * The «Вакансія: …» line of a vacancy reply — the message's first line, and the
+ * repeat key: the same phone replying to the same vacancy is one lead.
+ */
+export function vacancyLine(slug: string, title?: string): string {
+  return `Вакансія: ${title || slug}`
+}
+
 export function buildLeadMessage(lead: ValidLead, vacancyTitle?: string): string | undefined {
   const isVacancy = lead.type === 'vacancy'
   const lines = [
     isServiceForm(lead.form) ? `Послуга: ${SERVICE_FORMS[lead.form]}` : '',
-    isVacancy && lead.vacancy ? `Вакансія: ${vacancyTitle || lead.vacancy}` : '',
+    isVacancy && lead.vacancy ? vacancyLine(lead.vacancy, vacancyTitle) : '',
     lead.car ? `Авто: ${lead.car}` : '',
     lead.what ? `Що шукає: ${lead.what}` : '',
     lead.query && lead.query !== lead.what ? `Пошуковий запит: ${lead.query}` : '',
@@ -265,7 +273,10 @@ export function parseUtmCookie(raw: string | undefined): Record<string, string> 
   }
 }
 
-/** Same phone + same type inside this window = the same lead (no second record). */
+/**
+ * Same phone + same type inside this window = the same lead (no second record).
+ * A vacancy reply also needs the same vacancy: replies to two vacancies are two leads.
+ */
 export const LEAD_DEDUPE_WINDOW_MS = 10 * 60_000
 
 /** Leads per client address in the window (same in-memory limiter as orders). */

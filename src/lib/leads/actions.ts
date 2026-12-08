@@ -37,7 +37,7 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
     const payload = await getPayloadClient()
     const site = getSiteUrl()
     return await acceptLead(input, {
-      async hasRecent(phone, type, since) {
+      async hasRecent(phone, type, since, topic) {
         const r = await payload.find({
           collection: 'leads',
           where: {
@@ -47,11 +47,15 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
               { createdAt: { greater_than_equal: since.toISOString() } },
             ],
           },
-          limit: 1,
+          // A vacancy reply is a repeat only for the same vacancy: look at the
+          // first message line of the phone's recent replies (a handful at most).
+          limit: topic ? 50 : 1,
           depth: 0,
           pagination: false,
+          ...(topic ? { select: { message: true } } : {}),
         })
-        return r.docs.length > 0
+        if (!topic) return r.docs.length > 0
+        return r.docs.some((d) => (d.message ?? '').split('\n', 1)[0] === topic)
       },
       async create(data) {
         const doc = await payload.create({ collection: 'leads', data, depth: 0 })
