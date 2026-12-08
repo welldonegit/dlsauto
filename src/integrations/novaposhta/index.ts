@@ -21,6 +21,10 @@ import type {
 } from '@/integrations/shipping/types'
 
 const API_URL = 'https://api.novaposhta.ua/v2.0/json/'
+/** getWarehouses page size (~0.75 s, ~1.5 MB raw per page, measured 08.12). */
+const WAREHOUSE_PAGE = 500
+/** Safety stop: 40 × 500 = 20 000 points, far above any city. */
+const WAREHOUSE_MAX_PAGES = 40
 
 type NpResponse<T> = {
   success: boolean
@@ -88,20 +92,28 @@ export const novaposhta: ShippingProvider = {
   async getWarehouses(cityRef, query, opts) {
     const key = apiKey(opts)
     if (!cityRef) return []
-    const props: Record<string, string> = { CityRef: cityRef, Limit: String(opts?.limit ?? 50) }
-    if (query && query.trim()) props.FindByString = query.trim()
-    const data = await call<NpWarehouse>(
-      key,
-      'AddressGeneral',
-      'getWarehouses',
-      props,
-      opts?.fetchImpl,
-    )
-    return data.map((w): ShippingWarehouse => ({
-      ref: w.Ref,
-      name: w.Description,
-      number: w.Number,
-    }))
+    // No ceiling (owner 08.12): Київ has ~8 100 points. A request without Limit
+    // is refused (403), so read pages until a short one.
+    const size = opts?.limit ?? WAREHOUSE_PAGE
+    const out: ShippingWarehouse[] = []
+    for (let page = 1; page <= WAREHOUSE_MAX_PAGES; page++) {
+      const props: Record<string, string> = {
+        CityRef: cityRef,
+        Limit: String(size),
+        Page: String(page),
+      }
+      if (query && query.trim()) props.FindByString = query.trim()
+      const data = await call<NpWarehouse>(
+        key,
+        'AddressGeneral',
+        'getWarehouses',
+        props,
+        opts?.fetchImpl,
+      )
+      for (const w of data) out.push({ ref: w.Ref, name: w.Description, number: w.Number })
+      if (data.length < size) break
+    }
+    return out
   },
 }
 

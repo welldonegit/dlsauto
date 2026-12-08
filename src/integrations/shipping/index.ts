@@ -91,27 +91,61 @@ export async function searchCitiesCached(
   }
 }
 
-/** Full warehouse dictionary for a city with DB cache; filtered by `query` in memory. */
+/** Branch number for ordering: the carrier's `number`, else the № in the text. */
+function branchNo(w: ShippingWarehouse): number {
+  const n = Number.parseInt(w.number ?? '', 10)
+  if (Number.isFinite(n)) return n
+  const m = /№\s*(\d+)/.exec(w.name)
+  return m ? Number(m[1]) : Number.POSITIVE_INFINITY
+}
+
+export function byBranchNumber(a: ShippingWarehouse, b: ShippingWarehouse): number {
+  return branchNo(a) - branchNo(b) || a.name.localeCompare(b.name, 'uk')
+}
+
+// One carrier load per city at a time: a first Київ load is ~17 pages, and the
+// autocomplete fires on every keystroke.
+const inflight = new Map<string, Promise<ShippingWarehouse[]>>()
+
+async function loadWarehouses(
+  id: ShippingProviderId,
+  cityRef: string,
+  key: string,
+): Promise<ShippingWarehouse[]> {
+  const row = await readCache(key)
+  if (isFresh(row)) return (row!.data as ShippingWarehouse[]) ?? []
+  let all: ShippingWarehouse[]
+  try {
+    all = (await providers[id].getWarehouses(cityRef)).sort(byBranchNumber)
+  } catch {
+    return (row?.data as ShippingWarehouse[]) ?? [] // carrier down → stale
+  }
+  try {
+    await writeCache(key, id, 'warehouses', all, row?.id)
+  } catch {
+    // a failed cache write (e.g. a parallel first write) must not drop the data
+  }
+  return all
+}
+
+/**
+ * Whole warehouse dictionary of a city (all pages, no ceiling — owner 08.12)
+ * with DB cache, in branch-number order; filtered by `query` in memory.
+ */
 export async function getWarehousesCached(
   id: ShippingProviderId,
   cityRef: string,
   query?: string,
 ): Promise<ShippingWarehouse[]> {
-  const provider = providers[id]
-  if (!provider.isConfigured() || !cityRef) return []
-  const key = `${id}:wh:${cityRef}`
-  const row = await readCache(key)
-  let all: ShippingWarehouse[]
-  if (isFresh(row)) {
-    all = (row!.data as ShippingWarehouse[]) ?? []
-  } else {
-    try {
-      all = await provider.getWarehouses(cityRef, undefined, { limit: 500 })
-      await writeCache(key, id, 'warehouses', all, row?.id)
-    } catch {
-      all = (row?.data as ShippingWarehouse[]) ?? []
-    }
+  if (!providers[id].isConfigured() || !cityRef) return []
+  // `wh2`: rows written before 08.12 hold at most 500 points.
+  const key = `${id}:wh2:${cityRef}`
+  let pending = inflight.get(key)
+  if (!pending) {
+    pending = loadWarehouses(id, cityRef, key).finally(() => inflight.delete(key))
+    inflight.set(key, pending)
   }
+  const all = await pending
   return query ? all.filter((w) => warehouseMatches(w, query)) : all
 }
 

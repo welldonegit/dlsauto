@@ -85,7 +85,7 @@ export const delivery: ShippingProvider = {
         return { ref: String(w.id ?? ''), name, number: w.Number }
       })
       .filter((w) => w.ref && w.name && (!query || warehouseMatches(w, query)))
-      .slice(0, opts?.limit ?? 50)
+      .slice(0, opts?.limit ?? Infinity)
   },
 }
 
