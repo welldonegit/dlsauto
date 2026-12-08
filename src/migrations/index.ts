@@ -32,6 +32,7 @@ import * as migration_20261207_180321_leads_service_types from './20261207_18032
 import * as migration_20261207_180833_hot_offers_open_dialog from './20261207_180833_hot_offers_open_dialog';
 import * as migration_20261207_182411_what_else_open_dialog from './20261207_182411_what_else_open_dialog';
 import * as migration_20261207_191120_pickup_map_embed from './20261207_191120_pickup_map_embed';
+import * as migration_20261208_190000_shipping_cache_drop_old_keys from './20261208_190000_shipping_cache_drop_old_keys';
 
 export const migrations = [
   {
@@ -203,5 +204,10 @@ export const migrations = [
     up: migration_20261207_191120_pickup_map_embed.up,
     down: migration_20261207_191120_pickup_map_embed.down,
     name: '20261207_191120_pickup_map_embed'
+  },
+  {
+    up: migration_20261208_190000_shipping_cache_drop_old_keys.up,
+    down: migration_20261208_190000_shipping_cache_drop_old_keys.down,
+    name: '20261208_190000_shipping_cache_drop_old_keys',
   },
 ];
