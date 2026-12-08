@@ -72,9 +72,9 @@ export async function searchCitiesCached(
   if (!provider.isConfigured()) return []
   const q = normalizeShippingQuery(query)
   if (q.length < MIN_CITY_QUERY) return []
-  // `cities2`: rows written before 08.12 may hold a carrier error stored as an
-  // empty list — a new key space leaves them unread.
-  const key = `${id}:cities2:${q}`
+  // `cities3` (walk 19): Nova Poshta lists «місто» first; `cities2` rows hold
+  // the old order (and `cities` rows a carrier error stored as an empty list).
+  const key = `${id}:cities3:${q}`
   const row = await readCache(key)
   if (isFresh(row)) return (row!.data as ShippingCity[]) ?? []
   try {

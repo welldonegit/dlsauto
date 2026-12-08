@@ -34,7 +34,26 @@ type NpResponse<T> = {
   info: unknown
 }
 
-type NpCity = { Ref: string; Description: string; AreaDescription?: string }
+export type NpCity = {
+  Ref: string
+  Description: string
+  AreaDescription?: string
+  /** Settlement type, uk: «місто» / «село» / «селище міського типу» (live 08.12). */
+  SettlementTypeDescription?: string
+}
+
+/**
+ * Order of the city list (owner 08.12, walk 19): settlements of type «місто»
+ * first, then the rest; alphabetical inside each group. «дні» → Дніпро first,
+ * Дніпрельстан (село) after the cities. Pure.
+ */
+export function orderNpCities<T extends NpCity>(cities: readonly T[]): T[] {
+  const isCity = (c: NpCity) => c.SettlementTypeDescription?.trim().toLowerCase() === 'місто'
+  return [...cities].sort(
+    (a, b) =>
+      Number(isCity(b)) - Number(isCity(a)) || a.Description.localeCompare(b.Description, 'uk'),
+  )
+}
 type NpWarehouse = { Ref: string; Description: string; Number?: string }
 
 function apiKey(opts?: Pick<ProviderCallOpts, 'apiKey'>): string {
@@ -82,7 +101,7 @@ export const novaposhta: ShippingProvider = {
       { FindByString: query.trim(), Limit: String(opts?.limit ?? 30) },
       opts?.fetchImpl,
     )
-    return data.map((c): ShippingCity => ({
+    return orderNpCities(data).map((c): ShippingCity => ({
       ref: c.Ref,
       name: c.Description,
       area: c.AreaDescription,
