@@ -7,7 +7,7 @@
  */
 
 /** Lead types — DEV_CONTEXT §4 `leads.type`. */
-export type LeadType = 'callback' | 'ask-about-part' | 'sto' | 'buyout' | 'car-order'
+export type LeadType = 'callback' | 'ask-about-part' | 'sto' | 'buyout' | 'car-order' | 'vacancy'
 
 /**
  * Site forms that create a lead → the type they create. The client names the
@@ -30,6 +30,8 @@ export const LEAD_FORMS = {
   buyout: 'buyout',
   /** Service dialog «Пригін авто під замовлення». */
   'car-order': 'car-order',
+  /** Vacancy page «Відгукнутись на вакансію» (STAGE_VACANCIES). */
+  vacancy: 'vacancy',
 } as const satisfies Record<string, LeadType>
 
 export type LeadForm = keyof typeof LEAD_FORMS
@@ -67,6 +69,8 @@ export const LEAD_LIMITS = {
   /** Multi-line service-dialog field («Що потрібно зробити», «Що турбує», «Стан авто»). */
   comment: 1000,
   budget: 100,
+  /** Vacancy slug (the server looks the title up itself). */
+  vacancy: 100,
 } as const
 
 /** What a form may send. Anything else is dropped by {@link validateLead}. */
@@ -86,6 +90,8 @@ export type LeadInput = {
   budget?: string
   /** Product id when the lead is about a product page. */
   productId?: number
+  /** Vacancy form: the vacancy's slug — the server resolves its title. */
+  vacancy?: string
   /** Path of the page the form was sent from (for the manager email). */
   page?: string
   /** Bot trap — a hidden field people never fill. */
@@ -103,10 +109,14 @@ export type ValidLead = {
   comment?: string
   budget?: string
   productId?: number
+  vacancy?: string
   page?: string
 }
 
-export type LeadInvalid = 'form' | 'phone' | 'what' | 'car' | 'too_long'
+export type LeadInvalid = 'form' | 'phone' | 'what' | 'car' | 'name' | 'vacancy' | 'too_long'
+
+/** Slug shape (the shared `slugify` output): latin, digits, hyphens. */
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /**
  * Ukrainian number → `+380XXXXXXXXX`, or null when it is not one. Accepts what
@@ -190,6 +200,18 @@ export function validateLead(
   if (type === 'ask-about-part' && !what) return { ok: false, error: 'what' }
   if (CAR_REQUIRED.includes(form) && !car) return { ok: false, error: 'car' }
 
+  // Vacancy reply: name is required (as on the form) and the vacancy slug must be
+  // a slug — free text never reaches the message through it.
+  let vacancy: string | undefined
+  if (type === 'vacancy') {
+    if (!name) return { ok: false, error: 'name' }
+    const v = typeof raw.vacancy === 'string' ? raw.vacancy.trim() : ''
+    if (!v || v.length > LEAD_LIMITS.vacancy || !SLUG_RE.test(v)) {
+      return { ok: false, error: 'vacancy' }
+    }
+    vacancy = v
+  }
+
   const productId =
     typeof raw.productId === 'number' && Number.isSafeInteger(raw.productId) && raw.productId > 0
       ? raw.productId
@@ -202,6 +224,7 @@ export function validateLead(
   if (query) lead.query = query
   if (comment) lead.comment = comment
   if (budget) lead.budget = budget
+  if (vacancy) lead.vacancy = vacancy
   if (page && page.startsWith('/')) lead.page = page
   if (productId) lead.productId = productId
   return { ok: true, lead }
@@ -209,15 +232,19 @@ export function validateLead(
 
 /**
  * The lead's `message` (uk): the form's free-text fields, one per line; a
- * service dialog leads with «Послуга: …».
+ * service dialog leads with «Послуга: …», a vacancy reply with «Вакансія: …»
+ * (`vacancyTitle` — the title the server looked up; the slug when not found)
+ * and its «Розкажіть про себе» as «Про себе: …».
  */
-export function buildLeadMessage(lead: ValidLead): string | undefined {
+export function buildLeadMessage(lead: ValidLead, vacancyTitle?: string): string | undefined {
+  const isVacancy = lead.type === 'vacancy'
   const lines = [
     isServiceForm(lead.form) ? `Послуга: ${SERVICE_FORMS[lead.form]}` : '',
+    isVacancy && lead.vacancy ? `Вакансія: ${vacancyTitle || lead.vacancy}` : '',
     lead.car ? `Авто: ${lead.car}` : '',
     lead.what ? `Що шукає: ${lead.what}` : '',
     lead.query && lead.query !== lead.what ? `Пошуковий запит: ${lead.query}` : '',
-    lead.comment ? `Коментар: ${lead.comment}` : '',
+    lead.comment ? `${isVacancy ? 'Про себе' : 'Коментар'}: ${lead.comment}` : '',
     lead.budget ? `Бюджет: ${lead.budget}` : '',
   ].filter(Boolean)
   return lines.length ? lines.join('\n') : undefined

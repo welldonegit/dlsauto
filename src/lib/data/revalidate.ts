@@ -25,6 +25,8 @@ export const TAG = {
   pages: 'pages',
   banners: 'banners',
   reviews: 'reviews',
+  vacancies: 'vacancies',
+  vacanciesPage: 'vacancies-page',
 } as const
 
 export const productTag = (slug: string) => `product:${slug}`

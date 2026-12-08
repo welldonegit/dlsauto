@@ -53,6 +53,7 @@ describe('form → lead type', () => {
       fuel: 'sto',
       buyout: 'buyout',
       'car-order': 'car-order',
+      vacancy: 'vacancy',
     })
     expect(leadTypeForForm('footer')).toBe('callback')
     expect(leadTypeForForm('search')).toBe('ask-about-part')

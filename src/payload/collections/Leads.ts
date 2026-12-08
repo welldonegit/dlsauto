@@ -4,7 +4,7 @@ import { isAdmin, isAdminOrManager } from '../access'
 
 /**
  * Leads (DEV_CONTEXT §4): form submissions — callback, ask-about-part, sto,
- * buyout, car-order.
+ * buyout, car-order, vacancy.
  * Created by the site forms through the `submitLead` server action
  * (src/lib/leads); read by staff. UTM captured first-touch.
  */
@@ -38,6 +38,7 @@ export const Leads: CollectionConfig = {
         { label: 'СТО', value: 'sto' },
         { label: 'Викуп авто', value: 'buyout' },
         { label: 'Пригін авто', value: 'car-order' },
+        { label: 'Відгук на вакансію', value: 'vacancy' },
       ],
     },
     {

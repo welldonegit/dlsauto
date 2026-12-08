@@ -41,6 +41,8 @@ export type LeadDeps = {
   create(data: LeadRecord): Promise<{ id: number | string }>
   /** Product for the lead (published, not hidden), or null. */
   findProduct(id: number): Promise<LeadProduct | null>
+  /** Title (uk) of the published vacancy with this slug, or null. */
+  findVacancy(slug: string): Promise<string | null>
   /** Per-IP limiter; true = allowed. */
   allow(key: string, opts: { limit: number; windowMs: number }): boolean
   ip(): Promise<string>
@@ -117,7 +119,8 @@ async function accept(lead: ValidLead, deps: LeadDeps): Promise<LeadResult> {
   const product = lead.productId ? await deps.findProduct(lead.productId).catch(() => null) : null
   const data: LeadRecord = { type: lead.type, phone: lead.phone }
   if (lead.name) data.name = lead.name
-  const message = buildLeadMessage(lead)
+  const vacancyTitle = lead.vacancy ? await deps.findVacancy(lead.vacancy).catch(() => null) : null
+  const message = buildLeadMessage(lead, vacancyTitle ?? undefined)
   if (message) data.message = message
   if (product && lead.productId) data.product = lead.productId
   const utm = await deps.utm().catch(() => undefined)

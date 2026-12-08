@@ -79,6 +79,7 @@ export interface Config {
     pages: Page;
     banners: Banner;
     reviews: Review;
+    vacancies: Vacancy;
     orders: Order;
     leads: Lead;
     'shipping-cache': ShippingCache;
@@ -102,6 +103,7 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     banners: BannersSelect<false> | BannersSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    vacancies: VacanciesSelect<false> | VacanciesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
     'shipping-cache': ShippingCacheSelect<false> | ShippingCacheSelect<true>;
@@ -118,11 +120,13 @@ export interface Config {
   globals: {
     settings: Setting;
     seo: Seo;
+    vacanciesPage: VacanciesPage;
     feeds: Feed;
   };
   globalsSelect: {
     settings: SettingsSelect<false> | SettingsSelect<true>;
     seo: SeoSelect<false> | SeoSelect<true>;
+    vacanciesPage: VacanciesPageSelect<false> | VacanciesPageSelect<true>;
     feeds: FeedsSelect<false> | FeedsSelect<true>;
   };
   locale: 'uk' | 'ru';
@@ -1014,6 +1018,45 @@ export interface Review {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vacancies".
+ */
+export interface Vacancy {
+  id: number;
+  _order?: string | null;
+  title: string;
+  /**
+   * URL-адреса. Генерується з назви, можна змінити вручну.
+   */
+  slug?: string | null;
+  direction?: string | null;
+  experience?: string | null;
+  salary?: string | null;
+  /**
+   * По рядку на позначку, напр. «На місці», «Повний день».
+   */
+  format?: string | null;
+  /**
+   * Блоки сторінки вакансії: заголовок і пункти списку.
+   */
+  sections?:
+    | {
+        title: string;
+        /**
+         * По рядку на пункт.
+         */
+        items?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Показувати на сайті.
+   */
+  published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Дзеркало KeyCRM. Редагується у KeyCRM, тут — лише перегляд.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1088,7 +1131,7 @@ export interface Order {
  */
 export interface Lead {
   id: number;
-  type: 'callback' | 'ask-about-part' | 'sto' | 'buyout' | 'car-order';
+  type: 'callback' | 'ask-about-part' | 'sto' | 'buyout' | 'car-order' | 'vacancy';
   name?: string | null;
   phone: string;
   message?: string | null;
@@ -1227,6 +1270,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reviews';
         value: number | Review;
+      } | null)
+    | ({
+        relationTo: 'vacancies';
+        value: number | Vacancy;
       } | null)
     | ({
         relationTo: 'orders';
@@ -1892,6 +1939,29 @@ export interface ReviewsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vacancies_select".
+ */
+export interface VacanciesSelect<T extends boolean = true> {
+  _order?: T;
+  title?: T;
+  slug?: T;
+  direction?: T;
+  experience?: T;
+  salary?: T;
+  format?: T;
+  sections?:
+    | T
+    | {
+        title?: T;
+        items?: T;
+        id?: T;
+      };
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
@@ -2267,6 +2337,32 @@ export interface Seo {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vacanciesPage".
+ */
+export interface VacanciesPage {
+  id: number;
+  heading?: string | null;
+  intro?: string | null;
+  heroImage?: (number | null) | Media;
+  whyHeading?: string | null;
+  whyImage?: (number | null) | Media;
+  /**
+   * Остання картка — темна.
+   */
+  reasons?:
+    | {
+        title: string;
+        text?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  listHeading?: string | null;
+  emptyText?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "feeds".
  */
 export interface Feed {
@@ -2411,6 +2507,29 @@ export interface SeoSelect<T extends boolean = true> {
   productAutoDescriptionSold?: T;
   pageTitle?: T;
   pageDescription?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vacanciesPage_select".
+ */
+export interface VacanciesPageSelect<T extends boolean = true> {
+  heading?: T;
+  intro?: T;
+  heroImage?: T;
+  whyHeading?: T;
+  whyImage?: T;
+  reasons?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        id?: T;
+      };
+  listHeading?: T;
+  emptyText?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

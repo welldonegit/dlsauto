@@ -23,6 +23,7 @@ function harness(over: Partial<LeadDeps> = {}) {
     },
     findProduct: async (id) =>
       id === 7 ? { name: 'Фара ліва', sku: 'FR06-0002', path: '/product/fara-FR06-0002' } : null,
+    findVacancy: async (slug) => (slug === 'avtoslyusar' ? 'Автослюсар' : null),
     allow: (key, o) => checkRateLimit(key, { ...o, now: clock }),
     ip: async () => '1.2.3.4',
     utm: async () => ({ source: 'google' }),
@@ -229,6 +230,78 @@ describe('acceptLead', () => {
   it('service forms: a missing required car is invalid, nothing created', async () => {
     const h = harness()
     expect(await acceptLead({ form: 'buyout', phone: PHONE }, h.deps)).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
+    expect(h.rows).toHaveLength(0)
+  })
+})
+
+describe('vacancy reply (STAGE_VACANCIES)', () => {
+  const reply = {
+    form: 'vacancy',
+    vacancy: 'avtoslyusar',
+    name: 'Петро',
+    phone: '067 123 45 67',
+    comment: 'Працював на СТО 3 роки\nготовий вийти з понеділка',
+  }
+
+  it('the server picks the type and puts the looked-up vacancy title in the message', async () => {
+    const h = harness()
+    const res = await acceptLead({ ...reply, type: 'callback' }, h.deps)
+    expect(res).toEqual({ ok: true })
+    expect(h.rows).toHaveLength(1)
+    expect(h.rows[0]).toMatchObject({
+      type: 'vacancy',
+      phone: PHONE,
+      name: 'Петро',
+      message: 'Вакансія: Автослюсар\nПро себе: Працював на СТО 3 роки\nготовий вийти з понеділка',
+    })
+    expect(h.rows[0]).not.toHaveProperty('product')
+  })
+
+  it('an unknown or unpublished vacancy keeps the lead with the slug', async () => {
+    const h = harness()
+    await acceptLead({ ...reply, vacancy: 'menedzher-z-prodazhu', comment: '' }, h.deps)
+    expect(h.rows[0]?.message).toBe('Вакансія: menedzher-z-prodazhu')
+  })
+
+  it('a filled bot trap is answered with success and creates nothing', async () => {
+    const h = harness()
+    const res = await acceptLead({ ...reply, website: 'http://spam' }, h.deps)
+    expect(res).toEqual({ ok: true })
+    expect(h.rows).toHaveLength(0)
+    expect(h.deps.notify).not.toHaveBeenCalled()
+  })
+
+  it('a repeat within the window gives success without a second record', async () => {
+    const h = harness()
+    await acceptLead(reply, h.deps)
+    h.tick(LEAD_DEDUPE_WINDOW_MS - 1000)
+    const again = await acceptLead(reply, h.deps)
+    expect(again).toEqual({ ok: true })
+    expect(h.rows).toHaveLength(1)
+  })
+
+  it('a parallel double click joins the first submission', async () => {
+    const h = harness()
+    const [a, b] = await Promise.all([acceptLead(reply, h.deps), acceptLead(reply, h.deps)])
+    expect(a).toEqual({ ok: true })
+    expect(b).toEqual({ ok: true })
+    expect(h.rows).toHaveLength(1)
+  })
+
+  it('rejects a reply without a name or with a non-slug vacancy', async () => {
+    const h = harness()
+    expect(await acceptLead({ ...reply, name: ' ' }, h.deps)).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
+    expect(await acceptLead({ ...reply, vacancy: 'Директор <b>' }, h.deps)).toEqual({
+      ok: false,
+      error: 'invalid',
+    })
+    expect(await acceptLead({ ...reply, vacancy: undefined }, h.deps)).toEqual({
       ok: false,
       error: 'invalid',
     })

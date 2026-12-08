@@ -1326,6 +1326,127 @@ async function run(): Promise<void> {
   }
   log(`search synonyms: ${SYNONYMS.length}`)
 
+  // ---------------------------------------------------------------- vacancies
+  // STAGE_VACANCIES: draft data — texts 1:1 from the export
+  // (design_handoff_vacancies: DLSAuto-Вакансії / DLSAuto-Вакансія, README «Дані
+  // вакансій»). Photos are the export's, already tracked in docs/design-export.
+  // «Менеджер з продажу» has no description in the export — none here either.
+  // uk only; ru falls back to uk until translated in the admin.
+  await payload.updateGlobal({
+    slug: 'vacanciesPage',
+    data: {
+      heading: 'Робота в DLSAuto',
+      intro:
+        'Шукаємо людей, які знаються на авто або хочуть цьому навчитися. Працюємо в Запоріжжі, розбираємо пікапи та позашляховики, маємо власне СТО.',
+      heroImage: await media('assets/contacts-gate.jpg', 'Брама DLSAuto в Запоріжжі'),
+      whyHeading: 'Чому з нами працюють',
+      whyImage: await media('assets/about-ceh.jpg', 'Робочий момент у цеху DLSAuto'),
+      reasons: [
+        { title: 'Стабільна оплата', text: 'Зарплата вчасно, без затримок.' },
+        { title: 'Навчаємо', text: 'Покажемо, як працювати з нашими авто та запчастинами.' },
+        {
+          title: 'Свій напрям',
+          text: 'Пікапи та позашляховики: вузька спеціалізація, зрозумілі задачі.',
+        },
+        { title: 'Усе на одному майданчику', text: 'Розбірка, склад і СТО поруч.' },
+        { title: 'Команда', text: 'Невеликий колектив, де всі одне одного знають.' },
+      ],
+      listHeading: 'Відкриті вакансії',
+      emptyText:
+        'Зараз відкритих вакансій немає. Залиште контакти — ми зателефонуємо, коли з’являться.',
+    },
+  })
+  const lines = (items: string[]) => items.join('\n')
+  const VACANCIES = [
+    {
+      slug: 'menedzher-z-prodazhu',
+      title: 'Менеджер з продажу',
+      direction: 'Продажі',
+      experience: 'від 1 року',
+      sections: [],
+    },
+    {
+      slug: 'avtorozbirnyk',
+      title: 'Авторозбірник',
+      direction: 'Розбірка',
+      experience: 'бажано',
+      sections: [
+        {
+          title: 'Що потрібно робити',
+          items: lines([
+            'розбирати автомобілі: пікапи та позашляховики;',
+            'знімати вузли й деталі без пошкоджень;',
+            'перевіряти стан деталі, маркувати та передавати на склад;',
+            'підтримувати порядок на робочому місці та в інструменті.',
+          ]),
+        },
+        {
+          title: 'Кого шукаємо',
+          items: lines([
+            'досвід розбирання або ремонту авто буде перевагою, без досвіду — навчимо;',
+            'знання будови автомобіля;',
+            'акуратність і фізична витривалість.',
+          ]),
+        },
+        {
+          title: 'Що пропонуємо',
+          items: lines([
+            'оплата за домовленістю, вчасно;',
+            'інструмент і спецодяг;',
+            'навчання на місці.',
+          ]),
+        },
+      ],
+    },
+    {
+      slug: 'avtoslyusar',
+      title: 'Автослюсар',
+      direction: 'СТО',
+      experience: 'від 1 року',
+      sections: [
+        {
+          title: 'Що потрібно робити',
+          items: lines([
+            'діагностувати та ремонтувати ходову, двигун, трансмісію;',
+            'встановлювати запчастини на авто клієнтів;',
+            'перевіряти вузли перед продажем;',
+            'узгоджувати обсяг робіт із майстром.',
+          ]),
+        },
+        {
+          title: 'Кого шукаємо',
+          items: lines([
+            'досвід роботи автослюсарем від 1 року;',
+            'уміння працювати з діагностичним обладнанням;',
+            'досвід із пікапами та позашляховиками буде перевагою.',
+          ]),
+        },
+        {
+          title: 'Що пропонуємо',
+          items: lines([
+            'оплата за домовленістю, вчасно;',
+            'обладнаний бокс та інструмент;',
+            'постійний потік робіт.',
+          ]),
+        },
+      ],
+    },
+  ]
+  // Created in this order → `_order` follows it (orderable collection).
+  for (const v of VACANCIES) {
+    await upsert(
+      'vacancies',
+      { slug: { equals: v.slug } },
+      {
+        ...v,
+        format: lines(['На місці', 'Повний день']),
+        salary: 'за домовленістю',
+        published: true,
+      },
+    )
+  }
+  log(`vacancies: ${VACANCIES.length}`)
+
   log('done')
   // Hooks cannot revalidateTag outside Next — ask the running web to drop its
   // cache (a restart does not: the data cache is on disk). Warns, never fails.

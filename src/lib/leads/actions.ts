@@ -29,6 +29,7 @@ const TYPE_LABEL: Record<LeadType, string> = {
   sto: 'СТО',
   buyout: 'Викуп авто',
   'car-order': 'Пригін авто',
+  vacancy: 'Відгук на вакансію',
 }
 
 export async function submitLead(input: LeadInput): Promise<LeadResult> {
@@ -62,6 +63,17 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
           .catch(() => null)
         if (!p || p.status === 'hidden') return null
         return { name: p.name, sku: p.sku, path: `/product/${p.slug ?? p.id}-${p.sku}` }
+      },
+      async findVacancy(slug) {
+        const r = await payload.find({
+          collection: 'vacancies',
+          where: { and: [{ slug: { equals: slug } }, { published: { equals: true } }] },
+          locale: 'uk',
+          limit: 1,
+          depth: 0,
+          pagination: false,
+        })
+        return r.docs[0]?.title ?? null
       },
       allow: checkRateLimit,
       ip: async () => resolveClientIp(await headers()),

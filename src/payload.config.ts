@@ -30,9 +30,11 @@ import { Reviews } from './payload/collections/Reviews'
 import { SearchSynonyms } from './payload/collections/SearchSynonyms'
 import { ShippingCache } from './payload/collections/ShippingCache'
 import { Users } from './payload/collections/Users'
+import { Vacancies } from './payload/collections/Vacancies'
 import { Feeds } from './payload/globals/Feeds'
 import { Seo } from './payload/globals/Seo'
 import { Settings } from './payload/globals/Settings'
+import { VacanciesPage } from './payload/globals/VacanciesPage'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -77,6 +79,7 @@ export default buildConfig({
     withRevalidate(Pages, TAG.pages, (doc) => (doc.slug ? [pageTag(doc.slug)] : [])),
     withRevalidate(Banners, TAG.banners),
     withRevalidate(Reviews, TAG.reviews),
+    withRevalidate(Vacancies, TAG.vacancies),
     Orders,
     Leads,
     ShippingCache,
@@ -100,6 +103,16 @@ export default buildConfig({
       hooks: {
         ...Seo.hooks,
         afterChange: [...(Seo.hooks?.afterChange ?? []), globalRevalidate(TAG.seo)],
+      },
+    },
+    {
+      ...VacanciesPage,
+      hooks: {
+        ...VacanciesPage.hooks,
+        afterChange: [
+          ...(VacanciesPage.hooks?.afterChange ?? []),
+          globalRevalidate(TAG.vacanciesPage),
+        ],
       },
     },
     // Staff-only feed settings (STAGE_FEEDS_1): not read by the storefront, so no
