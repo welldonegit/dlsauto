@@ -8,14 +8,16 @@ import {
   getSitemapPages,
   getSitemapPartTypeModels,
   getSitemapProducts,
+  getSitemapVacancies,
 } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
 import { SITEMAP_SHARDS } from '@/lib/seo/sitemap'
 
 /**
  * Dynamic XML sitemap (Stage 8a §3, DEV_CONTEXT §8). Lists the home page, CMS
- * pages, categories, brands, models and every indexable product — in-stock AND
- * sold (sold pages live on, Р39) — but never hidden or in-review ones. Each
+ * pages, categories, brands, models, vacancies and every indexable product —
+ * in-stock AND sold (sold pages live on, Р39) — but never hidden or in-review
+ * ones. Each
  * entry carries hreflang alternates for uk / ru / x-default (uk is canonical).
  *
  * Built from the data layer, so it is cached and refreshed by the same tags as
@@ -66,12 +68,13 @@ export default async function sitemap({
   // The non-product URLs (home, pages, categories, brands, models) all live in
   // the first shard — small and stable, no need to spread them.
   if (shardId === 0) {
-    const [pages, cats, brands, models, combos] = await Promise.all([
+    const [pages, cats, brands, models, combos, vacancies] = await Promise.all([
       getSitemapPages(),
       getCategoryTree(),
       getBrands(),
       getSitemapModels(),
       getSitemapPartTypeModels(),
+      getSitemapVacancies(),
     ])
     out.unshift(
       entry('/'),
@@ -84,6 +87,9 @@ export default async function sitemap({
       ...combos.map((c) =>
         entry(`/brand/${c.brandSlug}/${c.modelSlug}/${c.partTypeSlug}`, c.updatedAt),
       ),
+      // «Вакансії» and each published vacancy (STAGE_VACANCIES).
+      entry('/vacancies'),
+      ...vacancies.map((v) => entry(`/vacancies/${v.slug}`, v.updatedAt)),
     )
   }
 
