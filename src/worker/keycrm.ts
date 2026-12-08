@@ -2,7 +2,8 @@
  * KeyCRM worker jobs (stage 6 §6). All behind `KEYCRM_ENABLED` (off → every job
  * returns at once, nothing is sent). All calls share the process-wide limiter
  * (≥ 3 s apart, Р22), so jobs simply queue behind each other.
- *  - order sync (every minute): due pending/failed orders → POST /order;
+ *  - order sync (every minute): due pending/failed orders whose products are all
+ *    linked (keycrmOfferId) → POST /order; the rest wait untouched (orders.ts);
  *  - stock reconcile (every 30 min: products in stock or reserved; nightly: all
  *    offers, page by page) through the same stock rule as the webhook (Р23);
  *  - new products (every 10 min): a published product without keycrmOfferId and
@@ -56,7 +57,14 @@ export async function runKeycrmOrderSync(
   }
   const payload = await getPayloadClient()
   const siteUrl = getSiteUrl()
-  const due = await loadDueOrders(payload, { now, siteUrl, limit: 10 })
+  const { due, awaitingLink } = await loadDueOrders(payload, { now, siteUrl, limit: 10 })
+  if (awaitingLink) {
+    log(
+      SCOPE,
+      'info',
+      `order sync: ${awaitingLink} order(s) wait until all their products are linked in KeyCRM`,
+    )
+  }
   const stock = pgStockStore(pgPool(payload))
   let sent = 0
   let failed = 0
