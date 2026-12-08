@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { mapOrder, mapPayments, statusFromGroup, type OrderForSync } from './order-map'
+import {
+  keycrmDateTime,
+  mapOrder,
+  mapPayments,
+  statusFromGroup,
+  type OrderForSync,
+} from './order-map'
 
 /** Shape of the real local order DLS-100010 (KEYCRM_PLAN §3.1), PD replaced. */
 const base: OrderForSync = {
@@ -27,7 +33,7 @@ describe('mapOrder', () => {
     expect(mapOrder(base, ctx)).toEqual({
       source_id: 5,
       source_uuid: 'DLS-100010',
-      ordered_at: '2026-12-02 17:25:04',
+      ordered_at: '2026-12-02 19:25:04',
       buyer: { full_name: 'Тест Покупець', phone: '+380000000000' },
       products: [{ sku: 'FR06-0003', price: 5589, quantity: 1, name: 'Фара права' }],
       payments: [{ payment_method_id: 6, amount: 5589, status: 'not_paid' }],

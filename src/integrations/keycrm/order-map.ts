@@ -57,11 +57,29 @@ const clean = (v: string | null | undefined): string | undefined => {
   return t ? t : undefined
 }
 
-/** `Y-m-d H:i:s` in UTC — the format KeyCRM expects for `ordered_at`. */
+const KYIV_PARTS = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Kyiv',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+})
+
+/**
+ * `ordered_at` for KeyCRM: `Y-m-d H:i:s` in Kyiv local time (EET/EEST, DST
+ * included). The API doc says UTC for POST, but KeyCRM stores `ordered_at` as
+ * the account's wall-clock time: a UTC value showed 2 h early in the cabinet
+ * (DLS-100001, 08.12), while times KeyCRM sets itself were right.
+ */
 export function keycrmDateTime(iso: string): string | undefined {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return undefined
-  return d.toISOString().slice(0, 19).replace('T', ' ')
+  const p: Record<string, string> = {}
+  for (const { type, value } of KYIV_PARTS.formatToParts(d)) p[type] = value
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`
 }
 
 /** Р81: cod → 6, account → 7, card → 2, prepayment → 7 (prepay) + 6 (rest). */
