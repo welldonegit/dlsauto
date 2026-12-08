@@ -1328,7 +1328,7 @@ async function run(): Promise<void> {
 
   // ---------------------------------------------------------------- vacancies
   // STAGE_VACANCIES: draft data — texts 1:1 from the export
-  // (design_handoff_vacancies: DLSAuto-Вакансії / DLSAuto-Вакансія, README «Дані
+  // (docs/design-export: DLSAuto-Вакансії / DLSAuto-Вакансія, README «Дані
   // вакансій»). Photos are the export's, already tracked in docs/design-export.
   // «Менеджер з продажу» has no description in the export — none here either.
   // uk only; ru falls back to uk until translated in the admin.

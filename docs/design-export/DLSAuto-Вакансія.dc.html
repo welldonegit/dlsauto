@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Вакансія — DLSAuto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FCFCFD;font-family:'Golos Text',sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}a:hover{color:inherit}textarea::placeholder,input::placeholder{color:#A9B0BB;opacity:1}</style>
+<script src="./dls-fav.js"></script>
+<script src="./dls-cart.js"></script>
+<script src="./dls-compare.js"></script>
+</helmet>
+<dc-import name="DLSHeaderHero" hero="{{ false }}" hint-size="100%,168px"></dc-import>
+<main style="font-family:'Golos Text',sans-serif;color:#1E232B;background:#FCFCFD">
+
+  <section aria-labelledby="job-h1" data-screen-label="Вакансія — перший екран" style="box-sizing:border-box;max-width:{{ contentMax }};margin:0 auto;padding:{{ padHero }}">
+    <nav aria-label="Хлібні крихти" style="margin-bottom:24px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;line-height:20px;color:#4A5260">
+      <a href="DLSAuto-Головна.dc.html" style="color:#4A5260;text-decoration:none" style-hover="color:#1E232B">Головна</a>
+      <span aria-hidden="true">/</span>
+      <a href="DLSAuto-Вакансії.dc.html" style="color:#4A5260;text-decoration:none" style-hover="color:#1E232B">Вакансії</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page" style="color:#1E232B">{{ job.title }}</span>
+    </nav>
+    <div style="display:grid;grid-template-columns:{{ heroCols }};gap:24px;align-items:stretch">
+      <div style="min-width:0;box-sizing:border-box;min-height:{{ heroMin }};padding:{{ cardPad }};background:#12161C;border-radius:16px;display:flex;flex-direction:column;justify-content:flex-end;gap:48px">
+        <h1 id="job-h1" style="margin:0;font-size:{{ h1Size }};line-height:1.05;font-weight:600;letter-spacing:-0.03em;color:#FCFCFD;text-wrap:balance">{{ job.title }}</h1>
+      </div>
+      <div style="min-width:0;box-sizing:border-box;padding:{{ cardPad }};background:#FFFFFF;border:1px solid #E6E9EE;border-radius:16px;display:flex;flex-direction:column">
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <sc-for list="{{ job.tags }}" as="t" hint-placeholder-count="2">
+            <span style="height:32px;padding:0 12px;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;border:1px solid #E6E9EE;border-radius:8px;background:#FCFCFD;font-size:14px;line-height:1;font-weight:500;color:#1E232B"><span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;background:#1F8A4C"></span>{{ t }}</span>
+          </sc-for>
+        </div>
+        <dl style="margin:24px 0 32px;padding:0;display:flex;flex-direction:column">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px 0;border-top:1px solid #E6E9EE">
+            <dt style="font-size:14px;line-height:20px;color:#6B7380">Напрям</dt>
+            <dd style="margin:0;font-size:16px;line-height:24px;font-weight:600;text-align:right">{{ job.dir }}</dd>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px 0;border-top:1px solid #E6E9EE">
+            <dt style="font-size:14px;line-height:20px;color:#6B7380">Досвід роботи</dt>
+            <dd style="margin:0;font-size:16px;line-height:24px;font-weight:600;text-align:right">{{ job.exp }}</dd>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px 0;border-top:1px solid #E6E9EE;border-bottom:1px solid #E6E9EE">
+            <dt style="font-size:14px;line-height:20px;color:#6B7380">Зарплата</dt>
+            <dd style="margin:0;font-size:16px;line-height:24px;font-weight:600;text-align:right">{{ job.pay }}</dd>
+          </div>
+        </dl>
+        <button type="button" onClick="{{ scrollToForm }}" style="margin-top:auto;width:100%;height:56px;padding:0 24px;border:none;border-radius:8px;background-color:#E0001B;background-image:radial-gradient(circle, #B80016 0 49%, rgba(0,0,0,0) 50%);background-position:center;background-repeat:no-repeat;background-size:0% 0%;color:#FCFCFD;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;transition:background-size 480ms cubic-bezier(0.22, 1, 0.36, 1)" style-hover="background-size:300% 300%" style-focus="outline:2px solid #1E232B;outline-offset:2px">Відгукнутись на вакансію</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Опис вакансії" data-screen-label="Вакансія — опис" style="box-sizing:border-box;max-width:{{ contentMax }};margin:0 auto;padding:{{ padText }}">
+    <sc-for list="{{ job.sections }}" as="s" hint-placeholder-count="3">
+      <div style="display:grid;grid-template-columns:{{ textCols }};gap:{{ textGap }};padding:{{ rowPad }}">
+        <h2 style="margin:0;font-size:{{ h2Small }};line-height:1.2;font-weight:600;letter-spacing:-0.02em">{{ s.title }}</h2>
+        <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px">
+          <sc-for list="{{ s.items }}" as="it" hint-placeholder-count="3">
+            <li style="display:grid;grid-template-columns:6px minmax(0,1fr);gap:14px;align-items:baseline;font-size:{{ pSize }};line-height:1.5;color:#1E232B;text-wrap:pretty"><span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;background:#E0001B;transform:translateY(-2px)"></span><span>{{ it }}</span></li>
+          </sc-for>
+        </ul>
+      </div>
+    </sc-for>
+  </section>
+
+  <section ref="{{ formRef }}" aria-labelledby="job-form" data-screen-label="Вакансія — форма" style="background:#F6F6F6;scroll-margin-top:24px">
+    <div style="box-sizing:border-box;max-width:{{ contentMax }};margin:0 auto;padding:{{ padBlock }}">
+      <div style="display:grid;grid-template-columns:{{ formCols }};gap:{{ formGap }};justify-content:center;align-items:start">
+        <h2 id="job-form" style="margin:0;text-align:center;font-size:{{ h2Size }};line-height:1.15;font-weight:600;letter-spacing:-0.02em;text-wrap:balance">Відгукнутись на вакансію</h2>
+        <div style="min-width:0;box-sizing:border-box;padding:{{ formPad }};background:#FFFFFF;border:1px solid #E6E9EE;border-radius:16px">
+          <sc-if value="{{ notSent }}" hint-placeholder-val="{{ true }}">
+            <form onSubmit="{{ onSubmit }}" novalidate="{{ true }}" style="display:flex;flex-direction:column;gap:16px">
+              <div>
+                <div style="position:relative;height:56px;box-sizing:border-box;border:1px solid {{ fName.border }};border-radius:8px;background:#F3F5F7;transition:border-color 150ms ease-out">
+                  <label for="job-name" style="position:absolute;left:16px;top:{{ fName.lTop }};font-size:{{ fName.lSize }};line-height:1.2;color:#6B7380;pointer-events:none;transition:top 150ms ease-out, font-size 150ms ease-out">Ім’я*</label>
+                  <input id="job-name" autocomplete="name" value="{{ fName.value }}" aria-invalid="{{ fName.hasErr }}" onChange="{{ fName.onChange }}" onFocus="{{ fName.onFocus }}" onBlur="{{ fName.onBlur }}" style="width:100%;height:100%;box-sizing:border-box;padding:22px 16px 6px;border:none;outline:none;background:transparent;font-family:inherit;font-size:16px;line-height:20px;color:#1E232B">
+                </div>
+                <sc-if value="{{ fName.hasErr }}" hint-placeholder-val="{{ false }}"><p style="margin:4px 0 0;font-size:13px;line-height:18px;color:#E0001B">Вкажіть ім’я</p></sc-if>
+              </div>
+              <div>
+                <div style="position:relative;height:56px;box-sizing:border-box;border:1px solid {{ fPhone.border }};border-radius:8px;background:#F3F5F7;transition:border-color 150ms ease-out">
+                  <label for="job-phone" style="position:absolute;left:16px;top:{{ fPhone.lTop }};font-size:{{ fPhone.lSize }};line-height:1.2;color:#6B7380;pointer-events:none;transition:top 150ms ease-out, font-size 150ms ease-out">Телефон*</label>
+                  <input id="job-phone" type="tel" inputmode="tel" autocomplete="tel" value="{{ fPhone.value }}" aria-invalid="{{ fPhone.hasErr }}" onChange="{{ fPhone.onChange }}" onFocus="{{ fPhone.onFocus }}" onBlur="{{ fPhone.onBlur }}" style="width:100%;height:100%;box-sizing:border-box;padding:22px 16px 6px;border:none;outline:none;background:transparent;font-family:inherit;font-size:16px;line-height:20px;color:#1E232B">
+                </div>
+                <sc-if value="{{ fPhone.hasErr }}" hint-placeholder-val="{{ false }}"><p style="margin:4px 0 0;font-size:13px;line-height:18px;color:#E0001B">Вкажіть номер повністю</p></sc-if>
+              </div>
+              <div style="position:relative;box-sizing:border-box;border:1px solid {{ fAbout.border }};border-radius:8px;background:#F3F5F7;transition:border-color 150ms ease-out">
+                <label for="job-about" style="position:absolute;left:16px;top:{{ fAbout.lTop }};font-size:{{ fAbout.lSize }};line-height:1.2;color:#6B7380;pointer-events:none;transition:top 150ms ease-out, font-size 150ms ease-out">Розкажіть про себе</label>
+                <textarea id="job-about" rows="5" value="{{ fAbout.value }}" placeholder="{{ fAbout.ph }}" onChange="{{ fAbout.onChange }}" onFocus="{{ fAbout.onFocus }}" onBlur="{{ fAbout.onBlur }}" style="display:block;width:100%;min-height:136px;box-sizing:border-box;padding:26px 16px 12px;border:none;outline:none;background:transparent;resize:vertical;font-family:inherit;font-size:16px;line-height:22px;color:#1E232B"></textarea>
+              </div>
+              <button type="submit" style="margin-top:8px;width:100%;height:56px;border:none;border-radius:8px;background-color:#E0001B;background-image:radial-gradient(circle, #B80016 0 49%, rgba(0,0,0,0) 50%);background-position:center;background-repeat:no-repeat;background-size:0% 0%;color:#FCFCFD;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;transition:background-size 480ms cubic-bezier(0.22, 1, 0.36, 1)" style-hover="background-size:300% 300%" style-focus="outline:2px solid #1E232B;outline-offset:2px">Надіслати</button>
+              <p style="margin:0;font-size:13px;line-height:18px;color:#4A5260;text-align:center;text-wrap:pretty">Натискаючи, ви погоджуєтесь з <a href="DLSAuto-Політика-конфіденційності.dc.html" style="color:#1E232B;text-decoration:underline;text-decoration-color:#A9B0BB;text-underline-offset:3px" style-hover="text-decoration-color:#1E232B">політикою конфіденційності</a></p>
+            </form>
+          </sc-if>
+          <sc-if value="{{ sent }}" hint-placeholder-val="{{ false }}">
+            <div role="status" style="min-height:{{ successMin }};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center">
+              <svg aria-hidden="true" viewBox="0 0 56 56" width="56" height="56" fill="none"><circle cx="28" cy="28" r="26" stroke="#1F8A4C" stroke-width="2"></circle><path d="M18 28.5l7 7 13-14" stroke="#1F8A4C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              <p style="margin:0;max-width:360px;font-size:20px;line-height:1.4;font-weight:600;color:#1E232B;text-wrap:balance">Дякуємо, ми зв’яжемося з вами</p>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+<dc-import name="DLSFooter" hint-size="100%,1100px"></dc-import>
+<dc-import name="DLSCart" hint-size="0px,0px"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;laptop&quot;,&quot;tablet&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;'desktop'|'laptop'|'tablet'|'mobile'&quot;},&quot;vacancy&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;з адреси&quot;,&quot;menedzher-z-prodazhu&quot;,&quot;avtorozbirnyk&quot;,&quot;avtoslyusar&quot;],&quot;default&quot;:&quot;з адреси&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;formState&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;порожня&quot;,&quot;помилка&quot;,&quot;надіслано&quot;],&quot;default&quot;:&quot;порожня&quot;,&quot;tsType&quot;:&quot;'порожня'|'помилка'|'надіслано'&quot;}}">
+const JOBS = {
+  'menedzher-z-prodazhu': { dir: 'Продажі', title: 'Менеджер з продажу', format: 'На місці · Повний день', exp: 'від 1 року', pay: 'за домовленістю', sections: [] },
+  'avtorozbirnyk': { dir: 'Розбірка', title: 'Авторозбірник', format: 'На місці · Повний день', exp: 'бажано', pay: 'за домовленістю', sections: [
+    { title: 'Що потрібно робити', items: ['розбирати автомобілі: пікапи та позашляховики;', 'знімати вузли й деталі без пошкоджень;', 'перевіряти стан деталі, маркувати та передавати на склад;', 'підтримувати порядок на робочому місці та в інструменті.'] },
+    { title: 'Кого шукаємо', items: ['досвід розбирання або ремонту авто буде перевагою, без досвіду — навчимо;', 'знання будови автомобіля;', 'акуратність і фізична витривалість.'] },
+    { title: 'Що пропонуємо', items: ['оплата за домовленістю, вчасно;', 'інструмент і спецодяг;', 'навчання на місці.'] }
+  ] },
+  'avtoslyusar': { dir: 'СТО', title: 'Автослюсар', format: 'На місці · Повний день', exp: 'від 1 року', pay: 'за домовленістю', sections: [
+    { title: 'Що потрібно робити', items: ['діагностувати та ремонтувати ходову, двигун, трансмісію;', 'встановлювати запчастини на авто клієнтів;', 'перевіряти вузли перед продажем;', 'узгоджувати обсяг робіт із майстром.'] },
+    { title: 'Кого шукаємо', items: ['досвід роботи автослюсарем від 1 року;', 'уміння працювати з діагностичним обладнанням;', 'досвід із пікапами та позашляховиками буде перевагою.'] },
+    { title: 'Що пропонуємо', items: ['оплата за домовленістю, вчасно;', 'обладнаний бокс та інструмент;', 'постійний потік робіт.'] }
+  ] }
+};
+
+class Component extends DCLogic {
+  state = { vw: null, v: { name: '', phone: '', about: '' }, focus: null, errs: {}, sent: false, slug: null };
+  formRef = React.createRef();
+  componentDidMount() {
+    this.onResize = () => this.setState({ vw: window.innerWidth });
+    window.addEventListener('resize', this.onResize);
+    this.onResize();
+    let slug = null;
+    try { slug = new URLSearchParams(window.location.search).get('v'); } catch (e) {}
+    this.setState({ slug });
+    this.applyPreview();
+  }
+  componentDidUpdate(pp) { if (pp.formState !== this.props.formState) this.applyPreview(); }
+  componentWillUnmount() { window.removeEventListener('resize', this.onResize); }
+  applyPreview() {
+    const f = this.props.formState;
+    if (f === 'помилка') this.setState({ sent: false, v: { name: '', phone: '67', about: '' }, errs: { name: true, phone: true } });
+    else if (f === 'надіслано') this.setState({ sent: true });
+    else if (f === 'порожня') this.setState({ sent: false, v: { name: '', phone: '', about: '' }, errs: {} });
+  }
+  fmtPhone(d) {
+    if (!d) return '';
+    let s = '+380 ' + d.slice(0, 2);
+    if (d.length > 2) s += ' ' + d.slice(2, 5);
+    if (d.length > 5) s += ' ' + d.slice(5, 7);
+    if (d.length > 7) s += ' ' + d.slice(7, 9);
+    return s;
+  }
+  field(k) {
+    const s = this.state, val = s.v[k], focused = s.focus === k;
+    const up = focused || !!val;
+    const err = !!s.errs[k];
+    return {
+      value: k === 'phone' ? (val ? this.fmtPhone(val) : (focused ? '+380 ' : '')) : val,
+      ph: k === 'about' && focused && !val ? 'Досвід, з якими авто працювали, коли готові вийти' : '',
+      onChange: e => {
+        let x = e.target.value;
+        if (k === 'phone') {
+          x = x.replace(/\D/g, '');
+          if (x.startsWith('380')) x = x.slice(3); else if (x.startsWith('0')) x = x.slice(1);
+          x = x.slice(0, 9);
+        }
+        this.setState(st => ({ v: { ...st.v, [k]: x }, errs: { ...st.errs, [k]: false } }));
+      },
+      onFocus: () => this.setState({ focus: k }),
+      onBlur: () => this.setState(st => (st.focus === k ? { focus: null } : null)),
+      lTop: up ? (k === 'about' ? '8px' : '8px') : '18px',
+      lSize: up ? '12px' : '16px',
+      border: err ? '#E0001B' : (focused ? '#1E232B' : 'transparent'),
+      hasErr: err
+    };
+  }
+  submit(e) {
+    e.preventDefault();
+    const v = this.state.v;
+    const errs = { name: !v.name.trim(), phone: v.phone.length < 9 };
+    if (errs.name || errs.phone) { this.setState({ errs }); return; }
+    this.setState({ sent: true });
+  }
+  renderVals() {
+    const vw = this.state.vw ?? (typeof window !== 'undefined' ? window.innerWidth : 1440);
+    const d = this.props.device ?? (vw >= 1360 ? 'desktop' : vw >= 1024 ? 'laptop' : vw >= 768 ? 'tablet' : 'mobile');
+    const wide = d === 'desktop' || d === 'laptop';
+    const m = d === 'mobile';
+    const side = d === 'desktop' ? 64 : m ? 16 : 32;
+    const block = wide ? 100 : 75;
+    const slug = (this.props.vacancy && this.props.vacancy !== 'з адреси' ? this.props.vacancy : null) || this.state.slug;
+    const j = JOBS[slug] || JOBS['avtorozbirnyk'];
+    if (typeof document !== 'undefined') document.title = j.title + ' — Вакансії DLSAuto';
+    return {
+      contentMax: `calc(1312px + ${side * 2}px)`,
+      padHero: `24px ${side}px ${wide ? 64 : 48}px`,
+      padText: `0 ${side}px ${block}px`,
+      padBlock: `${block}px ${side}px`,
+      heroCols: wide ? 'minmax(0, 7fr) minmax(0, 5fr)' : 'minmax(0, 1fr)',
+      heroMin: wide ? '400px' : m ? '240px' : '300px',
+      cardPad: m ? '24px 16px' : '32px',
+      h1Size: d === 'desktop' ? '64px' : d === 'laptop' ? '56px' : d === 'tablet' ? '44px' : '36px',
+      textCols: wide ? 'minmax(0, 4fr) minmax(0, 8fr)' : 'minmax(0, 1fr)',
+      textGap: wide ? '48px' : '20px',
+      rowPad: wide ? '40px 0' : '32px 0',
+      h2Small: wide ? '28px' : '22px',
+      h2Size: wide ? '40px' : m ? '24px' : '28px',
+      pSize: d === 'desktop' ? '18px' : m ? '16px' : '16px',
+      formCols: 'minmax(0, 640px)',
+      formGap: m ? '32px' : '48px',
+      formPad: m ? '16px' : d === 'tablet' ? '24px' : '32px',
+      successMin: m ? '280px' : '360px',
+      backGap: m ? '32px' : '48px',
+      job: { ...j, tags: j.format.split(' · ') },
+      formRef: this.formRef,
+      scrollToForm: () => {
+        const el = this.formRef.current;
+        if (!el) return;
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: reduce ? 'auto' : 'smooth' });
+      },
+      fName: this.field('name'), fPhone: this.field('phone'), fAbout: this.field('about'),
+      onSubmit: e => this.submit(e),
+      sent: this.state.sent, notSent: !this.state.sent
+    };
+  }
+}
+</script>
+</body>
+</html>

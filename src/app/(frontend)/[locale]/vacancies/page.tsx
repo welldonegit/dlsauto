@@ -20,7 +20,7 @@ import { clamp, pageMeta } from '@/lib/seo/templates'
 
 /**
  * «Вакансії» (STAGE_VACANCIES). Composition from the export
- * (design_handoff_vacancies/DLSAuto-Вакансії): first screen (photo with crumbs
+ * (docs/design-export/DLSAuto-Вакансії): first screen (photo with crumbs
  * and H1 + intro plate with a scroll button), «Чому з нами працюють» band, the
  * open vacancies (or the empty state). Look from the design system (owner 08.12).
  * Texts and photos — global `vacanciesPage`; vacancies — collection `vacancies`.

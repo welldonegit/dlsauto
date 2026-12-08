@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<title>Вакансії — DLSAuto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0;background:#FCFCFD;font-family:'Golos Text',sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit}a:hover{color:inherit}</style>
+<script src="./image-slot.js"></script>
+<script src="./dls-fav.js"></script>
+<script src="./dls-cart.js"></script>
+<script src="./dls-compare.js"></script>
+</helmet>
+<dc-import name="DLSHeaderHero" hero="{{ false }}" hint-size="100%,168px"></dc-import>
+<main style="font-family:'Golos Text',sans-serif;color:#1E232B;background:#FCFCFD">
+
+  <section aria-labelledby="vac-h1" data-screen-label="Вакансії — перший екран" style="box-sizing:border-box;max-width:{{ contentMax }};margin:0 auto;padding:{{ padHero }}">
+    <div style="display:grid;grid-template-columns:{{ heroCols }};gap:24px;align-items:stretch">
+      <div style="position:relative;min-width:0;height:{{ heroH }};border-radius:16px;overflow:hidden;background:#1E232B">
+        <image-slot id="vac-hero" shape="rect" src="./assets/contacts-gate.jpg" placeholder="Фото команди DLSAuto на майданчику"></image-slot>
+        <div aria-hidden="true" style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg, rgba(18,22,28,0.55) 0%, rgba(18,22,28,0) 28%, rgba(18,22,28,0) 50%, rgba(18,22,28,0.8) 100%)"></div>
+        <nav aria-label="Хлібні крихти" style="position:absolute;top:{{ heroIn }};left:{{ heroIn }};display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;line-height:20px;color:rgba(252,252,253,0.8)">
+          <a href="DLSAuto-Головна.dc.html" style="color:rgba(252,252,253,0.8);text-decoration:none" style-hover="color:#FCFCFD">Головна</a>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page" style="color:#FCFCFD">Вакансії</span>
+        </nav>
+        <h1 id="vac-h1" style="position:absolute;left:{{ heroIn }};right:{{ heroIn }};bottom:{{ heroIn }};margin:0;pointer-events:none;font-size:{{ h1Size }};line-height:1.05;font-weight:600;letter-spacing:-0.03em;color:#FCFCFD;text-wrap:balance">Робота в DLSAuto</h1>
+      </div>
+      <div style="min-width:0;box-sizing:border-box;padding:{{ platePad }};background:#FFFFFF;border:1px solid #E6E9EE;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;gap:32px">
+        <p style="margin:0;font-size:{{ pSize }};line-height:1.5;color:#1E232B;text-wrap:pretty">Шукаємо людей, які знаються на авто або хочуть цьому навчитися. Працюємо в Запоріжжі, розбираємо пікапи та позашляховики, маємо власне СТО.</p>
+        <button type="button" onClick="{{ scrollToList }}" style="width:100%;height:56px;padding:0 24px;border:none;border-radius:8px;background-color:#E0001B;background-image:radial-gradient(circle, #B80016 0 49%, rgba(0,0,0,0) 50%);background-position:center;background-repeat:no-repeat;background-size:0% 0%;color:#FCFCFD;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;transition:background-size 480ms cubic-bezier(0.22, 1, 0.36, 1)" style-hover="background-size:300% 300%" style-focus="outline:2px solid #1E232B;outline-offset:2px">Переглянути відкриті вакансії</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="vac-why" data-screen-label="Вакансії — чому з нами" style="background:#F6F6F6">
+    <div style="box-sizing:border-box;max-width:{{ contentMax }};margin:0 auto;padding:{{ padBlock }}">
+      <h2 id="vac-why" style="margin:0 0 {{ headGap }};font-size:{{ h2Size }};line-height:1.15;font-weight:600;letter-spacing:-0.02em">Чому з нами працюють</h2>
+      <div style="display:grid;grid-template-columns:{{ whyCols }};gap:{{ gridGap }}">
+        <div style="position:relative;min-width:0;min-height:{{ whyPhotoMin }};border-radius:16px;overflow:hidden;background:#E6E9EE">
+          <image-slot id="vac-why-photo" shape="rect" src="./assets/about-ceh.jpg" placeholder="Робочий момент: розбірка або СТО"></image-slot>
+        </div>
+        <div style="min-width:0;box-sizing:border-box;min-height:{{ whyMin }};padding:{{ cardPad }};background:#FFFFFF;border:1px solid #E6E9EE;border-radius:16px;display:flex;flex-direction:column;gap:12px">
+          <span aria-hidden="true" style="position:relative;width:48px;height:48px;margin-bottom:20px;flex-shrink:0"><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;box-sizing:border-box;border-radius:9px;border:1.5px solid rgba(224,0,27,0.35);transform:translate(9px, 9px) rotate(45deg)"></span><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;border-radius:9px;transform:rotate(45deg);background:#E0001B"></span></span>
+          <h3 style="margin:0;font-size:{{ h3Size }};line-height:1.25;font-weight:600;letter-spacing:-0.01em">Стабільна оплата</h3>
+          <p style="margin:0;font-size:16px;line-height:1.5;color:#4A5260;text-wrap:pretty">Зарплата вчасно, без затримок.</p>
+        </div>
+        <div style="min-width:0;box-sizing:border-box;min-height:{{ whyMin }};padding:{{ cardPad }};background:#FFFFFF;border:1px solid #E6E9EE;border-radius:16px;display:flex;flex-direction:column;gap:12px">
+          <span aria-hidden="true" style="position:relative;width:48px;height:48px;margin-bottom:20px;flex-shrink:0"><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;box-sizing:border-box;border-radius:9px;border:1.5px solid rgba(224,0,27,0.35);transform:translate(9px, 9px) rotate(45deg)"></span><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;border-radius:9px;transform:rotate(45deg);background:#E0001B"></span></span>
+          <h3 style="margin:0;font-size:{{ h3Size }};line-height:1.25;font-weight:600;letter-spacing:-0.01em">Навчаємо</h3>
+          <p style="margin:0;font-size:16px;line-height:1.5;color:#4A5260;text-wrap:pretty">Покажемо, як працювати з нашими авто та запчастинами.</p>
+        </div>
+        <div style="min-width:0;box-sizing:border-box;min-height:{{ whyMin }};padding:{{ cardPad }};background:#FFFFFF;border:1px solid #E6E9EE;border-radius:16px;display:flex;flex-direction:column;gap:12px">
+          <span aria-hidden="true" style="position:relative;width:48px;height:48px;margin-bottom:20px;flex-shrink:0"><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;box-sizing:border-box;border-radius:9px;border:1.5px solid rgba(224,0,27,0.35);transform:translate(9px, 9px) rotate(45deg)"></span><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;border-radius:9px;transform:rotate(45deg);background:#E0001B"></span></span>
+          <h3 style="margin:0;font-size:{{ h3Size }};line-height:1.25;font-weight:600;letter-spacing:-0.01em">Свій напрям</h3>
+          <p style="margin:0;font-size:16px;line-height:1.5;color:#4A5260;text-wrap:pretty">Пікапи та позашляховики: вузька спеціалізація, зрозумілі задачі.</p>
+        </div>
+        <div style="min-width:0;box-sizing:border-box;min-height:{{ whyMin }};padding:{{ cardPad }};background:#FFFFFF;border:1px solid #E6E9EE;border-radius:16px;display:flex;flex-direction:column;gap:12px">
+          <span aria-hidden="true" style="position:relative;width:48px;height:48px;margin-bottom:20px;flex-shrink:0"><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;box-sizing:border-box;border-radius:9px;border:1.5px solid rgba(224,0,27,0.35);transform:translate(9px, 9px) rotate(45deg)"></span><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;border-radius:9px;transform:rotate(45deg);background:#E0001B"></span></span>
+          <h3 style="margin:0;font-size:{{ h3Size }};line-height:1.25;font-weight:600;letter-spacing:-0.01em">Усе на одному майданчику</h3>
+          <p style="margin:0;font-size:16px;line-height:1.5;color:#4A5260;text-wrap:pretty">Розбірка, склад і СТО поруч.</p>
+        </div>
+        <div style="min-width:0;box-sizing:border-box;min-height:{{ whyMin }};padding:{{ cardPad }};background:#12161C;border:1px solid #12161C;border-radius:16px;display:flex;flex-direction:column;gap:12px">
+          <span aria-hidden="true" style="position:relative;width:48px;height:48px;margin-bottom:20px;flex-shrink:0"><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;box-sizing:border-box;border-radius:9px;border:1.5px solid rgba(255,90,106,0.5);transform:translate(9px, 9px) rotate(45deg)"></span><span style="position:absolute;left:9px;top:9px;width:30px;height:30px;border-radius:9px;transform:rotate(45deg);background:#E0001B"></span></span>
+          <h3 style="margin:0;font-size:{{ h3Size }};line-height:1.25;font-weight:600;letter-spacing:-0.01em;color:#FCFCFD">Команда</h3>
+          <p style="margin:0;font-size:16px;line-height:1.5;color:#A9B0BB;text-wrap:pretty">Невеликий колектив, де всі одне одного знають.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section ref="{{ listRef }}" aria-labelledby="vac-open" data-screen-label="Вакансії — відкриті вакансії" style="box-sizing:border-box;max-width:{{ contentMax }};margin:0 auto;padding:{{ padBlock }};scroll-margin-top:24px">
+    <h2 id="vac-open" style="margin:0 0 {{ headGap }};font-size:{{ h2Size }};line-height:1.15;font-weight:600;letter-spacing:-0.02em">Відкриті вакансії</h2>
+    <sc-if value="{{ hasJobs }}" hint-placeholder-val="{{ true }}">
+      <div style="display:grid;grid-template-columns:{{ jobCols }};gap:{{ gridGap }}">
+        <sc-for list="{{ jobs }}" as="j" hint-placeholder-count="3">
+          <article style="min-width:0;box-sizing:border-box;padding:{{ cardPad }};background:#FFFFFF;border:1px solid #E6E9EE;border-radius:16px;display:flex;flex-direction:column;transition:box-shadow 200ms ease-out" style-hover="box-shadow:0 12px 32px rgba(18,22,28,0.16)">
+            <span style="align-self:flex-start;height:28px;padding:0 10px;box-sizing:border-box;display:inline-flex;align-items:center;border-radius:8px;background:#F3F5F7;font-size:13px;line-height:1;font-weight:500;color:#4A5260">{{ j.dir }}</span>
+            <h3 style="margin:16px 0 0;font-size:{{ jobTitle }};line-height:1.2;font-weight:600;letter-spacing:-0.02em">{{ j.title }}</h3>
+            <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ j.tags }}" as="t" hint-placeholder-count="2">
+                <span style="height:32px;padding:0 12px;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;border:1px solid #E6E9EE;border-radius:8px;background:#FCFCFD;font-size:14px;line-height:1;font-weight:500;color:#1E232B">
+                  <span aria-hidden="true" style="width:6px;height:6px;border-radius:50%;background:#1F8A4C"></span>{{ t }}
+                </span>
+              </sc-for>
+            </div>
+            <dl style="margin:24px 0 32px;padding:20px 0 0;border-top:1px solid #E6E9EE;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px">
+              <div style="min-width:0">
+                <dt style="font-size:14px;line-height:20px;color:#6B7380">Досвід роботи</dt>
+                <dd style="margin:4px 0 0;font-size:16px;line-height:24px;font-weight:600">{{ j.exp }}</dd>
+              </div>
+              <div style="min-width:0">
+                <dt style="font-size:14px;line-height:20px;color:#6B7380">Зарплата</dt>
+                <dd style="margin:4px 0 0;font-size:16px;line-height:24px;font-weight:600">{{ j.pay }}</dd>
+              </div>
+            </dl>
+            <a href="{{ j.href }}" aria-label="{{ j.aria }}" style="margin-top:auto;height:48px;padding:0 24px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:1px solid #E0001B;border-radius:8px;background:transparent;color:#E0001B;font-size:16px;font-weight:600;text-decoration:none;transition:background 150ms ease-out" style-hover="background:rgba(224,0,27,0.08);color:#E0001B">Детальніше</a>
+          </article>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ noJobs }}" hint-placeholder-val="{{ false }}">
+      <div style="box-sizing:border-box;padding:{{ emptyPad }};background:#FFFFFF;border:1px solid #E6E9EE;border-radius:16px;display:flex;flex-direction:{{ emptyDir }};align-items:{{ emptyAlign }};justify-content:space-between;gap:24px">
+        <p style="margin:0;max-width:640px;font-size:{{ pSize }};line-height:1.5;color:#1E232B;text-wrap:pretty">Зараз відкритих вакансій немає. Залиште контакти — ми зателефонуємо, коли з’являться.</p>
+        <a href="DLSAuto-Контакти.dc.html" style="flex-shrink:0;height:56px;padding:0 32px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:8px;background-color:#E0001B;background-image:radial-gradient(circle, #B80016 0 49%, rgba(0,0,0,0) 50%);background-position:center;background-repeat:no-repeat;background-size:0% 0%;color:#FCFCFD;font-size:16px;font-weight:600;text-decoration:none;transition:background-size 480ms cubic-bezier(0.22, 1, 0.36, 1)" style-hover="background-size:300% 300%;color:#FCFCFD">Залишити контакти</a>
+      </div>
+    </sc-if>
+  </section>
+
+</main>
+<dc-import name="DLSFooter" hint-size="100%,1100px"></dc-import>
+<dc-import name="DLSCart" hint-size="0px,0px"></dc-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;device&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;desktop&quot;,&quot;laptop&quot;,&quot;tablet&quot;,&quot;mobile&quot;],&quot;tsType&quot;:&quot;'desktop'|'laptop'|'tablet'|'mobile'&quot;},&quot;vacancies&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;є&quot;,&quot;немає&quot;],&quot;default&quot;:&quot;є&quot;,&quot;tsType&quot;:&quot;'є'|'немає'&quot;}}">
+const REASONS = [
+  { title: 'Стабільна оплата', text: 'Зарплата вчасно, без затримок.' },
+  { title: 'Навчаємо', text: 'Покажемо, як працювати з нашими авто та запчастинами.' },
+  { title: 'Свій напрям', text: 'Пікапи та позашляховики: вузька спеціалізація, зрозумілі задачі.' },
+  { title: 'Усе на одному майданчику', text: 'Розбірка, склад і СТО поруч.' },
+  { title: 'Команда', text: 'Невеликий колектив, де всі одне одного знають.' }
+];
+const JOBS = [
+  { dir: 'Продажі', title: 'Менеджер з продажу', format: 'На місці · Повний день', exp: 'від 1 року', pay: 'за домовленістю' },
+  { dir: 'Розбірка', title: 'Авторозбірник', format: 'На місці · Повний день', exp: 'бажано', pay: 'за домовленістю', sections: [
+    { title: 'Що потрібно робити', items: ['розбирати автомобілі: пікапи та позашляховики;', 'знімати вузли й деталі без пошкоджень;', 'перевіряти стан деталі, маркувати та передавати на склад;', 'підтримувати порядок на робочому місці та в інструменті.'] },
+    { title: 'Кого шукаємо', items: ['досвід розбирання або ремонту авто буде перевагою, без досвіду — навчимо;', 'знання будови автомобіля;', 'акуратність і фізична витривалість.'] },
+    { title: 'Що пропонуємо', items: ['оплата за домовленістю, вчасно;', 'інструмент і спецодяг;', 'навчання на місці.'] }
+  ] },
+  { dir: 'СТО', title: 'Автослюсар', format: 'На місці · Повний день', exp: 'від 1 року', pay: 'за домовленістю', sections: [
+    { title: 'Що потрібно робити', items: ['діагностувати та ремонтувати ходову, двигун, трансмісію;', 'встановлювати запчастини на авто клієнтів;', 'перевіряти вузли перед продажем;', 'узгоджувати обсяг робіт із майстром.'] },
+    { title: 'Кого шукаємо', items: ['досвід роботи автослюсарем від 1 року;', 'уміння працювати з діагностичним обладнанням;', 'досвід із пікапами та позашляховиками буде перевагою.'] },
+    { title: 'Що пропонуємо', items: ['оплата за домовленістю, вчасно;', 'обладнаний бокс та інструмент;', 'постійний потік робіт.'] }
+  ] }
+];
+
+class Component extends DCLogic {
+  state = { vw: null };
+  listRef = React.createRef();
+  componentDidMount() {
+    this.onResize = () => this.setState({ vw: window.innerWidth });
+    window.addEventListener('resize', this.onResize);
+    this.onResize();
+  }
+  componentWillUnmount() { window.removeEventListener('resize', this.onResize); }
+  renderVals() {
+    const vw = this.state.vw ?? (typeof window !== 'undefined' ? window.innerWidth : 1440);
+    const d = this.props.device ?? (vw >= 1360 ? 'desktop' : vw >= 1024 ? 'laptop' : vw >= 768 ? 'tablet' : 'mobile');
+    const wide = d === 'desktop' || d === 'laptop';
+    const m = d === 'mobile';
+    const side = d === 'desktop' ? 64 : m ? 16 : 32;
+    const block = wide ? 100 : 75;
+    const has = (this.props.vacancies ?? 'є') !== 'немає';
+    return {
+      contentMax: `calc(1312px + ${side * 2}px)`,
+      padHero: `24px ${side}px ${block}px`,
+      padBlock: `${block}px ${side}px`,
+      heroCols: wide ? 'minmax(0, 2fr) minmax(0, 1fr)' : 'minmax(0, 1fr)',
+      heroH: m ? '360px' : 'max(360px, 50vh)',
+      heroIn: m ? '16px' : '32px',
+      h1Size: d === 'desktop' ? '56px' : d === 'laptop' ? '48px' : d === 'tablet' ? '40px' : '32px',
+      platePad: m ? '24px 16px' : '32px',
+      pSize: d === 'desktop' ? '18px' : m ? '14px' : '16px',
+      h2Size: wide ? '40px' : m ? '24px' : '28px',
+      h3Size: m ? '18px' : '20px',
+      headGap: m ? '32px' : '48px',
+      gridGap: m ? '16px' : '24px',
+      cardPad: m ? '24px 16px' : '32px',
+      whyCols: wide ? 'repeat(3, minmax(0, 1fr))' : d === 'tablet' ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+      whyMin: wide ? '200px' : '0px',
+      whyPhotoMin: wide ? '200px' : '240px',
+      jobCols: wide ? 'repeat(3, minmax(0, 1fr))' : d === 'tablet' ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+      jobTitle: m ? '22px' : '24px',
+      emptyPad: m ? '24px 16px' : '48px',
+      emptyDir: wide ? 'row' : 'column',
+      emptyAlign: wide ? 'center' : 'stretch',
+      reasons: REASONS,
+      jobs: JOBS.map((j, i) => ({ ...j, aria: 'Детальніше: ' + j.title, tags: j.format.split(' · '), href: 'DLSAuto-Вакансія.dc.html?v=' + ['menedzher-z-prodazhu', 'avtorozbirnyk', 'avtoslyusar'][i] })),
+      hasJobs: has, noJobs: !has,
+      listRef: this.listRef,
+      scrollToList: () => {
+        const el = this.listRef.current;
+        if (!el) return;
+        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY, behavior: reduce ? 'auto' : 'smooth' });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

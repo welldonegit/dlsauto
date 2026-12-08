@@ -19,7 +19,7 @@ import { clamp } from '@/lib/seo/templates'
 
 /**
  * Vacancy page `/vacancies/<slug>` (STAGE_VACANCIES). Composition from the export
- * (design_handoff_vacancies/DLSAuto-Вакансія): crumbs, dark title card + info
+ * (docs/design-export/DLSAuto-Вакансія): crumbs, dark title card + info
  * panel (format tags, direction / experience / salary, scroll to the form), the
  * description blocks, the reply form. Look from the design system (owner 08.12).
  * Unpublished or unknown slug → 404.
