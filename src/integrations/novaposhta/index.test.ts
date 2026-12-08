@@ -52,7 +52,22 @@ describe('novaposhta', () => {
     expect(whs).toEqual([{ ref: 'w1', name: 'Відділення №1', number: '1' }])
   })
 
-  it('returns [] when the API reports failure', async () => {
+  it('needs three characters and asks for up to 30 settlements', async () => {
+    expect(await novaposhta.searchCities('дн', { apiKey: '' })).toEqual([])
+    const fetchImpl = vi.fn(async (_u: string, init?: RequestInit) => {
+      const p = JSON.parse(init?.body as string).methodProperties
+      expect(p).toEqual({ FindByString: 'дне', Limit: '30' })
+      return npRes([
+        { Ref: 'a', Description: 'Дніпрельстан' },
+        { Ref: 'b', Description: 'Дніпро' },
+        { Ref: 'c', Description: 'Дніпровка' },
+      ])
+    })
+    const cities = await novaposhta.searchCities('дне', { apiKey: '', fetchImpl })
+    expect(cities.map((c) => c.name)).toEqual(['Дніпрельстан', 'Дніпро', 'Дніпровка'])
+  })
+
+  it('throws when the API reports failure (not "nothing found")', async () => {
     const fetchImpl = vi.fn(
       async () =>
         ({
@@ -62,6 +77,8 @@ describe('novaposhta', () => {
           text: async () => '',
         }) as unknown as Response,
     )
-    expect(await novaposhta.searchCities('Дніпро', { apiKey: 'key', fetchImpl })).toEqual([])
+    await expect(novaposhta.searchCities('Дніпро', { apiKey: 'key', fetchImpl })).rejects.toThrow(
+      'bad key',
+    )
   })
 })

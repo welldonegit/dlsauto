@@ -10,7 +10,7 @@ import { delivery } from '@/integrations/delivery'
 import { novaposhta } from '@/integrations/novaposhta'
 import { getPayloadClient } from '@/lib/payload'
 
-import { normalizeShippingQuery } from './normalize'
+import { MIN_CITY_QUERY, normalizeShippingQuery, warehouseMatches } from './normalize'
 import type { ShippingCity, ShippingProvider, ShippingWarehouse } from './types'
 
 export type ShippingProviderId = 'np' | 'delivery'
@@ -71,8 +71,10 @@ export async function searchCitiesCached(
   const provider = providers[id]
   if (!provider.isConfigured()) return []
   const q = normalizeShippingQuery(query)
-  if (q.length < 2) return []
-  const key = `${id}:cities:${q}`
+  if (q.length < MIN_CITY_QUERY) return []
+  // `cities2`: rows written before 08.12 may hold a carrier error stored as an
+  // empty list — a new key space leaves them unread.
+  const key = `${id}:cities2:${q}`
   const row = await readCache(key)
   if (isFresh(row)) return (row!.data as ShippingCity[]) ?? []
   try {
@@ -83,7 +85,9 @@ export async function searchCitiesCached(
     await writeCache(key, id, 'cities', cities, row?.id)
     return cities
   } catch {
-    return (row?.data as ShippingCity[]) ?? [] // serve stale on carrier failure
+    // Carrier failure (providers throw, never return [] for an error): serve
+    // stale, and do not store the failure as "nothing found".
+    return (row?.data as ShippingCity[]) ?? []
   }
 }
 
@@ -108,8 +112,7 @@ export async function getWarehousesCached(
       all = (row?.data as ShippingWarehouse[]) ?? []
     }
   }
-  const q = query ? normalizeShippingQuery(query) : ''
-  return q ? all.filter((w) => normalizeShippingQuery(w.name).includes(q)) : all
+  return query ? all.filter((w) => warehouseMatches(w, query)) : all
 }
 
 export type { ShippingCity, ShippingWarehouse } from './types'

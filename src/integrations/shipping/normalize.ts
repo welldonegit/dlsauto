@@ -17,3 +17,33 @@ export function normalizeShippingQuery(query: string): string {
       .replace(/\s+/g, ' ')
   )
 }
+
+/** Autocomplete starts from this many typed characters (owner 08.12). */
+export const MIN_CITY_QUERY = 3
+
+/** Prefix match on a settlement name, insensitive to case/whitespace/apostrophes. */
+export function cityNameStartsWith(name: string, query: string): boolean {
+  const q = normalizeShippingQuery(query)
+  return !!q && normalizeShippingQuery(name).startsWith(q)
+}
+
+/**
+ * Warehouse filter (owner 08.12): a number query («12», «№12», «№ 12») matches
+ * the branch number exactly — not 120 or a house number 12; otherwise every
+ * word of the query is a case-insensitive part of the description (type,
+ * number, address) — «набережна 3» finds «вул. Набережна, 3».
+ */
+export function warehouseMatches(
+  w: { name: string; number?: string | null },
+  query: string,
+): boolean {
+  const q = normalizeShippingQuery(query)
+  if (!q) return true
+  const num = /^(?:№|n|no\.?)?\s*(\d+)$/.exec(q)?.[1]
+  if (num) {
+    if (w.number != null && String(w.number).trim() !== '') return String(w.number).trim() === num
+    return new RegExp(`№\\s*${num}(?!\\d)`).test(w.name)
+  }
+  const name = normalizeShippingQuery(w.name)
+  return q.split(/[\s,]+/).every((word) => !word || name.includes(word))
+}

@@ -17,6 +17,7 @@ import {
 import { cartRemove, cartTotal, useCartItems, type CartItem } from '@/lib/cart'
 import { productImageSrc } from '@/lib/product-image'
 import { pickupMajority } from '@/lib/cartRules'
+import { MIN_CITY_QUERY, normalizeShippingQuery } from '@/integrations/shipping/normalize'
 import type { ShippingCity, ShippingWarehouse } from '@/integrations/shipping/types'
 import { paymentMethods, pluralUk } from '@/lib/rules'
 import type { Availability } from '@/lib/rules'
@@ -90,6 +91,8 @@ export function Checkout({
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [sumOpen, setSumOpen] = useState(false)
   const [citySugg, setCitySugg] = useState<ShippingCity[]>([])
+  // Last city request: an older answer arriving late must not replace the list.
+  const citySeq = useRef(0)
   const [branches, setBranches] = useState<ShippingWarehouse[]>([])
   const shipFired = useRef<string | null>(null)
   const payFired = useRef<string | null>(null)
@@ -166,7 +169,8 @@ export function Checkout({
     setV((s) => ({ ...s, city: value, branch: '' }))
     setCityRef(null)
     setBranches([])
-    if (!configured || value.trim().length < 2) {
+    const seq = ++citySeq.current
+    if (!configured || normalizeShippingQuery(value).length < MIN_CITY_QUERY) {
       setCitySugg([])
       return
     }
@@ -174,10 +178,15 @@ export function Checkout({
       cache: 'no-store',
     })
       .then((r) => r.json() as Promise<{ cities: ShippingCity[] }>)
-      .then((d) => setCitySugg(d.cities))
-      .catch(() => setCitySugg([]))
+      .then((d) => {
+        if (seq === citySeq.current) setCitySugg(d.cities)
+      })
+      .catch(() => {
+        if (seq === citySeq.current) setCitySugg([])
+      })
   }
   const pickCity = (c: ShippingCity) => {
+    citySeq.current++ // drop answers still in flight for the typed text
     setV((s) => ({ ...s, city: c.name, branch: '' }))
     setCityRef(c.ref)
     setCitySugg([])

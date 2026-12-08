@@ -11,7 +11,8 @@
  * Dictionaries are cached in the DB by the registry (../shipping), refreshed
  * nightly by the worker.
  */
-import { type FetchLike, requestJson } from '@/integrations/http'
+import { type FetchLike, IntegrationError, requestJson } from '@/integrations/http'
+import { MIN_CITY_QUERY } from '@/integrations/shipping/normalize'
 import type {
   ProviderCallOpts,
   ShippingCity,
@@ -48,7 +49,11 @@ async function call<T>(
     body: { apiKey: key, modelName, calledMethod, methodProperties },
     fetchImpl,
   })
-  if (!res.success) return []
+  // A refusal (rate limit, key trouble) is an error, not "nothing found": the
+  // registry then serves the stale cache instead of storing an empty list.
+  if (!res.success) {
+    throw new IntegrationError(`novaposhta ${calledMethod}: ${(res.errors ?? []).join('; ')}`)
+  }
   return res.data ?? []
 }
 
@@ -63,12 +68,14 @@ export const novaposhta: ShippingProvider = {
 
   async searchCities(query, opts) {
     const key = apiKey(opts)
-    if (query.trim().length < 2) return []
+    if (query.trim().length < MIN_CITY_QUERY) return []
+    // getCities matches the start of the Ukrainian and the Russian name
+    // («днепр» → Дніпро, «киев» → Київ), checked live 08.12.
     const data = await call<NpCity>(
       key,
       'Address',
       'getCities',
-      { FindByString: query.trim(), Limit: String(opts?.limit ?? 10) },
+      { FindByString: query.trim(), Limit: String(opts?.limit ?? 30) },
       opts?.fetchImpl,
     )
     return data.map((c): ShippingCity => ({
