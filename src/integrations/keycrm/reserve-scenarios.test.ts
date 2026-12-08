@@ -189,7 +189,7 @@ class World {
     return syncOrder(
       {
         client: this.client,
-        ctx: { sourceId: 5, siteUrl: 'https://x' },
+        ctx: { sourceId: 5 },
         orders: this.orderStore,
         stock: this.stockStore,
       },

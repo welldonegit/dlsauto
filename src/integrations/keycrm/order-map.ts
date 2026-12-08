@@ -41,8 +41,6 @@ export type OrderForSync = {
 
 export type MapContext = {
   sourceId: number
-  /** Site origin for the admin link in the manager comment. */
-  siteUrl: string
 }
 
 export const PAYMENT_LABEL: Record<SitePayment, string> = {
@@ -192,12 +190,8 @@ export function mapOrder(order: OrderForSync, ctx: MapContext): CreateOrderBody 
     ...(shipping ? { shipping } : {}),
     ...(Object.keys(marketing).length ? { marketing } : {}),
     ...(comment ? { buyer_comment: comment } : {}),
-    manager_comment: [
-      label ? `Оплата: ${label}` : null,
-      `Замовлення на сайті: ${ctx.siteUrl}/admin/collections/orders/${order.id}`,
-    ]
-      .filter(Boolean)
-      .join('. '),
+    // Payment line only — no link to the site admin (owner 08.12).
+    ...(label ? { manager_comment: `Оплата: ${label}` } : {}),
   }
 }
 

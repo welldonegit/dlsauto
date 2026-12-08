@@ -26,7 +26,7 @@ const base: OrderForSync = {
   utm: null,
   comment: null,
 }
-const ctx = { sourceId: 5, siteUrl: 'https://dlsauto.com.ua' }
+const ctx = { sourceId: 5 }
 
 describe('mapOrder', () => {
   it('maps the DLS-100010 example (np + cod)', () => {
@@ -43,9 +43,16 @@ describe('mapOrder', () => {
         shipping_address_city: 'Запоріжжя',
         shipping_receive_point: 'Відділення №1',
       },
-      manager_comment:
-        'Оплата: При отриманні. Замовлення на сайті: https://dlsauto.com.ua/admin/collections/orders/10',
+      manager_comment: 'Оплата: При отриманні',
     })
+  })
+
+  it('manager comment: payment line only, no site admin link (owner 08.12)', () => {
+    const card = mapOrder({ ...base, payment: { type: 'card', paid: false } }, ctx)
+    expect(card.manager_comment).toBe('Оплата: Карткою онлайн')
+    expect(JSON.stringify(card)).not.toContain('/admin')
+    const none = mapOrder({ ...base, payment: null }, ctx)
+    expect(none).not.toHaveProperty('manager_comment')
   })
 
   it('np without a ref (typed branch / door) sends text only', () => {

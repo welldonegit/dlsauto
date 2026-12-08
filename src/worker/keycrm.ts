@@ -72,7 +72,7 @@ export async function runKeycrmOrderSync(
     const r = await syncOrder(
       {
         client: kc(cfg),
-        ctx: { sourceId: cfg.sourceId, siteUrl },
+        ctx: { sourceId: cfg.sourceId },
         orders: payloadOrderStore(payload),
         stock,
       },
