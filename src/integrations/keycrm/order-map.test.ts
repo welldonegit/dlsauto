@@ -140,3 +140,19 @@ describe('statusFromGroup', () => {
     expect(statusFromGroup(99)).toBeNull()
   })
 })
+
+describe('keycrmDateTime (Kyiv wall-clock time)', () => {
+  it('winter: UTC+2', () => {
+    expect(keycrmDateTime('2026-12-08T17:34:10.500Z')).toBe('2026-12-08 19:34:10')
+  })
+  it('summer: UTC+3', () => {
+    expect(keycrmDateTime('2026-07-15T21:05:00Z')).toBe('2026-07-16 00:05:00')
+  })
+  it('DST switch day (29.03.2026, 03:00 → 04:00)', () => {
+    expect(keycrmDateTime('2026-03-29T00:59:59Z')).toBe('2026-03-29 02:59:59')
+    expect(keycrmDateTime('2026-03-29T01:00:00Z')).toBe('2026-03-29 04:00:00')
+  })
+  it('bad input → undefined', () => {
+    expect(keycrmDateTime('nope')).toBeUndefined()
+  })
+})
