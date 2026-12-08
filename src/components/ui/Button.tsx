@@ -35,7 +35,13 @@ type Common = {
 }
 type AsButton = Common &
   Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { href?: undefined }
-type AsAnchor = Common & { href: string; target?: string; rel?: string; type?: never }
+type AsAnchor = Common & {
+  href: string
+  target?: string
+  rel?: string
+  type?: never
+  'aria-label'?: string
+}
 export type ButtonProps = AsButton | AsAnchor
 
 function variantStyle(variant: ButtonVariant, onDark: boolean): CSSProperties {
@@ -120,9 +126,16 @@ export function Button(props: ButtonProps) {
   )
 
   if ('href' in props && props.href !== undefined) {
-    const { href, target, rel } = props
+    const { href, target, rel, 'aria-label': ariaLabel } = props
     return (
-      <a href={href} target={target} rel={rel} className={className} style={style}>
+      <a
+        href={href}
+        target={target}
+        rel={rel}
+        aria-label={ariaLabel}
+        className={className}
+        style={style}
+      >
         {inner}
       </a>
     )

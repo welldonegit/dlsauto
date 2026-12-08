@@ -200,7 +200,7 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
     title: 'Компанія',
     items: [
       { label: 'Про компанію', href: `${prefix}/about` },
-      { label: 'Вакансії', href: '#' }, // no page yet
+      { label: 'Вакансії', href: `${prefix}/vacancies` },
       { label: 'Контакти', href: `${prefix}/contacts` },
       { label: 'Prom.ua', href: mk.prom || '#', external: Boolean(mk.prom) },
       { label: 'OLX', href: mk.olx || '#', external: Boolean(mk.olx) },

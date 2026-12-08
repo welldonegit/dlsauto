@@ -111,6 +111,22 @@ function listItems(node: LexNode, ordered: boolean): ReactNode {
   ))
 }
 
+/**
+ * H2 inside long text — the Оферта / Політика heading (24 → 28 at 1024). Also the
+ * vacancy description headings (STAGE_VACANCIES, owner 08.12: the in-text H2 is
+ * the one exception to the section-H2 scale, PROJECT_CONTEXT §2).
+ */
+export function ProseHeading({ children }: { children: ReactNode }) {
+  return (
+    <h2
+      className="text-24 font-semibold lg:text-28"
+      style={{ margin: 0, letterSpacing: '-0.02em', textWrap: 'balance' }}
+    >
+      {children}
+    </h2>
+  )
+}
+
 /** Render one block-level node. */
 export function renderBlock(node: LexNode, key: string): ReactNode {
   switch (node.type) {
@@ -127,15 +143,7 @@ export function renderBlock(node: LexNode, key: string): ReactNode {
             {children(node)}
           </h3>
         )
-      return (
-        <h2
-          key={key}
-          className="text-24 font-semibold lg:text-28"
-          style={{ ...base, letterSpacing: '-0.02em', textWrap: 'balance' }}
-        >
-          {children(node)}
-        </h2>
-      )
+      return <ProseHeading key={key}>{children(node)}</ProseHeading>
     }
     case 'list': {
       const ordered = (node.listType as string) === 'number' || (node.tag as string) === 'ol'

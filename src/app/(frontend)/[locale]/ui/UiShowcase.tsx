@@ -18,7 +18,7 @@ import { Toast } from '@/components/ui/Toast'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs'
 import { Checkbox, PhoneField, Select, TextArea, TextField } from '@/components/ui/fields'
-import { ArrowRightIcon, HeartIcon, SearchIcon } from '@/components/ui/icons'
+import { ArrowRightIcon, DiamondIcon, HeartIcon, SearchIcon } from '@/components/ui/icons'
 
 /* Token reference data (literal values live here only for display labels). */
 const COLORS: { name: string; v: string; hex: string }[] = [
@@ -369,6 +369,17 @@ export function UiShowcase() {
           <Badge variant="neutral">Популярне</Badge>
           <Badge variant="primary">−20%</Badge>
           <Badge variant="success">Перевірено</Badge>
+          <Badge variant="soft">Розбірка</Badge>
+          <Badge variant="outline">
+            <StatusDot size="sm">На місці</StatusDot>
+          </Badge>
+          <DiamondIcon size="40" />
+          <span
+            className="inline-flex"
+            style={{ padding: 'var(--space-8)', background: 'var(--color-neutral-950)' }}
+          >
+            <DiamondIcon size="40" onDark />
+          </span>
           <StatusDot open>Зараз відкрито</StatusDot>
           <StatusDot open={false}>Зачинено</StatusDot>
         </Row>
@@ -496,6 +507,15 @@ export function UiShowcase() {
       {/* ----------------------------------------- Headings / breadcrumbs */}
       <Block title="Заголовки · крихти">
         <Breadcrumbs items={[{ label: 'Головна', href: '/' }, { label: 'Контакти' }]} />
+        <div
+          style={{
+            marginTop: 'var(--space-16)',
+            padding: 'var(--space-16)',
+            background: 'var(--color-neutral-950)',
+          }}
+        >
+          <Breadcrumbs onDark items={[{ label: 'Головна', href: '/' }, { label: 'Вакансії' }]} />
+        </div>
         <div style={{ marginTop: 'var(--space-24)' }}>
           <SectionHeading eyebrow="Крок" step={{ num: '01', title: 'Оберіть марку' }}>
             Деталі для вашого авто

@@ -24,6 +24,8 @@ import type {
   Product,
   Review,
   Setting,
+  VacanciesPage,
+  Vacancy,
 } from '@/payload-types'
 
 import { cachedRead } from './cache'
@@ -1282,3 +1284,72 @@ export { TAG, productTag, pageTag }
 
 // Search data layer (DEV_CONTEXT §7, STAGE_4).
 export * from './search'
+
+// -------------------------------------------------------------- vacancies
+/** Published vacancies in admin order (`_order`), STAGE_VACANCIES. */
+export const getVacancies = cachedRead(
+  async (locale: Locale = 'uk'): Promise<Vacancy[]> => {
+    const payload = await getPayloadClient()
+    const res = await payload.find({
+      collection: 'vacancies',
+      locale,
+      where: { published: { equals: true } },
+      sort: '_order',
+      limit: 100,
+      depth: 0,
+    })
+    return res.docs
+  },
+  ['vacancies'],
+  { tags: [TAG.vacancies] },
+  ['uk'],
+)
+
+/** One published vacancy by slug, or null (→ 404). */
+export const getVacancy = cachedRead(
+  async (slug: string, locale: Locale = 'uk'): Promise<Vacancy | null> => {
+    const payload = await getPayloadClient()
+    const res = await payload.find({
+      collection: 'vacancies',
+      locale,
+      where: { and: [{ slug: { equals: slug } }, { published: { equals: true } }] },
+      limit: 1,
+      depth: 0,
+    })
+    return res.docs[0] ?? null
+  },
+  ['vacancy'],
+  { tags: [TAG.vacancies] },
+  [undefined, 'uk'],
+)
+
+/** «Вакансії» page texts and photos (global `vacanciesPage`). */
+export const getVacanciesPage = cachedRead(
+  async (locale: Locale = 'uk'): Promise<VacanciesPage> => {
+    const payload = await getPayloadClient()
+    return payload.findGlobal({ slug: 'vacanciesPage', locale, depth: 1 })
+  },
+  ['vacancies-page'],
+  { tags: [TAG.vacanciesPage] },
+  ['uk'],
+)
+
+/** Published vacancy slugs for the sitemap `/vacancies/<slug>` URLs. */
+export const getSitemapVacancies = cachedRead(
+  async (): Promise<{ slug: string; updatedAt: string }[]> => {
+    const payload = await getPayloadClient()
+    const res = await payload.find({
+      collection: 'vacancies',
+      where: { published: { equals: true } },
+      limit: 1000,
+      depth: 0,
+      select: { slug: true, updatedAt: true } as never,
+    })
+    const docs = res.docs as { slug?: string | null; updatedAt?: string | null }[]
+    return docs
+      .filter((d): d is { slug: string; updatedAt?: string | null } => !!d.slug)
+      .map((d) => ({ slug: d.slug, updatedAt: d.updatedAt ?? new Date(0).toISOString() }))
+  },
+  ['sitemap-vacancies'],
+  { tags: [TAG.vacancies] },
+)
