@@ -828,6 +828,18 @@ function ComboField<T extends ComboOption>({
   const [dismissed, setDismissed] = useState(false)
   const up = focus || !!value
   const open = focus && sugg.length > 0 && !dismissed
+  const listRef = useRef<HTMLUListElement>(null)
+  // Keep the arrow-key row inside the list's visible part (walk 19). Only the
+  // list scrolls — not the page (no scrollIntoView).
+  useEffect(() => {
+    const list = listRef.current
+    const row = list?.children[active] as HTMLElement | undefined
+    if (!list || !row) return
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop
+    else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight
+    }
+  }, [active, open])
   return (
     <div className="dls-co__field dls-co__combo">
       <div
@@ -883,7 +895,7 @@ function ComboField<T extends ComboOption>({
         />
       </div>
       {open ? (
-        <ul id={`${id}-list`} role="listbox" className="dls-co__listbox">
+        <ul ref={listRef} id={`${id}-list`} role="listbox" className="dls-co__listbox">
           {sugg.map((c, i) => (
             <li key={c.ref} id={`${id}-opt-${i}`} role="option" aria-selected={i === active}>
               <button
