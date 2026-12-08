@@ -90,4 +90,16 @@ describe('checkKeycrmAvailability', () => {
     expect(query).not.toContain('X')
     expect(mixed).toMatchObject({ checked: true, soldSkus: ['A'] })
   })
+
+  it('KeyCRM rows match cart lines by exact sku, not by substring', async () => {
+    // The filter may answer a longer sku that contains ours (ACT06-00010 ⊃ ACT06-0001).
+    const get = vi.fn(async () => ({
+      data: [{ id: 9, sku: 'ACT06-00010', quantity: 0, reserve: 0 }],
+    })) as unknown as KeycrmClient['get']
+    const r = await checkKeycrmAvailability([{ sku: 'ACT06-0001', qty: 1, offerId: 1 }], {
+      client: clientWith(get),
+      env: ON,
+    })
+    expect(r).toMatchObject({ checked: true, soldSkus: [] })
+  })
 })
