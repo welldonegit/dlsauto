@@ -47,3 +47,11 @@ export function warehouseMatches(
   const name = normalizeShippingQuery(w.name)
   return q.split(/[\s,]+/).every((word) => !word || name.includes(word))
 }
+
+/** Pure: the points of one kind, order kept. */
+export function warehousesOfKind<T extends { postomat?: boolean }>(
+  list: readonly T[],
+  kind: 'branch' | 'postomat',
+): T[] {
+  return list.filter((w) => (kind === 'postomat' ? w.postomat === true : w.postomat !== true))
+}

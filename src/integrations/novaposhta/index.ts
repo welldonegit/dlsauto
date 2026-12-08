@@ -54,7 +54,23 @@ export function orderNpCities<T extends NpCity>(cities: readonly T[]): T[] {
       Number(isCity(b)) - Number(isCity(a)) || a.Description.localeCompare(b.Description, 'uk'),
   )
 }
-type NpWarehouse = { Ref: string; Description: string; Number?: string }
+export type NpWarehouse = {
+  Ref: string
+  Description: string
+  Number?: string
+  /** «Branch» / «DropOff» (пункт) / «Postomat» … (live, Запоріжжя 08.12). */
+  CategoryOfWarehouse?: string
+}
+
+/** Pure: NP point → shared shape, parcel lockers flagged (walk 19a). */
+export function mapNpWarehouse(w: NpWarehouse): ShippingWarehouse {
+  return {
+    ref: w.Ref,
+    name: w.Description,
+    number: w.Number,
+    ...(w.CategoryOfWarehouse === 'Postomat' ? { postomat: true } : {}),
+  }
+}
 
 function apiKey(opts?: Pick<ProviderCallOpts, 'apiKey'>): string {
   return opts?.apiKey ?? process.env.NOVAPOSHTA_API_KEY ?? ''
@@ -129,7 +145,7 @@ export const novaposhta: ShippingProvider = {
         props,
         opts?.fetchImpl,
       )
-      for (const w of data) out.push({ ref: w.Ref, name: w.Description, number: w.Number })
+      for (const w of data) out.push(mapNpWarehouse(w))
       if (data.length < size) break
     }
     return out

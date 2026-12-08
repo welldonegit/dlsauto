@@ -192,11 +192,14 @@ export function Checkout({
   }
   // Branch search is server-side (number «12»/«№12», address words); an empty
   // query lists the first branches in number order. Late answers are dropped.
-  const loadBranches = (city: string, q: string) => {
+  // «на поштомат» lists parcel lockers only, «на відділення» everything else
+  // (owner 08.12, walk 19a); Delivery has no lockers.
+  const loadBranches = (city: string, q: string, type: typeof npType = npType) => {
     const seq = ++branchSeq.current
+    const kind = delivery === 'np' && type === 'locker' ? 'postomat' : 'branch'
     fetch(
       `/api/shipping/warehouses?provider=${provider}&city=${encodeURIComponent(city)}` +
-        `&q=${encodeURIComponent(q.trim())}`,
+        `&q=${encodeURIComponent(q.trim())}&kind=${kind}`,
       { cache: 'no-store' },
     )
       .then((r) => r.json() as Promise<{ warehouses: ShippingWarehouse[] }>)
@@ -569,6 +572,12 @@ export function Checkout({
                               setNpType(t)
                               setV((s) => ({ ...s, branch: '' }))
                               setBranchRef(null)
+                              setBranches([])
+                              branchSeq.current++
+                              // the other type lists other points
+                              if (t !== 'door' && cityRef && npConfigured) {
+                                loadBranches(cityRef, '', t)
+                              }
                             }}
                             cityValue={v.city}
                             cityError={!!errs.city}

@@ -10,8 +10,13 @@ import { delivery } from '@/integrations/delivery'
 import { novaposhta } from '@/integrations/novaposhta'
 import { getPayloadClient } from '@/lib/payload'
 
-import { MIN_CITY_QUERY, normalizeShippingQuery, warehouseMatches } from './normalize'
-import type { ShippingCity, ShippingProvider, ShippingWarehouse } from './types'
+import {
+  MIN_CITY_QUERY,
+  normalizeShippingQuery,
+  warehouseMatches,
+  warehousesOfKind,
+} from './normalize'
+import type { ShippingCity, ShippingProvider, ShippingWarehouse, WarehouseKind } from './types'
 
 export type ShippingProviderId = 'np' | 'delivery'
 
@@ -130,23 +135,25 @@ async function loadWarehouses(
 
 /**
  * Whole warehouse dictionary of a city (all pages, no ceiling — owner 08.12)
- * with DB cache, in branch-number order; filtered by `query` in memory.
+ * with DB cache, in branch-number order; filtered in memory by `kind`
+ * (branches without parcel lockers / lockers only, walk 19a) and `query`.
  */
 export async function getWarehousesCached(
   id: ShippingProviderId,
   cityRef: string,
   query?: string,
+  kind: WarehouseKind = 'branch',
 ): Promise<ShippingWarehouse[]> {
   if (!providers[id].isConfigured() || !cityRef) return []
-  // `wh2`: rows written before 08.12 hold at most 500 points.
-  const key = `${id}:wh2:${cityRef}`
+  // `wh3` (walk 19a): points carry the parcel-locker flag; `wh2` rows don't.
+  const key = `${id}:wh3:${cityRef}`
   let pending = inflight.get(key)
   if (!pending) {
     pending = loadWarehouses(id, cityRef, key).finally(() => inflight.delete(key))
     inflight.set(key, pending)
   }
-  const all = await pending
-  return query ? all.filter((w) => warehouseMatches(w, query)) : all
+  const ofKind = warehousesOfKind(await pending, kind)
+  return query ? ofKind.filter((w) => warehouseMatches(w, query)) : ofKind
 }
 
 export type { ShippingCity, ShippingWarehouse } from './types'

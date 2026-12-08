@@ -122,11 +122,11 @@ describe('getWarehousesCached load (walk 18)', () => {
     expect((await p2).map((x) => x.ref)).toEqual(['r2'])
     await getWarehousesCached('np', 'kyiv', '')
     expect(np.getWarehouses).toHaveBeenCalledTimes(1)
-    expect([...rows.keys()]).toEqual(['np:wh2:kyiv'])
+    expect([...rows.keys()]).toEqual(['np:wh3:kyiv'])
   })
 
   it('keeps the fetched list when the cache write fails', async () => {
-    rows.set('np:wh2:x', { id: 1, key: 'np:wh2:x', data: [], fetchedAt: '2000-01-01T00:00:00Z' })
+    rows.set('np:wh3:x', { id: 1, key: 'np:wh3:x', data: [], fetchedAt: '2000-01-01T00:00:00Z' })
     np.getWarehouses.mockResolvedValue([w('7')])
     // a stale row exists → update; make update throw
     rows.set = (() => {
@@ -137,5 +137,21 @@ describe('getWarehousesCached load (walk 18)', () => {
     } finally {
       rows.set = Map.prototype.set
     }
+  })
+
+  it('kind: branches without lockers by default, lockers on request (walk 19a)', async () => {
+    np.getWarehouses.mockResolvedValue([
+      w('1'),
+      { ...w('1046', 'Поштомат №1046: вул. Миру, 8'), postomat: true },
+      w('973', 'Пункт №973: просп. Соборний, 147'),
+    ])
+    expect((await getWarehousesCached('np', 'zp')).map((x) => x.number)).toEqual(['1', '973'])
+    expect((await getWarehousesCached('np', 'zp', '', 'postomat')).map((x) => x.number)).toEqual([
+      '1046',
+    ])
+    expect((await getWarehousesCached('np', 'zp', 'миру', 'branch')).map((x) => x.number)).toEqual(
+      [],
+    )
+    expect(np.getWarehouses).toHaveBeenCalledTimes(1)
   })
 })

@@ -20,7 +20,16 @@ export type ShippingWarehouse = {
   /** Full description ("Відділення №1, вул. Центральна, 12"). */
   name: string
   number?: string
+  /** Nova Poshta parcel locker (`CategoryOfWarehouse: "Postomat"`), walk 19a. */
+  postomat?: boolean
 }
+
+/**
+ * Which points a branch field lists (owner 08.12, walk 19a): «на відділення» —
+ * everything but parcel lockers (large parts don't fit), «на поштомат» — lockers
+ * only. Delivery has no lockers: `branch` there is the whole list.
+ */
+export type WarehouseKind = 'branch' | 'postomat'
 
 export type ProviderCallOpts = {
   /** Injected fetch (tests). */
