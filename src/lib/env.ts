@@ -4,12 +4,17 @@ export function getBuildSha(): string {
 }
 
 /**
- * Canonical site origin, derived from the single DOMAIN variable.
- * Used for metadataBase, canonical, hreflang and sitemap.
+ * Origin of THIS environment's site, derived from DOMAIN (always the root
+ * domain) and SITE_ENV: stage (`SITE_ENV=staging`) is served on
+ * `stage.<DOMAIN>` (Traefik rule in stage.compose.yml), every other value on
+ * `<DOMAIN>`. The one source for every absolute link: metadataBase, canonical,
+ * hreflang, sitemap, JSON-LD, feeds and the KeyCRM files, orders sent to KeyCRM,
+ * emails, MonoPay redirect/webhook.
  */
 export function getSiteUrl(): string {
   const domain = process.env.DOMAIN
-  if (domain) return `https://${domain}`
+  if (domain)
+    return process.env.SITE_ENV === 'staging' ? `https://stage.${domain}` : `https://${domain}`
   return process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 }
 
