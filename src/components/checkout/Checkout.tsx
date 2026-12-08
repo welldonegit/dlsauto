@@ -94,6 +94,9 @@ export function Checkout({
   // Last city request: an older answer arriving late must not replace the list.
   const citySeq = useRef(0)
   const [branches, setBranches] = useState<ShippingWarehouse[]>([])
+  // Picked branch ref (→ KeyCRM warehouse_ref); typed text has none.
+  const [branchRef, setBranchRef] = useState<string | null>(null)
+  const branchSeq = useRef(0)
   const shipFired = useRef<string | null>(null)
   const payFired = useRef<string | null>(null)
   const idemKey = useRef<string | null>(null)
@@ -169,6 +172,8 @@ export function Checkout({
     setV((s) => ({ ...s, city: value, branch: '' }))
     setCityRef(null)
     setBranches([])
+    setBranchRef(null)
+    branchSeq.current++
     const seq = ++citySeq.current
     if (!configured || normalizeShippingQuery(value).length < MIN_CITY_QUERY) {
       setCitySugg([])
@@ -185,20 +190,44 @@ export function Checkout({
         if (seq === citySeq.current) setCitySugg([])
       })
   }
+  // Branch search is server-side (number «12»/«№12», address words); an empty
+  // query lists the first branches in number order. Late answers are dropped.
+  const loadBranches = (city: string, q: string) => {
+    const seq = ++branchSeq.current
+    fetch(
+      `/api/shipping/warehouses?provider=${provider}&city=${encodeURIComponent(city)}` +
+        `&q=${encodeURIComponent(q.trim())}`,
+      { cache: 'no-store' },
+    )
+      .then((r) => r.json() as Promise<{ warehouses: ShippingWarehouse[] }>)
+      .then((d) => {
+        if (seq === branchSeq.current) setBranches(d.warehouses)
+      })
+      .catch(() => {
+        if (seq === branchSeq.current) setBranches([])
+      })
+  }
   const pickCity = (c: ShippingCity) => {
     citySeq.current++ // drop answers still in flight for the typed text
     setV((s) => ({ ...s, city: c.name, branch: '' }))
     setCityRef(c.ref)
+    setBranchRef(null)
     setCitySugg([])
     setErrs((e) => ({ ...e, city: false }))
-    if (useAuto) {
-      fetch(`/api/shipping/warehouses?provider=${provider}&city=${encodeURIComponent(c.ref)}`, {
-        cache: 'no-store',
-      })
-        .then((r) => r.json() as Promise<{ warehouses: ShippingWarehouse[] }>)
-        .then((d) => setBranches(d.warehouses))
-        .catch(() => setBranches([]))
-    }
+    if (useAuto) loadBranches(c.ref, '')
+  }
+  const onBranchInput = (value: string) => {
+    setV((s) => ({ ...s, branch: value }))
+    setBranchRef(null)
+    setErrs((e) => ({ ...e, branch: false }))
+    if (cityRef) loadBranches(cityRef, value)
+  }
+  const pickBranch = (w: ShippingWarehouse) => {
+    branchSeq.current++
+    setV((s) => ({ ...s, branch: w.name }))
+    setBranchRef(w.ref)
+    setBranches([])
+    setErrs((e) => ({ ...e, branch: false }))
   }
 
   // ---- pickup default = where most parts are (ADR 004) ----
@@ -281,7 +310,7 @@ export function Checkout({
           // warehouse_ref (stage 6). Typed text / door delivery → no ref.
           branchRef:
             post && !(delivery === 'np' && npType === 'door')
-              ? branches.find((b) => b.name === v.branch)?.ref
+              ? (branchRef ?? undefined)
               : undefined,
           pointId: delivery === 'pickup' && selectedPt != null ? selectedPt : undefined,
         },
@@ -539,6 +568,7 @@ export function Checkout({
                             setNpType={(t) => {
                               setNpType(t)
                               setV((s) => ({ ...s, branch: '' }))
+                              setBranchRef(null)
                             }}
                             cityValue={v.city}
                             cityError={!!errs.city}
@@ -550,10 +580,8 @@ export function Checkout({
                             branches={branches}
                             branchValue={v.branch}
                             branchError={!!errs.branch}
-                            setBranch={(b) => {
-                              setV((s) => ({ ...s, branch: b }))
-                              setErrs((e) => ({ ...e, branch: false }))
-                            }}
+                            onBranchInput={onBranchInput}
+                            pickBranch={pickBranch}
                             doorValue={v.door}
                             setDoor={(d) => {
                               setV((s) => ({ ...s, door: d }))
@@ -574,10 +602,8 @@ export function Checkout({
                             branches={branches}
                             branchValue={v.branch}
                             branchError={!!errs.branch}
-                            setBranch={(b) => {
-                              setV((s) => ({ ...s, branch: b }))
-                              setErrs((e) => ({ ...e, branch: false }))
-                            }}
+                            onBranchInput={onBranchInput}
+                            pickBranch={pickBranch}
                           />
                         ) : null}
                         {active && key === 'pickup' ? (
@@ -772,8 +798,15 @@ function Field({
   )
 }
 
-/** City combobox — autocomplete when the carrier key is set, else plain text. */
-function CityField({
+type ComboOption = { ref: string; name: string; area?: string }
+
+/**
+ * Carrier combobox (city, and branch since owner 08.12): typed text + a list of
+ * server answers, arrows/Enter/Escape. One look and behaviour for both fields.
+ */
+function ComboField<T extends ComboOption>({
+  id,
+  label,
   dict,
   value,
   error,
@@ -781,12 +814,14 @@ function CityField({
   sugg,
   pick,
 }: {
+  id: string
+  label: string
   dict: CheckoutDict
   value: string
   error: boolean
   onInput: (v: string) => void
-  sugg: ShippingCity[]
-  pick: (c: ShippingCity) => void
+  sugg: T[]
+  pick: (c: T) => void
 }) {
   const [focus, setFocus] = useState(false)
   const [active, setActive] = useState(-1)
@@ -800,17 +835,17 @@ function CityField({
         data-focus={focus ? 'true' : 'false'}
         data-error={error ? 'true' : 'false'}
       >
-        <label htmlFor="co-city" className="dls-co__label" data-up={up ? 'true' : 'false'}>
-          {dict.city}*
+        <label htmlFor={id} className="dls-co__label" data-up={up ? 'true' : 'false'}>
+          {label}
         </label>
         <input
-          id="co-city"
+          id={id}
           autoComplete="off"
           role="combobox"
-          aria-controls="co-city-list"
+          aria-controls={`${id}-list`}
           aria-expanded={open}
           aria-autocomplete="list"
-          aria-activedescendant={open && active >= 0 ? `co-city-opt-${active}` : undefined}
+          aria-activedescendant={open && active >= 0 ? `${id}-opt-${active}` : undefined}
           className="dls-co__input"
           value={value}
           onChange={(e) => {
@@ -848,9 +883,9 @@ function CityField({
         />
       </div>
       {open ? (
-        <ul id="co-city-list" role="listbox" className="dls-co__listbox">
+        <ul id={`${id}-list`} role="listbox" className="dls-co__listbox">
           {sugg.map((c, i) => (
-            <li key={c.ref} id={`co-city-opt-${i}`} role="option" aria-selected={i === active}>
+            <li key={c.ref} id={`${id}-opt-${i}`} role="option" aria-selected={i === active}>
               <button
                 type="button"
                 data-active={i === active ? 'true' : undefined}
@@ -869,13 +904,14 @@ function CityField({
   )
 }
 
-/** Warehouse picker — dropdown of fetched warehouses, else plain text. */
+/** Branch field — the carrier combobox once a city is picked, else plain text. */
 function BranchField({
   dict,
   label,
   value,
   error,
-  onChange,
+  onInput,
+  pick,
   branches,
   autocomplete,
 }: {
@@ -883,38 +919,23 @@ function BranchField({
   label: string
   value: string
   error: boolean
-  onChange: (v: string) => void
+  onInput: (v: string) => void
+  pick: (w: ShippingWarehouse) => void
   branches: ShippingWarehouse[]
   autocomplete: boolean
 }) {
   if (autocomplete) {
     return (
-      <div className="dls-co__field">
-        <div
-          className="dls-co__inputBox dls-co__inputBox--select"
-          data-error={error ? 'true' : 'false'}
-        >
-          <label className="dls-co__label" data-up={value ? 'true' : 'false'}>
-            {label}*
-          </label>
-          <select
-            className="dls-co__input dls-co__input--select"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-          >
-            <option value="" disabled hidden />
-            {branches.map((b) => (
-              <option key={b.ref} value={b.name}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          <span className="dls-co__selChev" aria-hidden="true">
-            <ChevronGlyph />
-          </span>
-        </div>
-        {error ? <p className="dls-co__err">{dict.required}</p> : null}
-      </div>
+      <ComboField
+        id="co-branch"
+        label={`${label}*`}
+        dict={dict}
+        value={value}
+        error={error}
+        onInput={onInput}
+        sugg={branches}
+        pick={pick}
+      />
     )
   }
   return (
@@ -922,7 +943,7 @@ function BranchField({
       id="co-branch"
       label={`${label}*`}
       value={value}
-      onChange={onChange}
+      onChange={onInput}
       error={error}
       dict={dict}
     />
@@ -943,7 +964,8 @@ function NpBlock(props: {
   branches: ShippingWarehouse[]
   branchValue: string
   branchError: boolean
-  setBranch: (b: string) => void
+  onBranchInput: (v: string) => void
+  pickBranch: (w: ShippingWarehouse) => void
   doorValue: string
   setDoor: (d: string) => void
 }) {
@@ -975,7 +997,9 @@ function NpBlock(props: {
           </span>
         </div>
       </div>
-      <CityField
+      <ComboField
+        id="co-city"
+        label={`${dict.city}*`}
         dict={dict}
         value={props.cityValue}
         error={props.cityError}
@@ -998,7 +1022,8 @@ function NpBlock(props: {
           label={props.npType === 'locker' ? dict.chooseLocker : dict.branch}
           value={props.branchValue}
           error={props.branchError}
-          onChange={props.setBranch}
+          onInput={props.onBranchInput}
+          pick={props.pickBranch}
           branches={props.branches}
           autocomplete={props.configured && !!props.cityRef}
         />
@@ -1019,12 +1044,15 @@ function CarrierBlock(props: {
   branches: ShippingWarehouse[]
   branchValue: string
   branchError: boolean
-  setBranch: (b: string) => void
+  onBranchInput: (v: string) => void
+  pickBranch: (w: ShippingWarehouse) => void
 }) {
   const { dict } = props
   return (
     <div className="dls-co__pair dls-co__pair--carrier">
-      <CityField
+      <ComboField
+        id="co-city"
+        label={`${dict.city}*`}
         dict={dict}
         value={props.cityValue}
         error={props.cityError}
@@ -1037,7 +1065,8 @@ function CarrierBlock(props: {
         label={dict.branch}
         value={props.branchValue}
         error={props.branchError}
-        onChange={props.setBranch}
+        onInput={props.onBranchInput}
+        pick={props.pickBranch}
         branches={props.branches}
         autocomplete={props.configured && !!props.cityRef}
       />
