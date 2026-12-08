@@ -31,7 +31,7 @@ vi.mock('@/integrations/delivery', () => ({
   },
 }))
 
-import { getWarehousesCached, searchCitiesCached } from './index'
+import { byBranchNumber, getWarehousesCached, searchCitiesCached } from './index'
 
 beforeEach(() => {
   rows.clear()
@@ -94,5 +94,48 @@ describe('getWarehousesCached filter (owner 08.12)', () => {
     np.getWarehouses.mockResolvedValue(whs)
     const got = await getWarehousesCached('np', 'city', q)
     expect(got.map((w) => w.ref)).toEqual(refs)
+  })
+})
+
+describe('getWarehousesCached load (walk 18)', () => {
+  const w = (n: string, name = `Відділення №${n}`) => ({ ref: `r${n}`, name, number: n })
+
+  it('lists branches in number order before any typing', async () => {
+    np.getWarehouses.mockResolvedValue([w('120'), w('2'), w('12'), w('1')])
+    const got = await getWarehousesCached('np', 'city')
+    expect(got.map((x) => x.number)).toEqual(['1', '2', '12', '120'])
+  })
+
+  it('orders by the № in the text when the carrier gives no number', () => {
+    const a = { ref: 'a', name: 'Відділення №10, вул. Миру' }
+    const b = { ref: 'b', name: 'Відділення №9, вул. Миру' }
+    expect([a, b].sort(byBranchNumber).map((x) => x.ref)).toEqual(['b', 'a'])
+  })
+
+  it('loads a city once for parallel requests and then serves the cache', async () => {
+    let release!: (v: ReturnType<typeof w>[]) => void
+    np.getWarehouses.mockReturnValue(new Promise((r) => (release = r)))
+    const p1 = getWarehousesCached('np', 'kyiv', '1')
+    const p2 = getWarehousesCached('np', 'kyiv', 'перемоги')
+    release([w('1'), w('2', 'Відділення №2: просп. Перемоги, 5')])
+    expect((await p1).map((x) => x.ref)).toEqual(['r1'])
+    expect((await p2).map((x) => x.ref)).toEqual(['r2'])
+    await getWarehousesCached('np', 'kyiv', '')
+    expect(np.getWarehouses).toHaveBeenCalledTimes(1)
+    expect([...rows.keys()]).toEqual(['np:wh2:kyiv'])
+  })
+
+  it('keeps the fetched list when the cache write fails', async () => {
+    rows.set('np:wh2:x', { id: 1, key: 'np:wh2:x', data: [], fetchedAt: '2000-01-01T00:00:00Z' })
+    np.getWarehouses.mockResolvedValue([w('7')])
+    // a stale row exists → update; make update throw
+    rows.set = (() => {
+      throw new Error('unique')
+    }) as typeof rows.set
+    try {
+      expect((await getWarehousesCached('np', 'x')).map((x) => x.number)).toEqual(['7'])
+    } finally {
+      rows.set = Map.prototype.set
+    }
   })
 })
