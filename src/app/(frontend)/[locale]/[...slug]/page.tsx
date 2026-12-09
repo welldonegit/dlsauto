@@ -2,13 +2,13 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { BlockRenderer } from '@/components/blocks/BlockRenderer'
-import { LegalPage } from '@/components/blocks/LegalPage'
+import { LegalPage, type Requisites } from '@/components/blocks/LegalPage'
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
-import { getPage, getSeo, getSettings, RESERVED_PAGE_SLUGS } from '@/lib/data'
+import { getPage, getPickupPoints, getSeo, getSettings, RESERVED_PAGE_SLUGS } from '@/lib/data'
 import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
 import { pageMeta } from '@/lib/seo/templates'
 import type { Page } from '@/payload-types'
@@ -44,6 +44,18 @@ function legalContent(page: Page) {
   return null
 }
 
+async function ofertaRequisites(locale: Locale): Promise<Requisites> {
+  const [settings, points] = await Promise.all([getSettings(locale), getPickupPoints(locale)])
+  const point = points.find((p) => p.isDefault) ?? points[0]
+  const shopAddress = point ? [point.name, point.address].filter(Boolean).join(', ') : null
+  return {
+    ...settings.fop,
+    phone: settings.phones?.[0]?.number ?? null,
+    email: settings.email ?? null,
+    shopAddress: shopAddress || null,
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { locale, slug } = await params
   const resolved = await resolvePage(locale, slug)
@@ -72,8 +84,10 @@ export default async function CmsPage({ params }: { params: Promise<Params> }) {
     { name: page.title, path: loc === 'uk' ? `/${resolved.slug}` : `/ru/${resolved.slug}` },
   ])
 
-  // Оферта shows the ФОП requisites from settings; Політика does not.
-  const requisites = resolved.slug === 'oferta' ? (await getSettings(loc)).fop : undefined
+  // Оферта shows the ФОП requisites from settings plus the shop contacts — first
+  // phone and email from settings, the default pickup point's address (owner
+  // 09.12, no new fields); the other text pages do not.
+  const requisites = resolved.slug === 'oferta' ? await ofertaRequisites(loc) : undefined
 
   return (
     <>
@@ -92,8 +106,11 @@ export default async function CmsPage({ params }: { params: Promise<Params> }) {
                 contents: dict.legal.contents,
                 updated: dict.legal.updated,
                 requisites: dict.legal.requisites,
+                phone: dict.legal.phone,
+                email: dict.legal.email,
+                shopAddress: dict.legal.shopAddress,
               }}
-              requisites={requisites ?? undefined}
+              requisites={requisites}
             />
           </>
         ) : (

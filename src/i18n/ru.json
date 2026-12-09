@@ -7,7 +7,10 @@
   "legal": {
     "contents": "Содержание",
     "updated": "Обновлено",
-    "requisites": "Реквизиты"
+    "requisites": "Реквизиты",
+    "phone": "Телефон",
+    "email": "Email",
+    "shopAddress": "Адрес магазина"
   },
   "meta": {
     "homeTitle": "DLSAuto — б/у автозапчасти",

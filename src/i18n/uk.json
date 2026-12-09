@@ -7,7 +7,10 @@
   "legal": {
     "contents": "Зміст",
     "updated": "Оновлено",
-    "requisites": "Реквізити"
+    "requisites": "Реквізити",
+    "phone": "Телефон",
+    "email": "Email",
+    "shopAddress": "Адреса магазину"
   },
   "meta": {
     "homeTitle": "DLSAuto — вживані автозапчастини",

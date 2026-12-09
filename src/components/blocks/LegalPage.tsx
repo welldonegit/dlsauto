@@ -16,9 +16,21 @@ export type LegalLabels = {
   contents: string
   updated: string
   requisites: string
+  phone: string
+  email: string
+  shopAddress: string
 }
 
-export type Requisites = { name?: string | null; edrpou?: string | null; address?: string | null }
+/** ФОП requisites (settings.fop) + the shop contacts from settings / the default
+ * pickup point (owner 09.12). An empty value hides its row. */
+export type Requisites = {
+  name?: string | null
+  edrpou?: string | null
+  address?: string | null
+  phone?: string | null
+  email?: string | null
+  shopAddress?: string | null
+}
 
 function formatUpdated(iso: string | undefined, locale: Locale): string | null {
   if (!iso) return null
@@ -50,7 +62,15 @@ export function LegalPage({
 }) {
   const sections = splitLexicalSections(content)
   const hasRequisites =
-    !!requisites && !!(requisites.name || requisites.edrpou || requisites.address)
+    !!requisites &&
+    !!(
+      requisites.name ||
+      requisites.edrpou ||
+      requisites.address ||
+      requisites.phone ||
+      requisites.email ||
+      requisites.shopAddress
+    )
 
   const updated = formatUpdated(updatedAt, locale)
   const homeHref = locale === 'uk' ? '/' : '/ru'
@@ -106,6 +126,15 @@ export function LegalPage({
                   <RequisiteRow label="ЄДРПОУ / ІПН" value={requisites.edrpou} />
                 ) : null}
                 {requisites?.address ? <RequisiteRow value={requisites.address} /> : null}
+                {requisites?.phone ? (
+                  <RequisiteRow label={labels.phone} value={requisites.phone} />
+                ) : null}
+                {requisites?.email ? (
+                  <RequisiteRow label={labels.email} value={requisites.email} />
+                ) : null}
+                {requisites?.shopAddress ? (
+                  <RequisiteRow label={labels.shopAddress} value={requisites.shopAddress} />
+                ) : null}
               </dl>
             </div>
           </section>
