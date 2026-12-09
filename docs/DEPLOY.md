@@ -501,6 +501,7 @@ worker-контейнера** через `docker exec` — у него уже е
 # с вашей машины, из корня проекта
 rsync -avz docs/design-export/ deploy@<server-ip>:/data/seed/design-export/
 rsync -avz docs/products/      deploy@<server-ip>:/data/seed/products/
+rsync -avz docs/content/legal/ deploy@<server-ip>:/data/seed/legal/   # тексты страниц (§9.2, §9.2b)
 ```
 
 Проверьте на сервере, что картинки — **настоящие**, а не LFS-указатели (указатель
@@ -537,10 +538,15 @@ docker exec "$WK" node -e 'const u=new URL(process.env.DATABASE_URL);console.log
 # mkdir — через -u 0 (root): контейнер работает под non-root `node`, а каталог
 # /app принадлежит root, поэтому обычный `docker exec … mkdir` даёт
 # «Permission denied». docker cp кладёт файлы доступными `node` на чтение.
-docker exec -u 0 "$WK" mkdir -p /app/docs/design-export
+docker exec -u 0 "$WK" mkdir -p /app/docs/design-export /app/docs/content/legal
 docker cp /data/seed/design-export/. "$WK":/app/docs/design-export/
+docker cp /data/seed/legal/. "$WK":/app/docs/content/legal/
 docker exec "$WK" pnpm db:seed
 ```
+
+Тексты четырёх страниц на юридическом шаблоне (оферта, политика, доставка,
+гарантия) `db:seed` читает из `docs/content/legal` — без этого каталога сид
+падает `ENOENT … docs/content/legal/…`.
 
 `db:seed` берёт логотипы и картинки из всего каталога `docs/design-export`
 (включая `uploads/`), поэтому на сервер (§9.0) и в контейнер копируем каталог
@@ -564,6 +570,31 @@ docker exec "$WK" pnpm seed:vacancies
 ```
 
 До запуска сайта публикацию вакансий снять (ROADMAP «Відкладене»).
+
+#### 9.2b. Тексты страниц: оферта, политика, доставка, гарантия (`seed:legal`)
+
+Четыре страницы — «Публічна оферта» (`/oferta`), «Політика конфіденційності»
+(`/policy`), «Доставка та оплата» (`/delivery`), «Гарантія та повернення»
+(`/warranty`) — пишутся из `docs/content/legal/*.md` (тот же источник, что у
+`db:seed`). Команда трогает **только** эти четыре страницы; другие страницы и
+настройки — нет. Без флага — **сухой прогон**: печатает, какие страницы создаст
+и какие перезапишет, в базу не пишет. С `--write` создаёт недостающие и
+перезаписывает у существующих название, текст и SEO-описание (uk); ru не пишет
+(фолбэк на uk). Кэш сайта сбрасывается сам. Правки этих текстов в админке
+`--write` перетирает — источник правды файлы в репозитории.
+
+```sh
+# с вашей машины, из корня проекта
+rsync -avz docs/content/legal/ deploy@<server-ip>:/data/seed/legal/
+# на сервере
+WK=<имя-worker-контейнера>   # как в 9.1
+docker exec -u 0 "$WK" mkdir -p /app/docs/content/legal
+docker cp /data/seed/legal/. "$WK":/app/docs/content/legal/
+docker exec "$WK" pnpm seed:legal           # сухой прогон: create / overwrite по страницам
+docker exec "$WK" pnpm seed:legal --write   # запись
+```
+
+После обновления текста в `docs/content/legal` — те же шаги заново.
 
 ### 9.3. Товары из выгрузки Prom
 
