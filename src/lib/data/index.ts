@@ -1018,9 +1018,9 @@ export const getPage = cachedRead(
 )
 
 /**
- * «Гарантія та повернення» link target (owner 06.12): there is no standalone
- * page, so the header/footer link points at the Оферта section on returns /
- * warranty. The section ids are positional (`sec-N`, LegalPage), so the anchor
+ * «Умови повернення» link target in the footer bottom row (owner 06.12/07.12):
+ * the Оферта section on returns / warranty. (The header/footer «Гарантія та
+ * повернення» links go to their own page /warranty since 09.12.) The section ids are positional (`sec-N`, LegalPage), so the anchor
  * is found by the section title in the current content, not hard-coded — an
  * editor adding a section above doesn't break it. The first matching section
  * wins («Повернення та обмін», followed by «Гарантія»). `null` when the page or

@@ -464,11 +464,11 @@ export function Checkout({
         </span>
         <span>
           {dict.agreePre}{' '}
-          <a href={`${prefix}/legal/oferta`} className="dls-co__agreeLink">
+          <a href={`${prefix}/oferta`} className="dls-co__agreeLink">
             {dict.agreeTerms}
           </a>{' '}
           {dict.agreeAnd}{' '}
-          <a href={`${prefix}/legal/policy`} className="dls-co__agreeLink">
+          <a href={`${prefix}/policy`} className="dls-co__agreeLink">
             {dict.agreePrivacy}
           </a>
         </span>

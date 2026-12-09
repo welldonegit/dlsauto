@@ -36,8 +36,9 @@ type Column = { title: string; items: { label: string; href: string; external?: 
 const BUYERS_COL: Column = {
   title: 'Покупцям',
   items: [
-    // No dedicated pages yet — these land in later stages (FAQ/reviews are
-    // home blocks today; delivery/warranty/СТО have no standalone page).
+    // «Оплата і доставка» / «Гарантія та повернення» get their pages in Footer
+    // (STAGE_LEGAL_TEXTS); the rest have no page yet (FAQ/reviews are home
+    // blocks today, СТО has no standalone page).
     'Як підібрати запчастину',
     'Оплата і доставка',
     'Гарантія та повернення',
@@ -206,11 +207,16 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
       { label: 'OLX', href: mk.olx || '#', external: Boolean(mk.olx) },
     ],
   }
-  // «Гарантія та повернення» → the Оферта returns/warranty section (owner 06.12).
+  // «Оплата і доставка» → /delivery, «Гарантія та повернення» → /warranty: the
+  // text pages on the legal template (STAGE_LEGAL_TEXTS, owner 09.12).
+  const BUYERS_HREF: Record<string, string> = {
+    'Оплата і доставка': `${prefix}/delivery`,
+    'Гарантія та повернення': `${prefix}/warranty`,
+  }
   const buyersCol: Column = {
     ...BUYERS_COL,
     items: BUYERS_COL.items.map((it) =>
-      it.label === 'Гарантія та повернення' && warrantyHref ? { ...it, href: warrantyHref } : it,
+      BUYERS_HREF[it.label] ? { ...it, href: BUYERS_HREF[it.label] } : it,
     ),
   }
   const COLS: Column[] = [catalogCol, marksCol, buyersCol, companyCol]
@@ -422,8 +428,9 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
               >
                 <span className="dls-underline">Публічна оферта</span>
               </Link>
-              {/* «Умови повернення» → where the header's «Гарантія та повернення» goes:
-                  the Оферта returns section (batch 11, owner 07.12) */}
+              {/* «Умови повернення» → the Оферта returns section (batch 11, owner 07.12).
+                  Left as is when «Гарантія та повернення» got its own page (09.12):
+                  whether it duplicates /warranty is the owner's call. */}
               <a
                 href={warrantyHref ?? '#'}
                 className="no-underline"

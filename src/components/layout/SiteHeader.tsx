@@ -1,5 +1,5 @@
 import type { Locale } from '@/i18n/config'
-import { getHasPromo, getMegaMenu, getPickupPoints, getSettings, getWarrantyHref } from '@/lib/data'
+import { getHasPromo, getMegaMenu, getPickupPoints, getSettings } from '@/lib/data'
 import { formatScheduleLabel } from '@/lib/schedule'
 import { socialHref } from '@/lib/social'
 
@@ -11,11 +11,10 @@ import { Header } from './Header'
  * categories). Layout is unchanged — only the values now come from the admin.
  */
 export async function SiteHeader({ locale = 'uk' }: { locale?: Locale } = {}) {
-  const [settings, points, menu, warrantyHref, hasPromo] = await Promise.all([
+  const [settings, points, menu, hasPromo] = await Promise.all([
     getSettings(locale),
     getPickupPoints(locale),
     getMegaMenu(locale),
-    getWarrantyHref(locale),
     getHasPromo(),
   ])
   const phone = settings.phones?.[0]?.number ?? undefined
@@ -33,7 +32,7 @@ export async function SiteHeader({ locale = 'uk' }: { locale?: Locale } = {}) {
       menu={menu}
       locale={locale}
       dispatchNote={settings.headerNote ?? undefined}
-      warrantyHref={warrantyHref ?? undefined}
+      warrantyHref={`${locale === 'uk' ? '' : '/ru'}/warranty`}
       hasPromo={hasPromo}
       showLanguageSwitcher={!!settings.showLanguageSwitcher}
     />

@@ -54,7 +54,7 @@ export type HeaderProps = {
   menu?: MegaMenuData
   /** Dark-strip USP (DLSHeaderHero), editorial — from settings.headerNote. */
   dispatchNote?: string
-  /** «Гарантія та повернення» → the Оферта returns/warranty section (no own page). */
+  /** «Гарантія та повернення» → its own page /warranty (STAGE_LEGAL_TEXTS, owner 09.12). */
   warrantyHref?: string
   /** Any in-stock part with a discount → the «Акції» menu item shows (owner 06.12). */
   hasPromo?: boolean
