@@ -1,3 +1,4 @@
+import { siteMediaUrl } from '@/lib/media-url'
 import { isServiceVariant } from '@/lib/service-dialog'
 import type { Media } from '@/payload-types'
 
@@ -13,7 +14,7 @@ import { HotOffers, type HotOfferCard } from './HotOffers'
  */
 function imageUrl(m: number | Media | null | undefined): string | null {
   if (!m || typeof m !== 'object') return null
-  return m.sizes?.gallery?.url ?? m.sizes?.card?.url ?? m.url ?? null
+  return siteMediaUrl(m, ['gallery', 'card'])
 }
 
 export function HotOffersBlock({ heading, items, locale }: BlockComponentProps<'hotOffers'>) {

@@ -9,6 +9,7 @@ import sharp from 'sharp'
 import {
   afterWriteRevalidate,
   globalRevalidate,
+  mediaRevalidate,
   pageTag,
   productTag,
   TAG,
@@ -75,7 +76,14 @@ export default buildConfig({
     withRevalidate(Products, TAG.products, (doc) => (doc.slug ? [productTag(doc.slug)] : [])),
     withRevalidate(SearchSynonyms, TAG.searchSynonyms),
     withRevalidate(PickupPoints, TAG.pickupPoints),
-    Media,
+    // Edit of an existing photo → drop the caches that embed media (STAGE_SPEED_20).
+    {
+      ...Media,
+      hooks: {
+        ...Media.hooks,
+        afterChange: [...(Media.hooks?.afterChange ?? []), mediaRevalidate],
+      },
+    },
     withRevalidate(Pages, TAG.pages, (doc) => (doc.slug ? [pageTag(doc.slug)] : [])),
     withRevalidate(Banners, TAG.banners),
     withRevalidate(Reviews, TAG.reviews),

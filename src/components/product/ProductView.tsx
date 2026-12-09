@@ -4,6 +4,7 @@ import type { ProductCardData } from '@/components/ProductCard'
 import { Container } from '@/components/ui/layout'
 import { RichText } from '@/components/ui/RichText'
 import { condTextToShow, hasRichText } from '@/lib/description'
+import { siteMediaUrl } from '@/lib/media-url'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { toReco, relatedTypesOf } from '@/lib/reco'
@@ -49,8 +50,7 @@ const COND_LABEL: Record<string, string> = {
   new: 'Новий',
 }
 
-const mediaUrl = (m: number | Media | null | undefined): string | null =>
-  m && typeof m === 'object' ? (m.sizes?.card?.url ?? m.url ?? null) : null
+const mediaUrl = (m: number | Media | null | undefined): string | null => siteMediaUrl(m, ['card'])
 
 function modelShort(model: Model): string {
   const years = modelYears(model)
@@ -110,7 +110,7 @@ export function ProductView({
     if (m && typeof m === 'object') {
       if (m.mimeType?.startsWith('video/')) videoSrc = m.url ?? null
       else {
-        const u = m.sizes?.card?.url ?? m.url
+        const u = siteMediaUrl(m, ['card'])
         if (u) photoImgs.push(u)
       }
     }
@@ -206,7 +206,7 @@ export function ProductView({
   // conditionText, photos from defectPhotos. No new field (export `critical` was demo).
   const isDefects = product.conditionLabel === 'used_defects'
   const defectImgs = (product.defectPhotos ?? [])
-    .map((m) => (m && typeof m === 'object' ? (m.sizes?.card?.url ?? m.url ?? null) : null))
+    .map((m) => siteMediaUrl(m, ['card']))
     .filter((u): u is string => !!u)
   // «Опис» (owner 03.12): auto paragraph built from the product data, then the
   // condition text (unless it is a bare label / the «Стан» value — the chip
@@ -237,9 +237,7 @@ export function ProductView({
   const donorIdOf = (p: Product) => (typeof p.donor === 'object' ? p.donor?.id : p.donor)
   const donorPartsCount = donorObj ? pool.filter((p) => donorIdOf(p) === donorObj.id).length : 0
   const donorPhoto =
-    donorObj && typeof donorObj.photo === 'object'
-      ? (donorObj.photo?.sizes?.card?.url ?? donorObj.photo?.url ?? null)
-      : null
+    donorObj && typeof donorObj.photo === 'object' ? siteMediaUrl(donorObj.photo, ['card']) : null
   const donorCard: DonorCard | null = donorObj
     ? {
         photo: donorPhoto,

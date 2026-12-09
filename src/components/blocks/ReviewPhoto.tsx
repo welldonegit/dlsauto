@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { useEffect, useState } from 'react'
 
 import { CloseIcon } from '@/components/ui/icons'
+import { siteMediaUrl } from '@/lib/media-url'
 import type { Media } from '@/payload-types'
 
 /**
@@ -14,8 +15,8 @@ import type { Media } from '@/payload-types'
 export function ReviewPhoto({ photo }: { photo: Media }) {
   const [open, setOpen] = useState(false)
   const alt = photo.alt || 'Фото з відгуку'
-  const thumb = photo.sizes?.thumb?.url ?? photo.url ?? ''
-  const full = photo.sizes?.gallery?.url ?? photo.url ?? ''
+  const thumb = siteMediaUrl(photo, ['thumb']) ?? ''
+  const full = siteMediaUrl(photo, ['gallery']) ?? ''
 
   useEffect(() => {
     if (!open) return

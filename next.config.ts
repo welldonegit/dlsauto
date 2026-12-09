@@ -39,11 +39,36 @@ const securityHeaders = [
     : []),
 ]
 
+// Browser cache (STAGE_SPEED_20, owner 09.12; DEV_CONTEXT §2). /_next/static is
+// content-hashed and already immutable (Next's own header); HTML is not cached
+// (dynamic render). Header rules here win over a route's own Cache-Control, so:
+// - API answers (Payload REST, health; most own routes already say no-store) —
+//   never cached, except media files: their header depends on the response
+//   status and `?v`, and is set by the route `api/media/file/[filename]`;
+// - public/ (/logos, /images) changes only with a deploy and has no hash in the
+//   name — a day, then revalidated (ETag → 304).
+const browserCacheHeaders = [
+  {
+    source: '/api/:path((?!media/file/).*)',
+    headers: [{ key: 'Cache-Control', value: 'no-store' }],
+  },
+  ...['/logos/:path*', '/images/:path*'].map((source) => ({
+    source,
+    headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, must-revalidate' }],
+  })),
+]
+
 const nextConfig: NextConfig = {
   // Standalone output for a small, self-contained Docker runtime image.
   output: 'standalone',
+  images: {
+    // Next 16 allows local next/image sources without a query only. Media files
+    // on site pages carry `?v=<updatedAt>` (browser cache, src/lib/media-url.ts);
+    // everything else stays query-free, as by default.
+    localPatterns: [{ pathname: '/api/media/file/**' }, { pathname: '/**', search: '' }],
+  },
   async headers() {
-    return [{ source: '/:path*', headers: securityHeaders }]
+    return [{ source: '/:path*', headers: securityHeaders }, ...browserCacheHeaders]
   },
 }
 

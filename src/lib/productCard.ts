@@ -1,6 +1,7 @@
 import type { ProductCardData } from '@/components/ProductCard'
 import type { Locale } from '@/i18n/config'
 import { hasRichText, showManualDescription } from '@/lib/description'
+import { siteMediaUrl } from '@/lib/media-url'
 import { availability, modelYears } from '@/lib/rules'
 import type { Media, Model, Product } from '@/payload-types'
 
@@ -14,7 +15,7 @@ import type { Media, Model, Product } from '@/payload-types'
 function imageUrl(m: number | Media | null | undefined): string | null {
   if (!m || typeof m !== 'object') return null
   if (m.mimeType?.startsWith('video/')) return null // videos (mp4) are quick-view only
-  return m.sizes?.card?.url ?? m.url ?? null
+  return siteMediaUrl(m, ['card'])
 }
 
 /** First video (mp4) among the photos — the inspection clip for the quick-view. */

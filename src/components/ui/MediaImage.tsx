@@ -2,6 +2,7 @@ import Image, { getImageProps } from 'next/image'
 import type { CSSProperties } from 'react'
 import { preload } from 'react-dom'
 
+import { siteMediaUrl } from '@/lib/media-url'
 import type { Media } from '@/payload-types'
 
 /**
@@ -17,11 +18,7 @@ type SizeKey = 'thumb' | 'card' | 'gallery' | 'original'
 export type MediaLike = number | Media | null | undefined
 
 function pick(media: Media, size: SizeKey): string | null {
-  if (size !== 'original') {
-    const v = media.sizes?.[size]?.url
-    if (v) return v
-  }
-  return media.url ?? null
+  return siteMediaUrl(media, size === 'original' ? [] : [size])
 }
 
 export function MediaImage({

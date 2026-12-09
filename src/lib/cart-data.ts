@@ -1,5 +1,6 @@
 import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
+import { siteMediaUrl } from '@/lib/media-url'
 import { availability, isBulky, modelYears, type Availability } from '@/lib/rules'
 import type { Media, Model, PartType, Product } from '@/payload-types'
 
@@ -15,7 +16,7 @@ import type { Media, Model, PartType, Product } from '@/payload-types'
 function imageUrl(m: number | Media | null | undefined): string | null {
   if (!m || typeof m !== 'object') return null
   if (m.mimeType?.startsWith('video/')) return null
-  return m.sizes?.card?.url ?? m.url ?? null
+  return siteMediaUrl(m, ['card'])
 }
 
 function donorLabel(model: Model | null): string {

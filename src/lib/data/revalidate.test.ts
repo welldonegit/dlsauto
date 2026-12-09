@@ -3,7 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const revalidateTag = vi.fn()
 vi.mock('next/cache', () => ({ revalidateTag: (...a: unknown[]) => revalidateTag(...a) }))
 
-import { afterWriteRevalidate, globalRevalidate, pageTag, productTag, TAG } from './revalidate'
+import {
+  afterWriteRevalidate,
+  globalRevalidate,
+  MEDIA_EMBEDDING_TAGS,
+  mediaRevalidate,
+  pageTag,
+  productTag,
+  TAG,
+} from './revalidate'
 
 /**
  * Cache revalidation (ADR 006). Every collection/global whose data is shown on
@@ -57,5 +65,21 @@ describe('revalidate — hooks fire immediate invalidation', () => {
 
   it('every tag is a non-empty slug (no typos reach revalidateTag)', () => {
     for (const tag of Object.values(TAG)) expect(tag).toMatch(/^[a-z-]+$/)
+  })
+})
+
+describe('media edits drop the caches that embed media (STAGE_SPEED_20)', () => {
+  beforeEach(() => revalidateTag.mockReset())
+
+  it('update of an existing media → every embedding tag, immediately', async () => {
+    await mediaRevalidate({ doc: { id: 1 }, operation: 'update' } as never)
+    for (const t of MEDIA_EMBEDDING_TAGS) expect(revalidateTag).toHaveBeenCalledWith(t, IMMEDIATE)
+    expect(revalidateTag).toHaveBeenCalledTimes(MEDIA_EMBEDDING_TAGS.length)
+    expect(MEDIA_EMBEDDING_TAGS).toContain(TAG.products)
+  })
+
+  it('a new upload drops nothing (not referenced yet)', async () => {
+    await mediaRevalidate({ doc: { id: 1 }, operation: 'create' } as never)
+    expect(revalidateTag).not.toHaveBeenCalled()
   })
 })

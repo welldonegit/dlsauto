@@ -72,6 +72,34 @@ export function afterWriteRevalidate(
 }
 
 /**
+ * Tags whose cached data embeds media (photos, logos, banners, team / vacancy
+ * images) — what an edited media record can appear in.
+ */
+export const MEDIA_EMBEDDING_TAGS: readonly string[] = [
+  TAG.products,
+  TAG.pages,
+  TAG.categories,
+  TAG.brands,
+  TAG.reviews,
+  TAG.vacancies,
+  TAG.vacanciesPage,
+]
+
+/**
+ * Media afterChange (STAGE_SPEED_20, owner 09.12): an edit of an EXISTING media
+ * record (crop / focal point / replaced file / alt, from the admin or REST)
+ * drops the caches that embed media, so pages pick up the new `?v=` address
+ * (src/lib/media-url.ts) on the first request. A new upload is not referenced
+ * yet — nothing to drop. Bulk writers (Prom import, seed) run outside Next where
+ * `revalidateTag` is a no-op, and reset the web cache once per run themselves
+ * (`revalidateWebAfterScript`).
+ */
+export const mediaRevalidate: CollectionAfterChangeHook = ({ doc, operation }) => {
+  if (operation === 'update') MEDIA_EMBEDDING_TAGS.forEach(safeRevalidate)
+  return doc
+}
+
+/**
  * Global (settings) afterChange hook. `ignoreFieldsOnly` — top-level field names
  * whose change alone must NOT invalidate the cache (the monoPay signing key is
  * written server-side and owner-mandated not to reset the page cache, STAGE_MONOPAY):
