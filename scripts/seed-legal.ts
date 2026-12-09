@@ -8,13 +8,13 @@ import config from '../src/payload.config'
 
 /**
  * `pnpm seed:legal [--write]` — the four text pages (Оферта, Політика, Доставка
- * та оплата, Гарантія та повернення; STAGE_LEGAL_TEXTS) from docs/content/legal.
+ * та оплата, Гарантія та повернення; STAGE_LEGAL_TEXTS) from scripts/seed/legal.
  * Same source and parser as `db:seed`. Default is a dry run: prints which pages
  * it would create and which it would overwrite. `--write` creates the missing
  * ones and overwrites title, text and meta description (uk) of the existing
  * ones; ru is not written (falls back to uk). Other pages and settings are not
  * touched. Drops the web cache at the end. Run it in the worker container
- * (DEPLOY §9.2b) with docs/content/legal copied in.
+ * (DEPLOY §9.2b); the texts ship in the image with scripts/.
  */
 async function run(): Promise<void> {
   const write = process.argv.includes('--write')

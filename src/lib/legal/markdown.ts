@@ -1,7 +1,7 @@
 /**
  * Legal-page markdown → Payload Lexical (STAGE_LEGAL_TEXTS). The four text pages
  * (Оферта, Політика, Доставка та оплата, Гарантія та повернення) live as .md in
- * docs/content/legal/ and are written into the single `richText` block of their
+ * scripts/seed/legal/ and are written into the single `richText` block of their
  * page — the same template LegalPage renders.
  *
  * Only the subset the texts use is understood: `# ` (page title, not part of the

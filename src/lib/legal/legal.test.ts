@@ -76,7 +76,7 @@ describe('parseLegalMarkdown', () => {
   })
 })
 
-describe('docs/content/legal', () => {
+describe('scripts/seed/legal', () => {
   const pages = loadLegalPages()
 
   it('all four files parse, one h1 each (title) and no h1 in the body', () => {

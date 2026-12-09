@@ -7,12 +7,12 @@ import { parseLegalMarkdown, type LegalLinks, type LexDoc } from './markdown'
 
 /**
  * The four text pages on the legal template (STAGE_LEGAL_TEXTS, owner 09.12).
- * One source of the texts: docs/content/legal/*.md — read by `db:seed` and by
+ * One source of the texts: scripts/seed/legal/*.md — read by `db:seed` and by
  * `seed:legal`. Slugs = the site addresses (owner 09.12: /delivery, /warranty
  * next to the existing /oferta, /policy).
  */
 
-export const LEGAL_DIR = path.join('docs', 'content', 'legal')
+export const LEGAL_DIR = path.join('scripts', 'seed', 'legal')
 
 export type LegalPageSource = { slug: string; file: string; links?: LegalLinks }
 

@@ -1017,7 +1017,7 @@ async function run(): Promise<void> {
     await upsert('pages', { slug: { equals: slug } }, { title, slug, layout, published: true })
   }
   // The four text pages (Оферта, Політика, Доставка та оплата, Гарантія та
-  // повернення) — one source with `seed:legal`: docs/content/legal/*.md.
+  // повернення) — one source with `seed:legal`: scripts/seed/legal/*.md.
   const legal = loadLegalPages()
   for (const data of legal) {
     await upsert('pages', { slug: { equals: data.slug } }, data)
