@@ -9,8 +9,8 @@ import { type ServiceVariant, openServiceDialog } from '@/lib/service-dialog'
 
 /**
  * «Гарячі пропозиції» (home banner slider, Р55 — DLSAuto-Головна-B export). A
- * horizontal snap-rail of 1040×480 (≈2.17:1) banner cards: ~1 card + peek on
- * mobile, 3 on tablet, 4 on desktop; 16px radius applied by the site; prev/next
+ * horizontal snap-rail of 1040×480 (≈2.17:1) banner cards: one full-width card
+ * below 768, two per row from 768 (owner 09.12); 16px radius; prev/next
  * arrows on tablet+desktop. Each card is an uploaded image; until one is set it
  * shows the dark placeholder with the title + subtitle (export demo state). The
  * link is optional — with it the card is a link, without it a static tile. A
