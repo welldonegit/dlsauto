@@ -6,13 +6,7 @@ import { Accordion } from '@/components/ui/Accordion'
 import { Container } from '@/components/ui/layout'
 import { ArrowRightIcon, TelegramIcon, TikTokIcon, ViberIcon } from '@/components/ui/icons'
 import type { Locale } from '@/i18n/config'
-import {
-  getBrands,
-  getCategoryTree,
-  getPickupPoints,
-  getSettings,
-  getWarrantyHref,
-} from '@/lib/data'
+import { getBrands, getCategoryTree, getPickupPoints, getSettings } from '@/lib/data'
 import { formatScheduleLabel } from '@/lib/schedule'
 import { socialHref } from '@/lib/social'
 
@@ -160,12 +154,11 @@ function Brand({
 }
 
 export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
-  const [settings, points, categories, brands, warrantyHref] = await Promise.all([
+  const [settings, points, categories, brands] = await Promise.all([
     getSettings(),
     getPickupPoints(),
     getCategoryTree(),
     getBrands(),
-    getWarrantyHref(locale),
   ])
   // Every internal link keeps the language: /ru/… on the ru pages (batch 3,
   // owner 06.12). External links and `#` placeholders are left as they are.
@@ -428,16 +421,8 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
               >
                 <span className="dls-underline">Публічна оферта</span>
               </Link>
-              {/* «Умови повернення» → the Оферта returns section (batch 11, owner 07.12).
-                  Left as is when «Гарантія та повернення» got its own page (09.12):
-                  whether it duplicates /warranty is the owner's call. */}
-              <a
-                href={warrantyHref ?? '#'}
-                className="no-underline"
-                style={{ color: 'var(--color-neutral-600)' }}
-              >
-                <span className="dls-underline">Умови повернення</span>
-              </a>
+              {/* «Умови повернення» removed (owner 09.12): it duplicated «Гарантія та
+                  повернення» → /warranty. */}
               <a
                 href="https://well-done.com.ua/"
                 target="_blank"

@@ -1,6 +1,5 @@
 import type { Where } from 'payload'
 
-import { splitLexicalSections, type LexRoot } from '@/components/ui/RichText'
 import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
 import {
@@ -1016,25 +1015,6 @@ export const getPage = cachedRead(
   { tags: [TAG.pages] },
   [undefined, 'uk'],
 )
-
-/**
- * «Умови повернення» link target in the footer bottom row (owner 06.12/07.12):
- * the Оферта section on returns / warranty. (The header/footer «Гарантія та
- * повернення» links go to their own page /warranty since 09.12.) The section ids are positional (`sec-N`, LegalPage), so the anchor
- * is found by the section title in the current content, not hard-coded — an
- * editor adding a section above doesn't break it. The first matching section
- * wins («Повернення та обмін», followed by «Гарантія»). `null` when the page or
- * such a section is missing — callers keep their `#` placeholder.
- */
-export async function getWarrantyHref(locale: Locale = 'uk'): Promise<string | null> {
-  const page = await getPage('oferta', locale)
-  const layout = page?.layout ?? []
-  if (layout.length !== 1 || layout[0].blockType !== 'richText') return null
-  const sections = splitLexicalSections(layout[0].content as unknown as LexRoot)
-  const sec = sections.find((s) => s.title && /поверн|возвр|гарант/i.test(s.title))
-  if (!sec) return null
-  return `${locale === 'uk' ? '' : '/ru'}/oferta#${sec.id}`
-}
 
 // -------------------------------------------------------------- sitemap
 export type SitemapProduct = { slug: string; sku: string; updatedAt: string }
