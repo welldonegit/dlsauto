@@ -20,8 +20,13 @@ export const LEGAL_PAGES: readonly LegalPageSource[] = [
   {
     slug: 'oferta',
     file: 'oferta.md',
-    // The page names inside the Оферта link to their pages (prompt step 2.5).
-    links: { 'Доставка та оплата': '/delivery', 'Гарантія та повернення': '/warranty' },
+    // The page names inside the Оферта link to their pages (prompt step 2.5;
+    // «Політиці конфіденційності» in 9.2 — owner 09.12).
+    links: {
+      'Доставка та оплата': '/delivery',
+      'Гарантія та повернення': '/warranty',
+      'Політиці конфіденційності': '/policy',
+    },
   },
   { slug: 'policy', file: 'polityka-konfidentsiinosti.md' },
   { slug: 'delivery', file: 'dostavka-ta-oplata.md' },

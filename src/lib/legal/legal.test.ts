@@ -97,6 +97,7 @@ describe('docs/content/legal', () => {
     const json = JSON.stringify(pages[0].layout)
     expect(json).toContain('"url":"/delivery"')
     expect(json).toContain('"url":"/warranty"')
+    expect(json).toContain('"url":"/policy"')
     const headings = pages[0].layout[0].content.root.children.filter((n) => n.type === 'heading')
     expect(JSON.stringify(headings)).not.toContain('"type":"link"')
   })
