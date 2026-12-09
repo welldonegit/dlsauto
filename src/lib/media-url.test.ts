@@ -4,7 +4,14 @@ import { productPhotoUrls } from '@/lib/feeds/keycrm-catalog'
 import { productJsonLd } from '@/lib/seo/jsonld'
 import type { Media, Product } from '@/payload-types'
 
-import { mediaCacheControl, mediaUrl, siteMediaUrl, withMediaVersion } from './media-url'
+import {
+  hasDerivedThumb,
+  mediaCacheControl,
+  mediaUrl,
+  siteMediaUrl,
+  thumbOfCard,
+  withMediaVersion,
+} from './media-url'
 
 // Browser cache of media (STAGE_SPEED_20, owner 09.12): site pages address a
 // photo with `?v=<media updatedAt>` (served a year, immutable); feeds, sitemap,
@@ -90,5 +97,24 @@ describe('media file browser cache', () => {
       expect(mediaCacheControl(s, true)).toBe('no-store')
       expect(mediaCacheControl(s, false)).toBe('no-store')
     }
+  })
+})
+
+describe('card srcset: the 400 square next to the 800 card (STAGE_SPEED_20)', () => {
+  it('derives the thumb address and keeps the version', () => {
+    expect(thumbOfCard(`/api/media/file/p-1-800x600.webp?v=${v}`)).toBe(
+      `/api/media/file/p-1-400x400.webp?v=${v}`,
+    )
+    expect(thumbOfCard('/api/media/file/p-1.jpg')).toBeNull()
+  })
+  it('offered only when the record really has that thumb', () => {
+    expect(hasDerivedThumb(photo)).toBe(true)
+    const odd = {
+      ...photo,
+      sizes: { ...photo.sizes, thumb: { url: '/api/media/file/x-400x400.webp' } },
+    }
+    expect(hasDerivedThumb(odd as Media)).toBe(false)
+    const noThumb = { ...photo, sizes: { card: photo.sizes?.card } }
+    expect(hasDerivedThumb(noThumb as Media)).toBe(false)
   })
 })

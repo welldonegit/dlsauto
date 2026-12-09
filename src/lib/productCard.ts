@@ -1,7 +1,7 @@
 import type { ProductCardData } from '@/components/ProductCard'
 import type { Locale } from '@/i18n/config'
 import { hasRichText, showManualDescription } from '@/lib/description'
-import { siteMediaUrl } from '@/lib/media-url'
+import { hasDerivedThumb, siteMediaUrl } from '@/lib/media-url'
 import { availability, modelYears } from '@/lib/rules'
 import type { Media, Model, Product } from '@/payload-types'
 
@@ -121,6 +121,12 @@ export function toProductCardData(
   const pickup = p.pickupPoint && typeof p.pickupPoint === 'object' ? p.pickupPoint : null
   const prefix = locale === 'uk' ? '' : '/ru'
   const photos = (p.photos ?? []).map(imageUrl).filter((u): u is string => !!u)
+  // Every photo has its 400×400 square at the derived address → the card offers
+  // it in a srcset (STAGE_SPEED_20). Sent only when true (page-data weight).
+  const imageMedia = (p.photos ?? []).filter(
+    (m): m is Media => !!m && typeof m === 'object' && !m.mimeType?.startsWith('video/'),
+  )
+  const thumbs = imageMedia.length > 0 && imageMedia.every(hasDerivedThumb)
   // All compatible models (own model + alsoFits, no cap) for the card «Сумісність» line (Р53).
   const compat = [
     ...(ownModel ? [modelShort(ownModel)] : []),
@@ -153,6 +159,7 @@ export function toProductCardData(
     pinnedNew: !!p.pinnedNew,
     popular: false, // top by salesCount — enabled in stage 6 (0 for now)
     photos: photos.length ? photos : [''],
+    ...(thumbs ? { thumbs: true } : {}),
     city: pickup?.name ?? '',
     specs: displaySpecRows(p),
     condition: p.conditionText ?? null,

@@ -16,8 +16,18 @@ import { type ServiceVariant, openServiceDialog } from '@/lib/service-dialog'
  * link is optional — with it the card is a link, without it a static tile. A
  * card with a service dialog (STAGE_SERVICE_DIALOGS) is a button that opens it.
  */
+/**
+ * Shown banner width (STAGE_SPEED_20): one per row below 768 (container width),
+ * two per row from 768 (measured: 328 at 360, 358 at 390, 340 at 768, 596 at
+ * 1280, 676 from 1536 — the container's maximum).
+ */
+const HOT_BANNER_SIZES =
+  '(min-width: 1536px) 676px, (min-width: 768px) calc(50vw - 44px), calc(100vw - 32px)'
+
 export type HotOfferCard = {
   src: string | null
+  /** 800 / 1600 variants by width (STAGE_SPEED_20); null → `src` only. */
+  srcSet?: string | null
   title: string
   subtitle: string
   href: string | null
@@ -71,7 +81,15 @@ export function HotOffers({ heading, items }: { heading: string; items: HotOffer
           {items.map((c, i) => {
             const inner = c.src ? (
               // eslint-disable-next-line @next/next/no-img-element -- banner image (1040×480)
-              <img src={c.src} alt={c.title} className="dls-hot__img" />
+              <img
+                src={c.src}
+                srcSet={c.srcSet ?? undefined}
+                sizes={c.srcSet ? HOT_BANNER_SIZES : undefined}
+                alt={c.title}
+                loading="lazy"
+                decoding="async"
+                className="dls-hot__img"
+              />
             ) : (
               <span className="dls-hot__ph">
                 <span className="dls-hot__phTitle">{c.title}</span>

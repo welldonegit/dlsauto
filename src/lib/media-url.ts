@@ -56,3 +56,23 @@ export function mediaCacheControl(status: number, versioned: boolean): string {
   if (status !== 200 && status !== 206) return 'no-store'
   return versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=3600'
 }
+
+/**
+ * The 400×400 square (`thumb`) next to an 800-wide `card` variant, derived from
+ * the card's address (Payload names variants `<file>-<w>x<h>.<ext>`; the
+ * version query is the same record's, so it carries over). Lets a product card
+ * offer both as a `srcset` without sending a second URL per photo in the page
+ * data. Only valid when `hasDerivedThumb` confirmed it on the server; else null.
+ */
+export function thumbOfCard(cardUrl: string): string | null {
+  const m = /^(.*)-800x\d+\.webp(\?.*)?$/.exec(cardUrl)
+  return m ? `${m[1]}-400x400.webp${m[2] ?? ''}` : null
+}
+
+/** True when the media's thumb is exactly where `thumbOfCard` points. */
+export function hasDerivedThumb(m: MediaLike): boolean {
+  const card = siteMediaUrl(m, ['card'])
+  const thumb =
+    m && typeof m === 'object' && m.sizes?.thumb?.url ? siteMediaUrl(m, ['thumb']) : null
+  return !!card && !!thumb && thumbOfCard(card) === thumb
+}

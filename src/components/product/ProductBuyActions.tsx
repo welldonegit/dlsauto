@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ProductCardData } from '@/components/ProductCard'
 import { trackAddToWishlist } from '@/lib/analytics'
 import { addProductToCart } from '@/lib/cartAdd'
+import { thumbOfCard } from '@/lib/media-url'
 import type { Availability } from '@/lib/rules'
 import { useWishlisted } from '@/lib/wishlist'
 import { toggleWishlist } from '@/lib/wishlistToggle'
@@ -106,8 +107,14 @@ export function ProductBuyActions({
       >
         <span className="dls-pd-bar__thumb">
           {item.photos[0] ? (
+            // 48 px slot: the 400 square when it exists (STAGE_SPEED_20).
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={item.photos[0]} alt="" />
+            <img
+              src={(item.thumbs && thumbOfCard(item.photos[0])) || item.photos[0]}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
           ) : null}
         </span>
         <div className="dls-pd-bar__info">

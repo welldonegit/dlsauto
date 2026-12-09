@@ -12,7 +12,22 @@ import { productImageSrc } from '@/lib/product-image'
  * Arrows show on hover (desktop) or always (touch); the lightbox traps focus.
  */
 
-export type Slide = { src: string; isVideo: boolean; videoSrc?: string | null }
+/**
+ * Shown width of the main photo (STAGE_SPEED_20, measured): full width minus
+ * the side padding below 1024 (328 at 360, 704 at 768), half the screen from
+ * 1024 (464–592), 664 at the container's maximum.
+ */
+const GALLERY_MAIN_SIZES = '(min-width: 1536px) 664px, (min-width: 1024px) 50vw, calc(100vw - 32px)'
+
+export type Slide = {
+  src: string
+  isVideo: boolean
+  videoSrc?: string | null
+  /** Variants by width for the main frame (STAGE_SPEED_20). */
+  srcSet?: string
+  /** 400 square for the thumbnail rail; absent → `src`. */
+  thumb?: string | null
+}
 
 export function ProductGallery({
   slides,
@@ -94,6 +109,10 @@ export function ProductGallery({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={main.src}
+              srcSet={isPlaceholder ? undefined : cur.srcSet}
+              sizes={!isPlaceholder && cur.srcSet ? GALLERY_MAIN_SIZES : undefined}
+              // The main photo is the page's LCP: fetch it first (STAGE_SPEED_20).
+              fetchPriority={idx === 0 ? 'high' : undefined}
               alt={isPlaceholder ? missingAlt : `${imageAlt} — фото ${idx + 1} з ${total}`}
               onClick={isPlaceholder ? undefined : openLb}
               className={`dls-pd-gallery__media${isPlaceholder ? '' : ' dls-pd-gallery__media--zoom'}`}
@@ -153,7 +172,7 @@ export function ProductGallery({
                   data-active={i === idx ? 'true' : 'false'}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={t.src} alt="" />
+                  <img src={t.thumb || t.src} alt="" loading="lazy" decoding="async" />
                   {t.isVideo ? (
                     <span className="dls-pd-gallery__thumbVideo">
                       <Icon name="play" />

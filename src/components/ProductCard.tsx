@@ -5,6 +5,7 @@ import { useRef, useState } from 'react'
 import { getDictionary } from '@/i18n/dictionaries'
 import { trackAddToWishlist, trackSelectItem } from '@/lib/analytics'
 import { addProductToCart } from '@/lib/cartAdd'
+import { thumbOfCard } from '@/lib/media-url'
 import { productImageSrc } from '@/lib/product-image'
 import { openQuickView } from '@/lib/quickView'
 import { isNew } from '@/lib/rules/isNew'
@@ -61,6 +62,8 @@ export type ProductCardData = {
   pinnedNew?: boolean
   popular?: boolean
   photos: string[]
+  /** Every photo has its 400×400 square at `thumbOfCard(url)` → srcset (STAGE_SPEED_20). */
+  thumbs?: boolean
   city: string
   specs: { k: string; v: string }[]
   /** Condition note (product.condition.text) — shown in the quick-view. */
@@ -74,6 +77,15 @@ export type ProductCardData = {
   /** Inspection video (mp4) — the extra quick-view gallery slide, if any. */
   video?: string | null
 }
+
+/**
+ * Shown width of the card photo for the browser's srcset pick (STAGE_SPEED_20,
+ * measured on the stand over home / catalog / category / model / product):
+ * rails 224 at every width; catalog grids 158–173 below 768, 218–340 at
+ * 768–1279, 220–252 from 1280. The largest of each range, so 2× / 3× screens
+ * take the 800 variant and 1× desktops the 400 square.
+ */
+const CARD_PHOTO_SIZES = '(min-width: 1280px) 252px, (min-width: 768px) 340px, 224px'
 
 const groupThousands = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 const uah = (n: number) => `${groupThousands(n)} ₴`
@@ -119,6 +131,12 @@ export function ProductCard({
   const hasCarousel = photos.length > 1
   const k = Math.min(photo, photos.length - 1)
   const step = (d: number) => setPhoto((s) => (s + d + photos.length) % photos.length)
+  // 400 square / 800 card variant by the shown width (STAGE_SPEED_20); the
+  // placeholder and photos without the derived square keep the single src.
+  const srcSet = (src: string, isPlaceholder: boolean): string | undefined => {
+    const thumb = !isPlaceholder && data.thumbs ? thumbOfCard(src) : null
+    return thumb ? `${thumb} 400w, ${src} 800w` : undefined
+  }
 
   const toggleFav = () => {
     const nowFav = toggleWishlist(data)
@@ -164,6 +182,8 @@ export function ProductCard({
               // eslint-disable-next-line @next/next/no-img-element -- product photo carousel frame
               <img
                 src={img.src}
+                srcSet={srcSet(img.src, img.isPlaceholder)}
+                sizes={srcSet(img.src, img.isPlaceholder) ? CARD_PHOTO_SIZES : undefined}
                 alt={alt}
                 loading="lazy"
                 decoding="async"

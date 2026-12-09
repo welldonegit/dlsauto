@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ProductCard } from '@/components/ProductCard'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { Container } from '@/components/ui/layout'
+import { MediaImage } from '@/components/ui/MediaImage'
 import type { Locale } from '@/i18n/config'
 import {
   getBrands,
@@ -57,6 +58,9 @@ const num = (v: string | undefined, d: number) => {
   const n = v != null ? parseInt(v, 10) : NaN
   return Number.isFinite(n) ? n : d
 }
+/** Shown width of a category rail photo (STAGE_SPEED_20, measured 95 below 768, 125–193 above). */
+const RAIL_PHOTO_SIZES = '(min-width: 768px) 200px, 96px'
+
 const logoUrl = (m: number | Media | null | undefined): string | null =>
   m && typeof m === 'object' ? (m.url ?? null) : null
 
@@ -296,8 +300,15 @@ export async function CatalogView({
               >
                 <div className="dls-cat-page__railPhoto">
                   {c.photo && typeof c.photo === 'object' && c.photo.url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.photo.url} alt="" loading="lazy" />
+                    // Sized by next/image to the shown width (STAGE_SPEED_20: the
+                    // original PNG was 280–590 KB per tile); contained as before.
+                    <MediaImage
+                      media={c.photo}
+                      size="card"
+                      alt=""
+                      sizes={RAIL_PHOTO_SIZES}
+                      style={{ objectFit: 'contain' }}
+                    />
                   ) : null}
                 </div>
                 <div className="dls-cat-page__railName">{c.name}</div>

@@ -17,6 +17,19 @@ function imageUrl(m: number | Media | null | undefined): string | null {
   return siteMediaUrl(m, ['gallery', 'card'])
 }
 
+/**
+ * The banner's 800 / 1600 variants by width (STAGE_SPEED_20): the browser takes
+ * the one that covers the shown width (358–676 px) at the screen's density.
+ * Fewer than two variants → no srcset (the src alone).
+ */
+function imageSrcSet(m: number | Media | null | undefined): string | null {
+  if (!m || typeof m !== 'object') return null
+  const parts = (['card', 'gallery'] as const)
+    .filter((s) => m.sizes?.[s]?.url && m.sizes?.[s]?.width)
+    .map((s) => `${siteMediaUrl(m, [s])} ${m.sizes?.[s]?.width}w`)
+  return parts.length > 1 ? parts.join(', ') : null
+}
+
 export function HotOffersBlock({ heading, items, locale }: BlockComponentProps<'hotOffers'>) {
   const prefix = locale === 'uk' ? '' : '/ru'
   // Internal links (admin enters "/catalog…") get the locale prefix so /ru cards
@@ -28,6 +41,7 @@ export function HotOffersBlock({ heading, items, locale }: BlockComponentProps<'
     const link = dialog ? null : it.link?.trim() || null
     return {
       src: imageUrl(it.image),
+      srcSet: imageSrcSet(it.image),
       title: it.title ?? '',
       subtitle: it.subtitle ?? '',
       href: link ? withPrefix(link) : null,

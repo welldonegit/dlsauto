@@ -57,6 +57,8 @@ export function MediaImage({
       fill
       sizes={sizes ?? '100vw'}
       priority={priority}
+      // First-screen photo (hero): its preload and request go first (STAGE_SPEED_20).
+      fetchPriority={priority ? 'high' : undefined}
       className={className}
       style={{ objectFit: 'cover', ...style }}
     />
@@ -116,6 +118,7 @@ export function ArtDirectedMediaImage({
     fill: true,
     sizes: sizes ?? '100vw',
     priority, // eager, like MediaImage; the preloads are emitted below, per media query
+    fetchPriority: priority ? ('high' as const) : undefined,
     className,
     style: { objectFit: 'cover' as const, ...style },
   }
@@ -129,6 +132,7 @@ export function ArtDirectedMediaImage({
       imageSrcSet: narrowProps.srcSet,
       imageSizes: narrowProps.sizes,
       media: narrowQuery,
+      fetchPriority: 'high',
     })
     if (src) {
       preload(wideProps.src, {
@@ -136,6 +140,7 @@ export function ArtDirectedMediaImage({
         imageSrcSet: wideProps.srcSet,
         imageSizes: wideProps.sizes,
         media: wideQuery,
+        fetchPriority: 'high',
       })
     }
   }

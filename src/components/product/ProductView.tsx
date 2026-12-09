@@ -4,7 +4,7 @@ import type { ProductCardData } from '@/components/ProductCard'
 import { Container } from '@/components/ui/layout'
 import { RichText } from '@/components/ui/RichText'
 import { condTextToShow, hasRichText } from '@/lib/description'
-import { siteMediaUrl } from '@/lib/media-url'
+import { hasDerivedThumb, siteMediaUrl } from '@/lib/media-url'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { toReco, relatedTypesOf } from '@/lib/reco'
@@ -51,6 +51,22 @@ const COND_LABEL: Record<string, string> = {
 }
 
 const mediaUrl = (m: number | Media | null | undefined): string | null => siteMediaUrl(m, ['card'])
+
+/**
+ * srcset of a gallery photo from the variants that exist (`w` = the variant's
+ * real width) and its 400 square for the thumbnail rail. A single variant → no
+ * srcset (the src alone).
+ */
+function galleryVariants(m: Media): { srcSet?: string; thumb?: string | null } {
+  const thumb = m.sizes?.thumb?.url ? siteMediaUrl(m, ['thumb']) : null
+  const list: [string | null, number | null | undefined][] = [
+    [thumb, m.sizes?.thumb?.width],
+    [m.sizes?.card?.url ? siteMediaUrl(m, ['card']) : null, m.sizes?.card?.width],
+    [m.sizes?.gallery?.url ? siteMediaUrl(m, ['gallery']) : null, m.sizes?.gallery?.width],
+  ]
+  const parts = list.filter(([u, w]) => u && w).map(([u, w]) => `${u} ${w}w`)
+  return { thumb, ...(parts.length > 1 ? { srcSet: parts.join(', ') } : {}) }
+}
 
 function modelShort(model: Model): string {
   const years = modelYears(model)
@@ -104,19 +120,32 @@ export function ProductView({
     : t.payLineSmall
 
   // Gallery slides: image photos first, inspection video (mp4) last.
-  const photoImgs: string[] = []
+  // Each photo: the card variant as src, plus the variants that exist as a srcset
+  // (400 square / 800 card / 1600 gallery) and the 400 square for the thumbnail
+  // rail (STAGE_SPEED_20).
+  const photoSlides: Slide[] = []
+  const photoMedia: Media[] = []
   let videoSrc: string | null = null
   for (const m of product.photos ?? []) {
     if (m && typeof m === 'object') {
       if (m.mimeType?.startsWith('video/')) videoSrc = m.url ?? null
       else {
         const u = siteMediaUrl(m, ['card'])
-        if (u) photoImgs.push(u)
+        if (u) {
+          photoSlides.push({ src: u, isVideo: false, ...galleryVariants(m) })
+          photoMedia.push(m)
+        }
       }
     }
   }
-  const slides: Slide[] = photoImgs.map((src) => ({ src, isVideo: false }))
-  if (videoSrc) slides.push({ src: photoImgs[0] ?? '', isVideo: true, videoSrc })
+  const slides: Slide[] = [...photoSlides]
+  if (videoSrc)
+    slides.push({
+      src: photoSlides[0]?.src ?? '',
+      thumb: photoSlides[0]?.thumb ?? null,
+      isVideo: true,
+      videoSrc,
+    })
 
   // Model / brand / donor labels. The brand/model badge (above the title, in the
   // card and the sticky bar) falls back to the first «також підходить» model when
@@ -266,7 +295,8 @@ export function ProductView({
     brandLogo,
     status: avail === 'sold' ? 'sold' : 'in_stock',
     availability: avail === 'hidden' ? 'in_stock' : avail,
-    photos: photoImgs.length ? photoImgs : [''],
+    photos: photoSlides.length ? photoSlides.map((sl) => sl.src) : [''],
+    ...(photoMedia.length && photoMedia.every(hasDerivedThumb) ? { thumbs: true } : {}),
     city: stockCity,
     specs: [],
   }
