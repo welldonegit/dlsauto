@@ -10,8 +10,9 @@ import { dispatchLabel } from '@/lib/rules'
  * (Відправка / Оплата / Гарантія): an eyebrow + badge, a big value, a divider,
  * three key/value pairs, and a dark plate with an icon, a note and a green tag.
  * The first card's value is the live Kyiv ship-day (Сьогодні / Завтра / У
- * понеділок, §5), updated on the minute. Cards reveal on scroll (stagger) and
- * lift on hover; reduced-motion shows them at once.
+ * понеділок, §5), updated on the minute. Cards reveal on scroll (stagger);
+ * reduced-motion shows them at once. No hover lift (owner 09.12, departs from
+ * the export).
  */
 
 export type BenefitPair = { k: string; v: string }
@@ -32,32 +33,24 @@ export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel
   const rootRef = useRef<HTMLElement>(null)
   const [live, setLive] = useState(shipLabel)
   const [shown, setShown] = useState(false)
-  const [settled, setSettled] = useState(false)
-  const [hov, setHov] = useState(-1)
 
   // reveal on scroll (or immediately under reduced-motion)
   useEffect(() => {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     if (reduce || !('IntersectionObserver' in window) || !rootRef.current) {
       setShown(true)
-      setSettled(true)
       return
     }
-    let settleT: ReturnType<typeof setTimeout>
     const io = new IntersectionObserver(
       (es) => {
         if (!es.some((e) => e.isIntersecting)) return
         io.disconnect()
         setShown(true)
-        settleT = setTimeout(() => setSettled(true), 700)
       },
       { threshold: 0.2 },
     )
     io.observe(rootRef.current)
-    return () => {
-      io.disconnect()
-      clearTimeout(settleT)
-    }
+    return () => io.disconnect()
   }, [])
 
   // live ship-day, re-evaluated on each minute boundary
@@ -82,23 +75,17 @@ export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel
     >
       <Container className="grid grid-cols-1 items-stretch gap-[var(--space-16)] lg:grid-cols-3 wide:gap-[var(--space-24)]">
         {items.map((c, i) => {
-          const on = hov === i
           const value = c.shipDay ? live : c.value
-          const trans = settled
-            ? `transform 250ms ${EASE}, box-shadow 250ms ${EASE}`
-            : `opacity 500ms ${EASE} ${i * 80}ms, transform 500ms ${EASE} ${i * 80}ms`
+          const trans = `opacity 500ms ${EASE} ${i * 80}ms, transform 500ms ${EASE} ${i * 80}ms`
           return (
             <article
               key={i}
-              onMouseEnter={() => setHov(i)}
-              onMouseLeave={() => setHov((x) => (x === i ? -1 : x))}
               className="box-border flex min-w-0 flex-col rounded-[var(--radius-lg)] p-[1.25rem] md:p-[var(--space-24)] wide:p-[var(--space-32)]"
               style={{
                 background: 'var(--color-neutral-50)',
                 border: 'var(--border-hairline) solid rgba(255,255,255,0.1)',
-                boxShadow: on ? '0 0.75rem 2rem rgba(18,22,28,0.16)' : 'none',
                 opacity: shown ? 1 : 0,
-                transform: !shown ? 'translateY(1.5rem)' : on ? 'translateY(-0.5rem)' : 'none',
+                transform: shown ? 'none' : 'translateY(1.5rem)',
                 transition: trans,
               }}
             >
