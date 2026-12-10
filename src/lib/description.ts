@@ -6,18 +6,20 @@ import type { LexRoot } from '@/components/ui/RichText'
  * product opts in — the manual `description` (owner 03.12).
  *
  * The condition text is suppressed when it carries no real information: empty, a
- * bare «б/в»-style label, or a verbatim echo of the product's «Стан» value (the
- * chip already shows that). Compared case- and whitespace-insensitively. Any
- * other text (including «Без зауважень») is shown.
+ * bare «б/в»-style label, «Без зауважень»/«Без замечаний» (owner 09.12: alone in
+ * «Опис» it reads as an empty section; the Prom import fills it as the default),
+ * or a verbatim echo of the product's «Стан» value (the chip already shows that).
+ * Compared case- and whitespace-insensitively, a trailing dot ignored. Any other
+ * text is shown.
  */
 
-const BARE_LABELS = new Set(['б/в', 'б/у', 'вживаний'])
+const BARE_LABELS = new Set(['б/в', 'б/у', 'вживаний', 'беззауважень', 'беззамечаний'])
 
 const normKey = (s: string): string => s.replace(/\s+/g, '').toLowerCase()
 
 /**
- * Returns the condition text to render, or null when empty / a bare label / the
- * same as the «Стан» label. `conditionLabel` is the displayed Стан value
+ * Returns the condition text to render, or null when empty / a bare label
+ * (incl. «Без зауважень») / the same as the «Стан» label. `conditionLabel` is the displayed Стан value
  * (e.g. «Б/в, перевірений»).
  */
 export function condTextToShow(
@@ -27,7 +29,7 @@ export function condTextToShow(
   if (!text) return null
   const key = normKey(text)
   if (key === '') return null
-  if (BARE_LABELS.has(key)) return null
+  if (BARE_LABELS.has(key.replace(/\.+$/, ''))) return null
   if (conditionLabel && key === normKey(conditionLabel)) return null
   return text
 }

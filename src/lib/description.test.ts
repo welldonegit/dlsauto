@@ -20,9 +20,17 @@ describe('condTextToShow', () => {
     expect(condTextToShow('новий', 'Новий')).toBeNull()
   })
 
-  it('shows any other text, including «Без зауважень»', () => {
-    expect(condTextToShow('Без зауважень')).toBe('Без зауважень')
-    expect(condTextToShow('Без зауважень', 'Б/в')).toBe('Без зауважень')
+  it('hides «Без зауважень» / «Без замечаний» regardless of case, spacing, trailing dot', () => {
+    expect(condTextToShow('Без зауважень')).toBeNull()
+    expect(condTextToShow('Без зауважень', 'Б/в')).toBeNull()
+    expect(condTextToShow('  без  ЗАУВАЖЕНЬ. ')).toBeNull()
+    expect(condTextToShow('Без замечаний')).toBeNull()
+    expect(condTextToShow('без замечаний.')).toBeNull()
+    expect(condTextToShow('Б/в.')).toBeNull()
+  })
+
+  it('shows any other text', () => {
+    expect(condTextToShow('Без зауважень, є подряпина')).toBe('Без зауважень, є подряпина')
     expect(condTextToShow('Невелика подряпина', 'Б/в, з дефектами')).toBe('Невелика подряпина')
   })
 })
