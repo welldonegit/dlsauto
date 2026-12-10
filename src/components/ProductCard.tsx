@@ -13,6 +13,8 @@ import { useWishlisted } from '@/lib/wishlist'
 import { toggleWishlist } from '@/lib/wishlistToggle'
 import type { Product } from '@/payload-types'
 
+import { SeasonSticker, useStickerSeason } from './season/SeasonSticker'
+
 /**
  * ProductCard — the keystone card (DLSProductCard export). Fixed 1/1 photo with
  * a hover-revealed carousel (arrows + dots), wishlist heart and quick-view eye;
@@ -57,6 +59,8 @@ export type ProductCardData = {
   /** Warranty in days (0 = none) — quick-view shows «Гарантія N днів», Р14. */
   warrantyDays?: number
   featured?: boolean
+  /** Seasonal sticker flag (product.seasonalDecor); shown only in an active season. */
+  seasonalDecor?: boolean
   /** Arrival date + manual pin → «Нове» badge (isNew, DEV_CONTEXT §5). */
   receivedAt?: string | null
   pinnedNew?: boolean
@@ -116,6 +120,9 @@ export function ProductCard({
   const touch = useRef<{ x: number; y: number } | null>(null)
   const swiped = useRef(false)
   const fav = useWishlisted(data.id)
+  // Seasonal sticker: its own slot at the top-left corner, beside the badge
+  // (shifted right by the sticker) and the running frame (DEV_CONTEXT §5).
+  const sticker = useStickerSeason(data.seasonalDecor)
 
   const avail = data.availability ?? (data.status === 'sold' ? 'sold' : 'in_stock')
   const sold = avail === 'sold'
@@ -163,6 +170,7 @@ export function ProductCard({
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setKbFocus(false)
       }}
       data-hov={hov || undefined}
+      data-decor={sticker ? '' : undefined}
       className="dls-pc relative box-border flex h-full w-full min-w-0 font-sans"
     >
       {/* backing card (grows in on hover, extends down over the specs panel) */}
@@ -404,6 +412,7 @@ export function ProductCard({
           </dl>
         </div>
       </div>
+      {sticker ? <SeasonSticker season={sticker} on="card" /> : null}
     </article>
   )
 }

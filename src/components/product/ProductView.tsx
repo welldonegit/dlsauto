@@ -339,6 +339,7 @@ export function ProductView({
               slides={slides}
               imageAlt={productImageAlt(product)}
               missingAlt={t.photoMissingAlt}
+              seasonalDecor={!!product.seasonalDecor}
             />
           </div>
 

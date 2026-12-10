@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" width="72" height="64">
+<defs>
+<radialGradient id="pkL" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#FFB25C"></stop><stop offset="0.45" stop-color="#F07A16"></stop><stop offset="1" stop-color="#9C3A05"></stop></radialGradient>
+<radialGradient id="pkM" cx="0.4" cy="0.28" r="0.8"><stop offset="0" stop-color="#FFC27A"></stop><stop offset="0.5" stop-color="#F7871E"></stop><stop offset="1" stop-color="#A84206"></stop></radialGradient>
+<radialGradient id="pkG" cx="0.5" cy="0.6" r="0.6"><stop offset="0" stop-color="#FFF6B0"></stop><stop offset="0.45" stop-color="#FFC234"></stop><stop offset="1" stop-color="#E05A00"></stop></radialGradient>
+<linearGradient id="pkS" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3B2A12"></stop><stop offset="0.5" stop-color="#7A6232"></stop><stop offset="1" stop-color="#2E200C"></stop></linearGradient>
+</defs>
+<ellipse cx="14" cy="40" rx="13" ry="20" fill="url(#pkL)"></ellipse><ellipse cx="58" cy="40" rx="13" ry="20" fill="url(#pkL)"></ellipse><ellipse cx="24" cy="40" rx="14" ry="20" fill="url(#pkM)"></ellipse><ellipse cx="48" cy="40" rx="14" ry="20" fill="url(#pkM)"></ellipse><ellipse cx="36" cy="40" rx="15" ry="20" fill="url(#pkM)"></ellipse>
+<path d="M24 22c-3 10-3 26 0 36M48 22c3 10 3 26 0 36M36 20v40M14 26c-4 8-4 22 0 28M58 26c4 8 4 22 0 28" stroke="#8A3304" stroke-width="1.2" fill="none" opacity="0.55"></path>
+<path d="M30 24c2-1 6-1 8 0" stroke="#FFD9A8" stroke-width="2" stroke-linecap="round" opacity="0.6" fill="none"></path>
+<path d="M33 22c-1-6 0-12 4-16 2-1 4 0 4 2-3 3-4 8-3 14z" fill="url(#pkS)"></path>
+<path d="M38 10c4-3 9-3 12 0-4 0-8 1-11 3z" fill="#4E7A2A"></path>
+<path d="M20 36l8-5 2 8zM52 36l-8-5-2 8z" fill="url(#pkG)" stroke="#5A1F00" stroke-width="0.8"></path>
+<path d="M33 41h6l-3 5z" fill="url(#pkG)" stroke="#5A1F00" stroke-width="0.8"></path>
+<path d="M18 46c5 6 31 6 36 0-1 7-8 11-18 11s-17-4-18-11z m7 3l2 4 3-3z m9 1l2 4 3-4z m9-1l2 3 2-4z" fill="url(#pkG)" fill-rule="evenodd" stroke="#5A1F00" stroke-width="0.8"></path>
+</svg>

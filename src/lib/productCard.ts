@@ -155,6 +155,8 @@ export function toProductCardData(
       return a === 'hidden' ? 'in_stock' : a // hidden never renders as a card
     })(),
     featured: !!p.featured,
+    // Sent only when set (page-data weight); shown only in an active season.
+    ...(p.seasonalDecor ? { seasonalDecor: true } : {}),
     receivedAt: p.receivedAt ?? null,
     pinnedNew: !!p.pinnedNew,
     popular: false, // top by salesCount — enabled in stage 6 (0 for now)

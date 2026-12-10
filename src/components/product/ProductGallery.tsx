@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { productImageSrc } from '@/lib/product-image'
+import { SeasonSticker, useStickerSeason } from '@/components/season/SeasonSticker'
 
 /**
  * Product gallery (DLSProduct). Main 4:3 frame with the "Фото реальної деталі"
@@ -33,12 +34,16 @@ export function ProductGallery({
   slides,
   imageAlt,
   missingAlt,
+  seasonalDecor,
 }: {
   slides: Slide[]
   imageAlt: string
   /** Alt for the placeholder when the product has no photo (dict). */
   missingAlt: string
+  /** product.seasonalDecor — the seasonal sticker over the main photo (export). */
+  seasonalDecor?: boolean
 }) {
+  const sticker = useStickerSeason(seasonalDecor)
   const list = slides.length ? slides : [{ src: '', isVideo: false }]
   const [idx, setIdx] = useState(0)
   const [hover, setHover] = useState(false)
@@ -90,6 +95,14 @@ export function ProductGallery({
   return (
     <div className="dls-pd-gallery">
       <div className="dls-pd-gallery__grid">
+        {/* Seasonal sticker over the main photo's top-left corner (DLSProduct
+            export): a zero-height cell above the frame, so the frame's
+            overflow:hidden does not clip it. */}
+        {sticker ? (
+          <div aria-hidden="true" className="dls-pd-gallery__decor">
+            <SeasonSticker season={sticker} on="page" />
+          </div>
+        ) : null}
         <div
           className="dls-pd-gallery__frame"
           onMouseEnter={() => setHover(true)}

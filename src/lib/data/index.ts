@@ -400,6 +400,7 @@ const CARD_SELECT: Record<string, true> = {
   quantity: true,
   inReserve: true,
   featured: true,
+  seasonalDecor: true,
   receivedAt: true,
   pinnedNew: true,
   createdAt: true,
