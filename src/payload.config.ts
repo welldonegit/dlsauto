@@ -65,6 +65,15 @@ export default buildConfig({
     },
     components: {
       beforeDashboard: ['/payload/components/BeforeDashboard#default'],
+      // «Аналітика» (stage 7): menu item + the page at /admin/analytics.
+      afterNavLinks: ['/payload/components/analytics/AnalyticsNavLink#AnalyticsNavLink'],
+      views: {
+        analytics: {
+          Component: '/payload/components/analytics/AnalyticsView#AnalyticsView',
+          path: '/analytics',
+          meta: { title: 'Аналітика' },
+        },
+      },
     },
   },
   collections: [

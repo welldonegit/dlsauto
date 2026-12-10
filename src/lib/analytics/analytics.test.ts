@@ -185,3 +185,13 @@ describe('rows and output', () => {
     expect(csv).toBe('﻿Назва;Сума\r\n"Фара; ліва ""OEM""";1200\r\n')
   })
 })
+
+describe('access', () => {
+  it('admin and manager only', async () => {
+    const { canSeeAnalytics } = await import('./access')
+    expect(canSeeAnalytics({ role: 'admin' })).toBe(true)
+    expect(canSeeAnalytics({ role: 'manager' })).toBe(true)
+    expect(canSeeAnalytics({ role: 'guest' })).toBe(false)
+    expect(canSeeAnalytics(null)).toBe(false)
+  })
+})
