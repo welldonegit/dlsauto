@@ -16,6 +16,7 @@ import { PartPath } from './PartPath'
 import { ReviewsBlock } from './ReviewsBlock'
 import { StatsBlock } from './StatsBlock'
 import { TeamBlock } from './TeamBlock'
+import { TelegramBlock } from './TelegramBlock'
 import { WhatElseWeDo } from './WhatElseWeDo'
 
 /**
@@ -54,6 +55,7 @@ const REGISTRY: Registry = {
   partPath: PartPath,
   team: TeamBlock,
   whatElseWeDo: WhatElseWeDo,
+  telegram: TelegramBlock,
   reviewsBlock: ReviewsBlock,
   ctaText: CtaText,
   faq: FaqBlock,
