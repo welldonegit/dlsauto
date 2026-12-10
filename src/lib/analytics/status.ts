@@ -61,19 +61,13 @@ export function statusGroup(o: OrderStatusInput): StatusGroup {
 }
 
 /**
- * Site order marker: the checkout always stores an idempotency key (generated
- * by the checkout form). KeyCRM webhooks never create orders (an unknown order
- * is skipped), so the only other way into `orders` is a hand-made record in the
- * admin — it has no key and stays out of the analytics.
+ * Site orders = every record of `orders` (owner 10.12): the checkout and a
+ * hand-made order in the site admin both count. KeyCRM webhooks never create
+ * orders (an unknown order is skipped — `api/webhooks/keycrm/order`), so Prom /
+ * manager orders from KeyCRM never reach this table. No filter is needed.
  */
-export function isSiteOrder(o: { idempotencyKey?: string | null }): boolean {
-  return Boolean(o.idempotencyKey)
-}
 
 const lit = (s: string) => `'${s.replace(/'/g, "''")}'`
-
-/** SQL twin of `isSiteOrder` for the `orders` alias `o`. */
-export const SITE_ORDER_SQL = `o.idempotency_key IS NOT NULL AND o.idempotency_key <> ''`
 
 /** SQL twin of `statusGroup` for the `orders` alias `o`. */
 export const STATUS_GROUP_SQL = [

@@ -6,13 +6,7 @@ import { toCsv } from './csv'
 import { kpis, pctChange, statusRow, top, type GroupTotals } from './metrics'
 import { kyivMidnight, resolvePeriod } from './period'
 import { BASE_CTE, modelLabel, toGroupTotals, toProductRows } from './queries'
-import {
-  isSiteOrder,
-  SITE_ORDER_SQL,
-  STATUS_GROUP_SQL,
-  STATUS_TEXT_GROUP,
-  statusGroup,
-} from './status'
+import { STATUS_GROUP_SQL, STATUS_TEXT_GROUP, statusGroup } from './status'
 
 const synced = (status: string | null) => ({ status, syncStatus: 'synced', keycrmId: '42' })
 
@@ -88,12 +82,12 @@ describe('status groups', () => {
 })
 
 describe('site orders', () => {
-  it('an order not placed on the site is not counted', () => {
-    expect(isSiteOrder({ idempotencyKey: 'a3c1e0b2-uuid' })).toBe(true)
-    expect(isSiteOrder({ idempotencyKey: null })).toBe(false)
-    expect(isSiteOrder({ idempotencyKey: '' })).toBe(false)
-    // every query is built on the site-only base
-    expect(BASE_CTE).toContain(SITE_ORDER_SQL)
+  it('every order of the site counts — checkout or made in the admin (owner 10.12)', () => {
+    // no filter on the order's origin: only the period bounds the base set
+    expect(BASE_CTE).not.toMatch(/idempotency_key/)
+    expect(BASE_CTE).toMatch(/WHERE o\.created_at >= \$1 AND o\.created_at < \$2\n/)
+    // an admin-made order without status and not sent to KeyCRM is «оформлено»
+    expect(statusGroup({ status: null, syncStatus: 'pending', keycrmId: null })).toBe('placed')
   })
 })
 

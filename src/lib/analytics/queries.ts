@@ -8,7 +8,7 @@ import {
   type StatusRow,
 } from './metrics'
 import type { Period } from './period'
-import { SITE_ORDER_SQL, STATUS_GROUP_SQL, type StatusGroup } from './status'
+import { STATUS_GROUP_SQL, type StatusGroup } from './status'
 
 /**
  * Aggregate SQL of the «Аналітика» page (stage 7). Everything is summed in
@@ -22,12 +22,12 @@ export type Queryable = {
   query: (sql: string, params?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>
 }
 
-/** Site orders of [$1, $2) with their status group, and their lines. */
+/** Orders of [$1, $2) (all are site orders) with their status group, and their lines. */
 export const BASE_CTE = `
 WITH o AS (
   SELECT o.id, ${STATUS_GROUP_SQL} AS grp
   FROM orders o
-  WHERE ${SITE_ORDER_SQL} AND o.created_at >= $1 AND o.created_at < $2
+  WHERE o.created_at >= $1 AND o.created_at < $2
 ),
 l AS (
   SELECT o.id AS order_id, o.grp, i.product_id,
