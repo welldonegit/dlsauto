@@ -36,6 +36,7 @@ import * as migration_20261208_190000_shipping_cache_drop_old_keys from './20261
 import * as migration_20261208_204959_vacancies from './20261208_204959_vacancies';
 import * as migration_20261208_210000_shipping_cache_drop_cities2 from './20261208_210000_shipping_cache_drop_cities2';
 import * as migration_20261208_220000_shipping_cache_drop_wh2 from './20261208_220000_shipping_cache_drop_wh2';
+import * as migration_20261210_180352_telegram_block from './20261210_180352_telegram_block';
 
 export const migrations = [
   {
@@ -226,6 +227,11 @@ export const migrations = [
   {
     up: migration_20261208_220000_shipping_cache_drop_wh2.up,
     down: migration_20261208_220000_shipping_cache_drop_wh2.down,
-    name: '20261208_220000_shipping_cache_drop_wh2'
+    name: '20261208_220000_shipping_cache_drop_wh2',
+  },
+  {
+    up: migration_20261210_180352_telegram_block.up,
+    down: migration_20261210_180352_telegram_block.down,
+    name: '20261210_180352_telegram_block'
   },
 ];

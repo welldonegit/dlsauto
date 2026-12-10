@@ -887,6 +887,25 @@ export interface Page {
             blockType: 'whatElseWeDo';
           }
         | {
+            /**
+             * Посилання на канал — у «Налаштуваннях» → Месенджери → Telegram. Порожнє або «#» — блок не показується.
+             */
+            heading?: string | null;
+            text?: string | null;
+            buttonLabel?: string | null;
+            items?:
+              | {
+                  icon?: ('service' | 'parts' | 'buyout') | null;
+                  title?: string | null;
+                  text?: string | null;
+                  id?: string | null;
+                }[]
+              | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'telegram';
+          }
+        | {
             eyebrow?: string | null;
             heading?: string | null;
             text?: string | null;
@@ -1824,6 +1843,23 @@ export interface PagesSelect<T extends boolean = true> {
                     image?: T;
                     link?: T;
                     openDialog?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        telegram?:
+          | T
+          | {
+              heading?: T;
+              text?: T;
+              buttonLabel?: T;
+              items?:
+                | T
+                | {
+                    icon?: T;
+                    title?: T;
+                    text?: T;
                     id?: T;
                   };
               id?: T;

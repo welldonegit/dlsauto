@@ -395,6 +395,87 @@ export const whatElseWeDoBlock: Block = {
   ],
 }
 
+// «DLSAuto у Telegram» (STAGE_TELEGRAM_BLOCK, owner 10.12): defaults are the
+// export's texts, so a block added in the admin is filled at once. They are
+// written for uk only — ru stays empty and falls back to uk, so a later uk edit
+// is not shadowed by a stale ru copy. The channel link is `settings.messengers.
+// telegram`, not a block field; no link → the block is not rendered.
+const TELEGRAM_DEFAULTS = {
+  heading: 'DLSAuto у\u00a0Telegram',
+  text: 'Реальні ремонти, авто на розбір, запчастини в наявності та викуп автомобілів. Усе про нашу роботу в одному каналі.',
+  buttonLabel: 'Підписатися на Telegram',
+  items: [
+    { icon: 'service', title: 'Автосервіс', text: 'Ремонти, діагностика та наші роботи' },
+    {
+      icon: 'parts',
+      title: 'Авторозбірка',
+      text: 'Запчастини, нові надходження та авто на розбір',
+    },
+    { icon: 'buyout', title: 'Автовикуп', text: 'Викуп автомобілів та актуальні пропозиції' },
+  ],
+} as const
+const ukDefault =
+  <T>(value: T) =>
+  ({ locale }: { locale?: string }) =>
+    locale === 'ru' ? undefined : value
+
+export const telegramBlock: Block = {
+  slug: 'telegram',
+  labels: { singular: 'DLSAuto у Telegram', plural: 'DLSAuto у Telegram' },
+  fields: [
+    {
+      name: 'heading',
+      type: 'text',
+      localized: true,
+      label: 'Заголовок',
+      defaultValue: ukDefault(TELEGRAM_DEFAULTS.heading),
+      admin: {
+        description:
+          'Посилання на канал — у «Налаштуваннях» → Месенджери → Telegram. Порожнє або «#» — блок не показується.',
+      },
+    },
+    {
+      name: 'text',
+      type: 'textarea',
+      localized: true,
+      label: 'Текст',
+      defaultValue: ukDefault(TELEGRAM_DEFAULTS.text),
+    },
+    {
+      name: 'buttonLabel',
+      type: 'text',
+      localized: true,
+      label: 'Напис на кнопці',
+      defaultValue: ukDefault(TELEGRAM_DEFAULTS.buttonLabel),
+    },
+    {
+      name: 'items',
+      type: 'array',
+      label: 'Напрями',
+      maxRows: 3,
+      defaultValue: ({ locale }: { locale?: string }) =>
+        TELEGRAM_DEFAULTS.items.map((i) =>
+          locale === 'ru' ? { icon: i.icon } : { icon: i.icon, title: i.title, text: i.text },
+        ),
+      fields: [
+        {
+          name: 'icon',
+          type: 'select',
+          label: 'Іконка',
+          defaultValue: 'service',
+          options: [
+            { label: 'Ключ (автосервіс)', value: 'service' },
+            { label: 'Шестерня (авторозбірка)', value: 'parts' },
+            { label: 'Авто (автовикуп)', value: 'buyout' },
+          ],
+        },
+        text('title', 'Назва'),
+        area('text', 'Опис'),
+      ],
+    },
+  ],
+}
+
 export const aboutHeroBlock: Block = {
   slug: 'aboutHero',
   labels: { singular: 'Перший екран «Про компанію»', plural: 'Перші екрани «Про компанію»' },
@@ -490,6 +571,7 @@ export const pageBlocks: Block[] = [
   reviewsBlock,
   benefitsBlock,
   whatElseWeDoBlock,
+  telegramBlock,
   aboutHeroBlock,
   partPathBlock,
   teamBlock,

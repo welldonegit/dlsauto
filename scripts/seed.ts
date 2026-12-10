@@ -717,6 +717,23 @@ async function run(): Promise<void> {
         },
       ],
     },
+    // «DLSAuto у Telegram» (owner 10.12) — right after «Що ще ми робимо»; texts
+    // from the export (`telegram-block/`), link from settings.messengers.telegram.
+    {
+      blockType: 'telegram',
+      heading: 'DLSAuto у\u00a0Telegram',
+      text: 'Реальні ремонти, авто на розбір, запчастини в наявності та викуп автомобілів. Усе про нашу роботу в одному каналі.',
+      buttonLabel: 'Підписатися на Telegram',
+      items: [
+        { icon: 'service', title: 'Автосервіс', text: 'Ремонти, діагностика та наші роботи' },
+        {
+          icon: 'parts',
+          title: 'Авторозбірка',
+          text: 'Запчастини, нові надходження та авто на розбір',
+        },
+        { icon: 'buyout', title: 'Автовикуп', text: 'Викуп автомобілів та актуальні пропозиції' },
+      ],
+    },
     {
       blockType: 'pickupsParts',
       heading: 'Запчастини на пікапи',
