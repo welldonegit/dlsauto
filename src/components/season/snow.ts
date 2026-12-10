@@ -3,9 +3,10 @@
  * (`.dls-snow`: pointer-events none, under the sticky header, drawers and
  * dialogs). Sparse fine particles of different size and opacity, slow fall with
  * a gentle sideways sway; the smaller and fainter a flake, the slower it falls —
- * that gives the depth. Each flake is a white core with a faint cool-grey rim
- * (both colours are tokens), so it reads on dark and on light sections alike.
- * Plain filled circles — no blur, no filters.
+ * that gives the depth. One grey-blue shade, `--color-neutral-400` (cool
+ * neutral scale, owner 10.12: not pure white) — it reads on light sections and
+ * on dark ones (hero, dark cards) alike. Plain filled circles — no blur, no
+ * filters.
  *
  * Loaded on demand by SeasonEffects (only in the new-year season, after the
  * page load, never under prefers-reduced-motion). Half the flakes below 768px.
@@ -53,8 +54,7 @@ export function startSnow(): () => void {
   }
 
   const css = getComputedStyle(document.documentElement)
-  const core = css.getPropertyValue('--color-neutral-white').trim()
-  const rim = css.getPropertyValue('--color-neutral-400').trim()
+  const color = css.getPropertyValue('--color-neutral-400').trim()
   const mobile = window.matchMedia(MOBILE)
 
   let w = 0
@@ -71,6 +71,7 @@ export function startSnow(): () => void {
     canvas.width = Math.round(w * dpr)
     canvas.height = Math.round(h * dpr)
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.fillStyle = color // a canvas resize resets the context state
     const count = mobile.matches ? COUNT_MOBILE : COUNT_DESKTOP
     if (flakes.length > count) flakes = flakes.slice(0, count)
     while (flakes.length < count) flakes.push(makeFlake(w, h, true))
@@ -90,13 +91,7 @@ export function startSnow(): () => void {
         continue
       }
       const x = f.x + Math.sin(t * f.freq * Math.PI * 2 + f.phase) * f.sway
-      ctx.globalAlpha = f.a * 0.35
-      ctx.fillStyle = rim
-      ctx.beginPath()
-      ctx.arc(x, f.y, f.r + 0.75, 0, Math.PI * 2)
-      ctx.fill()
       ctx.globalAlpha = f.a
-      ctx.fillStyle = core
       ctx.beginPath()
       ctx.arc(x, f.y, f.r, 0, Math.PI * 2)
       ctx.fill()
