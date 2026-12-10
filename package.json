@@ -49,6 +49,7 @@
     "resync:slug": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/resync-slug.ts",
     "fix:no-photo": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/publish-no-photo.ts",
     "keycrm:link-ids": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/keycrm-link-ids.ts",
+    "telegram:test": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/telegram-test.ts",
     "worker": "cross-env NODE_OPTIONS=--no-deprecation tsx src/worker/index.ts",
     "worker:dev": "cross-env NODE_OPTIONS=--no-deprecation tsx watch src/worker/index.ts",
     "prepare": "node -e \"process.exit(process.env.HUSKY==='0'||process.env.CI||process.env.NODE_ENV==='production'?0:1)\" || husky"
