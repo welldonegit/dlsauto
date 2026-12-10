@@ -1,3 +1,4 @@
+import { sql } from '@payloadcms/db-postgres'
 import type { Where } from 'payload'
 
 import type { Locale } from '@/i18n/config'
@@ -100,14 +101,57 @@ export const getBrands = cachedRead(
   { tags: [TAG.brands] },
 )
 
-/** Count of in-stock products, used for the "N деталей" labels. */
-async function countInStock(field: 'model' | 'category', id: number): Promise<number> {
-  const payload = await getPayloadClient()
-  const res = await payload.count({
-    collection: 'products',
-    where: { and: [{ [field]: { equals: id } }, ...IN_STOCK_WHERE] },
-  })
-  return res.totalDocs
+/** In-stock part counts per model id and per category id (the "N деталей" labels). */
+export type InStockCounts = { byModel: Record<number, number>; byCategory: Record<number, number> }
+
+/**
+ * Every in-stock count the menus and model/category lists need, from ONE
+ * grouped SQL query. It replaced one `count` query per model and per category —
+ * 46 queries on every cold page via the mega-menu (STAGE_COLD_CACHE_21). A
+ * `payload.find` of all ~1100 in-stock rows was measured slower (0.2–0.35 s of
+ * per-document work) than those 46 counts, hence plain SQL here.
+ *
+ * The WHERE is `IN_STOCK_WHERE` written in SQL (`status = in_stock` AND
+ * `quantity > 0`, DEV_CONTEXT §5 Р39); `inStockCounts.test.ts` fails if
+ * `IN_STOCK_WHERE` changes, pointing here. Counts by the main `model` (not
+ * `alsoFits`) and `category`, as before.
+ */
+export const getInStockCounts = cachedRead(
+  async (): Promise<InStockCounts> => {
+    const payload = await getPayloadClient()
+    const db = (
+      payload.db as unknown as {
+        drizzle: { execute: (q: unknown) => Promise<{ rows: Record<string, unknown>[] }> }
+      }
+    ).drizzle
+    const { rows } = await db.execute(sql`
+      SELECT model_id, category_id, count(*)::int AS n
+      FROM products
+      WHERE status = 'in_stock' AND quantity > 0
+      GROUP BY model_id, category_id`)
+    return tallyGroupedCounts(
+      rows.map((r) => ({
+        model: r.model_id == null ? null : Number(r.model_id),
+        category: r.category_id == null ? null : Number(r.category_id),
+        n: Number(r.n),
+      })),
+    )
+  },
+  ['in-stock-counts'],
+  { tags: [TAG.products] },
+)
+
+/** Fold (model, category, n) groups into per-model and per-category counts. */
+export function tallyGroupedCounts(
+  groups: { model: number | null; category: number | null; n: number }[],
+): InStockCounts {
+  const byModel: Record<number, number> = {}
+  const byCategory: Record<number, number> = {}
+  for (const g of groups) {
+    if (g.model != null) byModel[g.model] = (byModel[g.model] ?? 0) + g.n
+    if (g.category != null) byCategory[g.category] = (byCategory[g.category] ?? 0) + g.n
+  }
+  return { byModel, byCategory }
 }
 
 export type ModelWithCount = Model & { partsCount: number }
@@ -122,9 +166,8 @@ export const getModelsByBrand = cachedRead(
       limit: 100,
       depth: 1,
     })
-    return Promise.all(
-      res.docs.map(async (m) => ({ ...m, partsCount: await countInStock('model', m.id) })),
-    )
+    const counts = await getInStockCounts()
+    return res.docs.map((m) => ({ ...m, partsCount: counts.byModel[m.id] ?? 0 }))
   },
   ['models-by-brand'],
   { tags: [TAG.models, TAG.products] },
@@ -171,9 +214,8 @@ export const getCategoryTree = cachedRead(
       depth: 1,
       sort: '_order', // orderable collection → insertion order = client's Р51 site order (seed)
     })
-    return Promise.all(
-      res.docs.map(async (c) => ({ ...c, partsCount: await countInStock('category', c.id) })),
-    )
+    const counts = await getInStockCounts()
+    return res.docs.map((c) => ({ ...c, partsCount: counts.byCategory[c.id] ?? 0 }))
   },
   ['categories'],
   { tags: [TAG.categories, TAG.products] },
@@ -1203,12 +1245,39 @@ export type MegaMenuData = { brands: MegaMenuBrand[]; categories: MegaMenuCatego
 export const getMegaMenu = cachedRead(
   async (locale: Locale = 'uk'): Promise<MegaMenuData> => {
     const prefix = locale === 'uk' ? '' : '/ru'
-    const brandsRaw = await getBrands()
+    // One models query for all brands + the shared in-stock counts (was one
+    // getModelsByBrand per brand, each with a count per model — STAGE_COLD_CACHE_21).
+    // Same set and order as getModelsByBrand: published, default (`_order`) sort.
+    const payload = await getPayloadClient()
+    const [brandsRaw, allModels, counts] = await Promise.all([
+      getBrands(),
+      payload.find({
+        collection: 'models',
+        locale,
+        where: { published: { equals: true } },
+        limit: 1000,
+        depth: 0,
+      }),
+      getInStockCounts(),
+    ])
+    const modelsByBrand = new Map<number, Model[]>()
+    for (const m of allModels.docs) {
+      const bId = relId(m.brand as number | { id: number } | null)
+      if (bId == null) continue
+      const list = modelsByBrand.get(bId) ?? []
+      list.push(m)
+      modelsByBrand.set(bId, list)
+    }
 
     const brands: MegaMenuBrand[] = await Promise.all(
       brandsRaw.map(async (b) => {
         const slug = b.slug ?? ''
-        const modelsFull = slug ? await getModelsByBrand(slug, locale) : []
+        const modelsFull: ModelWithCount[] = slug
+          ? (modelsByBrand.get(b.id) ?? []).map((m) => ({
+              ...m,
+              partsCount: counts.byModel[m.id] ?? 0,
+            }))
+          : []
         const models: MegaMenuModel[] = modelsFull
           .filter((m) => m.slug)
           .map((m) => {

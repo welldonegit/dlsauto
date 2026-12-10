@@ -1,0 +1,42 @@
+diff --git a/src/lib/data/cache.ts b/src/lib/data/cache.ts
+index 3f1f437..818d381 100644
+--- a/src/lib/data/cache.ts
++++ b/src/lib/data/cache.ts
+@@ -28,7 +28,7 @@ export function cachedRead<A extends unknown[], R>(
+   options: { tags: string[] },
+   defaults: readonly unknown[] = [],
+ ): (...args: A) => Promise<R> {
+-  const cached = unstable_cache(fn, keyParts, options)
++  const cached = unstable_cache(READ_TIMING ? timed(fn, keyParts) : fn, keyParts, options)
+   const perRender = cache(() => new Map<string, Promise<R>>())
+   return (...args: A) => {
+     const canon = canonicalArgs(args, defaults) as A
+@@ -43,6 +43,28 @@ export function cachedRead<A extends unknown[], R>(
+   }
+ }
+ 
++/**
++ * Diagnostics (STAGE_COLD_CACHE_21): with `DLS_READ_TIMING=1` every cache MISS
++ * (the read really goes to the DB) prints one line `[read] <key> <args> <ms>`.
++ * Off by default — the wrapper is not even installed, cache keys stay the same.
++ */
++const READ_TIMING = process.env.DLS_READ_TIMING === '1'
++
++function timed<A extends unknown[], R>(
++  fn: (...args: A) => Promise<R>,
++  keyParts: string[],
++): (...args: A) => Promise<R> {
++  return async (...args: A) => {
++    const t0 = performance.now()
++    try {
++      return await fn(...args)
++    } finally {
++      const ms = Math.round(performance.now() - t0)
++      console.log(`[read] ${keyParts.join('/')} ${JSON.stringify(args).slice(0, 160)} ${ms}ms`)
++    }
++  }
++}
++
+ /** Fill omitted (`undefined`) positional args with the read's defaults. */
+ export function canonicalArgs(args: readonly unknown[], defaults: readonly unknown[]): unknown[] {
+   const n = Math.max(args.length, defaults.length)
