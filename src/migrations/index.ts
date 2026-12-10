@@ -38,6 +38,7 @@ import * as migration_20261208_210000_shipping_cache_drop_cities2 from './202612
 import * as migration_20261208_220000_shipping_cache_drop_wh2 from './20261208_220000_shipping_cache_drop_wh2';
 import * as migration_20261210_180352_telegram_block from './20261210_180352_telegram_block';
 import * as migration_20261210_202837_lead_photos from './20261210_202837_lead_photos';
+import * as migration_20261210_205247_review_phone from './20261210_205247_review_phone';
 
 export const migrations = [
   {
@@ -238,6 +239,11 @@ export const migrations = [
   {
     up: migration_20261210_202837_lead_photos.up,
     down: migration_20261210_202837_lead_photos.down,
-    name: '20261210_202837_lead_photos'
+    name: '20261210_202837_lead_photos',
+  },
+  {
+    up: migration_20261210_205247_review_phone.up,
+    down: migration_20261210_205247_review_phone.down,
+    name: '20261210_205247_review_phone'
   },
 ];

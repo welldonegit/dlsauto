@@ -1,17 +1,21 @@
 import type { CollectionConfig } from 'payload'
 
-import { anyone, isAdmin, isAdminOrManager } from '../access'
+import { isAdmin, isAdminOrManager, isAdminOrManagerField } from '../access'
 
 /**
  * Reviews (DEV_CONTEXT §4): author, rating 1–5, text, photo (opt), product
  * (opt), published (moderation). The average is computed over published reviews
- * in the data layer. Submitted publicly; moderated by staff.
+ * in the data layer. Submitted from the site through the `submitReview` server
+ * action (STAGE_FORMS_24B: validation, bot trap, repeat, rate limit) as
+ * unpublished; moderated by staff. REST create is staff-only, as for leads.
+ * `phone` — optional, staff-only (field access; the data layer strips it too).
  */
 export const Reviews: CollectionConfig = {
   slug: 'reviews',
   labels: { singular: 'Відгук', plural: 'Відгуки' },
   access: {
-    create: anyone,
+    // Public reviews go only through `submitReview` (always unpublished).
+    create: isAdminOrManager,
     read: ({ req: { user } }) => (user ? true : { published: { equals: true } }),
     update: isAdminOrManager,
     delete: isAdmin,
@@ -51,6 +55,15 @@ export const Reviews: CollectionConfig = {
       type: 'relationship',
       relationTo: 'products',
       label: 'Товар (необовʼязково)',
+    },
+    {
+      // Author's phone from the site form (optional). Never published: REST/GraphQL
+      // hide it from guests (field access), the data layer drops it for pages.
+      name: 'phone',
+      type: 'text',
+      label: 'Телефон автора (не публікується)',
+      access: { read: isAdminOrManagerField },
+      admin: { position: 'sidebar' },
     },
     {
       name: 'published',

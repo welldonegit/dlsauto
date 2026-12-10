@@ -1164,6 +1164,13 @@ export const getSitemapModels = cachedRead(
 // -------------------------------------------------------------- reviews
 export type ReviewsResult = { reviews: Review[]; average: number; count: number }
 
+/** Pages never get the author's phone (STAGE_FORMS_24B) — the Local API ignores field access. */
+const publicReview = (r: Review): Review => {
+  const out = { ...r }
+  delete out.phone
+  return out
+}
+
 /** Published reviews (newest first) plus the average rating over all published. */
 export const getReviews = cachedRead(
   async (limit: number = 8): Promise<ReviewsResult> => {
@@ -1189,7 +1196,7 @@ export const getReviews = cachedRead(
           ).docs
     const count = all.length
     const average = count ? all.reduce((s, r) => s + (r.rating ?? 0), 0) / count : 0
-    return { reviews: res.docs, average, count }
+    return { reviews: res.docs.map(publicReview), average, count }
   },
   ['reviews'],
   { tags: [TAG.reviews] },
@@ -1217,7 +1224,7 @@ export const getReviewsForProduct = cachedRead(
         : (await payload.find({ collection: 'reviews', where, limit: 1000, depth: 0 })).docs
     const count = all.length
     const average = count ? all.reduce((s, r) => s + (r.rating ?? 0), 0) / count : 0
-    return { reviews: res.docs, average, count }
+    return { reviews: res.docs.map(publicReview), average, count }
   },
   ['reviews-for-product'],
   { tags: [TAG.reviews] },

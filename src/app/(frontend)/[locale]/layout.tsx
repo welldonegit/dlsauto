@@ -7,6 +7,7 @@ import { CartHost } from '@/components/cart/CartHost'
 import { CallbackHost } from '@/components/CallbackHost'
 import { ServiceDialogHost } from '@/components/ServiceDialogHost'
 import { QuickViewHost } from '@/components/QuickViewHost'
+import { ReviewDialogHost } from '@/components/ReviewDialogHost'
 import { SeasonProvider } from '@/components/season/SeasonProvider'
 import { ToastHost } from '@/components/ui/ToastHost'
 import { UtmCapture } from '@/components/UtmCapture'
@@ -106,6 +107,10 @@ export default async function LocaleLayout({
           locale={locale as Locale}
           policyHref={`${locale === 'uk' ? '' : '/ru'}/policy`}
           hours={hours}
+        />
+        <ReviewDialogHost
+          locale={locale as Locale}
+          policyHref={`${locale === 'uk' ? '' : '/ru'}/policy`}
         />
         <CartHost minOrder={settings.minOrder ?? 500} locale={locale as Locale} dict={dict.cart} />
         <UtmCapture />

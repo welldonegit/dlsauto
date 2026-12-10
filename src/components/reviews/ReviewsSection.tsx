@@ -6,13 +6,19 @@ import type { Media, Review } from '@/payload-types'
 
 import { ReviewPhoto } from '@/components/blocks/ReviewPhoto'
 
+import { ReviewButton } from './ReviewButton'
+
 /**
  * "Відгуки покупців" (DLSReviews export) — the shared presentational section used
  * both on the home page (`ReviewsBlock`, all site reviews) and on the product
  * page (`ProductReviews`, this product's reviews). Published reviews with the
  * computed average and a photo thumbnail (→ lightbox) on reviews that carry one.
- * The two actions below are presentational until the submission flow lands.
- * Server component; the photo thumbnail is an interactive client child.
+ * «Залишити відгук» opens the review dialog (STAGE_FORMS_24B; on the product
+ * page the review is tied to the product). With no published reviews the
+ * section is hidden — except on the product page (`emptyWithButton`, owner
+ * 10.12): there it keeps the heading and the «Залишити відгук» button, without
+ * the average and the list, so a product can get its first review.
+ * Server component; the photo thumbnail and the button are client children.
  */
 
 function formatDate(iso: string): string {
@@ -36,14 +42,35 @@ export function ReviewsSection({
   average,
   count,
   ariaLabel,
+  productId,
+  emptyWithButton = false,
 }: {
   heading?: string
   reviews: Review[]
   average: number
   count: number
   ariaLabel?: string
+  /** Product page: the review dialog ties the review to this product. */
+  productId?: number
+  /** Product page: no reviews → heading + «Залишити відгук» only (owner 10.12). */
+  emptyWithButton?: boolean
 }) {
-  if (!reviews.length) return null
+  if (!reviews.length) {
+    if (!emptyWithButton) return null
+    return (
+      <Section aria-label={ariaLabel ?? heading}>
+        <Container>
+          <SectionHeading>{heading}</SectionHeading>
+          <div
+            className="flex flex-wrap items-center justify-center"
+            style={{ marginTop: 'var(--space-48)', gap: 'var(--space-12)' }}
+          >
+            <ReviewButton productId={productId}>Залишити відгук</ReviewButton>
+          </div>
+        </Container>
+      </Section>
+    )
+  }
   const avgLabel = average.toFixed(1).replace('.', ',')
 
   return (
@@ -158,14 +185,12 @@ export function ReviewsSection({
           })}
         </div>
 
-        {/* actions — presentational until the review-submission flow lands */}
+        {/* actions: «Залишити відгук» → the review dialog; «Усі відгуки» — no page yet */}
         <div
           className="flex flex-wrap items-center justify-center"
           style={{ marginTop: 'var(--space-48)', gap: 'var(--space-12)' }}
         >
-          <Button variant="primary" href="/contacts">
-            Залишити відгук
-          </Button>
+          <ReviewButton productId={productId}>Залишити відгук</ReviewButton>
           <Button variant="secondary" href="#">
             Усі відгуки
           </Button>

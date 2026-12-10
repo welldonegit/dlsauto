@@ -5601,3 +5601,28 @@
     transform: rotate(-12deg);
   }
 }
+
+/* Star rating picker (src/components/ui/StarRatingInput.tsx, STAGE_FORMS_24B):
+ * keyboard focus ring on the focused star, a small lift on hover (transform
+ * only; none under prefers-reduced-motion). */
+@layer components {
+  .dls-rate__star {
+    display: block;
+    border-radius: var(--radius-sm);
+    transition: transform var(--duration-150) var(--ease-brand);
+  }
+  .dls-rate__star:hover {
+    transform: scale(1.1);
+  }
+  .dls-rate__star:has(input:focus-visible) {
+    outline: var(--border-thick) solid var(--color-neutral-900);
+    outline-offset: var(--space-2);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dls-rate__star,
+    .dls-rate__star:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+}

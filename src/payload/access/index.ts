@@ -14,6 +14,10 @@ export const isAdminField: FieldAccess = ({ req: { user } }) => user?.role === '
 export const isAdminOrManager: Access = ({ req: { user } }) =>
   Boolean(user && (user.role === 'admin' || user.role === 'manager'))
 
+/** Field-level staff check — e.g. a review author's phone (never public). */
+export const isAdminOrManagerField: FieldAccess = ({ req: { user } }) =>
+  Boolean(user && (user.role === 'admin' || user.role === 'manager'))
+
 export const isAuthenticated: Access = ({ req: { user } }) => Boolean(user)
 
 /** Public — anyone may read. */

@@ -1034,6 +1034,7 @@ export interface Review {
    */
   photo?: (number | null) | Media;
   product?: (number | null) | Product;
+  phone?: string | null;
   published?: boolean | null;
   updatedAt: string;
   createdAt: string;
@@ -1995,6 +1996,7 @@ export interface ReviewsSelect<T extends boolean = true> {
   text?: T;
   photo?: T;
   product?: T;
+  phone?: T;
   published?: T;
   updatedAt?: T;
   createdAt?: T;

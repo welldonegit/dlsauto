@@ -300,4 +300,50 @@ export async function sendLeadNotification(
   )
 }
 
-export const __test = { buildText, buildSubject, buildNotifyText, buildLeadText }
+/** A review from the site, waiting for moderation (STAGE_FORMS_24B). */
+export type ReviewNotifyData = {
+  /** Recipient — settings.notifyEmail; empty → log only. */
+  to: string
+  id: number | string
+  author: string
+  rating: number
+  text: string
+  phone?: string
+  product?: { name: string; sku: string; url: string }
+  pageUrl?: string
+  adminUrl: string
+}
+
+function buildReviewText(d: ReviewNotifyData, redact = false): string {
+  return [
+    'Новий відгук на модерації (не опубліковано)',
+    '',
+    `Імʼя: ${redact ? HIDDEN : d.author}`,
+    `Оцінка: ${d.rating} з 5`,
+    d.phone ? `Телефон (не публікується): ${redact ? HIDDEN : d.phone}` : '',
+    `Текст:\n${redact ? HIDDEN : d.text}`,
+    d.product ? `Товар: ${d.product.name} (арт. ${d.product.sku}) — ${d.product.url}` : '',
+    d.pageUrl ? `Сторінка: ${d.pageUrl}` : '',
+    `Відгук в адмінці (поставте «Опубліковано», щоб показати): ${d.adminUrl}`,
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+export async function sendReviewNotification(
+  d: ReviewNotifyData,
+  opts: { fetchImpl?: FetchLike } = {},
+): Promise<SendResult> {
+  return deliver(
+    {
+      to: d.to,
+      subject: `DLSAuto — новий відгук (${d.rating}/5) на модерації`,
+      text: buildReviewText(d),
+      logText: buildReviewText(d, true),
+      tag: `review ${d.id} notify`,
+    },
+    opts.fetchImpl,
+  )
+}
+
+export const __test = { buildText, buildSubject, buildNotifyText, buildLeadText, buildReviewText }

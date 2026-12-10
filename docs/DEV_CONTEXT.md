@@ -153,7 +153,7 @@
 
 **banners** — полоса над шапкой: text (uk/ru), link (опц.), variant (из набора системы: dark / light / primary-tint), season (`any` | конкретный сезон), dateFrom, dateTo, dismissible, published. Порядок — через `orderable` (`_order`), ADR 007. Показывается первый подходящий по сезону и датам; закрытие запоминается в localStorage по id баннера.
 
-**reviews** — author, rating 1–5, text, photo (опц., одно изображение детали из отзыва), product (опц.), published (модерация), createdAt. Средняя считается по published.
+**reviews** — author, rating 1–5, text, photo (опц., одно изображение детали из отзыва), product (опц.), phone (опц., с 10.12, STAGE_FORMS_24B — телефон автора из формы сайта; **не публикуется**: чтение поля — только admin/manager, слой данных его вырезает; миграция `20261210_205247_review_phone`), published (модерация), createdAt. Средняя считается по published. Создание через REST — только персонал; с сайта — серверное действие `submitReview` (§5 «Отзывы с сайта»), всегда `published = false`.
 
 **search-synonyms** (Р15, §7, этап 4) — term (слово в запросе), replacement (на что заменить), published (default true). Плоский словарь админки «слово → замена», применяется к запросу **до** разбора и поиска: навара→Navara, гур→насос ГПК, приборка→панель приладів. Не локализуется (маппинг сырых токенов запроса). Стартовое наполнение — только эти три примера; остальное — из Prom `Пошукові_запити` при импорте. Доступ `publishedOrStaff`, без `orderable`.
 
