@@ -431,7 +431,7 @@ export const telegramBlock: Block = {
       defaultValue: ukDefault(TELEGRAM_DEFAULTS.heading),
       admin: {
         description:
-          'Посилання на канал — у «Налаштуваннях» → Месенджери → Telegram. Порожнє або «#» — блок не показується.',
+          'Посилання на канал — «Налаштування» → «Контакти» → «Месенджери» → Telegram. Порожнє або «#» — блок не показується.',
       },
     },
     {
