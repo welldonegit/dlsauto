@@ -6,6 +6,8 @@ import {
   MonopayRateLimitedError,
 } from '@/integrations/monopay'
 import { getSettings } from '@/lib/data'
+import { stockTags } from '@/lib/keycrm/db'
+import { revalidateFromWorker } from '@/lib/keycrm/revalidate'
 import { expireUnpaidOrder } from '@/lib/order-cancel'
 import { applyMonopayEvent } from '@/lib/order-payment'
 import { getPayloadClient } from '@/lib/payload'
@@ -19,11 +21,15 @@ import { isInvoiceExpired, isSafetyCheckDue } from '@/lib/rules/monopay-schedule
  *  - an invoice with no webhook for >10 min → at most three status reads from
  *    monobank (~10 / 30 min / before expiry), the attempt schedule in
  *    `monopay-schedule.ts`; a 429 is skipped (never retried) but still counts.
+ * Released reserves make parts buyable again: the worker has no Next cache of
+ * its own, so once per run with at least one release it asks the web process to
+ * drop the products cache (`revalidateFromWorker`, like the KeyCRM jobs).
  * Deps are injectable for completeness; the worker passes none.
  */
 export type ReconcileDeps = {
   now?: number
   getInvoiceStatus?: typeof realGetInvoiceStatus
+  revalidate?: (tags: string[]) => Promise<void>
 }
 
 export async function runMonopayReconcile(deps: ReconcileDeps = {}): Promise<{
@@ -34,6 +40,7 @@ export async function runMonopayReconcile(deps: ReconcileDeps = {}): Promise<{
   const payload = await getPayloadClient()
   const now = deps.now ?? Date.now()
   const getInvoiceStatus = deps.getInvoiceStatus ?? realGetInvoiceStatus
+  const revalidate = deps.revalidate ?? revalidateFromWorker
 
   const res = await payload
     .find({
@@ -58,6 +65,7 @@ export async function runMonopayReconcile(deps: ReconcileDeps = {}): Promise<{
 
   let checked = 0
   let expired = 0
+  let released = 0
 
   for (const order of orders) {
     const p = (order.payment ?? {}) as {
@@ -75,6 +83,7 @@ export async function runMonopayReconcile(deps: ReconcileDeps = {}): Promise<{
     // Expiry — no bank call (unless the last known status is «success»).
     if (isInvoiceExpired(now, validUntil) && p.monopayStatus !== 'success') {
       const r = await expireUnpaidOrder(payload, order).catch(() => 'already' as const)
+      if (r === 'ok') released += 1 // reserve returned to sale ('kept' leaves stock as is)
       if (r === 'ok' || r === 'kept') {
         expired += 1
         // Р83: for an order already in KeyCRM the manager is told the reserve is
@@ -132,6 +141,9 @@ export async function runMonopayReconcile(deps: ReconcileDeps = {}): Promise<{
       }).catch(() => {})
     }
   }
+
+  // One cache drop per run, only when stock actually changed.
+  if (released) await revalidate(stockTags([])).catch(() => {})
 
   log(
     'monopay',
