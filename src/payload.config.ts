@@ -20,6 +20,7 @@ import { Brands } from './payload/collections/Brands'
 import { Categories } from './payload/collections/Categories'
 import { Donors } from './payload/collections/Donors'
 import { Leads } from './payload/collections/Leads'
+import { LeadPhotos } from './payload/collections/LeadPhotos'
 import { Media } from './payload/collections/Media'
 import { Models } from './payload/collections/Models'
 import { Orders } from './payload/collections/Orders'
@@ -99,6 +100,7 @@ export default buildConfig({
     withRevalidate(Vacancies, TAG.vacancies),
     Orders,
     Leads,
+    LeadPhotos,
     ShippingCache,
     Users,
   ],

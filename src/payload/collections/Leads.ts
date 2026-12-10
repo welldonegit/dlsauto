@@ -49,7 +49,17 @@ export const Leads: CollectionConfig = {
       ],
     },
     { name: 'message', type: 'textarea', label: 'Повідомлення' },
-    { name: 'photo', type: 'upload', relationTo: 'media', label: 'Фото' },
+    {
+      // Up to 3 photos from «Запитати про деталь» — staff-only `lead-photos`,
+      // never public media (STAGE_FORMS_24B).
+      name: 'photo',
+      type: 'upload',
+      relationTo: 'lead-photos',
+      hasMany: true,
+      maxRows: 3,
+      label: 'Фото',
+      admin: { readOnly: true },
+    },
     { name: 'product', type: 'relationship', relationTo: 'products', label: 'Товар' },
     {
       name: 'utm',

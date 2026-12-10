@@ -82,6 +82,7 @@ export interface Config {
     vacancies: Vacancy;
     orders: Order;
     leads: Lead;
+    'lead-photos': LeadPhoto;
     'shipping-cache': ShippingCache;
     users: User;
     'payload-kv': PayloadKv;
@@ -106,6 +107,7 @@ export interface Config {
     vacancies: VacanciesSelect<false> | VacanciesSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
+    'lead-photos': LeadPhotosSelect<false> | LeadPhotosSelect<true>;
     'shipping-cache': ShippingCacheSelect<false> | ShippingCacheSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -1154,7 +1156,7 @@ export interface Lead {
   name?: string | null;
   phone: string;
   message?: string | null;
-  photo?: (number | null) | Media;
+  photo?: (number | LeadPhoto)[] | null;
   product?: (number | null) | Product;
   utm?: {
     source?: string | null;
@@ -1165,6 +1167,26 @@ export interface Lead {
   };
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lead-photos".
+ */
+export interface LeadPhoto {
+  id: number;
+  formToken?: string | null;
+  lead?: (number | null) | Lead;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
 }
 /**
  * Кеш довідників перевізників (міста/відділення). Оновлює система.
@@ -1301,6 +1323,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'leads';
         value: number | Lead;
+      } | null)
+    | ({
+        relationTo: 'lead-photos';
+        value: number | LeadPhoto;
       } | null)
     | ({
         relationTo: 'shipping-cache';
@@ -2091,6 +2117,25 @@ export interface LeadsSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lead-photos_select".
+ */
+export interface LeadPhotosSelect<T extends boolean = true> {
+  formToken?: T;
+  lead?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

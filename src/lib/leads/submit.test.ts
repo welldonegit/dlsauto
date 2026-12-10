@@ -341,3 +341,37 @@ describe('vacancy reply (STAGE_VACANCIES)', () => {
     expect(h.rows).toHaveLength(0)
   })
 })
+
+describe('acceptLead — photos (STAGE_FORMS_24B)', () => {
+  const TOKEN = '3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e'
+
+  it('attaches only the photos the claim lets through, then back-links them', async () => {
+    const attached: [number | string, number[]][] = []
+    const h = harness({
+      claimPhotos: async (ids) => ids.filter((id) => id !== 13),
+      attachPhotos: async (leadId, ids) => {
+        attached.push([leadId, ids])
+      },
+    })
+    const res = await acceptLead(
+      { form: 'contacts', phone: PHONE, what: 'фара', photos: [11, 12, 13], photoToken: TOKEN },
+      h.deps,
+    )
+    expect(res).toEqual({ ok: true })
+    expect(h.rows[0].photo).toEqual([11, 12])
+    expect(attached).toEqual([[1, [11, 12]]])
+  })
+
+  it('photos are refused on other forms, over three, or without a token', async () => {
+    const h = harness({ claimPhotos: async (ids) => ids })
+    const bad = [
+      { form: 'footer', phone: PHONE, photos: [1], photoToken: TOKEN },
+      { form: 'contacts', phone: PHONE, what: 'x', photos: [1, 2, 3, 4], photoToken: TOKEN },
+      { form: 'contacts', phone: PHONE, what: 'x', photos: [1], photoToken: 'nope' },
+    ]
+    for (const input of bad) {
+      expect(await acceptLead(input, h.deps)).toEqual({ ok: false, error: 'invalid' })
+    }
+    expect(h.rows).toHaveLength(0)
+  })
+})

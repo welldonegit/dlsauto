@@ -256,6 +256,8 @@ export type LeadNotifyData = {
   /** Absolute URL of the page the form was sent from. */
   pageUrl?: string
   utm?: Record<string, string>
+  /** Photos attached to the lead — the count only, files stay in the admin. */
+  photoCount?: number
   adminUrl?: string
 }
 
@@ -275,6 +277,7 @@ function buildLeadText(d: LeadNotifyData, redact = false): string {
     d.product ? `Товар: ${d.product.name} (арт. ${d.product.sku}) — ${d.product.url}` : '',
     d.pageUrl ? `Сторінка: ${d.pageUrl}` : '',
     `UTM: ${utm}`,
+    d.photoCount ? `Фото: ${d.photoCount} — дивіться в заявці в адмінці` : '',
     d.adminUrl ? `Заявка в адмінці: ${d.adminUrl}` : '',
   ]
     .filter(Boolean)

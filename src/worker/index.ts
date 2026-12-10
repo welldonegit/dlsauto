@@ -3,6 +3,7 @@ import http from 'node:http'
 import { assertRequiredEnv } from '@/lib/env-validate'
 import { log } from '@/integrations/http'
 import { isKeycrmEnabled } from '@/integrations/keycrm'
+import { runLeadPhotoCleanup } from '@/worker/lead-photos'
 import { runKeycrmNewProducts, runKeycrmOrderSync, runKeycrmReconcile } from '@/worker/keycrm'
 import { runMonopayReconcile } from '@/worker/monopay-reconcile'
 
@@ -85,6 +86,19 @@ const tickStock = guarded('stock reconcile', () => {
   return runKeycrmReconcile(full)
 })
 
+// Unattached lead photos (STAGE_FORMS_24B): hourly, so gone within two hours.
+const LEAD_PHOTO_CLEANUP_MS = 60 * 60_000
+let leadPhotoCleanupRunning = false
+function tickLeadPhotoCleanup(): void {
+  if (leadPhotoCleanupRunning) return
+  leadPhotoCleanupRunning = true
+  void runLeadPhotoCleanup()
+    .catch((err) => log('leads', 'error', `lead photo clean-up failed: ${String(err)}`))
+    .finally(() => {
+      leadPhotoCleanupRunning = false
+    })
+}
+
 function startScheduler(): void {
   // First run shortly after boot (not at import/startup — §7), then every 5 min.
   setTimeout(tickReconcile, 30_000)
@@ -98,6 +112,8 @@ function startScheduler(): void {
   setTimeout(tickStock, 120_000)
   // The 30-min tick also catches the 03:00 Kyiv hour for the nightly full pass.
   setInterval(tickStock, KEYCRM_RECONCILE_MS)
+  setTimeout(tickLeadPhotoCleanup, 150_000)
+  setInterval(tickLeadPhotoCleanup, LEAD_PHOTO_CLEANUP_MS)
   console.log(
     `[worker] keycrm jobs ${isKeycrmEnabled() ? 'ON' : 'off (KEYCRM_ENABLED≠true)'}: orders 1 min, new products 10 min, stock 30 min + nightly full`,
   )

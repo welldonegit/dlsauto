@@ -6,7 +6,9 @@
  *      within {@link LEAD_DEDUPE_WINDOW_MS}, or the same lead already in flight
  *      (double click) → success, no second record;
  *   4. per-IP rate limit (the orders' in-memory limiter) → `rate_limited`;
- *   5. create the `leads` record → `server` if that fails;
+ *   5. create the `leads` record → `server` if that fails; photos sent with it
+ *      are attached only when they pass the rules in ./photos (same form session
+ *      token, unattached, uploaded within the hour, ≤ 3) — others are ignored;
  *   6. manager email — its failure never fails the lead (DEV_CONTEXT §3.8).
  * The repeat check runs before the rate limit, so resubmitting the same lead
  * never burns the budget. All I/O is injected, so the flow is unit-tested.
@@ -32,6 +34,8 @@ export type LeadRecord = {
   name?: string
   message?: string
   product?: number
+  /** `lead-photos` ids (STAGE_FORMS_24B). */
+  photo?: number[]
   utm?: Record<string, string>
 }
 
@@ -49,6 +53,10 @@ export type LeadDeps = {
   findProduct(id: number): Promise<LeadProduct | null>
   /** Title (uk) of the published vacancy with this slug, or null. */
   findVacancy(slug: string): Promise<string | null>
+  /** Of the requested photo ids, those this lead may attach (./photos rules). */
+  claimPhotos?(ids: number[], token: string, now: number): Promise<number[]>
+  /** Mark the photos as belonging to the lead (back-link on `lead-photos`). */
+  attachPhotos?(leadId: number | string, ids: number[]): Promise<void>
   /** Per-IP limiter; true = allowed. */
   allow(key: string, opts: { limit: number; windowMs: number }): boolean
   ip(): Promise<string>
@@ -133,6 +141,10 @@ async function accept(lead: ValidLead, deps: LeadDeps): Promise<LeadResult> {
   if (product && lead.productId) data.product = lead.productId
   const utm = await deps.utm().catch(() => undefined)
   if (utm) data.utm = utm
+  if (lead.photos?.length && lead.photoToken && deps.claimPhotos) {
+    const ids = await deps.claimPhotos(lead.photos, lead.photoToken, now).catch(() => [])
+    if (ids.length) data.photo = ids
+  }
 
   let id: number | string
   try {
@@ -142,6 +154,11 @@ async function accept(lead: ValidLead, deps: LeadDeps): Promise<LeadResult> {
     return { ok: false, error: 'server' }
   }
   deps.log('info', `lead ${id} created (form=${lead.form}, type=${lead.type})`)
+  if (data.photo?.length && deps.attachPhotos) {
+    await deps.attachPhotos(id, data.photo).catch(() => {
+      deps.log('error', `lead ${id} photo back-link failed — photos kept on the lead`)
+    })
+  }
 
   try {
     await deps.notify({ id, data, product, page: lead.page })

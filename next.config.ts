@@ -61,6 +61,12 @@ const browserCacheHeaders = [
 const nextConfig: NextConfig = {
   // Standalone output for a small, self-contained Docker runtime image.
   output: 'standalone',
+  experimental: {
+    // The proxy (middleware) buffers request bodies up to this size; beyond it the
+    // body is cut. One lead photo is ≤ 10 MB plus the multipart fields
+    // (POST /api/lead-photo, STAGE_FORMS_24B). Server actions keep their 1 MB.
+    proxyClientMaxBodySize: '11mb',
+  },
   images: {
     // Next 16 allows local next/image sources without a query only. Media files
     // on site pages carry `?v=<updatedAt>` (browser cache, src/lib/media-url.ts);

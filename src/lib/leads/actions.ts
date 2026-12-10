@@ -16,6 +16,7 @@ import { getSiteUrl } from '@/lib/env'
 import { getPayloadClient } from '@/lib/payload'
 import { checkRateLimit } from '@/lib/rate-limit'
 
+import { pickAttachable } from './photos'
 import { type LeadResult, acceptLead } from './submit'
 import type { LeadInput, LeadType } from './validate'
 import { parseUtmCookie } from './validate'
@@ -79,6 +80,27 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
         })
         return r.docs[0]?.title ?? null
       },
+      async claimPhotos(ids, token, now) {
+        const r = await payload.find({
+          collection: 'lead-photos',
+          where: { id: { in: ids } },
+          limit: ids.length,
+          depth: 0,
+          pagination: false,
+          overrideAccess: true,
+          select: { formToken: true, lead: true, createdAt: true },
+        })
+        return pickAttachable(r.docs, ids, token, now)
+      },
+      async attachPhotos(leadId, ids) {
+        await payload.update({
+          collection: 'lead-photos',
+          where: { id: { in: ids } },
+          data: { lead: Number(leadId) },
+          overrideAccess: true,
+          depth: 0,
+        })
+      },
       allow: checkRateLimit,
       ip: async () => resolveClientIp(await headers()),
       utm: async () => parseUtmCookie((await cookies()).get('dls_utm')?.value),
@@ -96,6 +118,7 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
             : undefined,
           pageUrl: page ? `${site}${page}` : undefined,
           utm: data.utm,
+          photoCount: data.photo?.length ?? 0,
           adminUrl: `${site}/admin/collections/leads/${id}`,
         })
       },

@@ -15,21 +15,49 @@ import {
 } from '@/components/ui/fields'
 import { getDictionary } from '@/i18n/dictionaries'
 import { submitLead } from '@/lib/leads/actions'
+import { LEAD_PHOTO_MAX, LEAD_PHOTO_MAX_BYTES, sniffImageType } from '@/lib/leads/photos'
 
 /**
  * «Запитати про деталь» — client form from the Контакти export (car optional,
- * what required, phone required, up to 5 JPG/PNG photos ≤10 MB). Validates on
- * the client and sends an `ask-about-part` lead (STAGE_LEADS) — `form` says
- * where it sits («Контакти» or the empty search result, which also passes the
- * query). Photos stay in the form but are not sent yet (lead photo upload is
- * deferred). While sending the button is disabled; a failure shows the shared
- * lead error under it; success shows the panel plus a toast.
+ * what required, phone required, up to 3 JPG/PNG/WEBP photos ≤10 MB —
+ * STAGE_FORMS_24B). Validates on the client and sends an `ask-about-part` lead
+ * (STAGE_LEADS) — `form` says where it sits («Контакти» or the empty search
+ * result, which also passes the query). Photos: the type is checked by the
+ * file's first bytes when added; on submit each is uploaded to `POST
+ * /api/lead-photo` with this form session's random token, then the lead names
+ * their ids (the server re-checks everything). An upload error shows under the
+ * photo field and the lead is not sent. While sending the button is disabled;
+ * a failure shows the shared lead error under it; success shows the panel plus
+ * a toast.
  */
 
-type Photo = { id: string; name: string; url: string }
+type Photo = { id: string; name: string; url: string; file: File; serverId?: number }
 
-const MAX_PHOTOS = 5
-const MAX_BYTES = 10 * 1024 * 1024
+const MAX_PHOTOS = LEAD_PHOTO_MAX
+const MAX_BYTES = LEAD_PHOTO_MAX_BYTES
+const t = getDictionary('uk').leads
+const withName = (msg: string, name: string) => msg.replace('{name}', name)
+
+const newToken = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : ''
+
+/** Upload one photo → its `lead-photos` id, or an error code. */
+async function uploadPhoto(
+  file: File,
+  token: string,
+  website: string,
+): Promise<{ ok: true; id: number | null } | { ok: false; error: string }> {
+  const body = new FormData()
+  body.set('file', file)
+  body.set('token', token)
+  body.set('website', website)
+  try {
+    const res = await fetch('/api/lead-photo', { method: 'POST', body })
+    return (await res.json()) as { ok: true; id: number | null } | { ok: false; error: string }
+  } catch {
+    return { ok: false, error: 'server' }
+  }
+}
 
 export function ContactForm({
   defaultWhat = '',
@@ -49,6 +77,8 @@ export function ContactForm({
   const [failed, setFailed] = useState(false)
   const [trap, setTrap] = useState('')
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Form session token for the photo uploads (new after «Надіслати ще одне»).
+  const token = useRef('')
 
   useEffect(
     () => () => {
@@ -58,22 +88,34 @@ export function ContactForm({
     [photos],
   )
 
-  function addFiles(list: FileList | null) {
+  async function addFiles(list: FileList | null) {
     const files = Array.from(list ?? [])
-    const room = MAX_PHOTOS - photos.length
-    const ok = files.filter((f) => /^image\/(jpeg|png)$/.test(f.type) && f.size <= MAX_BYTES)
-    const take = ok.slice(0, Math.max(0, room))
-    const rejected = files.length - take.length
-    const add = take.map((f) => ({
+    setDrag(false)
+    // Type by content (first bytes), not by name or the browser's MIME type.
+    const errors: string[] = []
+    const ok: File[] = []
+    for (const f of files) {
+      if (f.size > MAX_BYTES) {
+        errors.push(withName(t.photoSize, f.name))
+        continue
+      }
+      const head = new Uint8Array(await f.slice(0, 16).arrayBuffer())
+      if (!sniffImageType(head)) {
+        errors.push(withName(t.photoType, f.name))
+        continue
+      }
+      ok.push(f)
+    }
+    const room = Math.max(0, MAX_PHOTOS - photos.length)
+    if (ok.length > room) errors.push(t.photoCount)
+    const add = ok.slice(0, room).map((f) => ({
       id: `${f.name}-${f.size}-${f.lastModified}`,
       name: f.name,
       url: URL.createObjectURL(f),
+      file: f,
     }))
     setPhotos((prev) => [...prev, ...add])
-    setFileError(
-      rejected > 0 ? 'Частину файлів не додано: лише JPG або PNG до 10 МБ, не більше 5 фото' : '',
-    )
-    setDrag(false)
+    setFileError(errors.join('. '))
   }
 
   function removePhoto(id: string) {
@@ -96,7 +138,36 @@ export function ContactForm({
     if (next.what || next.phone) return
     setSending(true)
     setFailed(false)
+    setFileError('')
     try {
+      // Photos first: one request per file; already uploaded ones (a retry) are
+      // not sent again. Any failure stops here, the error sits under the field.
+      if (photos.length && !token.current) token.current = newToken()
+      const ids: number[] = []
+      for (const p of photos) {
+        if (p.serverId) {
+          ids.push(p.serverId)
+          continue
+        }
+        const up = await uploadPhoto(p.file, token.current, trap)
+        if (!up.ok) {
+          setFileError(
+            up.error === 'type'
+              ? withName(t.photoType, p.name)
+              : up.error === 'size'
+                ? withName(t.photoSize, p.name)
+                : up.error === 'count'
+                  ? t.photoCount
+                  : t.photoFailed,
+          )
+          return
+        }
+        if (up.id) {
+          const serverId = up.id
+          ids.push(serverId)
+          setPhotos((prev) => prev.map((x) => (x.id === p.id ? { ...x, serverId } : x)))
+        }
+      }
       const res = await submitLead({
         form,
         car,
@@ -105,6 +176,7 @@ export function ContactForm({
         phone: phoneE164(phone),
         page: window.location.pathname + window.location.search,
         website: trap,
+        ...(ids.length ? { photos: ids, photoToken: token.current } : {}),
       })
       if (!res.ok) {
         setFailed(true)
@@ -124,6 +196,7 @@ export function ContactForm({
 
   function reset() {
     photos.forEach((p) => URL.revokeObjectURL(p.url))
+    token.current = ''
     setCar('')
     setWhat('')
     setPhone('')
@@ -240,7 +313,7 @@ export function ContactForm({
               onDragLeave={() => setDrag(false)}
               onDrop={(e) => {
                 e.preventDefault()
-                addFiles(e.dataTransfer.files)
+                void addFiles(e.dataTransfer.files)
               }}
               className="flex cursor-pointer flex-col items-center justify-center text-center"
               style={{
@@ -257,10 +330,12 @@ export function ContactForm({
               <input
                 type="file"
                 multiple
-                accept="image/jpeg,image/png"
+                accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => {
-                  addFiles(e.target.files)
-                  e.target.value = ''
+                  const list = e.target.files
+                  void addFiles(list).then(() => {
+                    e.target.value = ''
+                  })
                 }}
                 className="sr-only"
               />
@@ -274,7 +349,7 @@ export function ContactForm({
                 Додайте фото деталі або номера
               </span>
               <span style={{ fontSize: 'var(--text-13)', color: 'var(--color-neutral-600)' }}>
-                JPG, PNG, до 10 МБ, до 5 фото
+                {t.photoHint}
               </span>
             </label>
           ) : null}

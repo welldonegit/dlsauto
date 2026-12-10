@@ -6,6 +6,8 @@
  * text stored on the lead. No I/O — the action wires these to Payload.
  */
 
+import { LEAD_PHOTO_MAX, isPhotoToken } from './photos'
+
 /** Lead types — DEV_CONTEXT §4 `leads.type`. */
 export type LeadType = 'callback' | 'ask-about-part' | 'sto' | 'buyout' | 'car-order' | 'vacancy'
 
@@ -96,6 +98,10 @@ export type LeadInput = {
   page?: string
   /** Bot trap — a hidden field people never fill. */
   website?: string
+  /** «Запитати про деталь»: ids from `POST /api/lead-photo` (≤ 3). */
+  photos?: number[]
+  /** The form session token the photos were uploaded with. */
+  photoToken?: string
 }
 
 export type ValidLead = {
@@ -111,9 +117,13 @@ export type ValidLead = {
   productId?: number
   vacancy?: string
   page?: string
+  /** Requested photo ids + their session token (attach rules — ./photos). */
+  photos?: number[]
+  photoToken?: string
 }
 
-export type LeadInvalid = 'form' | 'phone' | 'what' | 'car' | 'name' | 'vacancy' | 'too_long'
+export type LeadInvalid =
+  'form' | 'phone' | 'what' | 'car' | 'name' | 'vacancy' | 'too_long' | 'photos'
 
 /** Slug shape (the shared `slugify` output): latin, digits, hyphens. */
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -212,6 +222,26 @@ export function validateLead(
     vacancy = v
   }
 
+  // Photos — only on the ask-about-part forms: up to 3 positive ids and a UUID token.
+  let photos: number[] | undefined
+  let photoToken: string | undefined
+  if (raw.photos != null) {
+    const ids = raw.photos
+    if (
+      type !== 'ask-about-part' ||
+      !Array.isArray(ids) ||
+      ids.length > LEAD_PHOTO_MAX ||
+      !ids.every((n) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0) ||
+      !isPhotoToken(raw.photoToken)
+    ) {
+      return { ok: false, error: 'photos' }
+    }
+    if (ids.length) {
+      photos = [...new Set(ids as number[])]
+      photoToken = raw.photoToken
+    }
+  }
+
   const productId =
     typeof raw.productId === 'number' && Number.isSafeInteger(raw.productId) && raw.productId > 0
       ? raw.productId
@@ -227,6 +257,10 @@ export function validateLead(
   if (vacancy) lead.vacancy = vacancy
   if (page && page.startsWith('/')) lead.page = page
   if (productId) lead.productId = productId
+  if (photos && photoToken) {
+    lead.photos = photos
+    lead.photoToken = photoToken
+  }
   return { ok: true, lead }
 }
 
