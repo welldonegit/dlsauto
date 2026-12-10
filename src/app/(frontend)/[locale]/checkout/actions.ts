@@ -6,6 +6,7 @@ import { revalidateTag } from 'next/cache'
 import { cookies, headers } from 'next/headers'
 
 import { sendOrderConfirmation, sendOrderNotification } from '@/integrations/email'
+import { orderMessage } from '@/integrations/telegram'
 import type { Locale } from '@/i18n/config'
 import { cartLines } from '@/lib/cart-data'
 import { resolveClientIp } from '@/lib/client-ip'
@@ -19,6 +20,7 @@ import { ensureInvoiceForOrder } from '@/lib/order-payment'
 import { getPayloadClient } from '@/lib/payload'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { reserveLines, restoreLines } from '@/lib/reserve'
+import { enqueueTelegram } from '@/lib/telegram/outbox'
 
 /**
  * Place an order (prompt §В). Atomically reserves the parts in the DB so two
@@ -330,6 +332,36 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
     }))
     const deliveryLabel = DELIVERY_LABEL[input.delivery.type]
     const paymentLabel = PAYMENT_LABEL[input.payment]
+    const adminUrl = `${getSiteUrl()}/admin/collections/orders/${created.id}`
+
+    // Telegram: one outbox row, sent by the worker — never waits on Telegram,
+    // never fails the order (STAGE_TELEGRAM_NOTIFY_25).
+    await enqueueTelegram(payload, {
+      kind: 'order',
+      refId: created.id,
+      text: orderMessage({
+        number,
+        createdAt: new Date(created.createdAt),
+        customer: {
+          name: input.customer.name.trim(),
+          phone: input.customer.phone,
+          email: input.customer.email || undefined,
+        },
+        delivery: {
+          carrier: deliveryLabel,
+          kind: input.delivery.type === 'pickup' ? 'pickup' : (input.delivery.kind ?? 'branch'),
+          city: input.delivery.type === 'pickup' ? undefined : input.delivery.city || undefined,
+          point:
+            input.delivery.type === 'pickup' ? pickupAddress : input.delivery.branch || undefined,
+        },
+        payment: { label: paymentLabel, prepayment: prepaymentAmount },
+        comment: input.comment || undefined,
+        items: emailItems,
+        total: subtotal,
+        utm,
+        adminUrl,
+      }),
+    })
 
     if (input.customer.email) {
       await sendOrderConfirmation({
@@ -365,7 +397,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
           : [input.delivery.city, input.delivery.branch].filter(Boolean).join(', ') || undefined,
       paymentLabel,
       utm,
-      adminUrl: `${getSiteUrl()}/admin/collections/orders/${created.id}`,
+      adminUrl,
     }).catch(() => {})
 
     return { ok: true, number, ...(payUrl ? { payUrl } : {}) }

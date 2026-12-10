@@ -31,6 +31,7 @@ import { Products } from './payload/collections/Products'
 import { Reviews } from './payload/collections/Reviews'
 import { SearchSynonyms } from './payload/collections/SearchSynonyms'
 import { ShippingCache } from './payload/collections/ShippingCache'
+import { TelegramMessages } from './payload/collections/TelegramMessages'
 import { Users } from './payload/collections/Users'
 import { Vacancies } from './payload/collections/Vacancies'
 import { Feeds } from './payload/globals/Feeds'
@@ -101,6 +102,7 @@ export default buildConfig({
     Orders,
     Leads,
     LeadPhotos,
+    TelegramMessages,
     ShippingCache,
     Users,
   ],

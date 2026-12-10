@@ -10,11 +10,13 @@ import { cookies, headers } from 'next/headers'
 
 import { log } from '@/integrations/http'
 import { sendLeadNotification } from '@/integrations/email'
+import { leadMessage } from '@/integrations/telegram'
 import { resolveClientIp } from '@/lib/client-ip'
 import { getSettings } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
 import { getPayloadClient } from '@/lib/payload'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { enqueueTelegram } from '@/lib/telegram/outbox'
 
 import { pickAttachable } from './photos'
 import { type LeadResult, acceptLead } from './submit'
@@ -105,6 +107,27 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
       ip: async () => resolveClientIp(await headers()),
       utm: async () => parseUtmCookie((await cookies()).get('dls_utm')?.value),
       async notify({ id, data, product, page }) {
+        const productLink = product
+          ? { name: product.name, sku: product.sku, url: `${site}${product.path}` }
+          : undefined
+        const adminUrl = `${site}/admin/collections/leads/${id}`
+        // Telegram: one outbox row, sent by the worker (never throws).
+        await enqueueTelegram(payload, {
+          kind: 'lead',
+          refId: id,
+          text: leadMessage({
+            createdAt: new Date(),
+            type: data.type,
+            name: data.name,
+            phone: data.phone,
+            message: data.message,
+            product: productLink,
+            photoCount: data.photo?.length ?? 0,
+            pageUrl: page ? `${site}${page}` : undefined,
+            utm: data.utm,
+            adminUrl,
+          }),
+        })
         const settings = await getSettings('uk').catch(() => null)
         await sendLeadNotification({
           to: settings?.notifyEmail ?? '',
@@ -113,13 +136,11 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
           name: data.name,
           phone: data.phone,
           message: data.message,
-          product: product
-            ? { name: product.name, sku: product.sku, url: `${site}${product.path}` }
-            : undefined,
+          product: productLink,
           pageUrl: page ? `${site}${page}` : undefined,
           utm: data.utm,
           photoCount: data.photo?.length ?? 0,
-          adminUrl: `${site}/admin/collections/leads/${id}`,
+          adminUrl,
         })
       },
       log: (level, msg) => log('leads', level, msg),

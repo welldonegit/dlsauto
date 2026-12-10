@@ -121,6 +121,10 @@ services:
       KEYCRM_STOCK_WEBHOOK_SECRET: ${KEYCRM_STOCK_WEBHOOK_SECRET:-}
       KEYCRM_ORDER_WEBHOOK_SECRET: ${KEYCRM_ORDER_WEBHOOK_SECRET:-}
       KEYCRM_MIN_INTERVAL_MS: ${KEYCRM_MIN_INTERVAL_MS:-}
+      # Telegram (STAGE_TELEGRAM_NOTIFY_25): web queues the message after an
+      # order / lead / review; both empty → nothing is queued.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       # Read by the shared revalidate module; only the worker actually calls it.
       WEB_INTERNAL_URL: http://web:3000
     volumes:
@@ -195,6 +199,9 @@ services:
       KEYCRM_STOCK_WEBHOOK_SECRET: ${KEYCRM_STOCK_WEBHOOK_SECRET:-}
       KEYCRM_ORDER_WEBHOOK_SECRET: ${KEYCRM_ORDER_WEBHOOK_SECRET:-}
       KEYCRM_MIN_INTERVAL_MS: ${KEYCRM_MIN_INTERVAL_MS:-}
+      # Telegram outbox sender + `pnpm telegram:test` (STAGE_TELEGRAM_NOTIFY_25).
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
       # The worker drops the web cache after stock changes (ADR 0009) via the
       # internal network.
       WEB_INTERNAL_URL: http://web:3000

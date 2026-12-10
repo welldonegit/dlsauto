@@ -83,6 +83,7 @@ export interface Config {
     orders: Order;
     leads: Lead;
     'lead-photos': LeadPhoto;
+    'telegram-messages': TelegramMessage;
     'shipping-cache': ShippingCache;
     users: User;
     'payload-kv': PayloadKv;
@@ -108,6 +109,7 @@ export interface Config {
     orders: OrdersSelect<false> | OrdersSelect<true>;
     leads: LeadsSelect<false> | LeadsSelect<true>;
     'lead-photos': LeadPhotosSelect<false> | LeadPhotosSelect<true>;
+    'telegram-messages': TelegramMessagesSelect<false> | TelegramMessagesSelect<true>;
     'shipping-cache': ShippingCacheSelect<false> | ShippingCacheSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -1190,6 +1192,27 @@ export interface LeadPhoto {
   focalY?: number | null;
 }
 /**
+ * Черга сповіщень у чат менеджерів. Надіслані й невдалі записи видаляються через 30 днів.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-messages".
+ */
+export interface TelegramMessage {
+  id: number;
+  key: string;
+  kind: 'order' | 'lead' | 'review';
+  refId: string;
+  text: string;
+  status: 'pending' | 'sent' | 'failed';
+  attempts?: number | null;
+  nextAttemptAt?: string | null;
+  sentAt?: string | null;
+  failedAt?: string | null;
+  lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Кеш довідників перевізників (міста/відділення). Оновлює система.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1328,6 +1351,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'lead-photos';
         value: number | LeadPhoto;
+      } | null)
+    | ({
+        relationTo: 'telegram-messages';
+        value: number | TelegramMessage;
       } | null)
     | ({
         relationTo: 'shipping-cache';
@@ -2138,6 +2165,24 @@ export interface LeadPhotosSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "telegram-messages_select".
+ */
+export interface TelegramMessagesSelect<T extends boolean = true> {
+  key?: T;
+  kind?: T;
+  refId?: T;
+  text?: T;
+  status?: T;
+  attempts?: T;
+  nextAttemptAt?: T;
+  sentAt?: T;
+  failedAt?: T;
+  lastError?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

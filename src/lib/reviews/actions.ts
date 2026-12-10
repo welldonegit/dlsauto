@@ -10,11 +10,13 @@ import { headers } from 'next/headers'
 
 import { log } from '@/integrations/http'
 import { sendReviewNotification } from '@/integrations/email'
+import { reviewMessage } from '@/integrations/telegram'
 import { resolveClientIp } from '@/lib/client-ip'
 import { getSettings } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
 import { getPayloadClient } from '@/lib/payload'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { enqueueTelegram } from '@/lib/telegram/outbox'
 
 import { type ReviewInput, type ReviewResult, acceptReview } from './submit'
 
@@ -53,6 +55,24 @@ export async function submitReview(input: ReviewInput): Promise<ReviewResult> {
       allow: checkRateLimit,
       ip: async () => resolveClientIp(await headers()),
       async notify({ id, data, product, page }) {
+        const productLink = product
+          ? { name: product.name, sku: product.sku, url: `${site}${product.path}` }
+          : undefined
+        const adminUrl = `${site}/admin/collections/reviews/${id}`
+        // Telegram: one outbox row, sent by the worker (never throws).
+        await enqueueTelegram(payload, {
+          kind: 'review',
+          refId: id,
+          text: reviewMessage({
+            createdAt: new Date(),
+            rating: data.rating,
+            author: data.author,
+            text: data.text,
+            phone: data.phone,
+            product: productLink,
+            adminUrl,
+          }),
+        })
         const settings = await getSettings('uk').catch(() => null)
         await sendReviewNotification({
           to: settings?.notifyEmail ?? '',
@@ -61,11 +81,9 @@ export async function submitReview(input: ReviewInput): Promise<ReviewResult> {
           rating: data.rating,
           text: data.text,
           phone: data.phone,
-          product: product
-            ? { name: product.name, sku: product.sku, url: `${site}${product.path}` }
-            : undefined,
+          product: productLink,
           pageUrl: page ? `${site}${page}` : undefined,
-          adminUrl: `${site}/admin/collections/reviews/${id}`,
+          adminUrl,
         })
       },
       log: (level, msg) => log('reviews', level, msg),

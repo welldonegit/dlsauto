@@ -6,6 +6,8 @@ import { isKeycrmEnabled } from '@/integrations/keycrm'
 import { runLeadPhotoCleanup } from '@/worker/lead-photos'
 import { runKeycrmNewProducts, runKeycrmOrderSync, runKeycrmReconcile } from '@/worker/keycrm'
 import { runMonopayReconcile } from '@/worker/monopay-reconcile'
+import { runTelegramCleanupTick, runTelegramOutboxTick } from '@/worker/telegram'
+import { isTelegramEnabled, logTelegramDisabledOnce } from '@/integrations/telegram'
 
 // Fail fast on missing DATABASE_URL / PAYLOAD_SECRET (deploy prep §5) before the
 // scheduler touches the DB.
@@ -45,13 +47,13 @@ function tickReconcile(): void {
 }
 
 /** Run `job` unless its previous run is still going (ticks never overlap). */
-function guarded(name: string, job: () => Promise<unknown>): () => void {
+function guarded(name: string, job: () => Promise<unknown>, scope = 'keycrm'): () => void {
   let running = false
   return () => {
     if (running) return
     running = true
     void job()
-      .catch((err) => log('keycrm', 'error', `${name} tick failed: ${String(err)}`))
+      .catch((err) => log(scope, 'error', `${name} tick failed: ${String(err)}`))
       .finally(() => {
         running = false
       })
@@ -99,6 +101,13 @@ function tickLeadPhotoCleanup(): void {
     })
 }
 
+// Telegram outbox (STAGE_TELEGRAM_NOTIFY_25): send every 15 s (paced inside),
+// clean-up of sent/failed rows once a day.
+const TELEGRAM_SEND_MS = 15_000
+const TELEGRAM_CLEANUP_MS = 24 * 60 * 60_000
+const tickTelegram = guarded('outbox', () => runTelegramOutboxTick(), 'telegram')
+const tickTelegramCleanup = guarded('outbox clean-up', () => runTelegramCleanupTick(), 'telegram')
+
 function startScheduler(): void {
   // First run shortly after boot (not at import/startup — §7), then every 5 min.
   setTimeout(tickReconcile, 30_000)
@@ -114,6 +123,12 @@ function startScheduler(): void {
   setInterval(tickStock, KEYCRM_RECONCILE_MS)
   setTimeout(tickLeadPhotoCleanup, 150_000)
   setInterval(tickLeadPhotoCleanup, LEAD_PHOTO_CLEANUP_MS)
+  setTimeout(tickTelegram, 20_000)
+  setInterval(tickTelegram, TELEGRAM_SEND_MS)
+  setTimeout(tickTelegramCleanup, 5 * 60_000)
+  setInterval(tickTelegramCleanup, TELEGRAM_CLEANUP_MS)
+  if (isTelegramEnabled()) console.log('[worker] telegram ON: outbox every 15 s, clean-up daily')
+  else logTelegramDisabledOnce()
   console.log(
     `[worker] keycrm jobs ${isKeycrmEnabled() ? 'ON' : 'off (KEYCRM_ENABLED≠true)'}: orders 1 min, new products 10 min, stock 30 min + nightly full`,
   )
