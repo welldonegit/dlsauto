@@ -112,7 +112,7 @@ export async function TelegramBlock({
               <p
                 className="mt-[var(--space-16)] mb-0 text-16 md:text-18 lg:mb-[var(--space-32)]"
                 style={{
-                  maxWidth: 'calc(var(--space-320) + var(--space-128))',
+                  maxWidth: '40rem',
                   color: 'var(--color-neutral-600)',
                   textWrap: 'pretty',
                 }}
