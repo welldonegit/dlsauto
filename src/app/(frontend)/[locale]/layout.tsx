@@ -7,6 +7,7 @@ import { CartHost } from '@/components/cart/CartHost'
 import { CallbackHost } from '@/components/CallbackHost'
 import { ServiceDialogHost } from '@/components/ServiceDialogHost'
 import { QuickViewHost } from '@/components/QuickViewHost'
+import { SeasonProvider } from '@/components/season/SeasonProvider'
 import { ToastHost } from '@/components/ui/ToastHost'
 import { UtmCapture } from '@/components/UtmCapture'
 import { isLocale, locales, type Locale } from '@/i18n/config'
@@ -95,7 +96,9 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={`${golos.variable} ${jetbrains.variable}`}>
       <body>
-        {children}
+        {/* Seasonal mode: snow and stickers (DEV_CONTEXT §5) — only the season
+            group goes to the client, resolved there by date. */}
+        <SeasonProvider config={settings.season}>{children}</SeasonProvider>
         <ToastHost />
         <QuickViewHost services={qvServices} />
         <CallbackHost policyHref={`${locale === 'uk' ? '' : '/ru'}/policy`} hours={hours} />
