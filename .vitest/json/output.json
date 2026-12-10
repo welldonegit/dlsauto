@@ -1,0 +1,105 @@
+{
+  "numTotalTestSuites": 2,
+  "numPassedTestSuites": 0,
+  "numFailedTestSuites": 2,
+  "numPendingTestSuites": 0,
+  "numTotalTests": 5,
+  "numPassedTests": 0,
+  "numFailedTests": 5,
+  "numPendingTests": 0,
+  "numTodoTests": 0,
+  "snapshot": {
+    "added": 0,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0,
+    "didUpdate": false
+  },
+  "startTime": 1796905605569,
+  "success": false,
+  "testResults": [
+    {
+      "assertionResults": [
+        {
+          "ancestorTitles": ["placeOrder — required delivery point (owner 10.12)"],
+          "fullName": "placeOrder — required delivery point (owner 10.12) NP branch typed but not picked (no ref) → invalid branch, no order",
+          "status": "failed",
+          "title": "NP branch typed but not picked (no ref) → invalid branch, no order",
+          "duration": 4.222207999999995,
+          "failureMessages": [
+            "Error: DB must not be reached\n    at /workspaces/dlsauto/src/app/(frontend)/[locale]/checkout/actions.test.ts:8:11\n    at Mock (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3318:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3276:10)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:35\n    at run (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1352:20)\n    at limiterFn (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1362:59)\n    at callCleanupHooks (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:9)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3921:67"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["placeOrder — required delivery point (owner 10.12)"],
+          "fullName": "placeOrder — required delivery point (owner 10.12) NP locker without ref → invalid branch",
+          "status": "failed",
+          "title": "NP locker without ref → invalid branch",
+          "duration": 0.5640829999999823,
+          "failureMessages": [
+            "Error: DB must not be reached\n    at /workspaces/dlsauto/src/app/(frontend)/[locale]/checkout/actions.test.ts:8:11\n    at Mock (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3318:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3276:10)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:35\n    at run (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1352:20)\n    at limiterFn (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1362:59)\n    at callCleanupHooks (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:9)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3921:67"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["placeOrder — required delivery point (owner 10.12)"],
+          "fullName": "placeOrder — required delivery point (owner 10.12) Delivery warehouse without city / point refs → invalid city + branch",
+          "status": "failed",
+          "title": "Delivery warehouse without city / point refs → invalid city + branch",
+          "duration": 0.6790840000000173,
+          "failureMessages": [
+            "Error: DB must not be reached\n    at /workspaces/dlsauto/src/app/(frontend)/[locale]/checkout/actions.test.ts:8:11\n    at Mock (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3318:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3276:10)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:35\n    at run (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1352:20)\n    at limiterFn (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1362:59)\n    at callCleanupHooks (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:9)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3921:67"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["placeOrder — required delivery point (owner 10.12)"],
+          "fullName": "placeOrder — required delivery point (owner 10.12) NP door without the address → invalid branch",
+          "status": "failed",
+          "title": "NP door without the address → invalid branch",
+          "duration": 0.3306249999999977,
+          "failureMessages": [
+            "Error: DB must not be reached\n    at /workspaces/dlsauto/src/app/(frontend)/[locale]/checkout/actions.test.ts:8:11\n    at Mock (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3318:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3276:10)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:35\n    at run (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1352:20)\n    at limiterFn (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1362:59)\n    at callCleanupHooks (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:9)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3921:67"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        },
+        {
+          "ancestorTitles": ["placeOrder — required delivery point (owner 10.12)"],
+          "fullName": "placeOrder — required delivery point (owner 10.12) a picked point and pickup pass the check (reach the DB step)",
+          "status": "failed",
+          "title": "a picked point and pickup pass the check (reach the DB step)",
+          "duration": 1.4497499999999945,
+          "failureMessages": [
+            "Error: DB must not be reached\n    at /workspaces/dlsauto/src/app/(frontend)/[locale]/checkout/actions.test.ts:8:11\n    at Mock (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/spy.DDMXghXv.js:353:40)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3318:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3276:10)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:35\n    at run (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1352:20)\n    at limiterFn (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:1362:59)\n    at callCleanupHooks (file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3839:9)\n    at file:///workspaces/dlsauto/node_modules/.pnpm/vitest@5.0.5_@opentelemetry+api@1.10.0_@types+node@22.20.5_happy-dom@20.14.6_vite@8.3.5_045fbcf34dc35134b1a831fe411fced7/node_modules/vitest/dist/chunks/run.BPv-BBRv.js:3921:67"
+          ],
+          "meta": {},
+          "tags": [],
+          "benchmarks": []
+        }
+      ],
+      "startTime": 1796905605878,
+      "endTime": 1796905605884.4497,
+      "status": "failed",
+      "message": "",
+      "name": "/workspaces/dlsauto/src/app/(frontend)/[locale]/checkout/actions.test.ts"
+    }
+  ]
+}

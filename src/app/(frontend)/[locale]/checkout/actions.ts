@@ -12,6 +12,7 @@ import { resolveClientIp } from '@/lib/client-ip'
 import { TAG, getSettings } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
 import { applyStockRows } from '@/integrations/keycrm'
+import { deliveryFieldErrors, type DeliveryField, type DeliveryKind } from '@/lib/checkout-delivery'
 import { checkKeycrmAvailability } from '@/lib/keycrm/checkout-check'
 import { pgStockStore } from '@/lib/keycrm/db'
 import { ensureInvoiceForOrder } from '@/lib/order-payment'
@@ -40,6 +41,8 @@ export type PlaceOrderInput = {
   customer: { name: string; phone: string; email?: string }
   delivery: {
     type: 'np' | 'delivery' | 'pickup'
+    /** Nova Poshta sub-type (branch / locker / door); decides whether a point ref is required. */
+    kind?: DeliveryKind
     city?: string
     cityRef?: string
     branch?: string
@@ -85,7 +88,8 @@ async function readUtm(): Promise<Record<string, string> | undefined> {
 export type PlaceOrderResult =
   | { ok: true; number: string; payUrl?: string }
   | { ok: false; error: 'sold'; soldSkus: string[] }
-  | { ok: false; error: 'empty' | 'invalid' | 'server' | 'rate_limited' }
+  | { ok: false; error: 'invalid'; fields?: DeliveryField[] }
+  | { ok: false; error: 'empty' | 'server' | 'rate_limited' }
 
 /** Max orders per client address in the window (STAGE_MONOPAY §8). */
 const ORDER_RATE_LIMIT = Number(process.env.ORDER_RATELIMIT_MAX) || 5
@@ -126,6 +130,10 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   ) {
     return { ok: false, error: 'invalid' }
   }
+  // Required delivery point (owner 10.12): NP branch/locker and Delivery warehouse
+  // only with the carrier ref picked from the list; door — the address fields.
+  const deliveryFields = deliveryFieldErrors(input.delivery ?? { type: 'np' })
+  if (deliveryFields.length) return { ok: false, error: 'invalid', fields: deliveryFields }
 
   const payload = await getPayloadClient()
 

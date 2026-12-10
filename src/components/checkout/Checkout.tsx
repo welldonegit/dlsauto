@@ -17,6 +17,7 @@ import {
 import { cartRemove, cartTotal, useCartItems, type CartItem } from '@/lib/cart'
 import { productImageSrc } from '@/lib/product-image'
 import { pickupMajority } from '@/lib/cartRules'
+import { deliveryFieldErrors } from '@/lib/checkout-delivery'
 import { MIN_CITY_QUERY, normalizeShippingQuery } from '@/integrations/shipping/normalize'
 import type { ShippingCity, ShippingWarehouse } from '@/integrations/shipping/types'
 import { paymentMethods, pluralUk } from '@/lib/rules'
@@ -97,6 +98,8 @@ export function Checkout({
   // Picked branch ref (→ KeyCRM warehouse_ref); typed text has none.
   const [branchRef, setBranchRef] = useState<string | null>(null)
   const branchSeq = useRef(0)
+  // Carrier the city / point fields were filled for (np by default).
+  const lastCarrier = useRef<'np' | 'delivery'>('np')
   const shipFired = useRef<string | null>(null)
   const payFired = useRef<string | null>(null)
   const idemKey = useRef<string | null>(null)
@@ -247,6 +250,18 @@ export function Checkout({
 
   // ---- analytics on selection ----
   const selectDelivery = (d: Delivery) => {
+    // City / point refs belong to one carrier: a Nova Poshta pick is not a
+    // Delivery pick (owner 10.12 — the point is chosen from that carrier's list).
+    if (d !== 'pickup' && lastCarrier.current !== d) {
+      lastCarrier.current = d
+      citySeq.current++
+      branchSeq.current++
+      setV((s) => ({ ...s, city: '', branch: '' }))
+      setCityRef(null)
+      setBranchRef(null)
+      setCitySugg([])
+      setBranches([])
+    }
     setDelivery(d)
     setErrs((e) => ({ ...e, city: false, branch: false }))
     if (shipFired.current !== d) {
@@ -263,22 +278,27 @@ export function Checkout({
   }
 
   // ---- validation ----
+  const door = delivery === 'np' && npType === 'door'
   const phoneDigits = v.phone.replace(/\D/g, '')
   const missing = useCallback((): string[] => {
     const m: string[] = []
     if (!v.name.trim()) m.push('name')
     if (!isPhoneComplete(phoneDigits)) m.push('phone')
-    if (post && !v.city.trim()) m.push('city')
-    if (post) {
-      if (delivery === 'np' && npType === 'door') {
-        if (!v.door.trim()) m.push('branch')
-      } else if (!v.branch.trim()) {
-        m.push('branch')
-      }
-    }
+    // Delivery point picked from the carrier list (owner 10.12) — same rule as placeOrder.
+    const isDoor = delivery === 'np' && npType === 'door'
+    m.push(
+      ...deliveryFieldErrors({
+        type: delivery,
+        kind: delivery === 'np' ? npType : undefined,
+        city: post ? v.city : undefined,
+        cityRef: post ? cityRef : undefined,
+        branch: post ? (isDoor ? v.door : v.branch) : undefined,
+        branchRef: post && !isDoor ? branchRef : undefined,
+      }),
+    )
     if (!agree) m.push('agree')
     return m
-  }, [v, phoneDigits, post, delivery, npType, agree])
+  }, [v, phoneDigits, post, delivery, npType, cityRef, branchRef, agree])
 
   const belowMin = subtotal < minOrder
   const valid = validItems.length > 0 && !belowMin && missing().length === 0
@@ -306,15 +326,13 @@ export function Checkout({
         },
         delivery: {
           type: delivery,
+          kind: delivery === 'np' ? npType : undefined,
           city: post ? v.city : undefined,
           cityRef: cityRef ?? undefined,
-          branch: post ? (delivery === 'np' && npType === 'door' ? v.door : v.branch) : undefined,
-          // Ref of the branch picked from the autocomplete (exact name match) → KeyCRM
-          // warehouse_ref (stage 6). Typed text / door delivery → no ref.
-          branchRef:
-            post && !(delivery === 'np' && npType === 'door')
-              ? (branchRef ?? undefined)
-              : undefined,
+          branch: post ? (door ? v.door : v.branch) : undefined,
+          // Ref of the branch picked from the autocomplete → KeyCRM warehouse_ref
+          // (stage 6); required for branch / locker / Delivery (owner 10.12).
+          branchRef: post && !door ? (branchRef ?? undefined) : undefined,
           pointId: delivery === 'pickup' && selectedPt != null ? selectedPt : undefined,
         },
         payment: effPay,
@@ -337,6 +355,10 @@ export function Checkout({
         const gone = new Set(res.soldSkus)
         setStatus((s) => ({ ...s, ...Object.fromEntries([...gone].map((sku) => [sku, 'sold'])) }))
         setSubmitError(dict.soldRemoved)
+      } else if (res.error === 'invalid' && res.fields?.length) {
+        // Server-side delivery check (owner 10.12) → the same field hint.
+        const flagged = res.fields
+        setErrs((e) => ({ ...e, ...Object.fromEntries(flagged.map((f) => [f, true])) }))
       } else {
         setSubmitError(dict.orderError)
       }
