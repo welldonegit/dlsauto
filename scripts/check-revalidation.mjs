@@ -15,7 +15,11 @@ const BASE = process.env.BASE_URL || 'http://localhost:3000'
 const EMAIL = process.env.PAYLOAD_ADMIN_EMAIL || 'admin@example.com'
 const PASSWORD = process.env.PAYLOAD_ADMIN_PASSWORD || 'change-me'
 
-const PRODUCT = '/product/dysky-r16-6x139-7-toyota-hilux-dls-3c-125-DLS-3C-125'
+/** In stock and buyable — the REST twin of IN_STOCK_WHERE (src/lib/rules/availability.ts). */
+const IN_STOCK = 'where[status][equals]=in_stock&where[quantity][greater_than]=0'
+
+/** Product page path, as the product route builds it (`<slug|id>-<sku>`). */
+const productPath = (p) => `/product/${p.slug ?? p.id}-${p.sku}`
 
 async function login() {
   const r = await fetch(`${BASE}/api/users/login`, {
@@ -60,8 +64,38 @@ async function run() {
   const brand = (await a.get('/api/brands?where[slug][equals]=ford&limit=1')).docs[0]
   const model = (await a.get('/api/models?where[slug][equals]=l200-iv-2005&limit=1')).docs[0]
   const pickup = (await a.get('/api/pickup-points?limit=1')).docs[0]
-  const prod = (await a.get('/api/products?where[sku][equals]=DLS-3C-125&limit=1')).docs[0]
-  const review = (await a.get(`/api/reviews?where[product][equals]=${prod.id}&limit=1`)).docs[0]
+  // Any published in-stock product from the DB (the demo DLS-3C-125 is gone after
+  // the Prom import). Prefer one with a published review on it; otherwise any
+  // in-stock product, and the review case borrows any published review for the
+  // duration of the case (relinks it to the product, reverts link + text).
+  const inStockReview = (
+    await a.get(
+      '/api/reviews?where[published][equals]=true' +
+        '&where[product.status][equals]=in_stock&where[product.quantity][greater_than]=0' +
+        '&sort=-createdAt&limit=1&depth=1',
+    )
+  ).docs?.[0]
+  const reviewProduct =
+    inStockReview && typeof inStockReview.product === 'object' ? inStockReview.product : null
+  const prod =
+    reviewProduct ??
+    (await a.get(`/api/products?${IN_STOCK}&sort=-updatedAt&limit=1&depth=0`)).docs?.[0]
+  if (!prod) throw new Error('no in-stock product in the DB')
+  const review =
+    (reviewProduct ? inStockReview : null) ??
+    (await a.get('/api/reviews?where[published][equals]=true&sort=-createdAt&limit=1&depth=0'))
+      .docs?.[0] ??
+    null
+  const reviewOrigProduct =
+    review && review.product && typeof review.product === 'object'
+      ? review.product.id
+      : (review?.product ?? null)
+  const borrowed = Boolean(review) && !reviewProduct
+  const PRODUCT = productPath(prod)
+  console.log(
+    `product: ${prod.sku} → ${PRODUCT}` +
+      (!review ? ' (no published review in the DB)' : borrowed ? ' (review borrowed)' : ''),
+  )
   const home = (await a.get('/api/pages?where[slug][equals]=home&limit=1&depth=0')).docs[0]
   const hotIdx = home?.layout?.findIndex((b) => b.blockType === 'hotOffers')
   const hotTitle = hotIdx >= 0 ? home.layout[hotIdx].items?.[0]?.title : null
@@ -125,11 +159,25 @@ async function run() {
       revert: () => a.write(`/api/pickup-points/${pickup.id}`, { address: pickup.address }),
     },
     {
-      name: 'reviews.text → product (DLS-3C-125)',
+      name: `reviews.text → product (${prod.sku})`,
       page: PRODUCT,
       needle: 'REVAL-REVIEW',
-      apply: () => a.write(`/api/reviews/${review.id}`, { text: 'REVAL-REVIEW ' + review.text }),
-      revert: () => a.write(`/api/reviews/${review.id}`, { text: review.text }),
+      // No published review at all → nothing to edit: the case fails (same
+      // strictness as before), it is not skipped.
+      apply: async () => {
+        if (!review) return
+        await a.write(`/api/reviews/${review.id}`, {
+          text: 'REVAL-REVIEW ' + review.text,
+          ...(borrowed ? { product: prod.id } : {}),
+        })
+      },
+      revert: async () => {
+        if (!review) return
+        await a.write(`/api/reviews/${review.id}`, {
+          text: review.text,
+          ...(borrowed ? { product: reviewOrigProduct } : {}),
+        })
+      },
     },
     {
       name: 'products.price → product',
