@@ -79,11 +79,11 @@ async function productByImportKey(payload: Payload, key: string): Promise<number
 }
 
 /** Donor by «№ авто» (unique across the yard, Р41); made with the part's model if new. */
-async function donorId(
+async function findOrMakeDonor(
   payload: Payload,
   d: { label: string; year: number | null } | null | undefined,
   modelId: number | null,
-): Promise<number | null> {
+): Promise<{ id: number; created: boolean } | null> {
   if (!d?.label) return null
   const find = async () =>
     (
@@ -96,7 +96,7 @@ async function donorId(
       })
     ).docs[0]?.id ?? null
   const found = await find()
-  if (found != null) return found
+  if (found != null) return { id: found, created: false }
   if (modelId == null) return null
   try {
     const created = await payload.create({
@@ -104,10 +104,10 @@ async function donorId(
       data: { label: d.label, model: modelId, year: d.year ?? undefined },
       overrideAccess: true,
     })
-    return created.id
+    return { id: created.id, created: true }
   } catch (e) {
     const again = await find()
-    if (again != null) return again
+    if (again != null) return { id: again, created: false }
     throw e
   }
 }
@@ -191,8 +191,13 @@ async function finishCreated(
         )
       }
     }
+    // The article given to this row is kept on it for good (owner 14.12): it
+    // went to the client in the result table, so it is never given again.
     await client.query(
-      `UPDATE import_rows SET outcome = 'created', outcome_text = $2, product_id = $3, updated_at = now()
+      `UPDATE import_rows SET outcome = 'created', outcome_text = $2, product_id = $3,
+         data = jsonb_set(coalesce(data, '{}'::jsonb), '{issuedSku}',
+           to_jsonb((SELECT sku FROM products WHERE id = $3)::text)),
+         updated_at = now()
        WHERE id = $1`,
       [row.id, note, productId],
     )
@@ -211,7 +216,14 @@ async function createRow(payload: Payload, batch: BatchRow, row: DbRow): Promise
   let productId = await productByImportKey(payload, key)
   let note: string | null = null
   if (productId == null) {
-    const donor = await donorId(payload, d.donor, d.modelId)
+    const made = await findOrMakeDonor(payload, d.donor, d.modelId)
+    // A donor this row made — removed with the batch's drafts if nothing else uses it.
+    if (made?.created)
+      await pool(payload).query(
+        `UPDATE import_rows SET data = jsonb_set(data, '{createdDonorId}', to_jsonb($2::int)) WHERE id = $1`,
+        [row.id, made.id],
+      )
+    const donor = made?.id ?? null
     if (d.donor && donor == null) note = `Донора «${d.donor.label}» не створено: немає моделі.`
     const context = batch.new_arrivals === false ? { [SKIP_RECEIVED_AT]: true } : {}
     for (let attempt = 1; productId == null; attempt++) {
@@ -269,8 +281,8 @@ export async function updatePatch(
   if (fields.has('isOriginal') && data.isOriginal)
     patch.isOriginal = ORIGINAL_VALUE[data.isOriginal]
   if (fields.has('donor') && data.donor) {
-    const id = await donorId(payload, data.donor, data.modelId ?? relId(cur.model))
-    if (id != null) patch.donor = id
+    const donor = await findOrMakeDonor(payload, data.donor, data.modelId ?? relId(cur.model))
+    if (donor) patch.donor = donor.id
   }
   const specs = (data.specValues ?? []).filter((s: SpecValue) => fields.has(`spec:${s.key}`))
   if (specs.length) {

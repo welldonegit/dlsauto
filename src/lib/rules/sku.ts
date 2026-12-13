@@ -86,3 +86,18 @@ export function maxSkuSeq(skus: Iterable<string>, prefix: string): number {
   }
   return max
 }
+
+/**
+ * Next free sequence of `prefix` (Р65): above every article of the prefix the
+ * products have now AND every article ever given to a row of «Імпорт товарів»
+ * (owner 14.12). The result table hands articles to the client, so a draft
+ * removed later must not free its number: another part under it would take the
+ * updates of an old result table uploaded again. Without import rows — as before.
+ */
+export function nextSkuSeq(
+  prefix: string,
+  existing: Iterable<string>,
+  issued: Iterable<string> = [],
+): number {
+  return Math.max(maxSkuSeq(existing, prefix), maxSkuSeq(issued, prefix)) + 1
+}

@@ -17,6 +17,7 @@ export {
   parseSku,
   skuPrefixFor,
   maxSkuSeq,
+  nextSkuSeq,
   mergePreviousSkus,
 } from './sku'
 export {

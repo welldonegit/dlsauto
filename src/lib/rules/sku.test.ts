@@ -8,6 +8,7 @@ import {
   isValidSkuPrefix,
   maxSkuSeq,
   mergePreviousSkus,
+  nextSkuSeq,
   parseSku,
   SKU_PREFIX_TD,
   SKU_PREFIX_UNI,
@@ -106,5 +107,24 @@ describe('redirect from an old article (previousSkus)', () => {
     // Renaming FR06-0009 → FR06-0001 (a code reused): 0001 is current again (dropped
     // from previous), 0009 becomes the old address to redirect.
     expect(mergePreviousSkus(['FR06-0001'], 'FR06-0009', 'FR06-0001')).toEqual(['FR06-0009'])
+  })
+})
+
+describe('next number of a prefix (owner 14.12)', () => {
+  const products = ['FR06-0001', 'FR06-0124', 'ND40-0300', 'PROM-1']
+  it('without import rows — as before: max of the products + 1', () => {
+    expect(nextSkuSeq('FR06', products)).toBe(maxSkuSeq(products, 'FR06') + 1)
+    expect(nextSkuSeq('FR06', products, [])).toBe(125)
+    expect(nextSkuSeq('UNI', products)).toBe(1)
+  })
+  it('an article once given to an import row is never given again', () => {
+    // FR06-0125…0127 went to drafts that were removed: the products are back to 0124.
+    expect(nextSkuSeq('FR06', products, ['FR06-0125', 'FR06-0127'])).toBe(128)
+  })
+  it('import rows of another prefix do not count', () => {
+    expect(nextSkuSeq('FR06', products, ['ND40-0999'])).toBe(125)
+  })
+  it('products above the issued ones win', () => {
+    expect(nextSkuSeq('ND40', products, ['ND40-0010'])).toBe(301)
   })
 })

@@ -191,7 +191,7 @@ export async function finishBatch(payload: Payload, user: ImportUser, batchId: n
 export async function deleteBatchDrafts(
   payload: Payload,
   batchId: number,
-): Promise<{ deleted: number; kept: number }> {
+): Promise<{ deleted: number; kept: number; donors: number }> {
   const db = pool(payload)
   const b = await db.query<{ status: string }>('SELECT status FROM import_batches WHERE id = $1', [
     batchId,
@@ -253,5 +253,36 @@ export async function deleteBatchDrafts(
         .catch(() => undefined)
     }
   }
-  return { deleted, kept: all.rows.length - deleted }
+  const donors = await deleteBatchDonors(payload, batchId)
+  return { deleted, kept: all.rows.length - deleted, donors }
+}
+
+/**
+ * Donors this batch made (`import_rows.data.createdDonorId`) that no product
+ * uses any more — removed with the drafts (owner 14.12): donors are public
+ * (`GET /api/donors`, the «Ще з цього авто» card). A donor another product
+ * points to stays; donors found by «№ авто» were not made here and are never
+ * removed.
+ */
+async function deleteBatchDonors(payload: Payload, batchId: number): Promise<number> {
+  const db = pool(payload)
+  const r = await db.query<{ id: number }>(
+    `SELECT DISTINCT (r.data->>'createdDonorId')::int AS id FROM import_rows r
+     WHERE r.batch_id = $1 AND r.data ? 'createdDonorId'
+       AND NOT EXISTS (SELECT 1 FROM products p WHERE p.donor_id = (r.data->>'createdDonorId')::int)`,
+    [batchId],
+  )
+  let n = 0
+  for (const { id } of r.rows) {
+    const used = await db.query('SELECT 1 FROM products WHERE donor_id = $1 LIMIT 1', [id])
+    if (used.rows.length) continue
+    const res = await payload.delete({
+      collection: 'donors',
+      where: { id: { equals: id } },
+      overrideAccess: true,
+      depth: 0,
+    })
+    n += res.docs.length
+  }
+  return n
 }

@@ -4,12 +4,13 @@ import { productAutoDescription } from '@/lib/auto-description'
 import {
   availability,
   formatSku,
-  maxSkuSeq,
   mergePreviousSkus,
+  nextSkuSeq,
   normalizeOemList,
   REVIEW_REASON_OPTIONS,
   skuPrefixFor,
 } from '@/lib/rules'
+import { issuedImportSkus } from '@/lib/product-import/issued'
 import { POSITION_OPTIONS, type PositionRule } from '@/lib/rules/position'
 import { receivedAtOnCreate } from '@/lib/rules/isNew'
 
@@ -116,7 +117,9 @@ export const Products: CollectionConfig = {
             pagination: false,
           })
           const skus = existing.docs.map((d) => d.sku as string).filter(Boolean)
-          data.sku = formatSku(prefix, maxSkuSeq(skus, prefix) + 1)
+          // Articles once given to import rows are never given again (owner 14.12).
+          const issued = await issuedImportSkus(req.payload, prefix)
+          data.sku = formatSku(prefix, nextSkuSeq(prefix, skus, issued))
         }
         return data
       },
