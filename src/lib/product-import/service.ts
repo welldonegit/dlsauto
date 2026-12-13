@@ -336,6 +336,13 @@ export async function cancelBatch(
       [batchId, Number(user.id)],
     )
     await c.query('UPDATE import_uploads SET file_removed = true WHERE batch_id = $1', [batchId])
+    // The archives go now — photos not yet processed cannot be (26.2b). Drafts
+    // already created stay; «Видалити чернетки партії» removes them.
+    await c.query(
+      `UPDATE import_photos SET state = 'error', error = 'Імпорт скасовано.', updated_at = now()
+       WHERE batch_id = $1 AND state IN ('queued', 'processing')`,
+      [batchId],
+    )
   })
   // Files go at once; the worker repeats the removal if this one fails.
   await removeBatchDir(batchId)

@@ -9,10 +9,12 @@ import { Card, errorStyle, mutedStyle, warnStyle } from '../feeds/ui'
 import { uploadFile, UploadFailed } from './upload'
 
 /**
- * «Імпорт товарів» page (batch 26, session 26.1): download the template, start a
- * batch, upload the table and photo archives in parts (resume after a break or
- * a closed page), see what the server found in them, cancel. Products are not
- * created in this step. The state lives on the server; the page polls it.
+ * «Імпорт товарів» page (batch 26): download the template, start a batch, upload
+ * the table and photo archives in parts (resume after a break or a closed page,
+ * 26.1), see the check (26.2a), confirm new drafts and updates separately, pick
+ * a type for unrecognized rows, follow the creation and photos, download the
+ * result table and the error rows, remove the batch's drafts (26.2b). Nothing
+ * is published here. The state lives on the server; the page polls it.
  */
 
 type Limits = {
@@ -34,8 +36,8 @@ const STATE_LABEL: Record<string, string> = {
 }
 
 const BATCH_LABEL: Record<string, string> = {
-  uploading: 'завантаження файлів',
-  review: 'перевірка',
+  uploading: 'завантаження і перевірка',
+  review: 'частину рядків виконано',
   creating: 'створення товарів',
   done: 'завершено',
   cancelled: 'скасовано',
@@ -103,9 +105,17 @@ export function ImportClient({
   }, [])
 
   const batch = state.batch
+  const photosPending = (b: BatchView | null) =>
+    b?.rows.some(
+      (r) => r.photoQueue && r.photoQueue.done + r.photoQueue.failed < r.photoQueue.total,
+    )
   const checking =
     batch?.uploads.some((u) => u.state === 'received' || u.state === 'checking') ||
+    batch?.status === 'creating' ||
+    photosPending(batch) ||
+    state.history.some((h) => h.photos.done + h.photos.failed < h.photos.total) ||
     (batch != null &&
+      batch.status === 'uploading' &&
       batch.uploads.some((u) => u.kind === 'table' && u.state === 'complete') &&
       !batch.analysis?.current)
   useEffect(() => {
@@ -181,8 +191,26 @@ export function ImportClient({
       if (!res.ok) throw new Error(j.error ?? 'Не вдалося видалити.')
     })
 
+  const deleteDrafts = (id: number, n: number) => {
+    if (
+      !window.confirm(
+        `Видалити чернетки партії №${id} (${n})? Видаляються лише чернетки, які ще не публікувались і не пов'язані з KeyCRM. Інші товари не змінюються.`,
+      )
+    )
+      return
+    void act(() => post(`/batches/${id}/delete-drafts`))
+  }
+
   const cancel = (b: BatchView) => {
-    if (!window.confirm('Скасувати імпорт? Завантажені файли буде видалено.')) return
+    const created = b.rows.some((r) => r.outcome === 'created')
+    if (
+      !window.confirm(
+        created
+          ? 'Скасувати імпорт? Файли буде видалено, необроблені рядки й фото — пропущено. Уже створені чернетки залишаться (їх можна видалити кнопкою «Видалити чернетки партії»).'
+          : 'Скасувати імпорт? Завантажені файли буде видалено.',
+      )
+    )
+      return
     stop.current.stopped = true
     void act(() => post(`/batches/${b.id}/cancel`))
   }
@@ -237,6 +265,8 @@ export function ImportClient({
           onCancel={() => cancel(batch)}
           onUnstick={() => void act(() => post(`/batches/${batch.id}/resume`))}
           onRecheck={() => void act(() => post(`/batches/${batch.id}/recheck`))}
+          partTypes={state.partTypes}
+          onAct={(path, body) => void act(() => post(`/batches/${batch.id}${path}`, body))}
         />
       )}
 
@@ -253,29 +283,63 @@ export function ImportClient({
       />
 
       {state.history.length ? (
-        <Card title="Попередні імпорти">
-          <table style={table}>
-            <thead>
-              <tr>
-                <th style={cell}>№</th>
-                <th style={cell}>Дата</th>
-                <th style={cell}>Автор</th>
-                <th style={cell}>Рядків</th>
-                <th style={cell}>Стан</th>
-              </tr>
-            </thead>
-            <tbody>
-              {state.history.map((h) => (
-                <tr key={h.id}>
-                  <td style={cell}>{h.id}</td>
-                  <td style={cell}>{when(h.createdAt)}</td>
-                  <td style={cell}>{h.authorName ?? '—'}</td>
-                  <td style={cell}>{h.rows}</td>
-                  <td style={cell}>{BATCH_LABEL[h.status] ?? h.status}</td>
+        <Card title="Історія імпортів">
+          <div style={{ overflowX: 'auto' }}>
+            <table style={table}>
+              <thead>
+                <tr>
+                  <th style={cell}>№</th>
+                  <th style={cell}>Дата</th>
+                  <th style={cell}>Автор</th>
+                  <th style={cell}>Рядків</th>
+                  <th style={cell}>Створено</th>
+                  <th style={cell}>Оновлено</th>
+                  <th style={cell}>Помилок</th>
+                  <th style={cell}>Фото оброблено</th>
+                  <th style={cell}>Стан</th>
+                  <th style={cell}>Дії</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {state.history.map((h) => (
+                  <tr key={h.id}>
+                    <td style={cell}>{h.id}</td>
+                    <td style={cell}>{when(h.createdAt)}</td>
+                    <td style={cell}>{h.authorName ?? '—'}</td>
+                    <td style={cell}>{h.rows}</td>
+                    <td style={cell}>{h.created}</td>
+                    <td style={cell}>{h.updated}</td>
+                    <td style={cell}>{h.errors}</td>
+                    <td style={cell}>
+                      {h.photos.total ? `${h.photos.done} з ${h.photos.total}` : '—'}
+                      {h.photos.failed ? (
+                        <details>
+                          <summary style={{ ...warnStyle, cursor: 'pointer' }}>
+                            з помилкою: {h.photos.failed}
+                          </summary>
+                          <Msgs
+                            items={h.photoErrors.map((text) => ({ text }))}
+                            style={mutedStyle}
+                          />
+                        </details>
+                      ) : null}
+                    </td>
+                    <td style={cell}>{BATCH_LABEL[h.status] ?? h.status}</td>
+                    <td style={cell}>
+                      <BatchLinks
+                        id={h.id}
+                        rows={h.rows}
+                        drafts={h.drafts}
+                        busy={busy}
+                        withResult={h.status !== 'cancelled'}
+                        onDeleteDrafts={() => deleteDrafts(h.id, h.drafts)}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Card>
       ) : null}
     </div>
@@ -296,6 +360,8 @@ function BatchCard(props: {
   onCancel: () => void
   onUnstick: () => void
   onRecheck: () => void
+  partTypes: { id: number; name: string }[]
+  onAct: (path: string, body?: unknown) => void
 }) {
   const { batch, live, limits } = props
   const tables = batch.uploads.filter((u) => u.kind === 'table' && u.state !== 'rejected')
@@ -305,8 +371,8 @@ function BatchCard(props: {
     <Card title={`Імпорт №${batch.id}`}>
       <p style={mutedStyle}>
         Почато {when(batch.createdAt)}
-        {batch.authorName ? `, ${batch.authorName}` : ''}. Стан: {BATCH_LABEL[batch.status]}. Товари
-        на цьому кроці не створюються — лише перевірка.
+        {batch.authorName ? `, ${batch.authorName}` : ''}. Стан: {BATCH_LABEL[batch.status]}. Нові
+        товари створюються чернетками — на сайті їх немає, публікація — окремий крок.
       </p>
       {batch.stale ? (
         <div style={{ ...warnStyle, display: 'grid', gap: '.5rem' }}>
@@ -369,7 +435,14 @@ function BatchCard(props: {
 
       {batch.rows.length ? (
         batch.analysis ? (
-          <Report batch={batch} busy={props.busy} onRecheck={props.onRecheck} />
+          <Report
+            batch={batch}
+            busy={props.busy}
+            canFinish={props.canCancel}
+            partTypes={props.partTypes}
+            onRecheck={props.onRecheck}
+            onAct={props.onAct}
+          />
         ) : (
           <RowsTable batch={batch} />
         )
@@ -596,38 +669,125 @@ function Msgs({ items, style }: { items: { text: string }[]; style: CSSPropertie
   )
 }
 
+/** Downloads and actions of a batch: result, error rows, its products, remove drafts. */
+function BatchLinks(props: {
+  id: number
+  rows: number
+  drafts: number
+  busy: boolean
+  withResult: boolean
+  onDeleteDrafts: () => void
+}) {
+  const link: CSSProperties = { display: 'block', whiteSpace: 'nowrap' }
+  return (
+    <div style={{ display: 'grid', gap: '.25rem' }}>
+      {props.withResult && props.rows ? (
+        <>
+          <a style={link} href={`${API}/batches/${props.id}/result`}>
+            Таблиця-результат
+          </a>
+          <a style={link} href={`${API}/batches/${props.id}/errors`}>
+            Рядки з помилками
+          </a>
+        </>
+      ) : null}
+      <a
+        style={link}
+        href={`/admin/collections/products?where[importBatch][equals]=${props.id}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Товари партії
+      </a>
+      {props.drafts ? (
+        <Button
+          size="small"
+          buttonStyle="secondary"
+          disabled={props.busy}
+          onClick={props.onDeleteDrafts}
+        >
+          Видалити чернетки ({props.drafts})
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+const OUTCOME_LABEL: Record<string, string> = {
+  created: 'створено чернетку',
+  updated: 'оновлено',
+  unchanged: 'без змін',
+  changed: 'картку змінено',
+  error: 'помилка',
+}
+
+const isNewActionable = (r: BatchView['rows'][number]) =>
+  r.check?.kind === 'new' &&
+  !r.check.errors.length &&
+  !r.check.needType &&
+  (r.outcome == null || r.outcome === 'error')
+
+const isUpdateActionable = (r: BatchView['rows'][number]) =>
+  r.check?.kind === 'update' && !r.check.errors.length && r.outcome == null
+
 /**
- * The batch check (26.2a): totals, archive notes, and per row — what will
- * happen, errors (the row is not created), warnings, «поточне → нове».
+ * The batch check (26.2a) and what is done with it (26.2b): totals, archive
+ * notes, per row — what will happen or what happened, errors (the row is not
+ * created), warnings, «поточне → нове», the type pick (В16), similar rows to
+ * tick, photo progress; the confirm buttons — new drafts and updates apart.
  */
-function Report(props: { batch: BatchView; busy: boolean; onRecheck: () => void }) {
+function Report(props: {
+  batch: BatchView
+  busy: boolean
+  canFinish: boolean
+  partTypes: { id: number; name: string }[]
+  onRecheck: () => void
+  onAct: (path: string, body?: unknown) => void
+}) {
   const { batch } = props
   const [filter, setFilter] = useState<'all' | 'errors' | 'warnings'>('all')
+  const [similarOn, setSimilarOn] = useState<Record<number, boolean>>({})
   const a = batch.analysis
   if (!a) return null
   const c = a.counts
+  const open = batch.status === 'uploading' || batch.status === 'review'
+  const editable = batch.status === 'uploading'
+  const settled =
+    batch.status === 'review' ||
+    (editable &&
+      a.current &&
+      batch.uploads.every((u) => u.state === 'complete' || u.state === 'rejected'))
+  const newRows = batch.rows.filter(isNewActionable)
+  const plainNew = newRows.filter((r) => !r.check?.similar)
+  const pickedSimilar = newRows.filter((r) => r.check?.similar && similarOn[r.id])
+  const updates = batch.rows.filter(isUpdateActionable)
+  const updatesWithChanges = updates.filter((r) => r.check?.diff?.length)
+  const done = batch.rows.filter((r) => r.outcome != null && r.outcome !== 'error').length
+  const toDo = batch.rows.filter((r) => r.outcome == null && r.check && !r.check.errors.length)
   const rows = batch.rows.filter((r) => {
-    if (filter === 'errors') return (r.check?.errors.length ?? 0) > 0
+    if (filter === 'errors') return (r.check?.errors.length ?? 0) > 0 || r.outcome === 'error'
     if (filter === 'warnings') return !r.check?.errors.length && (r.check?.warnings.length ?? 0) > 0
     return true
   })
+  const created = batch.rows.some((r) => r.outcome === 'created')
   return (
     <div style={{ display: 'grid', gap: '.75rem' }}>
       <h3 style={{ margin: 0 }}>Перевірка таблиці</h3>
-      {!a.current ? <p style={warnStyle}>Файли партії змінилися — перевіряється заново…</p> : null}
+      {editable && !a.current ? (
+        <p style={warnStyle}>Файли партії змінилися — перевіряється заново…</p>
+      ) : null}
       <p style={{ margin: 0 }}>
         Рядків: {c.rows}. Нових товарів: {c.new - c.newErrors}
         {c.newErrors ? `, з помилками ${c.newErrors} (не створюються)` : ''}
         {c.review ? `; на перевірку ${c.review}` : ''}
+        {c.needType ? `; без типу ${c.needType} (виберіть тип)` : ''}
         {c.similar ? `; схожі на імпортовані — ${c.similar} (окреме підтвердження)` : ''}. Оновлень:{' '}
         {c.update - c.updateErrors - c.unchanged}
         {c.unchanged ? `, без змін ${c.unchanged} (пропускаються)` : ''}
         {c.updateErrors ? `, з помилками ${c.updateErrors}` : ''}.
         {c.skipped ? ` Порожніх рядків пропущено: ${c.skipped}.` : ''}
       </p>
-      <p style={mutedStyle}>
-        Перевірено {when(a.at)}. Створення чернеток і застосування оновлень — наступний крок.
-      </p>
+      <p style={mutedStyle}>Перевірено {when(a.at)}.</p>
       {batch.archiveNotes.length ? (
         <Msgs
           items={batch.archiveNotes.map((n) => ({
@@ -636,6 +796,83 @@ function Report(props: { batch: BatchView; busy: boolean; onRecheck: () => void 
           style={warnStyle}
         />
       ) : null}
+
+      {batch.status === 'creating' ? (
+        <p style={warnStyle}>
+          Створюються товари й застосовуються оновлення: виконано {done} з {done + toDo.length}…
+        </p>
+      ) : null}
+
+      {open ? (
+        <div
+          style={{
+            display: 'grid',
+            gap: '.5rem',
+            padding: '.75rem 1rem',
+            border: '1px solid var(--theme-elevation-150)',
+            borderRadius: '.375rem',
+          }}
+        >
+          <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
+            <input
+              type="checkbox"
+              checked={batch.newArrivals}
+              disabled={!editable || props.busy}
+              onChange={(e) => props.onAct('/new-arrivals', { on: e.target.checked })}
+            />
+            <span>
+              Нові надходження — показати нові товари в «Нових надходженнях» (дата надходження —
+              сьогодні). Зніміть для старих деталей.
+            </span>
+          </label>
+          <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <Button
+              disabled={props.busy || !settled || plainNew.length + pickedSimilar.length === 0}
+              onClick={() =>
+                props.onAct('/confirm', {
+                  kind: 'new',
+                  similarRowIds: pickedSimilar.map((r) => r.id),
+                })
+              }
+            >
+              Створити чернетки ({plainNew.length + pickedSimilar.length})
+            </Button>
+            <Button
+              buttonStyle="secondary"
+              disabled={props.busy || !settled || updates.length === 0}
+              onClick={() => props.onAct('/confirm', { kind: 'update' })}
+            >
+              Застосувати оновлення ({updatesWithChanges.length})
+            </Button>
+            {batch.status === 'review' && props.canFinish ? (
+              <Button
+                buttonStyle="secondary"
+                disabled={props.busy}
+                onClick={() => props.onAct('/finish')}
+              >
+                Завершити імпорт
+              </Button>
+            ) : null}
+          </div>
+          <span style={mutedStyle}>
+            Рядки з помилками не створюються. Схожі на імпортовані раніше — лише якщо позначити їх у
+            таблиці нижче. Оновлення змінюють лише заповнені клітинки; картка, змінена після
+            перевірки, пропускається.
+          </span>
+        </div>
+      ) : null}
+
+      {created || batch.status !== 'uploading' ? (
+        <BatchLinks
+          id={batch.id}
+          rows={batch.rows.length}
+          drafts={0}
+          busy={props.busy}
+          withResult
+          onDeleteDrafts={() => undefined}
+        />
+      ) : null}
+
       <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
         {(
           [
@@ -653,14 +890,16 @@ function Report(props: { batch: BatchView; busy: boolean; onRecheck: () => void 
             {label}
           </Button>
         ))}
-        <Button
-          size="small"
-          buttonStyle="secondary"
-          disabled={props.busy}
-          onClick={props.onRecheck}
-        >
-          Перевірити ще раз
-        </Button>
+        {editable ? (
+          <Button
+            size="small"
+            buttonStyle="secondary"
+            disabled={props.busy}
+            onClick={props.onRecheck}
+          >
+            Перевірити ще раз
+          </Button>
+        ) : null}
       </div>
       <div style={{ overflowX: 'auto' }}>
         <table style={table}>
@@ -677,27 +916,60 @@ function Report(props: { batch: BatchView; busy: boolean; onRecheck: () => void 
           <tbody>
             {rows.map((r) => {
               const ch = r.check
+              const q = r.photoQueue
               return (
-                <tr key={`${r.sheet}:${r.rowNumber}`}>
+                <tr key={r.id}>
                   <td style={cell}>
                     {r.sheet}
                     <br />
                     <span style={mutedStyle}>№ {r.rowNumber}</span>
                   </td>
                   <td style={cell}>
-                    {!ch
-                      ? '…'
-                      : ch.kind === 'skip'
-                        ? 'пропуск'
-                        : ch.errors.length
-                          ? 'помилка'
-                          : ch.kind === 'update'
-                            ? ch.diff?.length
-                              ? `оновлення ${r.sku}`
-                              : `без змін ${r.sku}`
-                            : KIND_LABEL.new}
-                    {ch?.review && !ch.errors.length ? (
+                    {r.outcome ? (
+                      <>
+                        <b>{OUTCOME_LABEL[r.outcome] ?? r.outcome}</b>
+                        {r.product ? (
+                          <div>
+                            <a
+                              href={`/admin/collections/products/${r.product.id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {r.product.sku}
+                            </a>
+                          </div>
+                        ) : null}
+                        {r.outcomeText ? <div style={mutedStyle}>{r.outcomeText}</div> : null}
+                      </>
+                    ) : !ch ? (
+                      '…'
+                    ) : ch.kind === 'skip' ? (
+                      'пропуск'
+                    ) : ch.errors.length ? (
+                      'помилка'
+                    ) : ch.kind === 'update' ? (
+                      ch.diff?.length ? (
+                        `оновлення ${r.sku}`
+                      ) : (
+                        `без змін ${r.sku}`
+                      )
+                    ) : (
+                      KIND_LABEL.new
+                    )}
+                    {ch?.review && !ch.errors.length && !r.outcome ? (
                       <div style={mutedStyle}>на перевірку</div>
+                    ) : null}
+                    {ch?.similar && !ch.errors.length && open && isNewActionable(r) ? (
+                      <label style={{ display: 'flex', gap: '.25rem', ...warnStyle }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(similarOn[r.id])}
+                          onChange={(e) =>
+                            setSimilarOn((m) => ({ ...m, [r.id]: e.target.checked }))
+                          }
+                        />
+                        створити все одно
+                      </label>
                     ) : null}
                   </td>
                   <td style={cell}>
@@ -707,12 +979,36 @@ function Report(props: { batch: BatchView; busy: boolean; onRecheck: () => void 
                     </div>
                   </td>
                   <td style={cell}>
-                    {ch?.kind === 'new'
-                      ? [ch.type ?? '?', ch.position].filter(Boolean).join(' · ')
-                      : '—'}
+                    {ch?.kind === 'new' ? (
+                      ch.needType || ch.manualTypeId != null ? (
+                        <TypePick
+                          value={ch.manualTypeId}
+                          types={props.partTypes}
+                          disabled={!editable || props.busy}
+                          onPick={(typeId) => props.onAct(`/rows/${r.id}/type`, { typeId })}
+                          side={ch.position}
+                        />
+                      ) : (
+                        [ch.type ?? '?', ch.position].filter(Boolean).join(' · ')
+                      )
+                    ) : (
+                      '—'
+                    )}
                   </td>
                   <td style={cell}>
-                    {ch?.kind === 'new' && r.photos != null ? (
+                    {q ? (
+                      <>
+                        {q.done} з {q.total}
+                        {q.main === 'error' ? (
+                          <div style={errorStyle}>головне фото — помилка</div>
+                        ) : q.done + q.failed < q.total ? (
+                          <div style={mutedStyle}>обробляється…</div>
+                        ) : null}
+                        {q.errors.length ? (
+                          <Msgs items={q.errors.map((text) => ({ text }))} style={warnStyle} />
+                        ) : null}
+                      </>
+                    ) : ch?.kind === 'new' && r.photos != null ? (
                       <>
                         {r.photos}
                         {ch.defects ? ` + дефекти ${ch.defects}` : ''}
@@ -749,6 +1045,34 @@ function Report(props: { batch: BatchView; busy: boolean; onRecheck: () => void 
           </tbody>
         </table>
       </div>
+    </div>
+  )
+}
+
+/** Type of a row whose type was not recognized (В16): a list of the part types. */
+function TypePick(props: {
+  value: number | null
+  types: { id: number; name: string }[]
+  disabled: boolean
+  side: string | null
+  onPick: (typeId: number | null) => void
+}) {
+  return (
+    <div style={{ display: 'grid', gap: '.25rem' }}>
+      <select
+        value={props.value ?? ''}
+        disabled={props.disabled}
+        onChange={(e) => props.onPick(e.target.value ? Number(e.target.value) : null)}
+        style={{ maxWidth: '14rem' }}
+      >
+        <option value="">— виберіть тип —</option>
+        {props.types.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+      {props.side ? <span style={mutedStyle}>{props.side}</span> : null}
     </div>
   )
 }

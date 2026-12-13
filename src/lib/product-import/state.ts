@@ -37,6 +37,7 @@ export type UploadView = {
 }
 
 export type RowView = {
+  id: number
   sheet: string
   rowNumber: number
   sku: string
@@ -48,6 +49,21 @@ export type RowView = {
   photos: number | null
   /** The check (26.2a); null until the batch is analysed. */
   check: RowCheck | null
+  /** What was done (26.2b). */
+  outcome: string | null
+  outcomeText: string | null
+  product: { id: number; sku: string } | null
+  /** Photo queue of the created product. */
+  photoQueue: PhotoProgress | null
+}
+
+export type PhotoProgress = {
+  total: number
+  done: number
+  failed: number
+  /** The main photo: queued / processing / done / error. */
+  main: string | null
+  errors: string[]
 }
 
 export type RowCheck = {
@@ -65,6 +81,9 @@ export type RowCheck = {
   /** Update: «поточне → нове» (empty — no changes, skipped). */
   diff: DiffLine[] | null
   similar: boolean
+  /** New row without a type — the manager picks one (В16). */
+  needType: boolean
+  manualTypeId: number | null
 }
 
 export type BatchView = {
@@ -82,6 +101,7 @@ export type BatchView = {
   /** The batch check: null — not yet (no checked table, or a file is being checked). */
   analysis: { at: string; counts: AnalysisCounts; current: boolean } | null
   archiveNotes: ArchiveNote[]
+  newArrivals: boolean
 }
 
 export type HistoryItem = {
@@ -90,9 +110,22 @@ export type HistoryItem = {
   createdAt: string
   authorName: string | null
   rows: number
+  created: number
+  updated: number
+  errors: number
+  photos: { total: number; done: number; failed: number }
+  /** Drafts of the batch that may still be removed. */
+  drafts: number
+  /** Photos that failed: «Аркуш:рядок файл — причина». */
+  photoErrors: string[]
 }
 
-export type ImportState = { batch: BatchView | null; history: HistoryItem[] }
+export type ImportState = {
+  batch: BatchView | null
+  history: HistoryItem[]
+  /** Part types for a row whose type was not recognized (В16). */
+  partTypes: { id: number; name: string }[]
+}
 
 type DbUpload = {
   id: number
@@ -106,6 +139,11 @@ type DbUpload = {
 }
 
 type DbRow = {
+  id: number
+  outcome: string | null
+  outcome_text: string | null
+  product_id: number | null
+  product_sku: string | null
   sheet: string
   row_number: string
   raw: Record<string, string>
@@ -115,6 +153,8 @@ type DbRow = {
     position?: Position | null
     reviewReasons?: string[]
     notes?: Msg[]
+    partTypeId?: number | null
+    manualTypeId?: number | null
   } | null
   errors: Msg[] | null
   warnings: Msg[] | null
@@ -139,6 +179,8 @@ function rowCheck(r: DbRow): RowCheck | null {
     defects: r.photo_files?.filter((f) => f.role === 'defect').length ?? 0,
     diff: r.kind === 'update' ? (r.diff ?? []) : null,
     similar: (r.similar_to ?? []).length > 0,
+    needType: r.kind === 'new' && !(r.errors ?? []).length && d.partTypeId == null,
+    manualTypeId: d.manualTypeId ?? null,
   }
 }
 
@@ -182,6 +224,7 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
       recheck?: number
     } | null
     archive_notes: ArchiveNote[] | null
+    new_arrivals: boolean | null
   }>(
     `SELECT b.*, u.name AS author_name FROM import_batches b
      LEFT JOIN users u ON u.id = b.author_id WHERE b.active LIMIT 1`,
@@ -192,9 +235,25 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
     created_at: Date
     author_name: string | null
     rows: string
+    created: string
+    updated: string
+    errors: string
+    ph_total: string
+    ph_done: string
+    ph_failed: string
+    drafts: string
   }>(
     `SELECT b.id, b.status, b.created_at, u.name AS author_name,
-       (SELECT count(*) FROM import_rows r WHERE r.batch_id = b.id) AS rows
+       (SELECT count(*) FROM import_rows r WHERE r.batch_id = b.id) AS rows,
+       (SELECT count(*) FROM import_rows r WHERE r.batch_id = b.id AND r.outcome = 'created') AS created,
+       (SELECT count(*) FROM import_rows r WHERE r.batch_id = b.id AND r.outcome = 'updated') AS updated,
+       (SELECT count(*) FROM import_rows r WHERE r.batch_id = b.id
+          AND (coalesce(jsonb_array_length(r.errors), 0) > 0 OR r.outcome = 'error')) AS errors,
+       (SELECT count(*) FROM import_photos p WHERE p.batch_id = b.id) AS ph_total,
+       (SELECT count(*) FROM import_photos p WHERE p.batch_id = b.id AND p.state = 'done') AS ph_done,
+       (SELECT count(*) FROM import_photos p WHERE p.batch_id = b.id AND p.state = 'error') AS ph_failed,
+       (SELECT count(*) FROM products p WHERE p.import_batch_id = b.id AND p.lifecycle = 'draft'
+          AND p.first_published_at IS NULL AND p.keycrm_offer_id IS NULL) AS drafts
      FROM import_batches b LEFT JOIN users u ON u.id = b.author_id
      WHERE NOT b.active ORDER BY b.created_at DESC LIMIT 20`,
   )
@@ -204,9 +263,40 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
     createdAt: h.created_at.toISOString(),
     authorName: h.author_name,
     rows: Number(h.rows),
+    created: Number(h.created),
+    updated: Number(h.updated),
+    errors: Number(h.errors),
+    photos: { total: Number(h.ph_total), done: Number(h.ph_done), failed: Number(h.ph_failed) },
+    drafts: Number(h.drafts),
+    photoErrors: [] as string[],
   }))
+  if (historyItems.length) {
+    const errs = await db.query<{
+      batch_id: number
+      sheet: string | null
+      row_number: string | null
+      entry_name: string
+      error: string | null
+    }>(
+      `SELECT p.batch_id, r.sheet, r.row_number, p.entry_name, p.error
+       FROM import_photos p LEFT JOIN import_rows r ON r.id = p.row_id
+       WHERE p.state = 'error' AND p.batch_id = ANY($1::int[]) ORDER BY p.id LIMIT 500`,
+      [historyItems.map((h) => h.id)],
+    )
+    for (const e of errs.rows) {
+      const h = historyItems.find((x) => x.id === e.batch_id)
+      if (h && h.photoErrors.length < 50)
+        h.photoErrors.push(
+          `${e.sheet ?? '?'}:${e.row_number ?? '?'} ${e.entry_name.split('/').pop()} — ${e.error ?? 'помилка'}`,
+        )
+    }
+  }
+  const types = await db.query<{ id: number; name: string }>(
+    `SELECT id, name FROM part_types ORDER BY name`,
+  )
+  const partTypes = types.rows
   const batch = b.rows[0]
-  if (!batch) return { batch: null, history: historyItems }
+  if (!batch) return { batch: null, history: historyItems, partTypes }
 
   const [uploads, rows] = await Promise.all([
     db.query<DbUpload>(
@@ -215,11 +305,35 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
       [batch.id],
     ),
     db.query<DbRow>(
-      `SELECT sheet, row_number, raw, kind, data, errors, warnings, photo_files, diff, similar_to
-       FROM import_rows WHERE batch_id = $1 ORDER BY id`,
+      `SELECT r.id, r.sheet, r.row_number, r.raw, r.kind, r.data, r.errors, r.warnings,
+              r.photo_files, r.diff, r.similar_to, r.outcome, r.outcome_text, r.product_id,
+              p.sku AS product_sku
+       FROM import_rows r LEFT JOIN products p ON p.id = r.product_id
+       WHERE r.batch_id = $1 ORDER BY r.id`,
       [batch.id],
     ),
   ])
+  const photoRows = await db.query<{
+    row_id: number
+    role: string
+    state: string
+    error: string | null
+    entry_name: string
+  }>(`SELECT row_id, role, state, error, entry_name FROM import_photos WHERE batch_id = $1`, [
+    batch.id,
+  ])
+  const queue = new Map<number, PhotoProgress>()
+  for (const p of photoRows.rows) {
+    const q = queue.get(p.row_id) ?? { total: 0, done: 0, failed: 0, main: null, errors: [] }
+    q.total++
+    if (p.state === 'done') q.done++
+    if (p.state === 'error') {
+      q.failed++
+      q.errors.push(`${p.entry_name.split('/').pop()}: ${p.error ?? 'помилка'}`)
+    }
+    if (p.role === 'main') q.main = p.state
+    queue.set(p.row_id, q)
+  }
   const folderNames = rows.rows.map((r) => rawValue(r.raw, 'folder')).filter(Boolean)
   const indexes: FolderIndex[] = []
   const uploadViews: UploadView[] = uploads.rows.map((u) => {
@@ -256,6 +370,7 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
       }
     }
     return {
+      id: r.id,
       sheet: r.sheet,
       rowNumber: Number(r.row_number),
       sku: rawValue(r.raw, 'sku'),
@@ -265,6 +380,11 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
       price: rawValue(r.raw, 'price'),
       photos: r.photo_files ? r.photo_files.filter((f) => f.role !== 'defect').length : photos,
       check: rowCheck(r),
+      outcome: r.outcome,
+      outcomeText: r.outcome_text,
+      product:
+        r.product_id != null && r.product_sku ? { id: r.product_id, sku: r.product_sku } : null,
+      photoQueue: queue.get(r.id) ?? null,
     }
   })
 
@@ -291,7 +411,9 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
           }
         : null,
       archiveNotes: batch.archive_notes ?? [],
+      newArrivals: batch.new_arrivals !== false,
     },
     history: historyItems,
+    partTypes,
   }
 }

@@ -6,7 +6,11 @@ import { isKeycrmEnabled } from '@/integrations/keycrm'
 import { runLeadPhotoCleanup } from '@/worker/lead-photos'
 import { runKeycrmNewProducts, runKeycrmOrderSync, runKeycrmReconcile } from '@/worker/keycrm'
 import { runMonopayReconcile } from '@/worker/monopay-reconcile'
-import { runProductImportCleanup, runProductImportTick } from '@/worker/product-import'
+import {
+  runProductImportCleanup,
+  runProductImportPhotos,
+  runProductImportTick,
+} from '@/worker/product-import'
 import { runTelegramCleanupTick, runTelegramOutboxTick } from '@/worker/telegram'
 import { isTelegramEnabled, logTelegramDisabledOnce } from '@/integrations/telegram'
 
@@ -109,11 +113,13 @@ const TELEGRAM_CLEANUP_MS = 24 * 60 * 60_000
 const tickTelegram = guarded('outbox', () => runTelegramOutboxTick(), 'telegram')
 const tickTelegramCleanup = guarded('outbox clean-up', () => runTelegramCleanupTick(), 'telegram')
 
-// «Імпорт товарів» (batch 26): check uploaded files every 5 s, clean-up hourly.
+// «Імпорт товарів» (batch 26): check uploaded files, analyse and create every 5 s, clean-up hourly.
 const IMPORT_CHECK_MS = 5_000
 const IMPORT_CLEANUP_MS = 60 * 60_000
 const tickImport = guarded('check', () => runProductImportTick(), 'import')
 const tickImportCleanup = guarded('clean-up', () => runProductImportCleanup(), 'import')
+// Photos of created drafts (26.2b): every 5 s, two at a time inside the job.
+const tickImportPhotos = guarded('photos', () => runProductImportPhotos(), 'import')
 
 function startScheduler(): void {
   // First run shortly after boot (not at import/startup — §7), then every 5 min.
@@ -136,6 +142,8 @@ function startScheduler(): void {
   setInterval(tickTelegramCleanup, TELEGRAM_CLEANUP_MS)
   setTimeout(tickImport, 10_000)
   setInterval(tickImport, IMPORT_CHECK_MS)
+  setTimeout(tickImportPhotos, 15_000)
+  setInterval(tickImportPhotos, IMPORT_CHECK_MS)
   setTimeout(tickImportCleanup, 10 * 60_000)
   setInterval(tickImportCleanup, IMPORT_CLEANUP_MS)
   if (isTelegramEnabled()) console.log('[worker] telegram ON: outbox every 15 s, clean-up daily')

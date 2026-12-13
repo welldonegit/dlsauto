@@ -10,6 +10,8 @@ import { entryContent, readZip, type ZipEntry } from '@/lib/xlsx/zip'
 
 import {
   commonColumn,
+  isResultColumn,
+  unescapeCellText,
   NON_DATA_SHEETS,
   TEMPLATE_MARKER,
   TEMPLATE_META_SHEET,
@@ -40,6 +42,8 @@ export type TableRow = {
 
 export type TableSheet = {
   name: string
+  /** Row number of the header row (Excel's). */
+  headerRow: number
   headers: string[]
   /** Header → common column (category columns are not listed). */
   columns: Partial<Record<CommonColumn, string>>
@@ -121,7 +125,7 @@ export function readImportTable(file: Buffer): TableRead {
     const headerAt = new Map<number, string>()
     const columns: Partial<Record<CommonColumn, string>> = {}
     for (const c of headerRow.cells) {
-      if (!c.value || [...headerAt.values()].includes(c.value)) continue
+      if (!c.value || [...headerAt.values()].includes(c.value) || isResultColumn(c.value)) continue
       headerAt.set(c.col, c.value)
       const common = commonColumn(c.value)
       if (common && !columns[common]) columns[common] = c.value
@@ -134,7 +138,9 @@ export function readImportTable(file: Buffer): TableRead {
       for (const c of r.cells) {
         const h = headerAt.get(c.col)
         if (!h || !c.value) continue
-        raw[h] = c.value
+        const value = unescapeCellText(c.value)
+        if (!value) continue
+        raw[h] = value
         if (h !== columns.sku) data = true
       }
       if (!data) continue
@@ -146,7 +152,13 @@ export function readImportTable(file: Buffer): TableRead {
           reason: `Забагато рядків: понад ${IMPORT_LIMITS.tableRows}. Розділіть таблицю на кілька.`,
         }
     }
-    outSheets.push({ name: s.name, headers: [...headerAt.values()], columns, rows: count })
+    outSheets.push({
+      name: s.name,
+      headerRow: headerRow.r,
+      headers: [...headerAt.values()],
+      columns,
+      rows: count,
+    })
   }
   if (outSheets.length === 0)
     return {

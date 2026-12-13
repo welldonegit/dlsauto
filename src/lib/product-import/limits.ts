@@ -26,6 +26,8 @@ export const IMPORT_LIMITS = {
   freeReserveBytes: 5 * GB,
   /** Free disk before photo processing (26.2b). */
   freeForPhotosBytes: 2 * GB,
+  /** Photos processed at once (sharp, one thread each — 26.2b). */
+  photoConcurrency: 2,
   /** Photo resolution cap (sharp `limitInputPixels`, 26.2b). */
   photoPixels: 60_000_000,
   /** A batch without any action this long is «завис» for the admin. */

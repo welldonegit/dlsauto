@@ -210,3 +210,66 @@ export function sha256File(file: string): Promise<string> {
       .on('error', reject)
   })
 }
+
+/**
+ * Bytes of one file of an archive, by its decoded path as listed in the
+ * catalog (§8). Streamed out of the zip into memory — never written to disk;
+ * yauzl checks the CRC and the declared size. Null when the path is not there.
+ */
+export async function readArchiveEntry(
+  file: string,
+  path: string,
+  maxBytes = IMPORT_LIMITS.entryUnpackedBytes,
+): Promise<Buffer | null> {
+  const zip = await openZip(file)
+  try {
+    return await new Promise<Buffer | null>((resolve, reject) => {
+      let settled = false
+      const done = (v: Buffer | null) => {
+        if (!settled) {
+          settled = true
+          resolve(v)
+        }
+      }
+      const fail = (e: unknown) => {
+        if (!settled) {
+          settled = true
+          reject(e)
+        }
+      }
+      zip.on('error', fail)
+      zip.on('end', () => done(null))
+      zip.on('entry', (entry: yauzl.Entry) => {
+        const { name: rawName } = decodeEntryName(
+          entry.fileNameRaw,
+          entry.generalPurposeBitFlag,
+          entry.extraFields,
+        )
+        const segments = rawName
+          .normalize('NFC')
+          .split('/')
+          .filter((s) => s !== '' && s !== '.')
+        if (rawName.endsWith('/') || segments.join('/') !== path) return zip.readEntry()
+        if (entry.uncompressedSize > maxBytes) return fail(new Error('entry too large'))
+        zip.openReadStream(entry, (err, stream) => {
+          if (err || !stream) return fail(err ?? new Error('stream'))
+          const parts: Buffer[] = []
+          let got = 0
+          stream.on('data', (c: Buffer) => {
+            got += c.length
+            if (got > maxBytes) {
+              stream.destroy()
+              return fail(new Error('entry too large'))
+            }
+            parts.push(c)
+          })
+          stream.on('end', () => done(Buffer.concat(parts)))
+          stream.on('error', fail)
+        })
+      })
+      zip.readEntry()
+    })
+  } finally {
+    zip.close()
+  }
+}

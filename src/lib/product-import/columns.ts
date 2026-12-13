@@ -75,3 +75,17 @@ export const TEMPLATE_VERSION = '1'
 
 /** Sheets of v4 / v5 / the site template that never hold product rows. */
 export const NON_DATA_SHEETS = new Set(['як заповнювати', 'моделі', 'приклад', 'lists', 'meta'])
+
+/**
+ * Column the result table adds (26.2b, ARCH §4.3). Never data: the reader skips
+ * it, so a result table uploaded again parses as the client's own table.
+ */
+export const RESULT_HEADER = 'Результат імпорту'
+export const isResultColumn = (header: string) => headerKey(header) === headerKey(RESULT_HEADER)
+
+/**
+ * Exported tables escape a text starting with `= + - @` with an apostrophe
+ * (ARCH §9); the reader drops that apostrophe again.
+ */
+export const escapeCellText = (v: string) => (/^[=+\-@]/.test(v) ? `'${v}` : v)
+export const unescapeCellText = (v: string) => v.replace(/^'(?=[=+\-@])/, '')
