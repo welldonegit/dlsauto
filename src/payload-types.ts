@@ -84,6 +84,10 @@ export interface Config {
     leads: Lead;
     'lead-photos': LeadPhoto;
     'telegram-messages': TelegramMessage;
+    'import-batches': ImportBatch;
+    'import-uploads': ImportUpload;
+    'import-rows': ImportRow;
+    'import-photos': ImportPhoto;
     'shipping-cache': ShippingCache;
     users: User;
     'payload-kv': PayloadKv;
@@ -110,6 +114,10 @@ export interface Config {
     leads: LeadsSelect<false> | LeadsSelect<true>;
     'lead-photos': LeadPhotosSelect<false> | LeadPhotosSelect<true>;
     'telegram-messages': TelegramMessagesSelect<false> | TelegramMessagesSelect<true>;
+    'import-batches': ImportBatchesSelect<false> | ImportBatchesSelect<true>;
+    'import-uploads': ImportUploadsSelect<false> | ImportUploadsSelect<true>;
+    'import-rows': ImportRowsSelect<false> | ImportRowsSelect<true>;
+    'import-photos': ImportPhotosSelect<false> | ImportPhotosSelect<true>;
     'shipping-cache': ShippingCacheSelect<false> | ShippingCacheSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -588,6 +596,8 @@ export interface Product {
    */
   reviewReasons?:
     ('markup' | 'no_photo' | 'price_from' | 'currency' | 'on_order' | 'model' | 'model_unknown_gen')[] | null;
+  importBatch?: (number | null) | ImportBatch;
+  importKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -625,6 +635,69 @@ export interface PickupPoint {
   published?: boolean | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-batches".
+ */
+export interface ImportBatch {
+  id: number;
+  status: 'uploading' | 'review' | 'creating' | 'done' | 'cancelled';
+  active?: boolean | null;
+  author?: (number | null) | User;
+  template?: ('v4' | 'v5' | 'site') | null;
+  newArrivals?: boolean | null;
+  lastActivityAt?: string | null;
+  archiveNotes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  totals?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  cancelledAt?: string | null;
+  cancelledBy?: (number | null) | User;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  name?: string | null;
+  role: 'admin' | 'manager';
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
 }
 /**
  * Слово в запиті → на що замінити перед пошуком (Р15).
@@ -1213,6 +1286,141 @@ export interface TelegramMessage {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-uploads".
+ */
+export interface ImportUpload {
+  id: number;
+  batch: number | ImportBatch;
+  kind: 'table' | 'archive';
+  fileName: string;
+  size: number;
+  lastModified?: number | null;
+  headSha256?: string | null;
+  receivedBytes?: number | null;
+  sha256?: string | null;
+  state: 'uploading' | 'received' | 'checking' | 'complete' | 'rejected';
+  rejectReason?: string | null;
+  checkStartedAt?: string | null;
+  catalog?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  entries?: number | null;
+  unpackedBytes?: number | null;
+  fileRemoved?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-rows".
+ */
+export interface ImportRow {
+  id: number;
+  batch: number | ImportBatch;
+  sheet: string;
+  rowNumber: number;
+  raw:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  rowKey?: string | null;
+  kind?: ('new' | 'update' | 'skip') | null;
+  data?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  errors?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  warnings?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  folder?: string | null;
+  photoFiles?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  similarTo?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  confirmed?: boolean | null;
+  diff?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  diffBaseUpdatedAt?: string | null;
+  outcome?: ('created' | 'updated' | 'unchanged' | 'changed' | 'error') | null;
+  outcomeText?: string | null;
+  product?: (number | null) | Product;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-photos".
+ */
+export interface ImportPhoto {
+  id: number;
+  batch: number | ImportBatch;
+  row?: (number | null) | ImportRow;
+  product?: (number | null) | Product;
+  upload?: (number | null) | ImportUpload;
+  entryName: string;
+  role: 'main' | 'extra' | 'defect';
+  order?: number | null;
+  state: 'queued' | 'processing' | 'done' | 'error';
+  attempts?: number | null;
+  error?: string | null;
+  media?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Кеш довідників перевізників (міста/відділення). Оновлює система.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1235,34 +1443,6 @@ export interface ShippingCache {
   fetchedAt?: string | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
- */
-export interface User {
-  id: number;
-  name?: string | null;
-  role: 'admin' | 'manager';
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1355,6 +1535,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'telegram-messages';
         value: number | TelegramMessage;
+      } | null)
+    | ({
+        relationTo: 'import-batches';
+        value: number | ImportBatch;
+      } | null)
+    | ({
+        relationTo: 'import-uploads';
+        value: number | ImportUpload;
+      } | null)
+    | ({
+        relationTo: 'import-rows';
+        value: number | ImportRow;
+      } | null)
+    | ({
+        relationTo: 'import-photos';
+        value: number | ImportPhoto;
       } | null)
     | ({
         relationTo: 'shipping-cache';
@@ -1591,6 +1787,8 @@ export interface ProductsSelect<T extends boolean = true> {
   needsTranslation?: T;
   needsReview?: T;
   reviewReasons?: T;
+  importBatch?: T;
+  importKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2181,6 +2379,92 @@ export interface TelegramMessagesSelect<T extends boolean = true> {
   sentAt?: T;
   failedAt?: T;
   lastError?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-batches_select".
+ */
+export interface ImportBatchesSelect<T extends boolean = true> {
+  status?: T;
+  active?: T;
+  author?: T;
+  template?: T;
+  newArrivals?: T;
+  lastActivityAt?: T;
+  archiveNotes?: T;
+  totals?: T;
+  cancelledAt?: T;
+  cancelledBy?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-uploads_select".
+ */
+export interface ImportUploadsSelect<T extends boolean = true> {
+  batch?: T;
+  kind?: T;
+  fileName?: T;
+  size?: T;
+  lastModified?: T;
+  headSha256?: T;
+  receivedBytes?: T;
+  sha256?: T;
+  state?: T;
+  rejectReason?: T;
+  checkStartedAt?: T;
+  catalog?: T;
+  entries?: T;
+  unpackedBytes?: T;
+  fileRemoved?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-rows_select".
+ */
+export interface ImportRowsSelect<T extends boolean = true> {
+  batch?: T;
+  sheet?: T;
+  rowNumber?: T;
+  raw?: T;
+  rowKey?: T;
+  kind?: T;
+  data?: T;
+  errors?: T;
+  warnings?: T;
+  folder?: T;
+  photoFiles?: T;
+  similarTo?: T;
+  confirmed?: T;
+  diff?: T;
+  diffBaseUpdatedAt?: T;
+  outcome?: T;
+  outcomeText?: T;
+  product?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "import-photos_select".
+ */
+export interface ImportPhotosSelect<T extends boolean = true> {
+  batch?: T;
+  row?: T;
+  product?: T;
+  upload?: T;
+  entryName?: T;
+  role?: T;
+  order?: T;
+  state?: T;
+  attempts?: T;
+  error?: T;
+  media?: T;
   updatedAt?: T;
   createdAt?: T;
 }

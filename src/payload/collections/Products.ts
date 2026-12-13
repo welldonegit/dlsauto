@@ -596,6 +596,27 @@ export const Products: CollectionConfig = {
         description: 'Чому товар на перевірці (проставляє імпорт Prom).',
       },
     },
+    {
+      // «Імпорт товарів» (batch 26, ARCH §4.1): the batch that created the
+      // product — «товари партії», deleting the batch drafts. Empty for every
+      // product created any other way.
+      name: 'importBatch',
+      type: 'relationship',
+      relationTo: 'import-batches',
+      index: true,
+      label: 'Партія імпорту',
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
+      // `<batchId>:<rowKey>` (ARCH §4.2) — unique, so a repeated click, a broken
+      // connection or a worker restart never creates a second product for the
+      // same row. Empty (NULL) outside the import.
+      name: 'importKey',
+      type: 'text',
+      unique: true,
+      admin: { hidden: true, readOnly: true },
+      label: 'Ключ рядка імпорту',
+    },
   ],
   endpoints: [
     {

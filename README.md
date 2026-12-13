@@ -293,12 +293,13 @@ hreflang, sitemap и CSP.
 | `tsx`                          | запуск TS-скриптов и воркера без отдельной сборки                                                                        |
 | `cross-env`                    | кроссплатформенные env в npm-скриптах (payload CLI, NODE_OPTIONS)                                                        |
 | `fast-xml-parser`              | парсинг YML-выгрузки Prom и XML-частей `.xlsx` (импорт Prom; `.xlsx` читается своим мини-ридером на `zlib`, без SheetJS) |
+| `yauzl`                        | архивы фото в «Імпорт товарів» (партия 26, ARCH §6): потоково с диска, zip64, сырые имена, CRC                           |
 
 **Dev**
 
 | Пакет                                                    | Причина                                                                |
 | -------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `typescript`, `@types/*`                                 | типы                                                                   |
+| `typescript`, `@types/*`                                 | типы (`@types/yauzl` — к `yauzl`, партия 26)                           |
 | `tailwindcss`, `@tailwindcss/postcss`                    | стили через токены                                                     |
 | `eslint`, `eslint-config-next`, `eslint-config-prettier` | линтинг                                                                |
 | `prettier`                                               | форматирование                                                         |

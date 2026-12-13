@@ -19,6 +19,10 @@ import { Banners } from './payload/collections/Banners'
 import { Brands } from './payload/collections/Brands'
 import { Categories } from './payload/collections/Categories'
 import { Donors } from './payload/collections/Donors'
+import { ImportBatches } from './payload/collections/ImportBatches'
+import { ImportPhotos } from './payload/collections/ImportPhotos'
+import { ImportRows } from './payload/collections/ImportRows'
+import { ImportUploads } from './payload/collections/ImportUploads'
 import { Leads } from './payload/collections/Leads'
 import { LeadPhotos } from './payload/collections/LeadPhotos'
 import { Media } from './payload/collections/Media'
@@ -103,6 +107,11 @@ export default buildConfig({
     Leads,
     LeadPhotos,
     TelegramMessages,
+    // «Імпорт товарів» (batch 26): service tables, the UI is /admin/product-import.
+    ImportBatches,
+    ImportUploads,
+    ImportRows,
+    ImportPhotos,
     ShippingCache,
     Users,
   ],
