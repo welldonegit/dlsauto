@@ -1,0 +1,385 @@
+import { existsSync, readFileSync } from 'node:fs'
+
+import { describe, expect, it } from 'vitest'
+
+import { readWorkbook } from '@/integrations/prom/xlsx'
+import { POSITIONS } from '@/lib/rules/position'
+
+import { CATEGORIES, MODELS, PART_TYPES } from '../../../scripts/seed/catalog-reference'
+import {
+  diffOf,
+  matchModel,
+  parseNumber,
+  parseRow,
+  rowKeys,
+  similarKey,
+  type CategoryRef,
+  type CurrentProduct,
+  type ImportDicts,
+  type ModelRef,
+  type RowContext,
+} from './parse'
+import { buildTypeDictionary, detectPosition, detectType } from './part-type'
+import { readImportTable } from './table'
+import { templateModelLabel } from './template'
+
+/** The dictionaries of the seed (the same reference data as the live DB). */
+function seedDicts(): ImportDicts {
+  const categories = new Map<number, CategoryRef>()
+  const catId = new Map<string, number>()
+  CATEGORIES.forEach((c, i) => {
+    catId.set(c.slug, i + 1)
+    categories.set(i + 1, {
+      id: i + 1,
+      name: c.name,
+      slug: c.slug,
+      specs: c.specTemplate.map((s) => ({
+        key: s.key,
+        name: s.name,
+        unit: s.unit ?? null,
+        type: s.type,
+        required: Boolean(s.required),
+        requiredForTypes: (s.requiredForTypes ?? []).map(
+          (n) => PART_TYPES.findIndex((t) => t.name === n) + 1,
+        ),
+        options: s.options ?? [],
+      })),
+    })
+  })
+  const typeCategory = new Map<number, number>()
+  PART_TYPES.forEach((t, i) => typeCategory.set(i + 1, catId.get(t.categorySlug) ?? 0))
+  const models: ModelRef[] = MODELS.map((m, i) => ({
+    ...m,
+    id: i + 1,
+    generation: m.gen ?? null,
+    label: templateModelLabel({
+      brand: m.brand,
+      name: m.name,
+      generation: m.gen,
+      yearFrom: m.from,
+      yearTo: m.to,
+    }),
+  }))
+  return {
+    types: buildTypeDictionary(
+      PART_TYPES.map((t, i) => ({ id: i + 1, name: t.name, positionRule: t.positionRule })),
+    ),
+    typeCategory,
+    categories,
+    models,
+    pickupPoints: [
+      { id: 1, name: 'Запоріжжя', isDefault: true },
+      { id: 2, name: 'Дніпро', isDefault: false },
+    ],
+  }
+}
+
+const dicts = seedDicts()
+const modelId = (label: string) => dicts.models.find((m) => m.label === label)?.id ?? -1
+const ctx = (over: Partial<RowContext> = {}): RowContext => ({
+  dicts,
+  sheet: 'Кузовні деталі',
+  hasCrossColumn: true,
+  current: null,
+  renamedTo: null,
+  productCategoryId: null,
+  ...over,
+})
+
+const ROW = {
+  'Папка з фото': '1',
+  'Назва *': 'Двері передні ліві',
+  'Авто *': 'Nissan Navara D40 (2005–2015)',
+  'Ціна, грн *': '6500',
+  'Стан *': 'Б/в, перевірений',
+  'Опис *': 'Без вм’ятин.',
+  'Гарантія, днів *': '14',
+}
+
+describe('part type and side from the name (Р54)', () => {
+  // The Prom markup (in git): name → type and side, made by hand-checked rules.
+  const markup = readWorkbook(readFileSync('docs/products/DLSAuto_prom_rozmitka.xlsx'))[0]
+  const head = markup.rows[0]
+  const col = (h: string) => head.indexOf(h)
+  const rows = markup.rows
+    .slice(1)
+    .map((r) => ({
+      name: r[col('Назва (укр)')],
+      type: r[col('Тип деталі')],
+      pos: r[col('Розташування')],
+    }))
+    .filter((r) => r.name && r.type)
+
+  it('recognizes the type of ≥ 97 % of the Prom names, wrong on ≤ 1 %', () => {
+    let ok = 0
+    let wrong = 0
+    for (const r of rows) {
+      const t = detectType(r.name, dicts.types)
+      if (t?.name === r.type) ok++
+      else if (t) wrong++
+    }
+    expect(ok / rows.length).toBeGreaterThan(0.97)
+    expect(wrong / rows.length).toBeLessThan(0.01)
+  })
+
+  // The markup also set sides the name does not say («Піввісь передня» for an
+  // lr type; «водійська» for a power-steering pump) — there the parse sends the
+  // row to review (null) or keeps «—», which is the safe answer.
+  it('reads the side of ≥ 93 % of the names whose markup has one, a different side ≤ 3 %', () => {
+    const label = new Map<string, string>(POSITIONS.map((p) => [p.label, p.value]))
+    const sided = rows.filter((r) => r.pos && r.pos !== '—' && label.has(r.pos))
+    let ok = 0
+    let other = 0
+    for (const r of sided) {
+      const t = PART_TYPES.find((x) => x.name === r.type)
+      if (!t) continue
+      const got = detectPosition(r.name, t.positionRule)
+      if (got === label.get(r.pos)) ok++
+      else if (got != null) other++
+    }
+    expect(sided.length).toBeGreaterThan(300)
+    expect(ok / sided.length).toBeGreaterThan(0.93)
+    expect(other / sided.length).toBeLessThan(0.03)
+  })
+
+  it('takes the earliest match, on a tie the longest; Latin look-alikes', () => {
+    const t = (n: string) => detectType(n, dicts.types)?.name ?? null
+    expect(t('Подушка двигуна Ranger')).toBe('Подушка двигуна')
+    expect(t('Двигун у зборі YD25')).toBe('Двигун у зборі')
+    expect(t('Важіль передньої підвіски нижній, лівий')).toBe('Важіль нижній')
+    expect(t('Насос паливний високого тиску (ПНВТ)')).toBe('ПНВТ')
+    expect(t('Cтартер Toyota')).toBe('Стартер')
+    expect(t('Щось незрозуміле')).toBeNull()
+  })
+
+  it('composes the side by the type rule; a required side missing → null', () => {
+    expect(detectPosition('Торсіон передній лівий', 'lr')).toBe('front-left')
+    expect(detectPosition('Фари, пара', 'lr')).toBe('pair')
+    expect(detectPosition('Торсіон', 'lr')).toBeNull()
+    expect(detectPosition('Бампер передній', 'fb')).toBe('front')
+    expect(detectPosition('Бампер', 'fb')).toBeNull()
+    expect(detectPosition('Капот', 'none')).toBe('none')
+    expect(detectPosition('Скло лобове', 'any')).toBe('front')
+  })
+})
+
+describe('values', () => {
+  it('numbers: spaces, comma, «.0»', () => {
+    expect(parseNumber('1 000')).toBe(1000)
+    expect(parseNumber('1000,5')).toBe(1000.5)
+    expect(parseNumber('14.0')).toBe(14)
+    expect(parseNumber('від 100')).toBeNull()
+  })
+
+  it('model: the template label exactly, else a mention (→ review), else none', () => {
+    expect(matchModel('Ford Ranger (2006–2012)', dicts.models)).toMatchObject({ exact: true })
+    expect(matchModel('ford ranger (2006-2012)', dicts.models)).toMatchObject({ exact: true })
+    const guess = matchModel('Ranger 2008', dicts.models)
+    expect(guess?.exact).toBe(false)
+    expect(guess?.model.label).toBe('Ford Ranger (2006–2012)')
+    expect(matchModel('Ranger', dicts.models)).toBeNull() // two generations, nothing decides
+    expect(matchModel('Lada Niva', dicts.models)).toBeNull()
+  })
+})
+
+describe('new rows', () => {
+  it('a full row → new product: type, side, category, defaults', () => {
+    const p = parseRow(ROW, ctx())
+    expect(p.kind).toBe('new')
+    if (p.kind !== 'new') return
+    expect(p.errors).toEqual([])
+    expect(p.data).toMatchObject({
+      partTypeName: 'Двері',
+      position: 'front-left',
+      modelId: modelId('Nissan Navara D40 (2005–2015)'),
+      price: 6500,
+      warrantyDays: 14,
+      quantity: 1,
+      pickupPointId: 1,
+      isOriginal: 'оригінал',
+      conditionText: 'Без вм’ятин.',
+      reviewReasons: [],
+    })
+    expect(p.folder).toBe('1')
+  })
+
+  it('missing required, model not found, bad numbers and lists → errors', () => {
+    const p = parseRow(
+      {
+        'Назва *': 'Двері передні ліві',
+        'Авто *': 'Lada Niva',
+        'Ціна, грн *': '0',
+        'Стан *': 'Новенький',
+        'Гарантія, днів *': 'місяць',
+        'Де лежить': 'Київ',
+      },
+      ctx(),
+    )
+    const codes = p.errors.map((e) => e.code).sort()
+    expect(codes).toEqual(
+      [
+        'missing_description',
+        'model_unknown',
+        'bad_price',
+        'bad_condition',
+        'bad_warranty',
+        'bad_pickup',
+      ].sort(),
+    )
+  })
+
+  it('tyres need no model (Р49)', () => {
+    const row: Record<string, string> = { ...ROW, 'Назва *': 'Шини 235/75 R15' }
+    delete row['Авто *']
+    const p = parseRow(row, ctx())
+    expect(p.errors).toEqual([])
+  })
+
+  it('type or side not recognized, model from text → warnings, on review', () => {
+    const p = parseRow({ ...ROW, 'Назва *': 'Двері', 'Авто *': 'Navara D40' }, ctx())
+    if (p.kind !== 'new') throw new Error('new')
+    expect(p.errors).toEqual([])
+    expect(p.warnings.map((w) => w.code).sort()).toEqual(['model_guess', 'side_unknown'])
+    expect(p.data.reviewReasons.sort()).toEqual(['markup', 'model'])
+  })
+
+  it('v4: OEM «a; b; c» → OEM a, cross b, c (Р56); v5 — all OEM', () => {
+    const row = { ...ROW, 'OEM-номер': '80101EB330; 80101EB33A; X1' }
+    const v4 = parseRow(row, ctx({ hasCrossColumn: false }))
+    const v5 = parseRow(row, ctx())
+    if (v4.kind !== 'new' || v5.kind !== 'new') throw new Error('new')
+    expect([v4.data.oem, v4.data.cross]).toEqual([['80101EB330'], ['80101EB33A', 'X1']])
+    expect(v5.data.oem).toHaveLength(3)
+  })
+
+  it('also fits: several models, unknown → review; characteristics by category', () => {
+    const p = parseRow(
+      {
+        ...ROW,
+        'Назва *': 'Двигун 2.5 dCi',
+        'Також підходить на': 'Nissan Pathfinder R51 (2005–2015); Марс',
+        "Об'єм, л *": '2.5',
+        'Паливо *': 'Дизель',
+        'Код двигуна * (для двигуна)': 'YD25DDTi',
+        Колір: 'сірий',
+      },
+      ctx({ sheet: 'Двигуни' }),
+    )
+    if (p.kind !== 'new') throw new Error('new')
+    expect(p.data.alsoFits.map((m) => m.label)).toEqual(['Nissan Pathfinder R51 (2005–2015)'])
+    expect(p.warnings.map((w) => w.code)).toContain('also_fits_unknown')
+    expect(p.data.specValues).toEqual([
+      { key: 'volume', label: "Об'єм", value: '2.5' },
+      { key: 'fuel', label: 'Паливо', value: 'дизель' },
+      { key: 'engineCode', label: 'Код двигуна', value: 'YD25DDTi' },
+    ])
+    expect(p.data.specs).toEqual([{ label: 'Колір', value: 'сірий' }])
+  })
+
+  it('article: template code DLS-… → new with a note; a stray value → error', () => {
+    expect(parseRow({ ...ROW, Артикул: 'DLS-10001' }, ctx()).notes[0]?.code).toBe('template_code')
+    expect(parseRow({ ...ROW, Артикул: 'abc' }, ctx()).errors[0]?.code).toBe('bad_sku')
+  })
+})
+
+const CURRENT: CurrentProduct = {
+  id: 7,
+  sku: 'FR06-0001',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+  name: 'Двері передні ліві',
+  modelId: modelId('Ford Ranger (2006–2012)'),
+  price: 6000,
+  conditionLabel: 'Б/в',
+  conditionText: 'Ціла',
+  warrantyDays: 14,
+  oem: ['1'],
+  cross: [],
+  alsoFits: [],
+  pickupPointId: 1,
+  isOriginal: 'оригінал',
+  donorLabel: null,
+  donorYear: null,
+  specValues: [],
+}
+
+describe('updates (Р43, owner 12.12)', () => {
+  it('only filled cells change; «поточне → нове»; article, stock, photos never', () => {
+    const p = parseRow(
+      { Артикул: 'fr06-0001', 'Ціна, грн *': '6500', Кількість: '3', 'Папка з фото': '5' },
+      ctx({ current: CURRENT }),
+    )
+    if (p.kind !== 'update') throw new Error('update')
+    expect(p.sku).toBe('FR06-0001')
+    expect(p.data).toEqual({ price: 6500 })
+    expect(p.diff).toEqual([{ field: 'price', label: 'Ціна', from: '6000', to: '6500' }])
+    expect(p.notes.map((n) => n.code).sort()).toEqual(['photos_ignored', 'quantity_ignored'])
+    expect(p.baseUpdatedAt).toBe(CURRENT.updatedAt)
+  })
+
+  it('no actual change → empty diff (skipped)', () => {
+    const p = parseRow({ Артикул: 'FR06-0001', 'Ціна, грн *': '6000.0' }, ctx({ current: CURRENT }))
+    if (p.kind !== 'update') throw new Error('update')
+    expect(p.diff).toEqual([])
+  })
+
+  it('not found / former article → error', () => {
+    expect(parseRow({ Артикул: 'FR06-0099', 'Ціна, грн *': '1' }, ctx()).errors[0]?.code).toBe(
+      'sku_not_found',
+    )
+    const renamed = parseRow(
+      { Артикул: 'FR06-0099', 'Ціна, грн *': '1' },
+      ctx({ renamedTo: 'FR06-0100' }),
+    )
+    expect(renamed.errors[0]?.text).toContain('FR06-0100')
+  })
+
+  it('diff of lists and donor', () => {
+    const d = diffOf(
+      CURRENT,
+      { oem: ['1'], cross: ['2'], donor: { label: '17', year: 2009 } },
+      dicts,
+    )
+    expect(d.map((x) => x.field)).toEqual(['cross', 'donor'])
+  })
+})
+
+describe('row identity (ARCH §4.2, §4.4)', () => {
+  it('key ignores the article, column order and «.0»; equal rows get #1, #2', () => {
+    const a = { Артикул: 'DLS-1', 'Назва *': 'Фара', 'Ціна, грн *': '100.0' }
+    const b = { 'Ціна, грн *': '100', 'Назва *': ' Фара ' }
+    const keys = rowKeys([a, b, { 'Назва *': 'Інше' }])
+    expect(keys[0].split('#')[0]).toBe(keys[1].split('#')[0])
+    expect(keys.map((k) => k.split('#')[1])).toEqual(['1', '2', '1'])
+  })
+
+  it('similar: name (case, spaces) + model + price', () => {
+    expect(similarKey('Фара  ліва', 3, 100)).toBe(similarKey('фара ліва', 3, 100))
+    expect(similarKey('Фара ліва', 3, 100)).not.toBe(similarKey('Фара ліва', 4, 100))
+  })
+})
+
+// The client's filled v4 (git-ignored): runs only where the file is present.
+const CLIENT_V4 = 'docs/products/private/DLSAuto_tovary_shablon_v4.xlsx'
+
+describe.skipIf(!existsSync(CLIENT_V4))('the client v4 table (61 rows)', () => {
+  it('parses every row; the 61st is the stray «Стан» in an empty row', () => {
+    const t = readImportTable(readFileSync(CLIENT_V4))
+    if (!t.ok) throw new Error(t.reason)
+    expect(t.rows).toHaveLength(61)
+    const parsed = t.rows.map((r) => ({
+      r,
+      p: parseRow(r.raw, ctx({ sheet: r.sheet, hasCrossColumn: false })),
+    }))
+    expect(parsed.every((x) => x.p.kind === 'new')).toBe(true)
+    const stray = parsed.filter((x) => x.p.errors.some((e) => e.code === 'missing_name'))
+    expect(stray.map((x) => `${x.r.sheet}:${x.r.rowNumber}`)).toEqual(['Двигун і навісне:14'])
+    const report = parsed.map(
+      (x) =>
+        `${x.r.sheet}:${x.r.rowNumber} ${x.p.errors.map((e) => e.code).join(',')} | ${x.p.warnings.map((e) => e.code).join(',')}`,
+    )
+    // Most rows are clean: errors only where the table really lacks something.
+    const withErrors = parsed.filter((x) => x.p.errors.length)
+    if (process.env.PRINT_CLIENT_REPORT) console.log(report.join('\n'))
+    expect(withErrors.length, report.join('\n')).toBeLessThanOrEqual(6)
+  })
+})

@@ -122,7 +122,7 @@ function mentionsGen(text: string, gen: string): boolean {
 }
 
 /** Model name as a word of the text; «BT-50» also matches «BT50» / «BT 50». */
-function mentionsName(text: string, name: string): boolean {
+export function mentionsName(text: string, name: string): boolean {
   const body = name
     .split(/[-\s]+/)
     .map(escapeRe)
