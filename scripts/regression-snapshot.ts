@@ -207,6 +207,21 @@ function diffRows(a: string[][], b: string[][], keep: Set<string>): string[] {
   return out
 }
 
+/**
+ * Items of a feed by sku: Prom `<offer id="…">…</offer>`, Google
+ * `<item>…<g:id>…</g:id>…</item>`; `head` — the document without its items.
+ */
+export function feedItems(xml: string): { head: string; items: Map<string, string> } {
+  const items = new Map<string, string>()
+  const re =
+    /<offer\b[^>]*\bid="([^"]*)"[\s\S]*?<\/offer>|<item>[\s\S]*?<g:id>([^<]*)<\/g:id>[\s\S]*?<\/item>/g
+  const head = xml.replace(re, (m: string, promId?: string, googleId?: string) => {
+    items.set(promId ?? googleId ?? '', m)
+    return ''
+  })
+  return { head, items }
+}
+
 function compare(dirA: string, dirB: string): void {
   const A = path.resolve(dirA)
   const B = path.resolve(dirB)
@@ -239,11 +254,24 @@ function compare(dirA: string, dirB: string): void {
     if (f.endsWith('.xml')) {
       const a = normaliseFeed(readFileSync(path.join(A, f), 'utf8'))
       const b = normaliseFeed(readFileSync(path.join(B, f), 'utf8'))
-      if (a === b) report.push(`${f}: identical`)
-      else {
-        differences += 1
-        report.push(`${f}: DIFFERENT (sha ${sha(a).slice(0, 12)} → ${sha(b).slice(0, 12)})`)
+      if (a === b) {
+        report.push(`${f}: identical`)
+        continue
       }
+      const ia = feedItems(a)
+      const ib = feedItems(b)
+      const d: string[] = []
+      if (ia.head !== ib.head) d.push('document header changed')
+      for (const [sku, item] of ia.items) {
+        if (!ib.items.has(sku)) d.push(`${sku}: gone`)
+        else if (ib.items.get(sku) !== item) d.push(`${sku}: changed`)
+      }
+      for (const sku of ib.items.keys())
+        if (!ia.items.has(sku))
+          d.push(`${sku}: added${oldSkus.has(sku) ? '' : ' (not an existing product)'}`)
+      differences += d.length || 1
+      report.push(`${f}: ${d.length} item(s) differ, items ${ia.items.size} → ${ib.items.size}`)
+      report.push(...d.slice(0, 50).map((l) => `  ${l}`))
     } else {
       const a = JSON.parse(readFileSync(path.join(A, `${f}.rows.json`), 'utf8')) as string[][]
       const b = JSON.parse(readFileSync(path.join(B, `${f}.rows.json`), 'utf8')) as string[][]
