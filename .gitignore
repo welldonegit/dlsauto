@@ -46,3 +46,6 @@ yarn-error.log*
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# regression snapshots of batch 26 (scripts/regression-snapshot.ts) — outside git
+.regression/
