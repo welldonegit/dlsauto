@@ -7,7 +7,14 @@ import { readZip, entryContent } from '@/lib/xlsx/zip'
 
 import { headerKey } from './columns'
 import { readImportTable } from './table'
-import { buildImportTemplate, specHeader, templateModelLabel, type TemplateData } from './template'
+import {
+  buildImportTemplate,
+  specHeader,
+  TEMPLATE_DATA_ROWS,
+  templateModelLabel,
+  type TemplateData,
+} from './template'
+import { IMPORT_LIMITS } from './limits'
 
 const V4 = 'docs/products/DLSAuto_tovary_shablon_v4.xlsx'
 const V5 = 'docs/products/DLSAuto_tovary_shablon_v5.xlsx'
@@ -73,6 +80,7 @@ describe('readImportTable', () => {
   it('reads the site template and its rows; formulas are not computed', () => {
     const empty = readImportTable(buildImportTemplate(DATA))
     expect(empty.ok && empty.template).toBe('site')
+    expect(empty.ok && empty.rows).toEqual([])
     // A filled sheet: a row with only an article is not data; a formula cell
     // (saved value) is read as text.
     const wb = buildWorkbook([
@@ -98,6 +106,24 @@ describe('readImportTable', () => {
       'Ціна, грн *': '85000',
     })
     expect(r.rows[1].raw['Назва *']).toBe('=HYPERLINK("http://x")')
+  })
+
+  it('takes no rows from «Приклад», «Як заповнювати», «Моделі», lists, meta — even with category headers', () => {
+    const header = ['Артикул', 'Папка з фото', 'Назва *', 'Авто *', 'Ціна, грн *']
+    const row = ['', '1', 'Двері передні ліві', 'Ford Ranger (2006–2012)', 6500]
+    const service = ['Приклад', 'Як заповнювати', 'Моделі', 'lists', 'meta', ' приклад ']
+    const wb = buildWorkbook([
+      ...service.map((name) => ({ name, header: true, rows: [header, row, row] })),
+      { name: 'Кузовні деталі', header: true, rows: [header] },
+    ])
+    const r = readImportTable(wb)
+    expect(r.ok).toBe(true)
+    if (!r.ok) return
+    expect(r.rows).toEqual([])
+    expect(r.sheets.map((s) => s.name)).toEqual(['Кузовні деталі'])
+    // The site template itself: its «Приклад» holds sample rows under the same headers.
+    const tpl = readImportTable(buildImportTemplate(DATA))
+    expect(tpl.ok && tpl.rows.length).toBe(0)
   })
 
   it('refuses .xls, non-tables, macro workbooks and tables without «Назва»/«Авто»', () => {
@@ -141,11 +167,29 @@ describe('import template', () => {
     // A and B (Артикул, Папка з фото) and I, J (OEM, cross) are text (style 1).
     for (const col of [1, 2, 9, 10])
       expect(sheet).toMatch(new RegExp(`<col min="${col}" max="${col}"[^>]*style="1"`))
-    expect(sheet).toContain('sqref="D2:D1001"><formula1>lists!$A$1:$A$2</formula1>')
-    expect(sheet).toMatch(/errorStyle="warning"[^>]*sqref="D2:D1001"/)
-    expect(sheet).toContain('sqref="F2:F1001"><formula1>lists!$B$1:$B$2</formula1>')
-    expect(sheet).toContain('sqref="M2:M1001"><formula1>lists!$C$1:$C$2</formula1>')
-    expect(sheet).toContain('sqref="R2:R1001"><formula1>lists!$E$1:$E$2</formula1>')
+    expect(sheet).toContain('sqref="D2:D2001"><formula1>lists!$A$1:$A$2</formula1>')
+    expect(sheet).toMatch(/errorStyle="warning"[^>]*sqref="D2:D2001"/)
+    expect(sheet).toContain('sqref="F2:F2001"><formula1>lists!$B$1:$B$2</formula1>')
+    expect(sheet).toContain('sqref="M2:M2001"><formula1>lists!$C$1:$C$2</formula1>')
+    expect(sheet).toContain('sqref="R2:R2001"><formula1>lists!$E$1:$E$2</formula1>')
+  })
+
+  it('drop-downs and text format cover every row a client may fill (≥ the 2000-row limit)', () => {
+    expect(TEMPLATE_DATA_ROWS).toBeGreaterThanOrEqual(IMPORT_LIMITS.tableRows)
+    const last = TEMPLATE_DATA_ROWS + 1
+    for (const n of [6, 7]) {
+      const sheet = parts.get(`xl/worksheets/sheet${n}.xml`)!
+      const refs = [...sheet.matchAll(/<dataValidation [^>]*sqref="([A-Z]+)2:([A-Z]+)(\d+)"/g)]
+      expect(refs.length).toBeGreaterThanOrEqual(8)
+      for (const m of refs) expect(Number(m[3])).toBe(last)
+      // Rows are written (Numbers shows only written rows), text columns styled «@».
+      expect(sheet).toContain(`<dimension ref="A1:`)
+      expect(sheet).toMatch(new RegExp(`<dimension ref="A1:[A-Z]+${last}"/>`))
+      for (const col of ['A', 'B', 'I', 'J'])
+        expect(sheet).toContain(`<c r="${col}${last}" s="1"/>`)
+      expect(sheet).toContain(`<c r="C${last}"/>`)
+      expect(sheet).not.toContain(`<row r="${last + 1}"`)
+    }
   })
 
   it('model labels and characteristic headers as v5', () => {

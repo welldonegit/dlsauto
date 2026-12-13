@@ -10,6 +10,7 @@ import {
   TEMPLATE_VERSION,
   type CommonColumn,
 } from './columns'
+import { IMPORT_LIMITS } from './limits'
 import { TEMPLATE_INSTRUCTION } from './template-instruction'
 
 /**
@@ -123,7 +124,13 @@ export async function loadTemplateData(payload: Payload): Promise<TemplateData> 
   }
 }
 
-const DATA_ROWS = 1000
+/**
+ * Rows of a category sheet covered by drop-downs and the text format (rows
+ * 2…DATA_ROWS + 1), written as empty rows so Numbers shows them too. Equal to
+ * the import limit of the whole table — one sheet can never need more.
+ */
+export const TEMPLATE_DATA_ROWS = IMPORT_LIMITS.tableRows
+const DATA_ROWS = TEMPLATE_DATA_ROWS
 const TEXT_COLUMNS = new Set<CommonColumn>(['sku', 'folder', 'oem', 'cross'])
 
 const EXAMPLE_HEADER = [
@@ -311,6 +318,7 @@ export function buildImportTemplate(data: TemplateData, now = new Date()): Buffe
       name: sheetName(cat.name),
       header: true,
       rows: [headers],
+      blankRowsTo: last,
       cols: [
         ...COMMON_HEADERS.map((c) => ({ width: c.width, text: TEXT_COLUMNS.has(c.key) })),
         ...cat.specs.map(() => ({ width: 24 })),

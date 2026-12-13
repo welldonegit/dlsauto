@@ -38,6 +38,13 @@ export type SheetSpec = {
   /** First row is a bold header, frozen when scrolling. */
   header?: boolean
   validations?: Validation[]
+  /**
+   * Write empty rows up to this row number, one empty cell per column in
+   * `cols` (text columns keep the `@` style). Excel applies column styles and
+   * validations to rows that are not written; Numbers builds its table only
+   * from written rows — without them it shows a handful of rows.
+   */
+  blankRowsTo?: number
 }
 
 // Styles: 0 — normal, 1 — text (@), 2 — bold, 3 — wrapped text.
@@ -77,6 +84,22 @@ function sheetXml(spec: SheetSpec): string {
       return `<row r="${r}">${cells}</row>`
     })
     .join('')
+  const width = Math.max(spec.cols?.length ?? 0, ...spec.rows.map((r) => r.length), 1)
+  let blank = ''
+  if (spec.blankRowsTo && spec.blankRowsTo > spec.rows.length) {
+    const cellsOf = (r: number) =>
+      Array.from({ length: spec.cols?.length ?? 0 }, (_, ci) =>
+        textCol(ci)
+          ? `<c r="${indexToCol(ci)}${r}" s="${STYLE.text}"/>`
+          : `<c r="${indexToCol(ci)}${r}"/>`,
+      ).join('')
+    const parts: string[] = []
+    for (let r = spec.rows.length + 1; r <= spec.blankRowsTo; r++)
+      parts.push(`<row r="${r}">${cellsOf(r)}</row>`)
+    blank = parts.join('')
+  }
+  const lastRow = Math.max(spec.rows.length, spec.blankRowsTo ?? 0, 1)
+  const dimension = `<dimension ref="A1:${indexToCol(width - 1)}${lastRow}"/>`
   const views = spec.header
     ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>`
     : `<sheetViews><sheetView workbookViewId="0"/></sheetViews>`
@@ -106,7 +129,7 @@ function sheetXml(spec: SheetSpec): string {
         .join('')}</dataValidations>`
     : ''
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${views}<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${body}</sheetData>${dv}</worksheet>`
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${dimension}${views}<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${body}${blank}</sheetData>${dv}</worksheet>`
 }
 
 /** Build a workbook of several sheets (the first visible sheet is active). */
