@@ -93,6 +93,8 @@ describe('row folders (ARCH §8)', () => {
     expect(indexFolders(files, null).wrapper).toBe('Фото')
     // A row folder named like the only root folder: no look-through.
     expect(indexFolders([f('Фото/a.jpg')], ['фото']).wrapper).toBeNull()
+    // A single folder with photos inside is a row folder, not a wrapper.
+    expect(indexFolders([f('фара/1.jpg')], ['1']).wrapper).toBeNull()
   })
 
   it('reports folders that differ only by case or spaces', () => {

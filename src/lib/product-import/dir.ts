@@ -5,9 +5,10 @@ import path from 'node:path'
 /**
  * Where import files live (batch 26, ARCH §9): `IMPORT_DIR/<batchId>/`, one
  * folder per batch, `<uploadId>.part` per file. Server: a bind-mount shared by
- * web and worker (`/data/imports`), outside the media folder. Unset → the OS
- * temp dir, for local dev only: production refuses imports without it (web and
- * worker would not share the files).
+ * web and worker (`/data/imports`), outside the media folder. Unset →
+ * `~/dls-imports`, for local dev only (outside the repo tree — Turbopack; not the
+ * OS temp dir — a small tmpfs in the devcontainer): production refuses imports
+ * without it (web and worker would not share the files).
  */
 export class ImportDirMissing extends Error {
   constructor() {
@@ -19,7 +20,7 @@ export function importRoot(): string {
   const dir = process.env.IMPORT_DIR?.trim()
   if (dir) return path.resolve(dir)
   if (process.env.NODE_ENV === 'production') throw new ImportDirMissing()
-  return path.join(os.tmpdir(), 'dls-imports')
+  return path.join(os.homedir(), 'dls-imports')
 }
 
 /** Folder of one batch. Ids are integers — never a path from the user. */

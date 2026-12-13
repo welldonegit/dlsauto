@@ -67,18 +67,21 @@ function build(files: ArchiveFile[], strip: number): Omit<FolderIndex, 'wrapper'
 
 /**
  * Index the row folders of one archive. `wanted` — the «Папка з фото» values of
- * the table (when known): the wrapper is looked through only if none of them is
- * found at the root. Without `wanted`, a single root folder that holds only
- * subfolders is taken for a wrapper.
+ * the table (when known): a single root folder holding subfolders is looked
+ * through only if none of them is found at the root. Without `wanted`, only a
+ * single root folder that holds subfolders and no photos of its own is.
  */
 export function indexFolders(files: ArchiveFile[], wanted?: string[] | null): FolderIndex {
   const root = build(files, 0)
   const single = root.folders.size === 1 && root.rootFiles.length === 0
   if (!single) return { ...root, wrapper: null }
   const only = [...root.folders.values()][0]
+  // A wrapper holds folders: a single folder with photos right inside is a row
+  // folder (maybe without a row), never looked through.
+  const holdsFolders = only.nested.length + only.defects.length > 0
   const lookThrough = wanted
-    ? !wanted.some((w) => root.folders.has(nameKey(w)))
-    : only.photos.length === 0 && only.defects.length === 0 && only.nested.length > 0
+    ? holdsFolders && !wanted.some((w) => root.folders.has(nameKey(w)))
+    : holdsFolders && only.photos.length === 0
   if (!lookThrough) return { ...root, wrapper: null }
   const inner = build(files, 1)
   return { ...inner, wrapper: only.name }
