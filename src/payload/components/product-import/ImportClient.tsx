@@ -103,7 +103,11 @@ export function ImportClient({
   }, [])
 
   const batch = state.batch
-  const checking = batch?.uploads.some((u) => u.state === 'received' || u.state === 'checking')
+  const checking =
+    batch?.uploads.some((u) => u.state === 'received' || u.state === 'checking') ||
+    (batch != null &&
+      batch.uploads.some((u) => u.kind === 'table' && u.state === 'complete') &&
+      !batch.analysis?.current)
   useEffect(() => {
     const t = setInterval(() => void refresh(), checking || running ? 2500 : 15000)
     return () => clearInterval(t)
@@ -232,6 +236,7 @@ export function ImportClient({
           onRemove={(u) => void remove(u)}
           onCancel={() => cancel(batch)}
           onUnstick={() => void act(() => post(`/batches/${batch.id}/resume`))}
+          onRecheck={() => void act(() => post(`/batches/${batch.id}/recheck`))}
         />
       )}
 
@@ -290,6 +295,7 @@ function BatchCard(props: {
   onRemove: (u: UploadView) => void
   onCancel: () => void
   onUnstick: () => void
+  onRecheck: () => void
 }) {
   const { batch, live, limits } = props
   const tables = batch.uploads.filter((u) => u.kind === 'table' && u.state !== 'rejected')
@@ -300,7 +306,7 @@ function BatchCard(props: {
       <p style={mutedStyle}>
         Почато {when(batch.createdAt)}
         {batch.authorName ? `, ${batch.authorName}` : ''}. Стан: {BATCH_LABEL[batch.status]}. Товари
-        на цьому кроці не створюються.
+        на цьому кроці не створюються — лише перевірка.
       </p>
       {batch.stale ? (
         <div style={{ ...warnStyle, display: 'grid', gap: '.5rem' }}>
@@ -361,7 +367,13 @@ function BatchCard(props: {
         </div>
       ) : null}
 
-      {batch.rows.length ? <RowsTable batch={batch} /> : null}
+      {batch.rows.length ? (
+        batch.analysis ? (
+          <Report batch={batch} busy={props.busy} onRecheck={props.onRecheck} />
+        ) : (
+          <RowsTable batch={batch} />
+        )
+      ) : null}
 
       {props.canCancel && !batch.stale ? (
         <div>
@@ -568,5 +580,172 @@ function RowsTable({ batch }: { batch: BatchView }) {
         </table>
       </div>
     </details>
+  )
+}
+
+const KIND_LABEL = { new: 'новий', update: 'оновлення' } as const
+
+function Msgs({ items, style }: { items: { text: string }[]; style: CSSProperties }) {
+  if (!items.length) return null
+  return (
+    <ul style={{ ...style, margin: 0, paddingLeft: '1.1rem' }}>
+      {items.map((m, i) => (
+        <li key={i}>{m.text}</li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * The batch check (26.2a): totals, archive notes, and per row — what will
+ * happen, errors (the row is not created), warnings, «поточне → нове».
+ */
+function Report(props: { batch: BatchView; busy: boolean; onRecheck: () => void }) {
+  const { batch } = props
+  const [filter, setFilter] = useState<'all' | 'errors' | 'warnings'>('all')
+  const a = batch.analysis
+  if (!a) return null
+  const c = a.counts
+  const rows = batch.rows.filter((r) => {
+    if (filter === 'errors') return (r.check?.errors.length ?? 0) > 0
+    if (filter === 'warnings') return !r.check?.errors.length && (r.check?.warnings.length ?? 0) > 0
+    return true
+  })
+  return (
+    <div style={{ display: 'grid', gap: '.75rem' }}>
+      <h3 style={{ margin: 0 }}>Перевірка таблиці</h3>
+      {!a.current ? <p style={warnStyle}>Файли партії змінилися — перевіряється заново…</p> : null}
+      <p style={{ margin: 0 }}>
+        Рядків: {c.rows}. Нових товарів: {c.new - c.newErrors}
+        {c.newErrors ? `, з помилками ${c.newErrors} (не створюються)` : ''}
+        {c.review ? `; на перевірку ${c.review}` : ''}
+        {c.similar ? `; схожі на імпортовані — ${c.similar} (окреме підтвердження)` : ''}. Оновлень:{' '}
+        {c.update - c.updateErrors - c.unchanged}
+        {c.unchanged ? `, без змін ${c.unchanged} (пропускаються)` : ''}
+        {c.updateErrors ? `, з помилками ${c.updateErrors}` : ''}.
+      </p>
+      <p style={mutedStyle}>
+        Перевірено {when(a.at)}. Створення чернеток і застосування оновлень — наступний крок.
+      </p>
+      {batch.archiveNotes.length ? (
+        <Msgs
+          items={batch.archiveNotes.map((n) => ({
+            text: n.fileName ? `${n.fileName}: ${n.text}` : n.text,
+          }))}
+          style={warnStyle}
+        />
+      ) : null}
+      <div style={{ display: 'flex', gap: '.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        {(
+          [
+            ['all', 'Усі'],
+            ['errors', 'З помилками'],
+            ['warnings', 'З попередженнями'],
+          ] as const
+        ).map(([k, label]) => (
+          <Button
+            key={k}
+            size="small"
+            buttonStyle={filter === k ? 'primary' : 'secondary'}
+            onClick={() => setFilter(k)}
+          >
+            {label}
+          </Button>
+        ))}
+        <Button
+          size="small"
+          buttonStyle="secondary"
+          disabled={props.busy}
+          onClick={props.onRecheck}
+        >
+          Перевірити ще раз
+        </Button>
+      </div>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={table}>
+          <thead>
+            <tr>
+              <th style={cell}>Рядок</th>
+              <th style={cell}>Що буде</th>
+              <th style={cell}>Назва</th>
+              <th style={cell}>Тип · сторона</th>
+              <th style={cell}>Фото</th>
+              <th style={cell}>Перевірка</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const ch = r.check
+              return (
+                <tr key={`${r.sheet}:${r.rowNumber}`}>
+                  <td style={cell}>
+                    {r.sheet}
+                    <br />
+                    <span style={mutedStyle}>№ {r.rowNumber}</span>
+                  </td>
+                  <td style={cell}>
+                    {!ch
+                      ? '…'
+                      : ch.errors.length
+                        ? 'помилка'
+                        : ch.kind === 'update'
+                          ? ch.diff?.length
+                            ? `оновлення ${r.sku}`
+                            : `без змін ${r.sku}`
+                          : KIND_LABEL.new}
+                    {ch?.review && !ch.errors.length ? (
+                      <div style={mutedStyle}>на перевірку</div>
+                    ) : null}
+                  </td>
+                  <td style={cell}>
+                    {r.name || '—'}
+                    <div style={mutedStyle}>
+                      {[r.model, r.price && `${r.price} грн`].filter(Boolean).join(' · ')}
+                    </div>
+                  </td>
+                  <td style={cell}>
+                    {ch?.kind === 'new'
+                      ? [ch.type ?? '?', ch.position].filter(Boolean).join(' · ')
+                      : '—'}
+                  </td>
+                  <td style={cell}>
+                    {ch?.kind === 'new' && r.photos != null ? (
+                      <>
+                        {r.photos}
+                        {ch.defects ? ` + дефекти ${ch.defects}` : ''}
+                        {ch.mainPhoto ? (
+                          <div style={mutedStyle}>головне: {ch.mainPhoto}</div>
+                        ) : null}
+                      </>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td style={{ ...cell, minWidth: '18rem' }}>
+                    {ch ? (
+                      <div style={{ display: 'grid', gap: '.25rem' }}>
+                        <Msgs items={ch.errors} style={errorStyle} />
+                        <Msgs items={ch.warnings} style={warnStyle} />
+                        <Msgs items={ch.notes} style={mutedStyle} />
+                        {ch.diff?.length ? (
+                          <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
+                            {ch.diff.map((d) => (
+                              <li key={d.field}>
+                                {d.label}: <s>{d.from}</s> → <b>{d.to}</b>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                        {!ch.errors.length && !ch.warnings.length && !ch.diff?.length ? 'OK' : null}
+                      </div>
+                    ) : null}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }

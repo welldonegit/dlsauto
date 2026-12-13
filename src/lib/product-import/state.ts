@@ -1,8 +1,11 @@
 import type { Payload } from 'payload'
 
+import { analysisSignature, type AnalysisCounts, type ArchiveNote, type PhotoFile } from './analyze'
 import type { ArchiveCatalog } from './archive'
 import { commonColumn } from './columns'
 import { findRowFolder, indexFolders, type FolderIndex } from './folders'
+import type { DiffLine, Msg } from './parse'
+import { positionLabel, type Position } from '@/lib/rules/position'
 import { pool, isStale } from './service'
 
 /**
@@ -43,6 +46,25 @@ export type RowView = {
   price: string
   /** Photos found in the archives for «Папка з фото» (null — no folder / no archive yet). */
   photos: number | null
+  /** The check (26.2a); null until the batch is analysed. */
+  check: RowCheck | null
+}
+
+export type RowCheck = {
+  kind: 'new' | 'update'
+  errors: Msg[]
+  warnings: Msg[]
+  notes: Msg[]
+  /** New row: type · side, category from the type; «на перевірку». */
+  type: string | null
+  position: string | null
+  review: boolean
+  /** Main photo file name. */
+  mainPhoto: string | null
+  defects: number
+  /** Update: «поточне → нове» (empty — no changes, skipped). */
+  diff: DiffLine[] | null
+  similar: boolean
 }
 
 export type BatchView = {
@@ -57,6 +79,9 @@ export type BatchView = {
   template: string | null
   uploads: UploadView[]
   rows: RowView[]
+  /** The batch check: null — not yet (no checked table, or a file is being checked). */
+  analysis: { at: string; counts: AnalysisCounts; current: boolean } | null
+  archiveNotes: ArchiveNote[]
 }
 
 export type HistoryItem = {
@@ -78,6 +103,43 @@ type DbUpload = {
   state: string
   reject_reason: string | null
   catalog: unknown
+}
+
+type DbRow = {
+  sheet: string
+  row_number: string
+  raw: Record<string, string>
+  kind: 'new' | 'update' | 'skip' | null
+  data: {
+    partTypeName?: string | null
+    position?: Position | null
+    reviewReasons?: string[]
+    notes?: Msg[]
+  } | null
+  errors: Msg[] | null
+  warnings: Msg[] | null
+  photo_files: PhotoFile[] | null
+  diff: DiffLine[] | null
+  similar_to: unknown[] | null
+}
+
+function rowCheck(r: DbRow): RowCheck | null {
+  if (r.kind !== 'new' && r.kind !== 'update') return null
+  const d = r.data ?? {}
+  const main = r.photo_files?.find((f) => f.role === 'main')
+  return {
+    kind: r.kind,
+    errors: r.errors ?? [],
+    warnings: r.warnings ?? [],
+    notes: d.notes ?? [],
+    type: d.partTypeName ?? null,
+    position: d.position && d.position !== 'none' ? positionLabel(d.position) : null,
+    review: (d.reviewReasons ?? []).length > 0,
+    mainPhoto: main ? (main.path.split('/').pop() ?? main.path) : null,
+    defects: r.photo_files?.filter((f) => f.role === 'defect').length ?? 0,
+    diff: r.kind === 'update' ? (r.diff ?? []) : null,
+    similar: (r.similar_to ?? []).length > 0,
+  }
 }
 
 function rawValue(raw: Record<string, string>, key: ReturnType<typeof commonColumn>): string {
@@ -115,6 +177,11 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
     created_at: Date
     last_activity_at: Date | null
     template: string | null
+    totals: {
+      analysis?: { sig: string; at: string; counts: AnalysisCounts } | null
+      recheck?: number
+    } | null
+    archive_notes: ArchiveNote[] | null
   }>(
     `SELECT b.*, u.name AS author_name FROM import_batches b
      LEFT JOIN users u ON u.id = b.author_id WHERE b.active LIMIT 1`,
@@ -147,8 +214,9 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
        FROM import_uploads WHERE batch_id = $1 ORDER BY id`,
       [batch.id],
     ),
-    db.query<{ sheet: string; row_number: string; raw: Record<string, string> }>(
-      `SELECT sheet, row_number, raw FROM import_rows WHERE batch_id = $1 ORDER BY id`,
+    db.query<DbRow>(
+      `SELECT sheet, row_number, raw, kind, data, errors, warnings, photo_files, diff, similar_to
+       FROM import_rows WHERE batch_id = $1 ORDER BY id`,
       [batch.id],
     ),
   ])
@@ -195,7 +263,8 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
       name: rawValue(r.raw, 'name'),
       model: rawValue(r.raw, 'model'),
       price: rawValue(r.raw, 'price'),
-      photos,
+      photos: r.photo_files ? r.photo_files.filter((f) => f.role !== 'defect').length : photos,
+      check: rowCheck(r),
     }
   })
 
@@ -212,6 +281,16 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
       template: batch.template,
       uploads: uploadViews,
       rows: rowViews,
+      analysis: batch.totals?.analysis
+        ? {
+            at: batch.totals.analysis.at,
+            counts: batch.totals.analysis.counts,
+            current:
+              batch.totals.analysis.sig ===
+              analysisSignature(uploads.rows, batch.totals.recheck ?? 0),
+          }
+        : null,
+      archiveNotes: batch.archive_notes ?? [],
     },
     history: historyItems,
   }
