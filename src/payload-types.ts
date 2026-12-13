@@ -597,6 +597,8 @@ export interface Product {
   reviewReasons?:
     ('markup' | 'no_photo' | 'price_from' | 'currency' | 'on_order' | 'model' | 'model_unknown_gen')[] | null;
   importBatch?: (number | null) | ImportBatch;
+  lifecycle: 'legacy' | 'draft' | 'awaiting_keycrm' | 'open';
+  firstPublishedAt?: string | null;
   importKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1788,6 +1790,8 @@ export interface ProductsSelect<T extends boolean = true> {
   needsReview?: T;
   reviewReasons?: T;
   importBatch?: T;
+  lifecycle?: T;
+  firstPublishedAt?: T;
   importKey?: T;
   updatedAt?: T;
   createdAt?: T;

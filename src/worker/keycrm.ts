@@ -165,6 +165,8 @@ export async function runKeycrmReconcile(full: boolean): Promise<{
 /**
  * Р84 / Р4. Only products created on the site (no promId — old Prom products go
  * to KeyCRM by the catalog file, Р75) that are published and have no offer id.
+ * Drafts of «Імпорт товарів» (`lifecycle = draft`, batch 26) are never sent —
+ * the selection by life cycle replaces this in 26.3 (ARCH §11.3 №1).
  * A sku KeyCRM already has is only linked (never re-created, never re-stocked);
  * a missing one is created, stocked with quantity + inReserve (the physical
  * count: our local hold is part of it, KeyCRM reserves it when the order syncs)
@@ -189,6 +191,7 @@ export async function runKeycrmNewProducts(): Promise<{ linked: number; created:
       WHERE keycrm_offer_id IS NULL AND status <> 'hidden'
         AND COALESCE(needs_review, false) = false
         AND (prom_id IS NULL OR prom_id = '')
+        AND lifecycle <> 'draft'
       ORDER BY id LIMIT 100`,
   )
   if (!rows.length) return { linked: 0, created: 0 }

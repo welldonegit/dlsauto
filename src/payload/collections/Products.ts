@@ -608,6 +608,36 @@ export const Products: CollectionConfig = {
       admin: { position: 'sidebar', readOnly: true },
     },
     {
+      // Life cycle of a product created after batch 26 (ARCH §2.2, §3): `legacy`
+      // — every product made before it (the migration's DB default), the Prom
+      // import and the seed; `draft` — created by «Імпорт товарів» (26.2b; manual
+      // admin creation — 26.3); `awaiting_keycrm` — published, hidden until
+      // KeyCRM has it with stock; `open` — opened by the site. Read-only: only
+      // the import, «Опублікувати» and the KeyCRM link change it. The public
+      // predicate reads it from 26.3 on.
+      name: 'lifecycle',
+      type: 'select',
+      required: true,
+      defaultValue: 'legacy',
+      index: true,
+      label: 'Публікація нового товару',
+      options: [
+        { label: 'Як раніше (до імпорту в адмінці)', value: 'legacy' },
+        { label: 'Чернетка', value: 'draft' },
+        { label: 'Очікує KeyCRM', value: 'awaiting_keycrm' },
+        { label: 'Відкрито', value: 'open' },
+      ],
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
+      // First «Опублікувати» (26.3). Empty — never published: only such drafts
+      // may be removed with «Видалити чернетки партії» (26.2b).
+      name: 'firstPublishedAt',
+      type: 'date',
+      admin: { hidden: true, readOnly: true },
+      label: 'Вперше опубліковано',
+    },
+    {
       // `<batchId>:<rowKey>` (ARCH §4.2) — unique, so a repeated click, a broken
       // connection or a worker restart never creates a second product for the
       // same row. Empty (NULL) outside the import.
