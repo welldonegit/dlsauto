@@ -6,16 +6,17 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from 'node:path'
 
 import type { Pool } from 'pg'
-import { getPayload } from 'payload'
+import { getPayload, type Where } from 'payload'
 
 import config from '../src/payload.config'
 import { replacePromCodes } from '../src/integrations/prom/code-replace'
 import { readWorkbook } from '../src/integrations/prom/xlsx'
+import { getSitemapProducts } from '../src/lib/data'
 import { getGoogleFeed, getPromFeed } from '../src/lib/data/feeds'
 import { buildKeycrmCatalog } from '../src/lib/feeds/keycrm-catalog'
 import { buildKeycrmStocks } from '../src/lib/feeds/keycrm-stocks'
 import { loadSiteProductRefs } from '../src/lib/feeds/site-products'
-import { availability } from '../src/lib/rules/availability'
+import { availability, IN_STOCK_WHERE } from '../src/lib/rules/availability'
 
 /**
  * Regression snapshot for batch 26 (STAGE_IMPORT_ADMIN_26, step 0 п. 18): what
@@ -32,6 +33,9 @@ import { availability } from '../src/lib/rules/availability'
  *   - keycrm-stocks.xlsx  KeyCRM stock file from a Prom export (default: the
  *                         20.11 export in docs/products/private), + prom-codes.xlsx
  *   - availability.jsonl  `availability()` and the stock fields of every product
+ *   - in-stock-ids.json   ids by the code's `IN_STOCK_WHERE` (listings)
+ *   - visible-ids.json    ids with `status != hidden` (product page, cart, Обране)
+ *   - sitemap-products.json product URLs from `getSitemapProducts` (sitemap data)
  *   - manifest.json       commit, time, counts, sha256 of the normalised content
  * Each .xlsx also gets a `.rows.json` (cell values) — the zip itself carries the
  * build time, so files are compared by their rows, feeds without the `date`
@@ -125,6 +129,32 @@ async function snapshot(): Promise<void> {
   } else {
     console.warn(`no Prom export at ${promExport} — stock and code files skipped`)
   }
+
+  // Who is listed and who is reachable: ids by the listing clause (the code's
+  // own IN_STOCK_WHERE — it carries any later change), ids that are not hidden,
+  // product URLs of the sitemap (the same data function the sitemap renders).
+  const ids = async (where: Where): Promise<number[]> => {
+    const res = await payload.find({
+      collection: 'products',
+      where,
+      sort: 'id',
+      limit: 100000,
+      depth: 0,
+      pagination: false,
+      overrideAccess: true,
+      select: {} as never,
+    })
+    return (res.docs as { id: number }[]).map((d) => d.id)
+  }
+  const inStock = await ids({ and: [...IN_STOCK_WHERE] } as Where)
+  saveText('in-stock-ids.json', JSON.stringify(inStock) + '\n')
+  counts['in-stock-ids'] = inStock.length
+  const visible = await ids({ status: { not_equals: 'hidden' } })
+  saveText('visible-ids.json', JSON.stringify(visible) + '\n')
+  counts['visible-ids'] = visible.length
+  const sitemap = (await getSitemapProducts()).map((p) => `/product/${p.slug}-${p.sku}`)
+  saveText('sitemap-products.json', JSON.stringify(sitemap) + '\n')
+  counts['sitemap-products'] = sitemap.length
 
   // availability() of every product.
   const { rows } = await pool.query<{
@@ -243,6 +273,51 @@ function compare(dirA: string, dirB: string): void {
   )
   report.push(...avail.slice(0, 50).map((l) => `  ${l}`))
   differences += avail.length
+
+  // Id lists: membership of the BEFORE products must not change.
+  const oldIds = new Set(before.map((r) => r.id))
+  for (const f of ['in-stock-ids.json', 'visible-ids.json']) {
+    if (!existsSync(path.join(A, f))) continue
+    const a = new Set(JSON.parse(readFileSync(path.join(A, f), 'utf8')) as number[])
+    const b = new Set(
+      existsSync(path.join(B, f))
+        ? (JSON.parse(readFileSync(path.join(B, f), 'utf8')) as number[])
+        : [],
+    )
+    const d: string[] = []
+    for (const id of oldIds) {
+      if (a.has(id) && !b.has(id)) d.push(`#${id}: gone`)
+      if (!a.has(id) && b.has(id)) d.push(`#${id}: added`)
+    }
+    const added = [...b].filter((id) => !oldIds.has(id))
+    differences += d.length
+    report.push(
+      `${f}: ${d.length} existing product(s) differ; new products listed: ${added.length}${added.length ? ` (${added.slice(0, 20).join(', ')})` : ''}`,
+    )
+    report.push(...d.slice(0, 50).map((l) => `  ${l}`))
+  }
+  if (existsSync(path.join(A, 'sitemap-products.json'))) {
+    const a = new Set(
+      JSON.parse(readFileSync(path.join(A, 'sitemap-products.json'), 'utf8')) as string[],
+    )
+    const b = new Set(
+      existsSync(path.join(B, 'sitemap-products.json'))
+        ? (JSON.parse(readFileSync(path.join(B, 'sitemap-products.json'), 'utf8')) as string[])
+        : [],
+    )
+    const skuOf = (u: string) => u.slice(u.lastIndexOf('-', u.lastIndexOf('-') - 1) + 1)
+    const isOld = (u: string) => oldSkus.has(skuOf(u))
+    const d: string[] = []
+    for (const u of a) if (!b.has(u)) d.push(`${u}: gone`)
+    const added = [...b].filter((u) => !a.has(u))
+    for (const u of added) if (isOld(u)) d.push(`${u}: added`)
+    const fresh = added.filter((u) => !isOld(u))
+    differences += d.length
+    report.push(
+      `sitemap-products.json: ${d.length} existing product URL(s) differ; new products listed: ${fresh.length}${fresh.length ? ` (${fresh.slice(0, 20).map(skuOf).join(', ')})` : ''}`,
+    )
+    report.push(...d.slice(0, 50).map((l) => `  ${l}`))
+  }
 
   const files = readdirSync(A).filter((f) => /\.(xml|xlsx)$/.test(f))
   for (const f of files) {
