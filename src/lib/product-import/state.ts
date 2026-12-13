@@ -51,7 +51,7 @@ export type RowView = {
 }
 
 export type RowCheck = {
-  kind: 'new' | 'update'
+  kind: 'new' | 'update' | 'skip'
   errors: Msg[]
   warnings: Msg[]
   notes: Msg[]
@@ -124,7 +124,7 @@ type DbRow = {
 }
 
 function rowCheck(r: DbRow): RowCheck | null {
-  if (r.kind !== 'new' && r.kind !== 'update') return null
+  if (r.kind !== 'new' && r.kind !== 'update' && r.kind !== 'skip') return null
   const d = r.data ?? {}
   const main = r.photo_files?.find((f) => f.role === 'main')
   return {

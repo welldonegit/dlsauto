@@ -6,6 +6,7 @@ import { readWorkbook } from '@/integrations/prom/xlsx'
 import { POSITIONS } from '@/lib/rules/position'
 
 import { CATEGORIES, MODELS, PART_TYPES } from '../../../scripts/seed/catalog-reference'
+import { PART_TYPE_ALIASES } from '../../../scripts/seed/part-aliases'
 import {
   diffOf,
   matchModel,
@@ -62,7 +63,13 @@ function seedDicts(): ImportDicts {
   }))
   return {
     types: buildTypeDictionary(
-      PART_TYPES.map((t, i) => ({ id: i + 1, name: t.name, positionRule: t.positionRule })),
+      // Synonyms as `seed:part-aliases` writes them into Payload.
+      PART_TYPES.map((t, i) => ({
+        id: i + 1,
+        name: t.name,
+        positionRule: t.positionRule,
+        aliases: PART_TYPE_ALIASES[t.name] ?? [],
+      })),
     ),
     typeCategory,
     categories,
@@ -302,6 +309,26 @@ const CURRENT: CurrentProduct = {
   specValues: [],
 }
 
+describe('empty rows (owner 13.12)', () => {
+  it('a new row without Назва, Авто, Ціна, Опис, Папка → skipped, not an error', () => {
+    const p = parseRow({ Артикул: 'DLS-20013', 'Стан *': 'Новий', 'Гарантія, днів *': '14' }, ctx())
+    expect(p.kind).toBe('skip')
+    expect(p.errors).toEqual([])
+    expect(p.notes.map((n) => n.code)).toEqual(['empty_row'])
+  })
+
+  it('any one of them filled → a new row with its errors', () => {
+    const p = parseRow({ 'Папка з фото': '7', 'Стан *': 'Новий' }, ctx())
+    expect(p.kind).toBe('new')
+    expect(p.errors.map((e) => e.code)).toContain('missing_name')
+  })
+
+  it('an update needs only the article — the rule does not apply', () => {
+    const p = parseRow({ Артикул: 'FR06-0001', 'Стан *': 'Новий' }, ctx({ current: CURRENT }))
+    expect(p.kind).toBe('update')
+  })
+})
+
 describe('updates (Р43, owner 12.12)', () => {
   it('only filled cells change; «поточне → нове»; article, stock, photos never', () => {
     const p = parseRow(
@@ -370,9 +397,10 @@ describe.skipIf(!existsSync(CLIENT_V4))('the client v4 table (61 rows)', () => {
       r,
       p: parseRow(r.raw, ctx({ sheet: r.sheet, hasCrossColumn: false })),
     }))
-    expect(parsed.every((x) => x.p.kind === 'new')).toBe(true)
-    const stray = parsed.filter((x) => x.p.errors.some((e) => e.code === 'missing_name'))
-    expect(stray.map((x) => `${x.r.sheet}:${x.r.rowNumber}`)).toEqual(['Двигун і навісне:14'])
+    // The stray row (only «Стан») is an empty row — skipped, not an error.
+    const skipped = parsed.filter((x) => x.p.kind === 'skip')
+    expect(skipped.map((x) => `${x.r.sheet}:${x.r.rowNumber}`)).toEqual(['Двигун і навісне:14'])
+    expect(parsed.filter((x) => x.p.kind === 'new')).toHaveLength(60)
     const report = parsed.map(
       (x) =>
         `${x.r.sheet}:${x.r.rowNumber} ${x.p.errors.map((e) => e.code).join(',')} | ${x.p.warnings.map((e) => e.code).join(',')}`,
@@ -380,6 +408,6 @@ describe.skipIf(!existsSync(CLIENT_V4))('the client v4 table (61 rows)', () => {
     // Most rows are clean: errors only where the table really lacks something.
     const withErrors = parsed.filter((x) => x.p.errors.length)
     if (process.env.PRINT_CLIENT_REPORT) console.log(report.join('\n'))
-    expect(withErrors.length, report.join('\n')).toBeLessThanOrEqual(6)
+    expect(withErrors.length, report.join('\n')).toBeLessThanOrEqual(5)
   })
 })

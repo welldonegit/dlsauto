@@ -150,6 +150,13 @@ export type ParsedRow =
       warnings: Msg[]
       notes: Msg[]
     }
+  | {
+      /** A new row with none of the key cells filled — skipped, not an error (owner 13.12). */
+      kind: 'skip'
+      errors: Msg[]
+      warnings: Msg[]
+      notes: Msg[]
+    }
 
 // ------------------------------------------------------------------- values
 
@@ -324,11 +331,24 @@ export function updateSku(raw: string | undefined): string | null {
   return s && SKU_RE.test(s) ? s : null
 }
 
+/** A new row with none of these filled is an empty row. */
+export const EMPTY_ROW_KEYS: CommonColumn[] = ['name', 'model', 'price', 'description', 'folder']
+
 export function parseRow(raw: Record<string, string>, ctx: RowContext): ParsedRow {
   const { common, other } = rowCells(raw)
   const skuCell = common.sku ?? ''
   const sku = updateSku(skuCell)
   if (sku) return parseUpdate(sku, common, other, ctx)
+  // An empty new row (owner 13.12): none of «Назва», «Авто», «Ціна», «Опис»,
+  // «Папка з фото» — e.g. only «Стан» left in a template row. Skipped with a
+  // note, not an error; updates are not affected (there only the article counts).
+  if (EMPTY_ROW_KEYS.every((k) => !common[k]))
+    return {
+      kind: 'skip',
+      errors: [],
+      warnings: [],
+      notes: [err('empty_row', 'Порожній рядок — пропущено.')],
+    }
   const notes: Msg[] = []
   const errors: Msg[] = []
   if (skuCell && TEMPLATE_CODE_RE.test(skuCell))

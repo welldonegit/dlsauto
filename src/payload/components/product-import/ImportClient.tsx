@@ -623,6 +623,7 @@ function Report(props: { batch: BatchView; busy: boolean; onRecheck: () => void 
         {c.update - c.updateErrors - c.unchanged}
         {c.unchanged ? `, без змін ${c.unchanged} (пропускаються)` : ''}
         {c.updateErrors ? `, з помилками ${c.updateErrors}` : ''}.
+        {c.skipped ? ` Порожніх рядків пропущено: ${c.skipped}.` : ''}
       </p>
       <p style={mutedStyle}>
         Перевірено {when(a.at)}. Створення чернеток і застосування оновлень — наступний крок.
@@ -686,13 +687,15 @@ function Report(props: { batch: BatchView; busy: boolean; onRecheck: () => void 
                   <td style={cell}>
                     {!ch
                       ? '…'
-                      : ch.errors.length
-                        ? 'помилка'
-                        : ch.kind === 'update'
-                          ? ch.diff?.length
-                            ? `оновлення ${r.sku}`
-                            : `без змін ${r.sku}`
-                          : KIND_LABEL.new}
+                      : ch.kind === 'skip'
+                        ? 'пропуск'
+                        : ch.errors.length
+                          ? 'помилка'
+                          : ch.kind === 'update'
+                            ? ch.diff?.length
+                              ? `оновлення ${r.sku}`
+                              : `без змін ${r.sku}`
+                            : KIND_LABEL.new}
                     {ch?.review && !ch.errors.length ? (
                       <div style={mutedStyle}>на перевірку</div>
                     ) : null}

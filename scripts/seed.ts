@@ -9,6 +9,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '../src/payload.config'
 
 import { CATEGORIES, PART_TYPES, MODELS, type SpecTemplateEntry } from './seed/catalog-reference'
+import { seedPartAliases } from './seed/part-aliases'
 import { VACANCIES, VACANCIES_PAGE_PHOTOS, VACANCIES_PAGE_TEXT } from './seed/vacancies'
 import { loadLegalPages } from '../src/lib/legal/pages'
 
@@ -306,6 +307,10 @@ async function run(): Promise<void> {
     })
   }
   log(`part types: ${ptId.size} (broad ${PART_TYPES.filter((t) => t.broad).length})`)
+  // Starting synonyms (import reads the type from the name, Р54) — the same as
+  // `seed:part-aliases --write`: only types whose synonyms are empty.
+  const aliased = await seedPartAliases(payload, true, () => undefined)
+  log(`part type synonyms: ${aliased} type(s) filled`)
 
   // ---------------------------------------------------------------- models
   // 37 generations (twins as separate records, Р11). Compatibility via alsoFits

@@ -52,6 +52,8 @@ export type ArchiveNote = { uploadId: number | null; fileName: string | null; te
 
 export type AnalysisCounts = {
   rows: number
+  /** Empty new rows, skipped (owner 13.12). */
+  skipped: number
   new: number
   newErrors: number
   update: number
@@ -507,7 +509,7 @@ export async function requestRecheck(payload: Payload, batchId: number): Promise
 export type AnalysedRow = {
   id: number
   rowKey: string
-  kind: 'new' | 'update'
+  kind: 'new' | 'update' | 'skip'
   data: unknown
   errors: Msg[]
   warnings: Msg[]
@@ -604,6 +606,7 @@ export async function analyzeBatch(
   const keys = rowKeys(dbRows.map((r) => r.raw))
   const counts: AnalysisCounts = {
     rows: dbRows.length,
+    skipped: 0,
     new: 0,
     newErrors: 0,
     update: 0,
@@ -654,11 +657,11 @@ export async function analyzeBatch(
         if (p.data.reviewReasons.length) counts.review++
         if (similarTo.length) counts.similar++
       }
-    } else {
+    } else if (p.kind === 'update') {
       counts.update++
       if (p.errors.length) counts.updateErrors++
       else if (p.diff.length === 0) counts.unchanged++
-    }
+    } else counts.skipped++
     if (!p.errors.length && p.warnings.length) counts.warnings++
     return {
       id: r.id,
@@ -667,7 +670,9 @@ export async function analyzeBatch(
       data:
         p.kind === 'new'
           ? { ...p.data, notes: p.notes }
-          : { sku: p.sku, ...p.data, notes: p.notes },
+          : p.kind === 'update'
+            ? { sku: p.sku, ...p.data, notes: p.notes }
+            : { notes: p.notes },
       errors: p.errors,
       warnings: p.warnings,
       folder: p.kind === 'new' ? p.folder : '',
