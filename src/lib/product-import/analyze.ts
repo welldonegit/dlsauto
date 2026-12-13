@@ -7,9 +7,12 @@ import { commonColumn } from './columns'
 import { findRowFolder, indexFolders, type FolderIndex } from './folders'
 import { nameKey } from './names'
 import {
+  CONDITION_VALUE,
+  ORIGINAL_VALUE,
   parseRow,
   rowKeys,
   similarKey,
+  tableLabelOf,
   updateSku,
   type CategoryRef,
   type CurrentProduct,
@@ -60,6 +63,8 @@ export type AnalysisCounts = {
   updateErrors: number
   unchanged: number
   review: number
+  /** New rows without errors whose type is not known yet — need a pick (В16). */
+  needType: number
   similar: number
   warnings: number
 }
@@ -208,7 +213,7 @@ async function loadCurrent(
       name: p.name ?? '',
       modelId: relId(p.model as Rel),
       price: p.price ?? null,
-      conditionLabel: p.conditionLabel ?? null,
+      conditionLabel: tableLabelOf(CONDITION_VALUE, p.conditionLabel),
       conditionText: p.conditionText ?? '',
       warrantyDays: p.warrantyDays ?? null,
       oem: (p.oem ?? []).map((o) => o.number),
@@ -217,7 +222,7 @@ async function loadCurrent(
         .map((m) => relId(m as Rel))
         .filter((x): x is number => x != null),
       pickupPointId: relId(p.pickupPoint as Rel),
-      isOriginal: p.isOriginal ?? null,
+      isOriginal: tableLabelOf(ORIGINAL_VALUE, p.isOriginal),
       donorLabel: donor?.label ?? null,
       donorYear: donor?.year ?? null,
       specValues: (p.specValues ?? []).map((s): SpecValue => ({
@@ -382,7 +387,13 @@ function photoCheck(
 
 // ------------------------------------------------------------------ analysis
 
-type DbRow = { id: number; sheet: string; row_number: string; raw: Record<string, string> }
+type DbRow = {
+  id: number
+  sheet: string
+  row_number: string
+  raw: Record<string, string>
+  manual_type: string | null
+}
 
 type UploadState = {
   id: number
@@ -529,7 +540,8 @@ export async function analyzeBatch(
 ): Promise<{ rows: AnalysedRow[]; counts: AnalysisCounts; notes: ArchiveNote[] }> {
   const db = pool(payload)
   const rowsR = await db.query<DbRow>(
-    'SELECT id, sheet, row_number, raw FROM import_rows WHERE batch_id = $1 ORDER BY id',
+    `SELECT id, sheet, row_number, raw, data->>'manualTypeId' AS manual_type
+     FROM import_rows WHERE batch_id = $1 ORDER BY id`,
     [batchId],
   )
   const dbRows = rowsR.rows
@@ -563,6 +575,7 @@ export async function analyzeBatch(
       current: cur,
       renamedTo: sku ? (renamed.get(sku) ?? null) : null,
       productCategoryId: cur?.categoryId ?? null,
+      manualTypeId: r.manual_type ? Number(r.manual_type) : null,
     })
   })
 
@@ -613,6 +626,7 @@ export async function analyzeBatch(
     updateErrors: 0,
     unchanged: 0,
     review: 0,
+    needType: 0,
     similar: 0,
     warnings: 0,
   }
@@ -655,6 +669,7 @@ export async function analyzeBatch(
       if (p.errors.length) counts.newErrors++
       else {
         if (p.data.reviewReasons.length) counts.review++
+        if (p.data.partTypeId == null) counts.needType++
         if (similarTo.length) counts.similar++
       }
     } else if (p.kind === 'update') {

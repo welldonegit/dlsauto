@@ -8,12 +8,15 @@ import { POSITIONS } from '@/lib/rules/position'
 import { CATEGORIES, MODELS, PART_TYPES } from '../../../scripts/seed/catalog-reference'
 import { PART_TYPE_ALIASES } from '../../../scripts/seed/part-aliases'
 import {
+  CONDITION_VALUE,
   diffOf,
   matchModel,
+  ORIGINAL_VALUE,
   parseNumber,
   parseRow,
   rowKeys,
   similarKey,
+  tableLabelOf,
   type CategoryRef,
   type CurrentProduct,
   type ImportDicts,
@@ -409,5 +412,74 @@ describe.skipIf(!existsSync(CLIENT_V4))('the client v4 table (61 rows)', () => {
     const withErrors = parsed.filter((x) => x.p.errors.length)
     if (process.env.PRINT_CLIENT_REPORT) console.log(report.join('\n'))
     expect(withErrors.length, report.join('\n')).toBeLessThanOrEqual(5)
+  })
+})
+
+describe('type picked in the report (owner 13.12, В16)', () => {
+  const typeId = (name: string) => PART_TYPES.findIndex((t) => t.name === name) + 1
+  const UNKNOWN = { ...ROW, 'Назва *': 'Штуковина невідома' }
+
+  it('not recognized, no pick → no type, a warning, on review', () => {
+    const p = parseRow(UNKNOWN, ctx())
+    if (p.kind !== 'new') throw new Error('new')
+    expect(p.errors).toEqual([])
+    expect(p.data.partTypeId).toBeNull()
+    expect(p.warnings.map((w) => w.code)).toContain('type_unknown')
+    expect(p.data.reviewReasons).toContain('markup')
+  })
+
+  it('picked → the type and its category; not on review by type', () => {
+    const p = parseRow(UNKNOWN, ctx({ manualTypeId: typeId('Двигун у зборі') }))
+    if (p.kind !== 'new') throw new Error('new')
+    expect(p.data.partTypeName).toBe('Двигун у зборі')
+    expect(p.data.manualTypeId).toBe(typeId('Двигун у зборі'))
+    expect(p.data.categoryId).not.toBeNull()
+    expect(p.warnings.map((w) => w.code)).not.toContain('type_unknown')
+    expect(p.data.reviewReasons).toEqual([])
+    expect(p.notes.map((n) => n.code)).toContain('type_manual')
+  })
+
+  it('picked type needs a side the name has not → still on review by side', () => {
+    const p = parseRow(UNKNOWN, ctx({ manualTypeId: typeId('Двері') }))
+    if (p.kind !== 'new') throw new Error('new')
+    expect(p.data.partTypeName).toBe('Двері')
+    expect(p.warnings.map((w) => w.code)).toContain('side_unknown')
+    expect(p.data.reviewReasons).toEqual(['markup'])
+  })
+
+  it('a recognized type wins over a stale pick', () => {
+    const p = parseRow(ROW, ctx({ manualTypeId: typeId('Двигун у зборі') }))
+    if (p.kind !== 'new') throw new Error('new')
+    expect(p.data.partTypeName).toBe('Двері')
+    expect(p.data.manualTypeId).toBeNull()
+  })
+})
+
+describe('stored values as the table writes them (26.2b)', () => {
+  it('«Стан» and «Оригінал / аналог» of a product compare with the table labels', () => {
+    expect(tableLabelOf(CONDITION_VALUE, 'used')).toBe('Б/в')
+    expect(tableLabelOf(CONDITION_VALUE, 'used_checked')).toBe('Б/в, перевірений')
+    expect(tableLabelOf(ORIGINAL_VALUE, 'analog')).toBe('аналог')
+    expect(tableLabelOf(CONDITION_VALUE, null)).toBeNull()
+    const cur: CurrentProduct = {
+      id: 1,
+      sku: 'FR06-0001',
+      updatedAt: '2026-12-13T00:00:00.000Z',
+      name: 'Фара ліва',
+      modelId: null,
+      price: 100,
+      conditionLabel: tableLabelOf(CONDITION_VALUE, 'used'),
+      conditionText: '',
+      warrantyDays: 14,
+      oem: [],
+      cross: [],
+      alsoFits: [],
+      pickupPointId: null,
+      isOriginal: tableLabelOf(ORIGINAL_VALUE, 'original'),
+      donorLabel: null,
+      donorYear: null,
+      specValues: [],
+    }
+    expect(diffOf(cur, { conditionLabel: 'Б/в', isOriginal: 'оригінал' }, dicts)).toEqual([])
   })
 })

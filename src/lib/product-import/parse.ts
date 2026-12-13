@@ -88,6 +88,8 @@ export type NewProductData = {
   specValues: SpecValue[]
   specs: { label: string; value: string }[]
   reviewReasons: string[]
+  /** The type picked in the report (В16); null — from the name or none. */
+  manualTypeId?: number | null
 }
 
 /** Fields an update may change (the cells that are filled). */
@@ -159,6 +161,28 @@ export type ParsedRow =
     }
 
 // ------------------------------------------------------------------- values
+
+/** «Стан» of the table (template list) ↔ the product's stored value. */
+export const CONDITION_VALUE = {
+  'Б/в, перевірений': 'used_checked',
+  'Б/в': 'used',
+  'Б/в, з дефектами': 'used_defects',
+  Новий: 'new',
+} as const
+/** «Оригінал / аналог» of the table ↔ the stored value. */
+export const ORIGINAL_VALUE = { оригінал: 'original', аналог: 'analog' } as const
+
+/**
+ * A stored value as the table writes it, for «поточне → нове» (a product keeps
+ * `used`, the table says «Б/в»): without it every filled «Стан» looked changed.
+ */
+export function tableLabelOf(
+  map: Record<string, string>,
+  value: string | null | undefined,
+): string | null {
+  if (value == null) return null
+  return Object.entries(map).find(([, v]) => v === value)?.[0] ?? value
+}
 
 const err = (code: string, text: string): Msg => ({ code, text })
 
@@ -323,6 +347,11 @@ export type RowContext = {
   renamedTo: string | null
   /** Category of the update's product (its characteristics). */
   productCategoryId: number | null
+  /**
+   * Part type the manager picked in the report for a row whose type was not
+   * recognized (owner 13.12, В16). Used only when the name gives no type.
+   */
+  manualTypeId?: number | null
 }
 
 /** Is this «Артикул» value an update (site article) — upper-cased. */
@@ -393,14 +422,26 @@ function parseNew(
   const review = new Set<string>()
   const name = common.name ?? ''
 
-  // Type and side from the name (Р54), category from the type (Р7).
-  const type = name ? detectType(name, dicts.types) : null
+  // Type and side from the name (Р54), category from the type (Р7). Not
+  // recognized — the manager picks the type in the report (В16); without it the
+  // row is not created. A picked type is not «на перевірку» by type; the side
+  // is still read from the name.
+  const detected = name ? detectType(name, dicts.types) : null
+  const manual =
+    !detected && ctx.manualTypeId != null ? (dicts.types.byId.get(ctx.manualTypeId) ?? null) : null
+  const type = detected ?? manual
   const categoryId = type ? (dicts.typeCategory.get(type.id) ?? null) : null
   const category = categoryId != null ? (dicts.categories.get(categoryId) ?? null) : null
   let position: Position | null = null
+  if (manual) notes.push(err('type_manual', `Тип вибрано вручну: ${manual.name}.`))
   if (name && !type) {
     review.add('markup')
-    warnings.push(err('type_unknown', 'Тип деталі не розпізнано за назвою — на перевірку.'))
+    warnings.push(
+      err(
+        'type_unknown',
+        'Тип деталі не розпізнано за назвою — виберіть тип у звіті, без нього рядок не створюється.',
+      ),
+    )
   } else if (type) {
     position = detectPosition(name, type.positionRule as PositionRule)
     if (position == null) {
@@ -544,6 +585,7 @@ function parseNew(
       specValues,
       specs,
       reviewReasons: [...review],
+      manualTypeId: manual?.id ?? null,
     },
   }
 }
