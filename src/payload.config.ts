@@ -72,8 +72,17 @@ export default buildConfig({
     components: {
       beforeDashboard: ['/payload/components/BeforeDashboard#default'],
       // «Аналітика» (stage 7): menu item + the page at /admin/analytics.
-      afterNavLinks: ['/payload/components/analytics/AnalyticsNavLink#AnalyticsNavLink'],
+      afterNavLinks: [
+        '/payload/components/analytics/AnalyticsNavLink#AnalyticsNavLink',
+        // «Імпорт товарів» (batch 26): the page at /admin/product-import.
+        '/payload/components/product-import/ImportNavLink#ImportNavLink',
+      ],
       views: {
+        productImport: {
+          Component: '/payload/components/product-import/ImportView#ImportView',
+          path: '/product-import',
+          meta: { title: 'Імпорт товарів' },
+        },
         analytics: {
           Component: '/payload/components/analytics/AnalyticsView#AnalyticsView',
           path: '/analytics',

@@ -96,6 +96,11 @@ services:
       # Uploaded media: a bind-mount of a host directory (see volumes below), not
       # a named volume and not the container FS.
       MEDIA_DIR: /data/media
+      # «Імпорт товарів» (batch 26, ARCH §9): uploaded tables and photo archives
+      # of an import batch. Own bind-mount, NOT inside /data/media (not in the
+      # backup, not moved with the media); web receives the parts, the worker
+      # checks and reads them — both need it.
+      IMPORT_DIR: /data/imports
       # ---- Integrations. Compose passes ONLY the variables listed here into the
       # container — a new variable in code = a line in .env.example and here
       # (pnpm check:env). Empty = the integration is off / uses its default.
@@ -132,6 +137,9 @@ services:
       # отсюда читает бэкап, сюда кладёт rsync готовую папку). Каталог создаёт
       # server-setup.sh владельцем deploy (uid 1000 == node в контейнере).
       - /data/stage/media:/data/media
+      # Файлы «Імпорт товарів» (партия 26): каталог хоста создаётся владельцем
+      # uid 1000 до деплоя (DEPLOY, партия 26.4), иначе Docker создаст его от root.
+      - /data/stage/imports:/data/imports
     expose:
       - '3000'
     healthcheck:
@@ -177,6 +185,8 @@ services:
       # Same media bind-mount as web: the Prom import (run in the worker
       # container) writes uploads here; web serves them from the same path.
       MEDIA_DIR: /data/media
+      # Same import bind-mount as web (batch 26): the worker checks the uploads.
+      IMPORT_DIR: /data/imports
       # Read while loading payload.config / shared env helpers (pnpm check:env).
       SITE_ENV: staging
       PAYLOAD_ADMIN_EMAIL: ${PAYLOAD_ADMIN_EMAIL}
@@ -210,6 +220,9 @@ services:
       # отсюда читает бэкап, сюда кладёт rsync готовую папку). Каталог создаёт
       # server-setup.sh владельцем deploy (uid 1000 == node в контейнере).
       - /data/stage/media:/data/media
+      # Файлы «Імпорт товарів» (партия 26): каталог хоста создаётся владельцем
+      # uid 1000 до деплоя (DEPLOY, партия 26.4), иначе Docker создаст его от root.
+      - /data/stage/imports:/data/imports
     # Без публичного маршрута — только внутренняя сеть.
     expose:
       - '3001'
