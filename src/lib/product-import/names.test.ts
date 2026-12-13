@@ -97,6 +97,21 @@ describe('row folders (ARCH §8)', () => {
     expect(indexFolders([f('фара/1.jpg')], ['1']).wrapper).toBeNull()
   })
 
+  it('a single row folder with photos and «дефекти» is found by its row, not looked through', () => {
+    const files = [
+      f('Бампер-Ranger/2.jpg'),
+      f('Бампер-Ranger/1.jpg'),
+      f('Бампер-Ranger/дефекти/d.jpg'),
+    ]
+    for (const wanted of [['бампер-ranger'], ['1', 'бампер-ranger'], ['інша'], null]) {
+      const idx = indexFolders(files, wanted)
+      expect(idx.wrapper).toBeNull()
+      const row = findRowFolder(idx, ' БАМПЕР-RANGER ')!
+      expect(row.photos.map((p) => p.path)).toEqual(['Бампер-Ranger/1.jpg', 'Бампер-Ranger/2.jpg'])
+      expect(row.defects.map((p) => p.path)).toEqual(['Бампер-Ranger/дефекти/d.jpg'])
+    }
+  })
+
   it('reports folders that differ only by case or spaces', () => {
     const idx = indexFolders([f('Бампер/a.jpg'), f('бампер /b.jpg')])
     expect(idx.clashes.sort()).toEqual(['Бампер', 'бампер '].sort())
