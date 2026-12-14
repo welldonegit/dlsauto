@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { ProductCardData } from '@/components/ProductCard'
 import { Container } from '@/components/ui/layout'
 import { RichText } from '@/components/ui/RichText'
+import { carLabel } from '@/lib/auto-description'
 import { condTextToShow, hasRichText } from '@/lib/description'
 import { hasDerivedThumb, siteMediaUrl } from '@/lib/media-url'
 import type { Locale } from '@/i18n/config'
@@ -14,6 +15,8 @@ import {
   availability,
   boughtTogether,
   fromSameCar,
+  sameCarMode,
+  sameCarTitle,
   isBulky,
   modelYears,
 } from '@/lib/rules'
@@ -260,6 +263,12 @@ export function ProductView({
   const altCards = alternatives(reco, recoPool, 6)
     .map((r) => cardOf(byId.get(r.id)))
     .filter((c): c is ProductCardData => !!c)
+  // Tab title by the pool it draws from (owner 14.12): donor / model / no model.
+  const sameCarLabel = sameCarTitle(sameCarMode(reco, recoPool), carLabel(model), {
+    sameDonor: t.recoSameDonor,
+    sameModel: t.recoSameModel,
+    similar: t.recoSimilar,
+  })
   const sameCarCards = fromSameCar(reco, recoPool, 8)
     .map((r) => cardOf(byId.get(r.id)))
     .filter((c): c is ProductCardData => !!c)
@@ -550,6 +559,7 @@ export function ProductView({
       {/* «Може знадобитися» — alternatives (cross-aware, Р52) + donor's parts (5a) */}
       <ProductRecommend
         sameCar={sameCarCards}
+        sameCarLabel={sameCarLabel}
         alternatives={altCards}
         donor={donorCard}
         ownModelSlug={model?.slug ?? null}

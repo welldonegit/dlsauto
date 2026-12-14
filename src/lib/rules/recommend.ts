@@ -149,13 +149,39 @@ export function boughtTogether(
   return out
 }
 
+/**
+ * Which pool «Ще з цього авто» draws from (Р50): `donor` — the same donor has
+ * ≥ 3 other in-stock parts; `model` — the same-model fallback. Drives the tab
+ * title (owner 14.12, `sameCarTitle`); `fromSameCar` branches on it.
+ */
+export type SameCarMode = 'donor' | 'model'
+
+export function sameCarMode(target: RecoProduct, pool: RecoProduct[]): SameCarMode {
+  if (target.donorId == null) return 'model'
+  const n = pool.filter((p) => p.id !== target.id && p.donorId === target.donorId).length
+  return n >= 3 ? 'donor' : 'model'
+}
+
+/**
+ * Title of the «Ще з цього авто» tab by mode (owner 14.12): same donor →
+ * `sameDonor`; same model → `sameModel` with `{car}` (brand + model + years,
+ * the auto-description's `carLabel`); model fallback with no model on the part
+ * (the tab still shows for the donor card) → `similar`.
+ */
+export function sameCarTitle(
+  mode: SameCarMode,
+  car: string,
+  t: { sameDonor: string; sameModel: string; similar: string },
+): string {
+  if (mode === 'donor') return t.sameDonor
+  return car ? t.sameModel.replace('{car}', car) : t.similar
+}
+
 export function fromSameCar(target: RecoProduct, pool: RecoProduct[], limit = 8): RecoProduct[] {
   const others = pool.filter((p) => p.id !== target.id)
   // Same donor, in stock (pool is in-stock).
-  if (target.donorId != null) {
-    const sameDonor = others.filter((p) => p.donorId === target.donorId)
-    if (sameDonor.length >= 3) return sameDonor.slice(0, limit)
-  }
+  if (sameCarMode(target, pool) === 'donor')
+    return others.filter((p) => p.donorId === target.donorId).slice(0, limit)
   // Fallback (Р50): same model, current category first, then the rest.
   const sameModel = others.filter((p) => modelCompat(target, p))
   return sameModel

@@ -3482,15 +3482,19 @@
   .dls-rec__tabs {
     margin-top: var(--space-32);
     display: flex;
+    align-items: flex-start;
     gap: var(--space-8);
     overflow-x: auto;
     scrollbar-width: none;
   }
+  /* A long «Ще на {car}» title (owner 14.12) wraps inside the strip instead of
+     outgrowing it; a one-line tab stays 40px as before. */
   .dls-rec__tab {
     flex-shrink: 0;
-    height: var(--control-h-40);
+    max-width: 100%;
+    min-height: var(--control-h-40);
     box-sizing: border-box;
-    padding: 0 var(--space-16);
+    padding: var(--space-8) var(--space-16);
     display: flex;
     align-items: center;
     gap: var(--space-8);
@@ -3501,7 +3505,8 @@
     font-family: inherit;
     font-size: var(--text-14);
     font-weight: 500;
-    white-space: nowrap;
+    text-align: start;
+    overflow-wrap: anywhere;
     cursor: pointer;
     transition:
       background 200ms var(--ease-brand),
@@ -3513,6 +3518,7 @@
     color: var(--color-neutral-0);
   }
   .dls-rec__tabCount {
+    white-space: nowrap;
     color: var(--color-neutral-500);
   }
   .dls-rec__tab[data-on='true'] .dls-rec__tabCount {

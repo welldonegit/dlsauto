@@ -34,6 +34,7 @@ type TabKey = 'same' | 'alt' | 'car'
 
 export function ProductRecommend({
   sameCar,
+  sameCarLabel,
   alternatives,
   donor,
   ownModelSlug,
@@ -41,6 +42,8 @@ export function ProductRecommend({
   locale,
 }: {
   sameCar: ProductCardData[]
+  /** «Ще з цього авто» / «Ще на {car}» / «Схожі деталі» — by the pool's mode (owner 14.12). */
+  sameCarLabel: string
   alternatives: ProductCardData[]
   donor: DonorCard | null
   ownModelSlug: string | null
@@ -82,9 +85,7 @@ export function ProductRecommend({
   const hasSame = sameCar.length > 0 || !!donor
   const hasAlt = alternatives.length > 0
   const tabs = [
-    ...(hasSame
-      ? [{ key: 'same' as TabKey, label: 'Ще з цього авто', count: sameCar.length }]
-      : []),
+    ...(hasSame ? [{ key: 'same' as TabKey, label: sameCarLabel, count: sameCar.length }] : []),
     ...(hasAlt
       ? [{ key: 'alt' as TabKey, label: 'Альтернативи', count: alternatives.length }]
       : []),

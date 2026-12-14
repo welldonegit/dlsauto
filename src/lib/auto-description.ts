@@ -102,8 +102,11 @@ function positionDisplay(value: Position | null | undefined): string {
   return label === '—' ? '' : label
 }
 
-/** Car label: brand + model + years, as in the product card badge (no years when none). */
-function carLabel(model: Model | null): string {
+/**
+ * Car label: brand + model + years, as in the product card badge (no years when
+ * none). Also the «Ще на {car}» tab title on the product page (owner 14.12).
+ */
+export function carLabel(model: Model | null): string {
   if (!model) return ''
   const brand = obj<Brand>(model.brand)
   const years = modelYears(model)

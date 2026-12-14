@@ -20,7 +20,10 @@
     "free": "безкоштовно",
     "photoMissingAlt": "Фото деталі відсутнє",
     "payLineSmall": "Оплата при отриманні або на рахунок",
-    "payLineBulky": "Передплата від {amount} грн або повна оплата на рахунок"
+    "payLineBulky": "Передплата від {amount} грн або повна оплата на рахунок",
+    "recoSameDonor": "Ще з цього авто",
+    "recoSameModel": "Ще на {car}",
+    "recoSimilar": "Схожі деталі"
   },
   "cart": {
     "title": "Кошик",

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { alternatives, boughtTogether, fromSameCar, type RecoProduct } from './recommend'
+import {
+  alternatives,
+  boughtTogether,
+  fromSameCar,
+  sameCarMode,
+  sameCarTitle,
+  type RecoProduct,
+} from './recommend'
+import uk from '@/i18n/uk.json'
+import ru from '@/i18n/ru.json'
 
 // Type ids: Фара 10, Двері 20, Турбіна 30, Двигун 31, ПНВТ 32, Помпа 40 (broad),
 // Важіль верхній 50, Важіль нижній 51, Кардан 60, Диски 70, Генератор 80.
@@ -207,5 +216,39 @@ describe('fromSameCar', () => {
     expect(res.length).toBeGreaterThan(0)
     // first results share the target category
     expect(res[0].categoryId).toBe(100)
+  })
+})
+
+describe('«Ще з цього авто» tab title by mode (owner 14.12)', () => {
+  const t = (d: typeof uk) => ({
+    sameDonor: d.product.recoSameDonor,
+    sameModel: d.product.recoSameModel,
+    similar: d.product.recoSimilar,
+  })
+  const donorTarget = pool.find((x) => x.id === 6)!
+
+  it('mode: donor with ≥3 other parts → donor; fewer or no donor → model', () => {
+    expect(sameCarMode(donorTarget, pool)).toBe('donor')
+    expect(sameCarMode(p({ id: 50, partTypeId: 10, donorId: null }), pool)).toBe('model')
+    const lone = [
+      p({ id: 1, partTypeId: 10, donorId: 9 }),
+      p({ id: 2, partTypeId: 20, donorId: 9 }),
+    ]
+    expect(sameCarMode(p({ id: 3, partTypeId: 30, donorId: 9 }), lone)).toBe('model')
+    // The same pool the tab draws from: donor mode ↔ only same-donor parts.
+    expect(fromSameCar(donorTarget, pool).every((x) => x.donorId === donorTarget.donorId)).toBe(
+      true,
+    )
+  })
+
+  it('title: donor → «Ще з цього авто»; model → «Ще на {car}»; no model → «Схожі деталі»', () => {
+    const car = 'Ford Ranger 1998–2006'
+    expect(sameCarTitle('donor', car, t(uk))).toBe('Ще з цього авто')
+    expect(sameCarTitle('model', car, t(uk))).toBe('Ще на Ford Ranger 1998–2006')
+    expect(sameCarTitle('model', '', t(uk))).toBe('Схожі деталі')
+    expect(sameCarTitle('donor', '', t(uk))).toBe('Ще з цього авто')
+    expect(sameCarTitle('model', car, t(ru))).toBe('Ещё на Ford Ranger 1998–2006')
+    expect(sameCarTitle('donor', car, t(ru))).toBe('Ещё с этого авто')
+    expect(sameCarTitle('model', '', t(ru))).toBe('Похожие детали')
   })
 })

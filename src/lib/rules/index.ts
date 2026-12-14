@@ -75,8 +75,11 @@ export {
   alternatives,
   boughtTogether,
   fromSameCar,
+  sameCarMode,
+  sameCarTitle,
   type RecoProduct,
   type RelatedType,
+  type SameCarMode,
   type SideCond,
 } from './recommend'
 export { dispatchDay, dispatchLabel, DISPATCH_LABEL_UK, type Dispatch } from './shipping'
