@@ -12,8 +12,7 @@
  *  - `file` «Не пов'язані з KeyCRM»: a fresh reconcile — unambiguous matches
  *    linked, mismatches to the list, «не перевірено» left out — then the
  *    products whose absence it confirmed become an issued file
- *    (`keycrm-file-exports`). Refused while «Автопередача» is on; KeyCRM not
- *    readable → no file.
+ *    (`keycrm-file-exports`). KeyCRM not readable → no file.
  */
 import { log } from '@/integrations/http'
 import { keycrmConfig } from '@/integrations/keycrm'
@@ -95,13 +94,6 @@ async function runTask(task: Task): Promise<CheckResult> {
     throw new CheckRefused('Інтеграцію з KeyCRM вимкнено на сервері — звірка неможлива.')
   const payload = await getPayloadClient()
   const pool = pgPool(payload)
-  if (task.kind === 'file') {
-    const feeds = await payload.findGlobal({ slug: 'feeds', depth: 0 })
-    if (feeds.keycrm?.autoTransfer === true)
-      throw new CheckRefused(
-        'Поки ввімкнена автопередача, файл «Не пов’язані з KeyCRM» не видається.',
-      )
-  }
   const readAt = new Date()
   const rows = await loadNewCandidates(pool, SCOPE_OF[task.kind], {
     batchId: task.batch_id,

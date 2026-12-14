@@ -115,8 +115,8 @@ export function PublishingCards({
           пов’язаний з KeyCRM і там немає залишку; потім сайт відкриває його сам.
         </p>
         <p style={mutedStyle}>
-          Автопередача в KeyCRM: {state.autoTransfer ? 'увімкнена' : 'вимкнена'} (перемикач — на
-          сторінці «Фіди»). Опубліковано, чекає KeyCRM: {state.awaiting}.
+          Новий товар потрапляє в KeyCRM файлом «Не пов’язані з KeyCRM» (сторінка «Фіди»).
+          Опубліковано, чекає KeyCRM: {state.awaiting}.
         </p>
         {state.drafts.length ? (
           <>

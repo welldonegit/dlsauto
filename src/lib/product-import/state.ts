@@ -145,17 +145,15 @@ export type PublishingState = {
   issues: KeycrmIssueView[]
   /** Published, waiting for KeyCRM, no reason yet. */
   awaiting: number
-  autoTransfer: boolean
 }
 
 async function loadPublishing(payload: Payload): Promise<PublishingState> {
-  const [drafts, issues, awaiting, feeds] = await Promise.all([
+  const [drafts, issues, awaiting] = await Promise.all([
     loadDrafts(payload),
     loadKeycrmIssues(payload),
     countAwaiting(payload),
-    payload.findGlobal({ slug: 'feeds', depth: 0 }),
   ])
-  return { drafts, issues, awaiting, autoTransfer: feeds.keycrm?.autoTransfer === true }
+  return { drafts, issues, awaiting }
 }
 
 type DbUpload = {

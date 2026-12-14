@@ -131,13 +131,7 @@ function Status({ c }: { c: CheckView | undefined }) {
   )
 }
 
-export function KeycrmPathB({
-  isAdmin,
-  autoTransferOn,
-}: {
-  isAdmin: boolean
-  autoTransferOn: boolean
-}) {
+export function KeycrmPathB({ isAdmin }: { isAdmin: boolean }) {
   const { data, running, reload } = useChecks()
   const [batch, setBatch] = useState<string>('')
   const [error, setError] = useState<string | null>(null)
@@ -203,33 +197,29 @@ export function KeycrmPathB({
             записує в KeyCRM сам, один раз, коли знайде створену файлом картку.
           </p>
         </HowItWorks>
-        {autoTransferOn ? (
-          <p style={warnStyle}>Поки ввімкнена автопередача, файл не видається.</p>
-        ) : (
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
-              Партія
-              <select value={batch} onChange={(e) => setBatch(e.target.value)} disabled={off}>
-                <option value="">усі</option>
-                {(data?.batches ?? []).map((b) => (
-                  <option key={b.id} value={String(b.id)}>
-                    №{b.id} від {when(b.createdAt)} ({b.count})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <Button
-              buttonStyle="primary"
-              size="small"
-              disabled={off}
-              onClick={() => void start('file')}
-            >
-              {running && file && (file.state === 'queued' || file.state === 'running')
-                ? 'Звіряю…'
-                : 'Сформувати файл'}
-            </Button>
-          </div>
-        )}
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
+            Партія
+            <select value={batch} onChange={(e) => setBatch(e.target.value)} disabled={off}>
+              <option value="">усі</option>
+              {(data?.batches ?? []).map((b) => (
+                <option key={b.id} value={String(b.id)}>
+                  №{b.id} від {when(b.createdAt)} ({b.count})
+                </option>
+              ))}
+            </select>
+          </label>
+          <Button
+            buttonStyle="primary"
+            size="small"
+            disabled={off}
+            onClick={() => void start('file')}
+          >
+            {running && file && (file.state === 'queued' || file.state === 'running')
+              ? 'Звіряю…'
+              : 'Сформувати файл'}
+          </Button>
+        </div>
         {file ? <Status c={file} /> : null}
         {file?.state === 'done' && file.result ? (
           file.result.exportId ? (

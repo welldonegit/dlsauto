@@ -3,8 +3,8 @@ import { idParam, importRoute } from '@/lib/product-import/http'
 
 /**
  * The file «Не пов'язані з KeyCRM» (batch 26.4, path Б): `GET ?export=<id>` —
- * the catalog .xlsx of the latest issued export (staff). Refused while
- * «Автопередача» is on and when the reconcile is over an hour old.
+ * the catalog .xlsx of the latest issued export (staff). Refused when the
+ * reconcile is over an hour old.
  */
 export const dynamic = 'force-dynamic'
 

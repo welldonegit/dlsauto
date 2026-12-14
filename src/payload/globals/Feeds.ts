@@ -29,11 +29,12 @@ import { isAdminField, isAdminOrManager } from '../access'
  */
 
 /**
- * «Автопередача в KeyCRM» (batch 26, ARCH §17): whether the Р84 worker CREATES
- * new products in KeyCRM. Off by default; only an admin changes it (field access
- * and the `/auto-transfer` endpoint). Linking a product KeyCRM already has works
- * either way; old products (with promId) are not affected. The off ↔ on
- * transitions with the confirmation and the reconcile — 26.5.
+ * «Автопередача в KeyCRM» (batch 26, ARCH §17) — POSTPONED (owner 14.12, 26.5
+ * not done): the switch and its endpoint are gone, nothing reads the value; the
+ * Р84 worker never creates cards in KeyCRM, whatever is stored here. A new
+ * product reaches KeyCRM by the file «Не пов'язані з KeyCRM» (path Б). The
+ * fields (and their columns) stay so the API creation can come back after the
+ * launch without a migration.
  */
 const keycrmFields: Field[] = [
   {
@@ -42,13 +43,13 @@ const keycrmFields: Field[] = [
     defaultValue: false,
     label: 'Автопередача в KeyCRM',
     access: { update: isAdminField },
-    admin: { readOnly: true },
+    admin: { readOnly: true, hidden: true },
   },
   {
     name: 'autoTransferChangedAt',
     type: 'date',
     label: 'Автопередачу змінено',
-    admin: { readOnly: true },
+    admin: { readOnly: true, hidden: true },
   },
 ]
 
@@ -281,33 +282,6 @@ const promCodes: Endpoint = {
   },
 }
 
-/**
- * «Автопередача в KeyCRM» on / off (admin only). 26.3: the switch itself — the
- * worker reads it on every Р84 pass; the transitions (finish running
- * transfers, «Ручний імпорт у KeyCRM завершено», reconcile) come in 26.5.
- */
-const autoTransfer: Endpoint = {
-  path: '/auto-transfer',
-  method: 'post',
-  handler: async (req) => {
-    if (req.user?.role !== 'admin') return Response.json({ error: 'forbidden' }, { status: 403 })
-    const { on } = await readJson(req)
-    if (typeof on !== 'boolean') return Response.json({ error: 'bad value' }, { status: 400 })
-    const current = await req.payload.findGlobal({ slug: 'feeds', depth: 0 })
-    const was = current.keycrm?.autoTransfer === true
-    if (was !== on) {
-      await updatePlatform(req, 'keycrm', {
-        autoTransfer: on,
-        autoTransferChangedAt: new Date().toISOString(),
-      })
-      req.payload.logger.info(
-        `feeds: KeyCRM auto-transfer ${on ? 'ON' : 'OFF'} by user ${String(req.user.id)}`,
-      )
-    }
-    return Response.json({ ok: true, on }, { headers: { 'Cache-Control': 'no-store' } })
-  },
-}
-
 export const Feeds: GlobalConfig = {
   slug: 'feeds',
   label: 'Фіди',
@@ -322,13 +296,5 @@ export const Feeds: GlobalConfig = {
     },
   },
   fields: FEED_PLATFORMS.map(platformGroup),
-  endpoints: [
-    rotateKey,
-    setNewSince,
-    linkCount,
-    keycrmCatalog,
-    keycrmStocks,
-    promCodes,
-    autoTransfer,
-  ],
+  endpoints: [rotateKey, setNewSince, linkCount, keycrmCatalog, keycrmStocks, promCodes],
 }

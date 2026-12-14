@@ -5,7 +5,6 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { FEED_PLATFORM_LABEL, type LinkPlatform } from '@/lib/feeds/platforms'
 
-import { AutoTransferBox } from './AutoTransferBox'
 import { KeycrmCatalogBox } from './KeycrmCatalogBox'
 import { KeycrmPathB } from './KeycrmPathB'
 import { KeycrmStocksBox } from './KeycrmStocksBox'
@@ -19,7 +18,7 @@ type Props = {
   links: Record<LinkPlatform, LinkState>
   siteUrl: string
   siteIsLocal: boolean
-  autoTransfer: { on: boolean; changedAt: string | null; isAdmin: boolean }
+  isAdmin: boolean
 }
 
 /**
@@ -27,7 +26,7 @@ type Props = {
  * «Заміна кодів Prom», and the permanent links of Prom and Google. Each card:
  * one line of what it is, numbered steps, details under «Як це працює».
  */
-export function FeedsClient({ links, siteUrl, siteIsLocal, autoTransfer }: Props) {
+export function FeedsClient({ links, siteUrl, siteIsLocal, isAdmin }: Props) {
   const localWarning = (what: string) =>
     siteIsLocal ? (
       <p style={warnStyle}>
@@ -62,9 +61,8 @@ export function FeedsClient({ links, siteUrl, siteIsLocal, autoTransfer }: Props
             )}
             <KeycrmCatalogBox />
             <KeycrmStocksBox />
-            <KeycrmPathB isAdmin={autoTransfer.isAdmin} autoTransferOn={autoTransfer.on} />
-            {/* The switch is the admin's alone — a manager does not see it (26.4). */}
-            {autoTransfer.isAdmin ? <AutoTransferBox {...autoTransfer} /> : null}
+            {/* «Автопередача в KeyCRM» is gone (owner 14.12): a new product reaches KeyCRM by this file. */}
+            <KeycrmPathB isAdmin={isAdmin} />
           </Card>
 
           <Card title="Заміна кодів Prom">

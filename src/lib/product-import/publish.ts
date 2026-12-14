@@ -11,7 +11,8 @@ import { ImportError, pool } from './service'
  * photos are all processed and whose main photo is good becomes
  * `awaiting_keycrm` — still seen nowhere on the site until KeyCRM has it with a
  * positive stock (the stock rule opens it). Nothing is sent anywhere here: the
- * Р84 worker links it (and, with «Автопередача», creates it — 26.5). «Повернути в
+ * Р84 worker links it once the file «Не пов'язані з KeyCRM» made the card (the
+ * worker never creates cards — owner 14.12). «Повернути в
  * чернетку» takes a product that is not open yet back; KeyCRM is never touched.
  */
 

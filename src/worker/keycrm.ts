@@ -9,7 +9,8 @@
  *  - new products (every 10 min, batch 26 rules — see runKeycrmNewProducts): a
  *    published new product without keycrmOfferId and without promId → link if
  *    KeyCRM has exactly that sku (and read its stock: the stock rule opens it),
- *    a «розбіжність» goes to the list; create only with «Автопередача» on.
+ *    a «розбіжність» goes to the list; never created here (owner 14.12: a new
+ *    product reaches KeyCRM by the file «Не пов'язані з KeyCRM», path Б).
  * Cache: the worker cannot drop Next's cache itself → `revalidateFromWorker`.
  */
 import type { Pool } from 'pg'
@@ -19,18 +20,14 @@ import {
   applyStockRows,
   chunk,
   createKeycrmClient,
-  getOffers,
   getStocks,
-  importProducts,
   type KeycrmClient,
   keycrmConfig,
   type KeycrmConfig,
-  setStocks,
   type StockRow,
   syncOrder,
 } from '@/integrations/keycrm'
 import { getSiteUrl } from '@/lib/env'
-import { loadKeycrmCatalogItems } from '@/lib/feeds/keycrm-catalog'
 import { payloadOrderStore, pgPool, pgStockStore, stockTags } from '@/lib/keycrm/db'
 import { linkVerdicts, loadNewCandidates, readAndClassify } from '@/lib/keycrm/new-products'
 import { loadDueOrders } from '@/lib/keycrm/orders'
@@ -187,9 +184,11 @@ export async function runKeycrmReconcile(full: boolean): Promise<{
  * перевірено» — neither linked nor created this pass. The link itself, the
  * stock read, the opening and the path-Б initial stock — `linkVerdicts`, the
  * same as «Прив'язати знайдені» and the file reconcile. A «розбіжність» goes
- * to the list. Not in KeyCRM → created only with «Автопередача в KeyCRM» on
- * (off by default; the creation itself is brought to the batch rules in 26.5)
- * and never for a product in review (В14). KeyCRM is never asked to delete.
+ * to the list. Not in KeyCRM → NOT created, whatever `feeds.keycrm.autoTransfer`
+ * holds: the API creation (26.5) is postponed until after the launch (owner
+ * 14.12) — the old creation code was not brought to the batch rules and was
+ * removed; the product goes to KeyCRM by the file «Не пов'язані з KeyCRM».
+ * KeyCRM is never asked to delete.
  */
 /** Old site-made products (before batch 26): picked as before — visible, not in review. */
 const LEGACY_R84_SQL = `p.lifecycle = 'legacy' AND p.keycrm_offer_id IS NULL
@@ -245,37 +244,14 @@ export async function newProductsPass(): Promise<NewProductsStats> {
   out.stockWritten = stats.stockWritten.length
   out.mismatched = stats.mismatches.filter((m) => !linkedBefore.has(m.sku)).length
 
-  // 3) Not in KeyCRM: created only with «Автопередача в KeyCRM» on.
-  const bySku = new Map(rows.map((r) => [r.sku, r]))
-  const missing = verdicts
-    .filter((v) => v.kind === 'missing')
-    .map((v) => bySku.get(v.sku))
-    .filter((r): r is NonNullable<typeof r> => !!r && !r.needsReview && r.keycrmOfferId == null)
-  if (missing.length) {
-    const feeds = await payload.findGlobal({ slug: 'feeds', depth: 0 })
-    if (feeds.keycrm?.autoTransfer !== true) {
-      log(
-        SCOPE,
-        'info',
-        `new products: ${missing.length} not in KeyCRM, auto-transfer off — not created`,
-      )
-    } else if (!cfg.warehouseId) {
-      log(SCOPE, 'warn', 'new products: creation skipped — KEYCRM_WAREHOUSE_ID is not set')
-    } else {
-      const made = await createMissing(
-        cfg,
-        payload,
-        pool,
-        missing.map((r) => ({
-          id: r.id,
-          sku: r.sku,
-          quantity: String(r.quantity),
-          in_reserve: String(r.inReserve),
-        })),
-      )
-      out.created = made.created
-      out.linked += made.linked
-    }
+  // 3) Not in KeyCRM: never created here (owner 14.12) — they wait for the file.
+  const missing = verdicts.filter((v) => v.kind === 'missing').length
+  if (missing) {
+    log(
+      SCOPE,
+      'info',
+      `new products: ${missing} not in KeyCRM — not created (they go to KeyCRM by the file «Не пов'язані з KeyCRM»)`,
+    )
   }
 
   if (stats.touched.length) await revalidateFromWorker(stockTags(stats.touched))
@@ -290,66 +266,4 @@ export async function newProductsPass(): Promise<NewProductsStats> {
     )
   }
   return out
-}
-
-/**
- * Creation as it was before batch 26 (POST /products/import + PUT
- * /offers/stocks + link) — runs only with «Автопередача» on. Brought to the
- * batch rules (one by one, stages, ambiguous answers) in 26.5.
- */
-async function createMissing(
-  cfg: KeycrmConfig,
-  payload: Awaited<ReturnType<typeof getPayloadClient>>,
-  pool: Pool,
-  toCreate: { id: number; sku: string; quantity: string; in_reserve: string }[],
-): Promise<{ created: number; linked: number }> {
-  const link = async (offers: { id: number; product_id: number; sku: string | null }[]) => {
-    let n = 0
-    for (const o of offers) {
-      if (!o.sku) continue
-      const r = await pool.query(
-        `UPDATE products SET keycrm_offer_id = $2, keycrm_product_id = $3
-          WHERE sku = $1 AND keycrm_offer_id IS NULL`,
-        [o.sku, o.id, o.product_id],
-      )
-      n += r.rowCount ?? 0
-    }
-    return n
-  }
-  const items = await loadKeycrmCatalogItems(payload, {
-    where: { id: { in: toCreate.map((r) => r.id) } },
-  })
-  await importProducts(
-    kc(cfg),
-    items.map((i) => ({
-      name: i.name,
-      sku: i.sku,
-      price: i.price,
-      currency_code: 'UAH',
-      description: i.description,
-      pictures: i.photoUrls.slice(0, 6),
-    })),
-  )
-  const found: { id: number; product_id: number; sku: string | null }[] = []
-  for (const part of chunk(
-    toCreate.map((r) => r.sku),
-    50,
-  ))
-    found.push(...((await getOffers(kc(cfg), { skus: part }))?.data ?? []))
-  const createdSkus = new Set(found.map((o) => o.sku))
-  const stocks = toCreate
-    .filter((r) => createdSkus.has(r.sku))
-    .map((r) => ({ sku: r.sku, quantity: Number(r.quantity ?? 0) + Number(r.in_reserve ?? 0) }))
-  if (stocks.length && cfg.warehouseId) await setStocks(kc(cfg), cfg.warehouseId, stocks)
-  const linked = await link(found)
-  const lost = toCreate.filter((r) => !createdSkus.has(r.sku)).map((r) => r.sku)
-  if (lost.length) {
-    log(
-      SCOPE,
-      'error',
-      `new products: created but not visible yet, stock NOT set: ${lost.join(', ')}`,
-    )
-  }
-  log(SCOPE, 'info', `new products: ${found.length} created + stocked, ${linked} linked`)
-  return { created: found.length, linked }
 }

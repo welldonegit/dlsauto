@@ -68,7 +68,7 @@ export function isCheckKind(v: unknown): v is CheckKind {
 
 /**
  * Queue a task. One at a time (partial unique index): a second click or tab
- * gets 409 «вже виконується». The file is refused while «Автопередача» is on.
+ * gets 409 «вже виконується».
  */
 export async function queueCheck(
   payload: Payload,
@@ -76,14 +76,6 @@ export async function queueCheck(
   user: { id: number | string },
   batchId: number | null,
 ): Promise<number> {
-  if (kind === 'file') {
-    const feeds = await payload.findGlobal({ slug: 'feeds', depth: 0 })
-    if (feeds.keycrm?.autoTransfer === true)
-      throw new ImportError(
-        'Поки ввімкнена автопередача, файл «Не пов’язані з KeyCRM» не видається.',
-        409,
-      )
-  }
   try {
     const { rows } = await pool(payload).query<{ id: number }>(
       `INSERT INTO keycrm_checks (kind, state, author_id, batch_id) VALUES ($1, 'queued', $2, $3)
@@ -146,7 +138,7 @@ export async function batchesWithPublished(
  * The file «Не пов'язані з KeyCRM» of an issued export — catalog only (В7: no
  * stock file), built by the same card function as path А
  * (`loadKeycrmCatalogItems`). Only the latest export, within an hour of its
- * reconcile, only while «Автопередача» is off; products linked, returned to
+ * reconcile; products linked, returned to
  * draft or blocked since then are left out.
  */
 export async function buildUnlinkedFile(
@@ -154,12 +146,6 @@ export async function buildUnlinkedFile(
   exportId: number,
   now = Date.now(),
 ): Promise<{ file: Buffer; count: number; readAt: Date }> {
-  const feeds = await payload.findGlobal({ slug: 'feeds', depth: 0 })
-  if (feeds.keycrm?.autoTransfer === true)
-    throw new ImportError(
-      'Поки ввімкнена автопередача, файл «Не пов’язані з KeyCRM» не видається.',
-      409,
-    )
   const db = pool(payload)
   const { rows } = await db.query<{ id: number; read_at: Date; items: { id: number }[] | null }>(
     `SELECT id, read_at, items FROM keycrm_file_exports ORDER BY id DESC LIMIT 1`,
