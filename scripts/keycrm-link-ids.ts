@@ -10,6 +10,7 @@ import {
   getOffers,
   keycrmConfig,
   type LinkOffer,
+  type OfferWithFlags,
 } from '../src/integrations/keycrm'
 import { planLinks } from '../src/integrations/keycrm/link-ids'
 
@@ -23,8 +24,12 @@ import { planLinks } from '../src/integrations/keycrm/link-ids'
  * KeyCRM is only READ (GET /offers?include=product, 50 per page, ≥ 3 s apart —
  * ~1405 offers ≈ 29 requests ≈ 2 min); the client is read-only, any write to
  * KeyCRM throws. Works with KEYCRM_ENABLED=false (needs only KEYCRM_API_KEY).
- * Idempotent: linked products are skipped, a different existing id is reported,
- * never overwritten. Writes go straight to SQL (hidden fields, no page change).
+ * Idempotent: linked products are skipped. A linked product whose exact sku has
+ * exactly one non-archived offer with another id (the card was deleted in
+ * KeyCRM and imported again, owner 14.12) is «to relink» — rewritten with
+ * --write; its stock comes with the next reconcile (≤ 30 min), the initial
+ * stock is never written again. Two offers, archived, old sku or case only —
+ * a conflict, never overwritten. Writes go straight to SQL (hidden fields).
  */
 
 const WRITE = process.argv.includes('--write')
@@ -38,7 +43,14 @@ async function main() {
   for (let page = 1; page < 1000; page += 1) {
     const res = await getOffers(client, { page })
     const data = res?.data ?? []
-    offers.push(...data.map((o) => ({ id: o.id, product_id: o.product_id, sku: o.sku })))
+    offers.push(
+      ...data.map((o: OfferWithFlags) => ({
+        id: o.id,
+        product_id: o.product_id,
+        sku: o.sku,
+        archived: o.is_archived === true || o.product?.is_archived === true,
+      })),
+    )
     process.stdout.write(`\rKeyCRM offers read: ${offers.length}/${res?.total ?? '?'}`)
     if (!data.length || page * (res.per_page || 50) >= (res.total ?? 0)) break
   }
@@ -72,12 +84,17 @@ async function main() {
   console.log(
     `to link: ${plan.link.length} (by an old sku: ${viaOld.length}), already linked: ${plan.already}`,
   )
+  console.log(`to relink (KeyCRM card replaced): ${plan.relink.length}`)
   console.log(
     `conflicts: ${plan.conflicts.length}, KeyCRM offers without a site product: ${plan.orphanOffers.length}, site products not in KeyCRM: ${plan.missing.length}`,
   )
   const show = (title: string, list: string[]) => {
     if (list.length) console.log(`\n${title} (first 20):\n  ${list.slice(0, 20).join('\n  ')}`)
   }
+  show(
+    'to relink',
+    plan.relink.map((l) => `${l.sku}: offer ${l.fromOfferId} → ${l.offerId}`),
+  )
   show('conflicts', plan.conflicts)
   show(
     'linked by an OLD sku — change the sku in KeyCRM',
@@ -95,6 +112,20 @@ async function main() {
       )
     }
     console.log(`\nwritten: ${plan.link.length}`)
+  }
+  if (WRITE && plan.relink.length) {
+    let n = 0
+    for (const l of plan.relink) {
+      const r = await pool.query(
+        `UPDATE products SET keycrm_offer_id = $2, keycrm_product_id = $3, updated_at = now()
+          WHERE id = $1 AND keycrm_offer_id = $4`,
+        [l.productId, l.offerId, l.keycrmProductId, l.fromOfferId],
+      )
+      n += r.rowCount ?? 0
+    }
+    console.log(`\nrelinked: ${n} (stock follows with the next reconcile)`)
+  }
+  if (WRITE && (plan.link.length || plan.relink.length)) {
     await revalidateWebAfterScript('keycrm:link-ids')
   }
   if (!WRITE) console.log('\n(dry run — pass --write to store the ids)')

@@ -6,6 +6,8 @@
  *    linked (keycrmOfferId) → POST /order; the rest wait untouched (orders.ts);
  *  - stock reconcile (every 30 min: products in stock or reserved; nightly: all
  *    offers, page by page) through the same stock rule as the webhook (Р23);
+ *    the 30-min one also re-links by sku a product whose KeyCRM card was
+ *    replaced (owner 14.12, lib/keycrm/relink.ts);
  *  - new products (every 10 min, batch 26 rules — see runKeycrmNewProducts): a
  *    published new product without keycrmOfferId and without promId → link if
  *    KeyCRM has exactly that sku (and read its stock: the stock rule opens it),
@@ -31,6 +33,7 @@ import { getSiteUrl } from '@/lib/env'
 import { payloadOrderStore, pgPool, pgStockStore, stockTags } from '@/lib/keycrm/db'
 import { linkVerdicts, loadNewCandidates, readAndClassify } from '@/lib/keycrm/new-products'
 import { loadDueOrders } from '@/lib/keycrm/orders'
+import { reconcileChunk } from '@/lib/keycrm/relink'
 import { revalidateFromWorker } from '@/lib/keycrm/revalidate'
 import { getPayloadClient } from '@/lib/payload'
 
@@ -136,13 +139,14 @@ export async function runKeycrmReconcile(full: boolean): Promise<{
                AND keycrm_issue IS DISTINCT FROM 'mismatch')
         ORDER BY id`,
     )
+    // Re-link by sku (owner 14.12): a linked product whose KeyCRM card was
+    // replaced (deleted + imported again) moves to the new offer — relink.ts.
+    const store = pgStockStore(pool)
     for (const skus of chunk(
       rows.map((r) => r.sku),
       50,
     )) {
-      const res = await getStocks(kc(cfg), { skus })
-      const data = res?.data ?? []
-      const r = await applyPage(pool, toRows(data))
+      const { data, result: r } = await reconcileChunk({ client: kc(cfg), pool, store }, skus)
       checked += skus.length
       missing += skus.length - data.length
       changed.push(...r.changed)

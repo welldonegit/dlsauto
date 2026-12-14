@@ -21,7 +21,7 @@ describe('planLinks', () => {
     expect(plan.missing).toEqual([])
   })
 
-  it('a re-run is a no-op; a different existing id is a conflict, not overwritten', () => {
+  it('a re-run is a no-op; one card under the sku with another id → relink (owner 14.12)', () => {
     const plan = planLinks(
       [
         { id: 11, product_id: 101, sku: 'A' },
@@ -34,7 +34,41 @@ describe('planLinks', () => {
     )
     expect(plan.already).toBe(1)
     expect(plan.link).toEqual([])
-    expect(plan.conflicts).toEqual(['B: linked to offer 99, KeyCRM says 12'])
+    expect(plan.relink).toEqual([
+      { productId: 2, sku: 'B', fromOfferId: 99, offerId: 12, keycrmProductId: 102 },
+    ])
+    expect(plan.conflicts).toEqual([])
+  })
+
+  it('relink only for one exact, non-archived, free card; the rest stay conflicts', () => {
+    const plan = planLinks(
+      [
+        { id: 21, product_id: 201, sku: 'TWO' },
+        { id: 22, product_id: 202, sku: 'TWO' },
+        { id: 23, product_id: 203, sku: 'ARCH', archived: true },
+        { id: 24, product_id: 204, sku: 'old-sku' },
+        { id: 25, product_id: 205, sku: 'case' },
+        { id: 26, product_id: 206, sku: 'TAKEN' },
+      ],
+      [
+        { id: 1, sku: 'TWO', keycrmOfferId: 91 },
+        { id: 2, sku: 'ARCH', keycrmOfferId: 92 },
+        { id: 3, sku: 'NEW-SKU', previousSkus: ['old-sku'], keycrmOfferId: 93 },
+        { id: 4, sku: 'CASE', keycrmOfferId: 94 },
+        { id: 5, sku: 'TAKEN', keycrmOfferId: 95 },
+        { id: 6, sku: 'OTHER', keycrmOfferId: 26 },
+      ],
+    )
+    expect(plan.relink).toEqual([])
+    expect(plan.link).toEqual([])
+    expect(plan.conflicts).toEqual([
+      'TWO: linked to offer 91, KeyCRM says 21 (two KeyCRM offers)',
+      'TWO: two KeyCRM offers (21, 22)',
+      'ARCH: linked to offer 92, KeyCRM says 23 (archived in KeyCRM)',
+      'NEW-SKU: linked to offer 93, KeyCRM says 24 (by an old sku)',
+      'TAKEN: linked to offer 95, KeyCRM says 26 (offer linked to OTHER)',
+      'CASE: linked to offer 94, KeyCRM has the sku only in another case (25)',
+    ])
   })
 
   it('reports duplicate offers, orphans and missing products', () => {
