@@ -14,10 +14,10 @@ import { ReviewButton } from './ReviewButton'
  * page (`ProductReviews`, this product's reviews). Published reviews with the
  * computed average and a photo thumbnail (→ lightbox) on reviews that carry one.
  * «Залишити відгук» opens the review dialog (STAGE_FORMS_24B; on the product
- * page the review is tied to the product). With no published reviews the
- * section is hidden — except on the product page (`emptyWithButton`, owner
- * 10.12): there it keeps the heading and the «Залишити відгук» button, without
- * the average and the list, so a product can get its first review.
+ * page the review is tied to the product). With no published reviews and
+ * `emptyWithButton` (product page — owner 10.12; the «Відгуки» block of «Головна»
+ * and «Про компанію» — owner 14.12) it keeps the heading and the «Залишити
+ * відгук» button, without the average and the list; without it, hidden.
  * Server component; the photo thumbnail and the button are client children.
  */
 
@@ -52,7 +52,7 @@ export function ReviewsSection({
   ariaLabel?: string
   /** Product page: the review dialog ties the review to this product. */
   productId?: number
-  /** Product page: no reviews → heading + «Залишити відгук» only (owner 10.12). */
+  /** No reviews → heading + «Залишити відгук» only (product page 10.12, page blocks 14.12). */
   emptyWithButton?: boolean
 }) {
   if (!reviews.length) {
