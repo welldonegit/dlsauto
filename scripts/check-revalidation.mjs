@@ -21,6 +21,9 @@ const IN_STOCK = 'where[status][equals]=in_stock&where[quantity][greater_than]=0
 /** Product page path, as the product route builds it (`<slug|id>-<sku>`). */
 const productPath = (p) => `/product/${p.slug ?? p.id}-${p.sku}`
 
+/** Author of the review the script creates for itself (and deletes). */
+const REVIEW_FIXTURE = 'REVAL-FIXTURE'
+
 async function login() {
   const r = await fetch(`${BASE}/api/users/login`, {
     method: 'POST',
@@ -43,7 +46,7 @@ const api = (token) => ({
     const r = await fetch(`${BASE}${path}`, {
       method,
       headers: { 'content-type': 'application/json', authorization: `JWT ${token}` },
-      body: JSON.stringify(data),
+      body: data === undefined ? undefined : JSON.stringify(data),
     })
     return r.json()
   },
@@ -65,37 +68,18 @@ async function run() {
   const model = (await a.get('/api/models?where[slug][equals]=l200-iv-2005&limit=1')).docs[0]
   const pickup = (await a.get('/api/pickup-points?limit=1')).docs[0]
   // Any published in-stock product from the DB (the demo DLS-3C-125 is gone after
-  // the Prom import). Prefer one with a published review on it; otherwise any
-  // in-stock product, and the review case borrows any published review for the
-  // duration of the case (relinks it to the product, reverts link + text).
-  const inStockReview = (
-    await a.get(
-      '/api/reviews?where[published][equals]=true' +
-        '&where[product.status][equals]=in_stock&where[product.quantity][greater_than]=0' +
-        '&sort=-createdAt&limit=1&depth=1',
-    )
-  ).docs?.[0]
-  const reviewProduct =
-    inStockReview && typeof inStockReview.product === 'object' ? inStockReview.product : null
-  const prod =
-    reviewProduct ??
-    (await a.get(`/api/products?${IN_STOCK}&sort=-updatedAt&limit=1&depth=0`)).docs?.[0]
+  // the Prom import).
+  const prod = (await a.get(`/api/products?${IN_STOCK}&sort=-updatedAt&limit=1&depth=0`)).docs?.[0]
   if (!prod) throw new Error('no in-stock product in the DB')
-  const review =
-    (reviewProduct ? inStockReview : null) ??
-    (await a.get('/api/reviews?where[published][equals]=true&sort=-createdAt&limit=1&depth=0'))
-      .docs?.[0] ??
-    null
-  const reviewOrigProduct =
-    review && review.product && typeof review.product === 'object'
-      ? review.product.id
-      : (review?.product ?? null)
-  const borrowed = Boolean(review) && !reviewProduct
   const PRODUCT = productPath(prod)
-  console.log(
-    `product: ${prod.sku} → ${PRODUCT}` +
-      (!review ? ' (no published review in the DB)' : borrowed ? ' (review borrowed)' : ''),
-  )
+  console.log(`product: ${prod.sku} → ${PRODUCT}`)
+  // The review case brings its own published review (since 14.12 the DB may hold
+  // none) and deletes it afterwards; real reviews are never touched. A fixture
+  // left by an interrupted run is removed first.
+  for (const r of (await a.get(`/api/reviews?where[author][equals]=${REVIEW_FIXTURE}&limit=50`))
+    .docs ?? [])
+    await a.write(`/api/reviews/${r.id}`, undefined, 'DELETE')
+  let fixture = null
   const home = (await a.get('/api/pages?where[slug][equals]=home&limit=1&depth=0')).docs[0]
   const hotIdx = home?.layout?.findIndex((b) => b.blockType === 'hotOffers')
   const hotTitle = hotIdx >= 0 ? home.layout[hotIdx].items?.[0]?.title : null
@@ -159,24 +143,33 @@ async function run() {
       revert: () => a.write(`/api/pickup-points/${pickup.id}`, { address: pickup.address }),
     },
     {
-      name: `reviews.text → product (${prod.sku})`,
+      name: `reviews.text → product (${prod.sku}, test review)`,
       page: PRODUCT,
       needle: 'REVAL-REVIEW',
-      // No published review at all → nothing to edit: the case fails (same
-      // strictness as before), it is not skipped.
+      // Create a published review on the product and load the page once, so it is
+      // cached with the review in it; then the edit must show on the first request.
       apply: async () => {
-        if (!review) return
-        await a.write(`/api/reviews/${review.id}`, {
-          text: 'REVAL-REVIEW ' + review.text,
-          ...(borrowed ? { product: prod.id } : {}),
-        })
+        fixture = (
+          await a.write(
+            '/api/reviews',
+            {
+              author: REVIEW_FIXTURE,
+              rating: 5,
+              text: 'REVAL-BASE',
+              product: prod.id,
+              published: true,
+            },
+            'POST',
+          )
+        ).doc
+        if (!fixture) throw new Error('test review not created')
+        if (!(await pageHas(PRODUCT, 'REVAL-BASE')))
+          throw new Error('test review not on the product page after create')
+        await a.write(`/api/reviews/${fixture.id}`, { text: 'REVAL-REVIEW' })
       },
       revert: async () => {
-        if (!review) return
-        await a.write(`/api/reviews/${review.id}`, {
-          text: review.text,
-          ...(borrowed ? { product: reviewOrigProduct } : {}),
-        })
+        if (fixture) await a.write(`/api/reviews/${fixture.id}`, undefined, 'DELETE')
+        fixture = null
       },
     },
     {
@@ -204,9 +197,17 @@ async function run() {
   let pass = 0
   const fails = []
   for (const c of cases) {
-    await c.apply()
-    const ok = await pageHas(c.page, c.needle) // first request after the edit
-    await c.revert()
+    let ok = false
+    try {
+      await c.apply()
+      ok = await pageHas(c.page, c.needle) // first request after the edit
+    } catch (e) {
+      console.log(`✗ ${c.name} — ${e.message}`)
+      fails.push(c.name)
+      continue
+    } finally {
+      await c.revert()
+    }
     if (ok) {
       pass++
       console.log(`✓ ${c.name}`)
