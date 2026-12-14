@@ -74,6 +74,8 @@ export default buildConfig({
     },
     components: {
       beforeDashboard: ['/payload/components/BeforeDashboard#default'],
+      // «Аналітика» and «Імпорт товарів» cards under the collection cards (14.12).
+      afterDashboard: ['/payload/components/DashboardLinks#default'],
       // «Аналітика» (stage 7): menu item + the page at /admin/analytics.
       afterNavLinks: [
         '/payload/components/analytics/AnalyticsNavLink#AnalyticsNavLink',
