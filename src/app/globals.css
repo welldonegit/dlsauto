@@ -2647,9 +2647,6 @@
     position: absolute;
     inset: 0;
   }
-  .dls-pd__withName:hover {
-    text-decoration: underline;
-  }
   .dls-pd__withDonor {
     font-size: var(--text-13);
     line-height: var(--text-13--line-height);
