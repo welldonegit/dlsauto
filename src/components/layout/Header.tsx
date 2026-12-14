@@ -88,7 +88,10 @@ function useScrollReveal() {
   return { hidden, stuck }
 }
 
-/** Messenger icons — each only when its link is set in settings (owner 06.12). */
+/**
+ * Messenger icons — each only when its link is set in settings (owner 06.12);
+ * open in a new tab (owner 14.12: every social / messenger link).
+ */
 function SocialLinks({
   color,
   telegramHref,
@@ -104,6 +107,8 @@ function SocialLinks({
       {telegramHref ? (
         <a
           href={telegramHref}
+          target="_blank"
+          rel="noopener"
           aria-label="Telegram"
           className="flex items-center justify-center"
           style={{ width: 'var(--icon-24)', height: 'var(--icon-24)', color }}
@@ -114,6 +119,8 @@ function SocialLinks({
       {viberHref ? (
         <a
           href={viberHref}
+          target="_blank"
+          rel="noopener"
           aria-label="Viber"
           className="flex items-center justify-center"
           style={{ width: 'var(--icon-24)', height: 'var(--icon-24)', color }}

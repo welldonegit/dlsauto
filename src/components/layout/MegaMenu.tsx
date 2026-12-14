@@ -1027,6 +1027,8 @@ function MessengerLink({ href, label }: { href: string; label: 'Telegram' | 'Vib
   return (
     <a
       href={href}
+      target="_blank"
+      rel="noopener"
       aria-label={label}
       className="flex items-center justify-center"
       style={{

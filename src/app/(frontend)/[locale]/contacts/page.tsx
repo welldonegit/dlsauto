@@ -92,6 +92,7 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
       name: 'Viber',
       text: notes.viber || CHANNEL_TEXT.viber,
       href: viber,
+      target: '_blank',
     },
     phone && {
       kind: 'phone' as const,

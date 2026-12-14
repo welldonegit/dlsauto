@@ -88,6 +88,8 @@ function Socials({ links }: { links: SocialLink[] }) {
         <a
           key={label}
           href={href}
+          target="_blank"
+          rel="noopener"
           aria-label={label}
           className="flex items-center justify-center"
           style={{
