@@ -4,6 +4,7 @@ import { TELEGRAM_MAX } from './html'
 import {
   kyivDateTime,
   leadMessage,
+  leadPhotosCaption,
   leadTypeLabel,
   money,
   orderMessage,
@@ -264,5 +265,13 @@ describe('reviewMessage', () => {
     expect(out).toContain('<b>Відгук ★★★★★ 5/5</b>')
     expect(out).not.toMatch(/Телефон|Товар/)
     expect(out).toContain('Текст:\n1 &lt; 2 &amp; &quot;ok&quot;')
+  })
+})
+
+describe('lead photos caption', () => {
+  it('kind and number of the lead, nothing about the customer', () => {
+    expect(leadPhotosCaption({ id: 42, type: 'ask-about-part', message: 'Іван, 0671234567' })).toBe(
+      '<b>Фото до заявки №42</b>\nЗапитати про деталь',
+    )
   })
 })

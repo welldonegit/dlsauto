@@ -11,18 +11,30 @@
  * Clean-up (daily): `sent` rows 30 days after sending, `failed` rows 30 days
  * after they failed. `pending` rows are never removed here.
  *
+ * Lead photos (owner 14.12): a `lead-photos` row goes out only after its lead's
+ * `lead` row is `sent` — until then it waits without spending an attempt; the
+ * message failed / never queued, the lead gone or a file missing → `failed`
+ * with the reason (the message is not touched). One photo → sendPhoto, 2–3 → one
+ * album (sendMediaGroup); same retries, 24 h limit and clean-up as messages.
+ *
  * Logs: event kind and id only.
  */
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+
 import type { Where } from 'payload'
 
 import { log } from '@/integrations/http'
 import {
+  type TelegramPhotoFile,
   type TelegramSendResult,
   logTelegramDisabledOnce,
   sendTelegramMessage,
+  sendTelegramPhotos,
   telegramConfig,
 } from '@/integrations/telegram'
 import { getPayloadClient } from '@/lib/payload'
+import { outboxKey } from '@/lib/telegram/outbox'
 
 export const SEND_PAUSE_MS = 3_000
 export const BATCH_LIMIT = 10
@@ -58,12 +70,24 @@ export type OutboxDeps = {
   ): Promise<void>
   /** Undefined = sending is off. */
   send?: (text: string) => Promise<TelegramSendResult>
+  /** `lead-photos` rows: what to send, or why not (yet). */
+  leadPhotos?: (row: OutboxRow) => Promise<LeadPhotosPrep>
+  sendPhotos?: (caption: string, files: TelegramPhotoFile[]) => Promise<TelegramSendResult>
   sleep(ms: number): Promise<void>
   now(): Date
   log(level: 'info' | 'warn' | 'error', msg: string): void
 }
 
 export type OutboxPass = { sent: number; retried: number; failed: number }
+
+export const LEAD_PHOTOS_KIND = 'lead-photos'
+
+export type LeadPhotosPrep =
+  | { state: 'ready'; files: TelegramPhotoFile[] }
+  /** The lead's message is not sent yet: try again at `until`, no attempt spent. */
+  | { state: 'wait'; until: Date }
+  /** Will never go: the reason, without personal data. */
+  | { state: 'fail'; error: string }
 
 export async function runTelegramOutbox(deps: OutboxDeps): Promise<OutboxPass> {
   const out: OutboxPass = { sent: 0, retried: 0, failed: 0 }
@@ -83,10 +107,42 @@ export async function runTelegramOutbox(deps: OutboxDeps): Promise<OutboxPass> {
       out.failed += 1
       continue
     }
+
+    let send: () => Promise<TelegramSendResult>
+    if (row.kind === LEAD_PHOTOS_KIND) {
+      const prep: LeadPhotosPrep =
+        deps.leadPhotos && deps.sendPhotos
+          ? await deps.leadPhotos(row)
+          : { state: 'fail', error: 'photo sending not wired' }
+      if (prep.state === 'wait') {
+        await deps.markRetry(row.id, {
+          attempts: row.attempts,
+          nextAttemptAt: prep.until.getTime() > now.getTime() ? prep.until : now,
+          lastError: 'waiting for the lead message',
+        })
+        continue
+      }
+      if (prep.state === 'fail') {
+        await deps.markFailed(row.id, {
+          attempts: row.attempts,
+          failedAt: now,
+          lastError: prep.error,
+        })
+        deps.log('warn', `${tag}: not sent — ${prep.error}`)
+        out.failed += 1
+        continue
+      }
+      const sendPhotos = deps.sendPhotos!
+      send = () => sendPhotos(row.text, prep.files)
+    } else {
+      const sendText = deps.send
+      send = () => sendText(row.text)
+    }
+
     if (!first) await deps.sleep(SEND_PAUSE_MS)
     first = false
 
-    const r = await deps.send(row.text)
+    const r = await send()
     const at = deps.now()
     if (r.ok) {
       await deps.markSent(row.id, at)
@@ -107,6 +163,42 @@ export async function runTelegramOutbox(deps: OutboxDeps): Promise<OutboxPass> {
     if (r.status === 429) break
   }
   return out
+}
+
+export type LeadPhotosIo = {
+  /** Status of the lead's own message row (`lead:<id>`); null = not queued. */
+  message(leadId: string): Promise<{ status: string; nextAttemptAt?: string | null } | null>
+  /** The lead's photos in its order: record id and file path; null = no lead. */
+  photos(leadId: string): Promise<{ id: number | string; file: string | null }[] | null>
+  readFile(file: string): Promise<Uint8Array<ArrayBuffer>>
+}
+
+/** Decide what a `lead-photos` row does now (see the header). */
+export async function prepareLeadPhotos(
+  leadId: string,
+  io: LeadPhotosIo,
+  now: Date,
+): Promise<LeadPhotosPrep> {
+  const msg = await io.message(leadId)
+  if (!msg) return { state: 'fail', error: 'lead message not queued' }
+  if (msg.status === 'failed') return { state: 'fail', error: 'lead message not sent' }
+  if (msg.status !== 'sent') {
+    const at = msg.nextAttemptAt ? new Date(msg.nextAttemptAt) : now
+    return { state: 'wait', until: Number.isFinite(at.getTime()) ? at : now }
+  }
+  const photos = await io.photos(leadId)
+  if (!photos) return { state: 'fail', error: 'lead not found' }
+  if (!photos.length) return { state: 'fail', error: 'lead has no photos' }
+  const files: TelegramPhotoFile[] = []
+  for (const [i, p] of photos.entries()) {
+    if (!p.file) return { state: 'fail', error: `photo ${p.id}: record not found` }
+    try {
+      files.push({ data: await io.readFile(p.file), filename: `photo-${i + 1}.jpg` })
+    } catch {
+      return { state: 'fail', error: `photo ${p.id}: file not found on disk` }
+    }
+  }
+  return { state: 'ready', files }
 }
 
 /** Where-clauses of the daily clean-up (exported for the test). */
@@ -201,6 +293,48 @@ export async function runTelegramOutboxTick(): Promise<OutboxPass> {
       })
     },
     send: (text) => sendTelegramMessage(cfg, text),
+    leadPhotos: (row) =>
+      prepareLeadPhotos(
+        row.refId,
+        {
+          async message(leadId) {
+            const r = await payload.find({
+              collection: 'telegram-messages',
+              where: { key: { equals: outboxKey('lead', leadId) } },
+              limit: 1,
+              depth: 0,
+              pagination: false,
+            })
+            const d = r.docs[0]
+            return d ? { status: d.status, nextAttemptAt: d.nextAttemptAt } : null
+          },
+          async photos(leadId) {
+            const lead = await payload
+              .findByID({ collection: 'leads', id: leadId, depth: 0, overrideAccess: true })
+              .catch(() => null)
+            if (!lead) return null
+            const ids = (lead.photo ?? []).map((p) => (typeof p === 'object' ? p.id : p))
+            if (!ids.length) return []
+            const r = await payload.find({
+              collection: 'lead-photos',
+              where: { id: { in: ids } },
+              limit: ids.length,
+              depth: 0,
+              pagination: false,
+              overrideAccess: true,
+            })
+            const dir = payload.collections['lead-photos'].config.upload.staticDir ?? ''
+            const byId = new Map(r.docs.map((d) => [d.id, d.filename]))
+            return ids.map((id) => {
+              const name = byId.get(id)
+              return { id, file: name ? path.join(dir, name) : null }
+            })
+          },
+          readFile: (file) => readFile(file),
+        },
+        new Date(),
+      ),
+    sendPhotos: (caption, files) => sendTelegramPhotos(cfg, caption, files),
     sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
     now: () => new Date(),
     log: workerLog,

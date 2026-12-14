@@ -11,7 +11,7 @@ import { cookies, headers } from 'next/headers'
 import { log } from '@/integrations/http'
 import { availability } from '@/lib/rules/availability'
 import { sendLeadNotification } from '@/integrations/email'
-import { leadMessage } from '@/integrations/telegram'
+import { leadMessage, leadPhotosCaption } from '@/integrations/telegram'
 import { resolveClientIp } from '@/lib/client-ip'
 import { getSettings } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
@@ -130,6 +130,13 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
             adminUrl,
           }),
         })
+        // Its photos — a row of their own, sent after the message (owner 14.12).
+        if (data.photo?.length)
+          await enqueueTelegram(payload, {
+            kind: 'lead-photos',
+            refId: id,
+            text: leadPhotosCaption({ id, type: data.type, message: data.message }),
+          })
         const settings = await getSettings('uk').catch(() => null)
         await sendLeadNotification({
           to: settings?.notifyEmail ?? '',

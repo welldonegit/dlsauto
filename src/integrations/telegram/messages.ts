@@ -211,6 +211,18 @@ export function leadMessage(d: LeadTelegramData): string {
   )
 }
 
+/**
+ * Caption of the lead's photos (owner 14.12): which lead they belong to — its
+ * kind and number — and nothing about the customer (no name, no phone).
+ */
+export function leadPhotosCaption(d: {
+  id: number | string
+  type: LeadType
+  message?: string
+}): string {
+  return `<b>Фото до заявки №${esc(String(d.id))}</b>\n${esc(leadTypeLabel(d.type, d.message))}`
+}
+
 // ---------------------------------------------------------------- review
 
 export function stars(rating: number): string {
