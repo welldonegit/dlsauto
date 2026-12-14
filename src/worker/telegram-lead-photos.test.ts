@@ -18,10 +18,13 @@ vi.mock('@/lib/payload', () => ({ getPayloadClient: vi.fn() }))
  * Bot API replaced by a fetch stub — the requests are the real multipart ones.
  */
 const CFG = { token: 'T0KEN', chatId: '-100' }
-const ENV = { TELEGRAM_BOT_TOKEN: 'T0KEN', TELEGRAM_CHAT_ID: '-100' } as NodeJS.ProcessEnv
+const ENV = {
+  TELEGRAM_BOT_TOKEN: 'T0KEN',
+  TELEGRAM_CHAT_ID: '-100',
+} as unknown as NodeJS.ProcessEnv
 const T0 = new Date('2026-12-14T12:00:00Z')
 
-type Row = OutboxNewRow & {
+type Row = Omit<OutboxNewRow, 'status'> & {
   id: number
   createdAt: string
   status: 'pending' | 'sent' | 'failed'
@@ -217,7 +220,7 @@ describe('lead photos in Telegram', () => {
     for (const env of [
       { TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '-100' },
       { TELEGRAM_BOT_TOKEN: 'T0KEN', TELEGRAM_CHAT_ID: '' },
-    ] as NodeJS.ProcessEnv[])
+    ] as unknown as NodeJS.ProcessEnv[])
       expect(
         await enqueueTelegram(
           { create },
