@@ -962,7 +962,15 @@ async function run(): Promise<void> {
         },
       ],
     },
-    // «Команда і цех» (`team`) — hidden at the client's request (14.12).
+    // «Команда і цех» (`team`) — in place but empty (client / owner 14.12): the
+    // client adds the wide photo and people in the admin later; with neither the
+    // site does not show the block. `apply:client-1412` keeps stage the same.
+    {
+      blockType: 'team',
+      heading: 'Хто розбирає ваше авто',
+      leadCaption: 'Запоріжжя, Південне шосе',
+      members: [],
+    },
     { blockType: 'reviewsBlock', heading: 'Відгуки покупців', limit: 8 },
     {
       blockType: 'ctaText',

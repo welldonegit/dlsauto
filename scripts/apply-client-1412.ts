@@ -30,7 +30,8 @@ import { SEED_REVIEWS } from './seed/reviews'
  *  в) «Гарантія та повернення»: the text of scripts/seed/legal (only this page);
  *  г) vacancy «Автослюсар»: «Зарплата» and the pay line;
  *  д) settings: «Соцмережі» TikTok / Telegram, the seed's email cleared;
- *  е) «Про компанію»: «Команда і цех» removed (media kept);
+ *  е) «Про компанію»: «Команда і цех» in place and empty — photo and people
+ *     cleared, or the seed's empty block put back (media kept);
  *  ж) reviews written by the seed — unpublished (not deleted).
  * Default is a dry run: prints the plan. `--write` writes it. Each change looks
  * for the previous value; not found (edited by hand) → skipped with a line,

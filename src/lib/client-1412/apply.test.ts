@@ -17,8 +17,10 @@ import {
   planVacancy,
   planWarrantyPage,
   SETTINGS_1412,
+  TEAM_BLOCK,
   VACANCY_SLYUSAR,
   type LayoutBlock,
+  type PlanLine,
 } from './apply'
 
 const before = BENEFIT_WARRANTY.before
@@ -120,17 +122,82 @@ describe('apply:client-1412 — pages', () => {
     expect(out.value).toBe(before.value)
   })
 
-  it('about: drops «Команда і цех» and car-order cards, other blocks stay in order', () => {
-    const about: LayoutBlock[] = [
-      { blockType: 'aboutHero', id: 'a' },
-      { blockType: 'whatElseWeDo', id: 'w', cards: [{ id: 'c', openDialog: 'car-order' }] },
-      { blockType: 'team', id: 't', heading: 'Хто розбирає ваше авто' },
-      { blockType: 'reviewsBlock', id: 'r' },
-    ]
-    const { lines, layout } = planPageLayout('about', about)
-    expect(changes(lines)).toBe(2)
-    expect(layout!.map((b) => b.id)).toEqual(['a', 'w', 'r'])
+  const aboutPage = (team?: LayoutBlock): LayoutBlock[] => [
+    { blockType: 'aboutHero', id: 'a' },
+    { blockType: 'stats', id: 's' },
+    { blockType: 'whatElseWeDo', id: 'w', cards: [{ id: 'c', openDialog: 'car-order' }] },
+    ...(team ? [team] : []),
+    { blockType: 'reviewsBlock', id: 'r' },
+    { blockType: 'ctaText', id: 'x' },
+  ]
+  const ids = (l: LayoutBlock[]) => l.filter((b) => b.blockType !== 'team').map((b) => b.id)
+  const teamLine = (lines: PlanLine[]) => lines.find((x) => x.text.startsWith('«Команда і цех»'))
+
+  it('about: «Команда і цех» with photo and people → cleared, texts kept, order kept', () => {
+    const { lines, layout } = planPageLayout(
+      'about',
+      aboutPage({
+        blockType: 'team',
+        id: 't',
+        heading: 'Хто розбирає ваше авто',
+        leadCaption: 'Запоріжжя, Південне шосе',
+        lead: 7,
+        members: [{ id: 'm', photo: 8, name: 'Дмитро', role: 'Розбирання' }],
+      }),
+    )
+    expect(teamLine(lines)?.status).toBe('change')
+    expect(changes(lines)).toBe(2) // + the car-order card
+    expect(layout!.map((b) => b.id)).toEqual(['a', 's', 'w', 't', 'r', 'x'])
+    const t = layout!.find((b) => b.blockType === 'team')!
+    expect(t).toMatchObject({
+      heading: 'Хто розбирає ваше авто',
+      leadCaption: 'Запоріжжя, Південне шосе',
+    })
+    expect(t.lead).toBeNull()
+    expect(t.members).toEqual([])
     expect(planPageLayout('about', layout!).layout).toBeNull()
+  })
+
+  it('about: no «Команда і цех» → the seed’s empty block between its neighbours', () => {
+    const { lines, layout } = planPageLayout('about', aboutPage())
+    expect(teamLine(lines)?.status).toBe('change')
+    expect(layout!.map((b) => b.blockType)).toEqual([
+      'aboutHero',
+      'stats',
+      'whatElseWeDo',
+      'team',
+      'reviewsBlock',
+      'ctaText',
+    ])
+    expect(ids(layout!)).toEqual(['a', 's', 'w', 'r', 'x'])
+    const t = layout!.find((b) => b.blockType === 'team')!
+    expect(t).toMatchObject({
+      heading: TEAM_BLOCK.heading,
+      leadCaption: TEAM_BLOCK.leadCaption,
+      members: [],
+    })
+    expect(t.lead).toBeUndefined()
+    const again = planPageLayout('about', layout!)
+    expect(changes(again.lines)).toBe(0)
+    expect(again.layout).toBeNull()
+  })
+
+  it('about: block already in place and empty → already done', () => {
+    const l = aboutPage({ blockType: 'team', id: 't', heading: 'Своє', lead: null, members: [] })
+    l[2].cards = []
+    const { lines, layout } = planPageLayout('about', l)
+    expect(teamLine(lines)?.status).toBe('done')
+    expect(changes(lines)).toBe(0)
+    expect(layout).toBeNull()
+  })
+
+  it('about: no block and the seed neighbours not side by side → not inserted, «!»', () => {
+    const l = aboutPage()
+    l.splice(3, 0, { blockType: 'telegram', id: 'g' })
+    const { lines, layout } = planPageLayout('about', l)
+    expect(teamLine(lines)?.status).toBe('skipped')
+    expect(layout!.some((b) => b.blockType === 'team')).toBe(false)
+    expect(layout!.map((b) => b.id)).toEqual(['a', 's', 'w', 'g', 'r', 'x'])
   })
 })
 
@@ -257,7 +324,9 @@ describe('apply:client-1412 — the new values are the seed’s', () => {
     expect(seedTs).toContain(`telegram: '${SETTINGS_1412.telegram.after}'`)
     expect(seedTs).toContain(`tiktok: '${SETTINGS_1412.tiktok.after}'`)
     expect(seedTs).not.toContain(SETTINGS_1412.seedEmail)
-    expect(seedTs).not.toContain("blockType: 'team'")
+    expect(seedTs).toContain(
+      `heading: '${TEAM_BLOCK.heading}',\n      leadCaption: '${TEAM_BLOCK.leadCaption}',\n      members: [],`,
+    )
     expect(seedTs).not.toContain('car-order')
   })
   it('vacancy', () => {

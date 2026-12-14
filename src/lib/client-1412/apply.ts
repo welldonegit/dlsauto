@@ -210,21 +210,73 @@ function homeWarranty(area: string, layout: LayoutBlock[]): PlanLine[] {
   return lines
 }
 
-/** (е) «Про компанію»: drop «Команда і цех» (`team`). Its media stay in the library. */
-function dropTeam(
+/**
+ * (е) «Про компанію»: «Команда і цех» (`team`) stays in the admin in its place,
+ * empty — the client adds the photo and people later (owner 14.12). The site
+ * does not render a block with neither a wide photo nor people (TeamBlock).
+ * Block on the page → clear `lead` and `members` (heading and caption kept,
+ * media stay in the library). No block (the first run of this command removed
+ * it on stage) → insert the seed's empty one between its seed neighbours; those
+ * not found side by side → not inserted, a «!» line.
+ */
+export const TEAM_BLOCK = {
+  blockType: 'team',
+  heading: 'Хто розбирає ваше авто',
+  leadCaption: 'Запоріжжя, Південне шосе',
+  /** The seed's neighbours on «Про компанію»: the block goes between them. */
+  after: 'whatElseWeDo',
+  before: 'reviewsBlock',
+} as const
+
+const hasId = (v: unknown): boolean => v !== null && v !== undefined && v !== ''
+
+function emptyTeam(
   area: string,
   layout: LayoutBlock[],
 ): { layout: LayoutBlock[]; lines: PlanLine[] } {
-  const team = layout.filter((b) => b.blockType === 'team')
-  if (!team.length)
-    return { layout, lines: [{ area, status: 'done', text: 'no «Команда і цех» block' }] }
+  const team = layout.filter((b) => b.blockType === TEAM_BLOCK.blockType)
+  if (team.length) {
+    const lines = team.map((b): PlanLine => {
+      const people = rows(b.members).length
+      if (!hasId(b.lead) && !people)
+        return { area, status: 'done', text: '«Команда і цех»: already in place and empty' }
+      b.lead = null
+      b.members = []
+      return {
+        area,
+        status: 'change',
+        text: `«Команда і цех»: clear the wide photo and ${people} people (heading and texts kept, media kept)`,
+      }
+    })
+    return { layout, lines }
+  }
+  const i = layout.findIndex((b) => b.blockType === TEAM_BLOCK.after)
+  if (i < 0 || layout[i + 1]?.blockType !== TEAM_BLOCK.before)
+    return {
+      layout,
+      lines: [
+        {
+          area,
+          status: 'skipped',
+          text: `«Команда і цех»: no block, and «${TEAM_BLOCK.after}» → «${TEAM_BLOCK.before}» not found side by side — not inserted`,
+        },
+      ],
+    }
+  const block: LayoutBlock = {
+    blockType: TEAM_BLOCK.blockType,
+    heading: TEAM_BLOCK.heading,
+    leadCaption: TEAM_BLOCK.leadCaption,
+    members: [],
+  }
   return {
-    layout: layout.filter((b) => b.blockType !== 'team'),
-    lines: team.map((b) => ({
-      area,
-      status: 'change' as const,
-      text: `remove block «Команда і цех» («${str(b.heading)}»), media kept`,
-    })),
+    layout: [...layout.slice(0, i + 1), block, ...layout.slice(i + 1)],
+    lines: [
+      {
+        area,
+        status: 'change',
+        text: `«Команда і цех»: insert the empty block between «${TEAM_BLOCK.after}» and «${TEAM_BLOCK.before}»`,
+      },
+    ],
   }
 }
 
@@ -242,7 +294,7 @@ export function planPageLayout(
   const lines = dropCarOrder(area, layout)
   if (slug === 'home') lines.push(...homeWarranty(area, layout))
   else {
-    const t = dropTeam(area, layout)
+    const t = emptyTeam(area, layout)
     layout = t.layout
     lines.push(...t.lines)
   }
