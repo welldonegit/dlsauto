@@ -4,8 +4,8 @@ import { isAdmin } from '../access'
 
 /**
  * Telegram outbox (DEV_CONTEXT §4/§6, STAGE_TELEGRAM_NOTIFY_25): one row per
- * new order / lead / review, written by the site right after the record, sent
- * by the worker with retries. `sent` and `failed` rows are deleted by the
+ * new order / lead / review (and one for a lead's photos), written by the site
+ * right after the record, sent by the worker with retries. `sent` and `failed` rows are deleted by the
  * worker 30 days after sending / failing. Admin only; rows are created by the
  * server (Local API), never from the admin.
  */
@@ -28,7 +28,7 @@ export const TelegramMessages: CollectionConfig = {
   defaultSort: '-createdAt',
   fields: [
     {
-      // `<kind>:<id>` — one event, one row.
+      // `<kind>:<id>` — one event, one row (`lead-photos:<lead id>` — the lead's photos).
       name: 'key',
       type: 'text',
       required: true,
@@ -49,6 +49,8 @@ export const TelegramMessages: CollectionConfig = {
             { label: 'Замовлення', value: 'order' },
             { label: 'Заявка', value: 'lead' },
             { label: 'Відгук', value: 'review' },
+            // The lead's photos, sent after its message (owner 14.12, §6).
+            { label: 'Фото заявки', value: 'lead-photos' },
           ],
           admin: { readOnly: true },
         },

@@ -1284,7 +1284,7 @@ export interface LeadPhoto {
 export interface TelegramMessage {
   id: number;
   key: string;
-  kind: 'order' | 'lead' | 'review';
+  kind: 'order' | 'lead' | 'review' | 'lead-photos';
   refId: string;
   text: string;
   status: 'pending' | 'sent' | 'failed';

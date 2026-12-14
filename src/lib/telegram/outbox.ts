@@ -8,7 +8,8 @@
 import { log } from '@/integrations/http'
 import { isTelegramEnabled, logTelegramDisabledOnce } from '@/integrations/telegram'
 
-export type TelegramKind = 'order' | 'lead' | 'review'
+/** `lead-photos` — the photos of a lead, sent after its `lead` message (owner 14.12). */
+export type TelegramKind = 'order' | 'lead' | 'review' | 'lead-photos'
 
 export type OutboxNewRow = {
   key: string
