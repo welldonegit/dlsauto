@@ -5,7 +5,11 @@ import { TelegramIcon } from '@/components/ui/icons'
 import { Container } from '@/components/ui/layout'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { getSettings } from '@/lib/data'
-import { type TelegramIcon as Icon, telegramBlockView } from '@/lib/telegram-block'
+import {
+  type TelegramIcon as Icon,
+  telegramBlockView,
+  telegramChannelLink,
+} from '@/lib/telegram-block'
 
 import type { BlockComponentProps } from './BlockRenderer'
 
@@ -17,7 +21,8 @@ import type { BlockComponentProps } from './BlockRenderer'
  * moves under the list (the export duplicates it: `--wide` / `--narrow`). The
  * look is the system's (owner rule, as for vacancies): tokens, `SectionHeading`,
  * `Button` lg, the white system card; export sizes off the scale went to the
- * nearest token (ties up). The link is `settings.messengers.telegram`; no link,
+ * nearest token (ties up). The link is `settings.socials.telegram`, else
+ * `settings.messengers.telegram` (owner 14.12, `telegramChannelLink`); no link,
  * or no heading and no items → nothing renders. No animation besides the
  * system button fill (as in the export).
  */
@@ -66,7 +71,7 @@ export async function TelegramBlock({
   locale,
 }: BlockComponentProps<'telegram'>) {
   const settings = await getSettings(locale)
-  const view = telegramBlockView({ heading, items }, settings.messengers?.telegram)
+  const view = telegramBlockView({ heading, items }, telegramChannelLink(settings))
   if (!view) return null
   const { href, items: list } = view
 

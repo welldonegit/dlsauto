@@ -1,11 +1,10 @@
 /**
- * «Стан», «Гарантія» and «Сторона» filter groups on the catalog views (owner
- * 07.12; «Гарантія»/«Сторона» — walk batch 7).
+ * «Стан» and «Сторона» filter groups on the catalog views (owner 07.12;
+ * «Сторона» — walk batch 7; «Гарантія» was removed 14.12 — 14 days on every part).
  *
  * A group lists only the values that have products in the current results
  * (counted like the other facets: every filter except the group itself,
- * `getCatalog`/`getSearchResults` → `conditionFacets`/`warrantyValues`/
- * `sideValues`). With fewer than two such values there is nothing to choose
+ * `getCatalog`/`getSearchResults` → `conditionFacets`/`sideValues`). With fewer than two such values there is nothing to choose
  * between, so the group is hidden — unless a value is active in the URL: an
  * active value stays listed (and removable) even when it has no products, and
  * keeps the group on screen.

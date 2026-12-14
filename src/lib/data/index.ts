@@ -574,7 +574,6 @@ export type CatalogParams = {
   body?: 'pickup' | 'suv' | 'passenger' // vehicle body type (home «на пікапи/позашляховики»)
   priceFrom?: number
   priceTo?: number
-  warranty?: number[] // 14 / 30 / 60
   sides?: ('left' | 'right')[]
   conditions?: string[] // conditionLabel values
   promo?: boolean
@@ -596,8 +595,6 @@ export type CatalogResult = {
    * which leaves out its own group. Only values that have products.
    */
   conditionFacets: ConditionFacet[]
-  /** «Гарантія» values (days as strings) with products, over every filter except «Гарантія» (owner 07.12). */
-  warrantyValues: string[]
   /** «Сторона» values (`left`/`right`) with products, over every filter except «Сторона» (owner 07.12). */
   sideValues: string[]
   /** Any product in the base set has an inspection video → show the «З відео перевірки» facet. */
@@ -633,7 +630,7 @@ export function sideOfPosition(position: string | null | undefined): 'left' | 'r
 }
 
 /**
- * Facet (brand/model/body/price/warranty/side/condition/promo) `where` clauses,
+ * Facet (brand/model/body/price/side/condition/promo) `where` clauses,
  * WITHOUT availability and WITHOUT the category filter (category is layered on
  * for facet counting). Shared by the catalog and the search results page.
  */
@@ -654,7 +651,6 @@ export function facetClauses(p: Omit<CatalogParams, 'sort'>): Record<string, unk
   if (p.body) and.push({ 'model.bodyType': { equals: p.body } })
   if (p.priceFrom != null) and.push({ price: { greater_than_equal: p.priceFrom } })
   if (p.priceTo != null) and.push({ price: { less_than_equal: p.priceTo } })
-  if (p.warranty?.length) and.push({ warrantyDays: { in: p.warranty } })
   if (p.sides?.length) {
     and.push({ position: { in: p.sides.flatMap((s) => SIDE_POSITIONS[s]) } })
   }
@@ -673,14 +669,12 @@ export type FacetPassDoc = {
   category?: number | { id: number } | null
   photos?: (number | { id: number } | null)[] | null
   conditionLabel?: string | null
-  warrantyDays?: number | null
   position?: string | null
 }
 
 /** Narrowing the facet pass leaves off its query (each facet drops only its own group). */
 export type FacetPassFilters = {
   conditions?: string[] // «Стан» values
-  warranty?: number[] // «Гарантія» days
   sides?: ('left' | 'right')[] // «Сторона»
   categoryIds?: ReadonlySet<number> | null // selected categories — narrows every facet but the category one
   video?: boolean // «З відео перевірки» — narrows every facet (owner 07.12: the category counts too)
@@ -688,50 +682,46 @@ export type FacetPassFilters = {
 
 /** Which in-memory facet filters a product passes (each facet then skips only its own). */
 export function facetPassChecks(
-  d: Pick<FacetPassDoc, 'conditionLabel' | 'warrantyDays' | 'position'>,
-  filters: Pick<FacetPassFilters, 'conditions' | 'warranty' | 'sides'>,
-): { cond: boolean; warr: boolean; side: boolean } {
+  d: Pick<FacetPassDoc, 'conditionLabel' | 'position'>,
+  filters: Pick<FacetPassFilters, 'conditions' | 'sides'>,
+): { cond: boolean; side: boolean } {
   const conds = filters.conditions?.length ? filters.conditions : null
-  const warr = filters.warranty?.length ? filters.warranty : null
   const sides = filters.sides?.length ? filters.sides : null
   const side = sideOfPosition(d.position)
   return {
     cond: !conds || (d.conditionLabel != null && conds.includes(d.conditionLabel)),
-    warr: !warr || (d.warrantyDays != null && warr.includes(d.warrantyDays)),
     side: !sides || (side != null && sides.includes(side)),
   }
 }
 
-/** Adds one product to the «Стан»/«Гарантія»/«Сторона» counts, each over every OTHER filter. */
+/** Adds one product to the «Стан»/«Сторона» counts, each over the OTHER filter. */
 export function countAttrFacets(
-  d: Pick<FacetPassDoc, 'conditionLabel' | 'warrantyDays' | 'position'>,
-  ok: { cond: boolean; warr: boolean; side: boolean },
+  d: Pick<FacetPassDoc, 'conditionLabel' | 'position'>,
+  ok: { cond: boolean; side: boolean },
   counts: AttrFacetCounts,
 ): void {
   const inc = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1)
-  if (ok.warr && ok.side && d.conditionLabel) inc(counts.conditionCounts, d.conditionLabel)
-  if (ok.cond && ok.side && d.warrantyDays != null)
-    inc(counts.warrantyCounts, String(d.warrantyDays))
+  if (ok.side && d.conditionLabel) inc(counts.conditionCounts, d.conditionLabel)
   const side = sideOfPosition(d.position)
-  if (ok.cond && ok.warr && side) inc(counts.sideCounts, side)
+  if (ok.cond && side) inc(counts.sideCounts, side)
 }
 
 export type AttrFacetCounts = {
   conditionCounts: Map<string, number>
-  warrantyCounts: Map<string, number>
   sideCounts: Map<string, number>
 }
 
 /**
  * Category facet counts, the ids of products with an inspection video and the
- * «Стан»/«Гарантія»/«Сторона» counts, from one base pass (ids only) that carries
- * every filter except category, video, «Стан», «Гарантія» and «Сторона». A
+ * «Стан»/«Сторона» counts, from one base pass (ids only) that carries every
+ * filter except category, video, «Стан» and «Сторона» (no «Гарантія» filter:
+ * 14 days on every part, owner 14.12). A
  * product has a video when one of its photo media ids is a video
  * (`videoMediaIds`) — the same rule as `hasVideoPhoto` on populated photos. Each
  * facet counts the products that pass every OTHER filter: categories over the
- * video + «Стан» + «Гарантія» + «Сторона» selection, each attribute facet over
- * the category + video selection and the other two attributes. The video set
- * passes the three attribute filters (the listing it restricts does too).
+ * video + «Стан» + «Сторона» selection, each attribute facet over the category +
+ * video selection and the other attribute. The video set passes both attribute
+ * filters (the listing it restricts does too).
  */
 export function catalogFacetPass(
   docs: FacetPassDoc[],
@@ -743,7 +733,6 @@ export function catalogFacetPass(
   const videoIds: number[] = []
   const counts: AttrFacetCounts = {
     conditionCounts: new Map(),
-    warrantyCounts: new Map(),
     sideCounts: new Map(),
   }
   for (const d of docs) {
@@ -753,7 +742,7 @@ export function catalogFacetPass(
       return id != null && videoMediaIds.has(id)
     })
     const ok = facetPassChecks(d, filters)
-    const passesAttrs = ok.cond && ok.warr && ok.side
+    const passesAttrs = ok.cond && ok.side
     const passesVideo = !filters.video || hasVideo
     if (passesAttrs) {
       if (c != null && passesVideo) facetMap.set(c, (facetMap.get(c) ?? 0) + 1)
@@ -773,7 +762,7 @@ export function toConditionFacets(counts: ReadonlyMap<string, number>): Conditio
     .sort((a, b) => a.value.localeCompare(b.value))
 }
 
-/** Values with products (count > 0), for the «Гарантія»/«Сторона» groups. */
+/** Values with products (count > 0), for the «Сторона» group. */
 export function facetValues(counts: ReadonlyMap<string, number>): string[] {
   return [...counts.entries()].filter(([, n]) => n > 0).map(([v]) => v)
 }
@@ -810,7 +799,7 @@ export const getCatalog = cachedRead(
     // ids come from one small query.
     const facetAnd = [
       ...IN_STOCK_WHERE,
-      ...facetClauses({ ...p, conditions: undefined, warranty: undefined, sides: undefined }),
+      ...facetClauses({ ...p, conditions: undefined, sides: undefined }),
     ]
     const [baseList, videoMedia, cats] = await Promise.all([
       payload.find({
@@ -822,7 +811,6 @@ export const getCatalog = cachedRead(
           category: true,
           photos: true,
           conditionLabel: true,
-          warrantyDays: true,
           position: true,
         } as never,
       }),
@@ -837,12 +825,11 @@ export const getCatalog = cachedRead(
       }),
     ])
     const selectedCats = p.categories?.length ? new Set(p.categories) : null
-    const { facetMap, videoIds, conditionCounts, warrantyCounts, sideCounts } = catalogFacetPass(
+    const { facetMap, videoIds, conditionCounts, sideCounts } = catalogFacetPass(
       baseList.docs as FacetPassDoc[],
       new Set(videoMedia),
       {
         conditions: p.conditions,
-        warranty: p.warranty,
         sides: p.sides,
         categoryIds: selectedCats
           ? new Set(
@@ -861,7 +848,6 @@ export const getCatalog = cachedRead(
       count: facetMap.get(c.id as number) ?? 0,
     }))
     const conditionFacets = toConditionFacets(conditionCounts)
-    const warrantyValues = facetValues(warrantyCounts)
     const sideValues = facetValues(sideCounts)
 
     // The page itself (category + video filters layered on the base), depth 1 for
@@ -889,7 +875,6 @@ export const getCatalog = cachedRead(
       total: res.totalDocs,
       categoryFacets,
       conditionFacets,
-      warrantyValues,
       sideValues,
       hasVideo,
     }

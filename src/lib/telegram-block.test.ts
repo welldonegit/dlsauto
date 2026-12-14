@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { telegramBlockView } from './telegram-block'
+import { telegramBlockView, telegramChannelLink } from './telegram-block'
 
 const block = {
   heading: 'DLSAuto у Telegram',
@@ -38,5 +38,34 @@ describe('telegramBlockView', () => {
   it('an unknown icon falls back to service', () => {
     const v = telegramBlockView({ items: [{ icon: 'other', title: 'X' }] }, 'https://t.me/x')
     expect(v?.items[0]?.icon).toBe('service')
+  })
+})
+
+describe('telegramChannelLink (owner 14.12)', () => {
+  it('takes «Соцмережі» → Telegram first', () => {
+    expect(
+      telegramChannelLink({
+        socials: { telegram: 'https://t.me/dlsautozp' },
+        messengers: { telegram: 'https://t.me/dlsauto' },
+      }),
+    ).toBe('https://t.me/dlsautozp')
+  })
+  it('falls back to «Месенджери» → Telegram when the social one is empty or #', () => {
+    for (const telegram of ['', '#', null, undefined])
+      expect(
+        telegramChannelLink({
+          socials: { telegram },
+          messengers: { telegram: 'https://t.me/dlsauto' },
+        }),
+      ).toBe('https://t.me/dlsauto')
+    expect(telegramChannelLink({ messengers: { telegram: 'https://t.me/dlsauto' } })).toBe(
+      'https://t.me/dlsauto',
+    )
+  })
+  it('no link at all → null (the block hides)', () => {
+    expect(
+      telegramChannelLink({ socials: { telegram: '#' }, messengers: { telegram: '' } }),
+    ).toBeNull()
+    expect(telegramChannelLink({})).toBeNull()
   })
 })

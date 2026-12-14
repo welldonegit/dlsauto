@@ -18,8 +18,9 @@ import { conditionOptions, facetOptions } from '@/lib/rules/conditionFacet'
  * computed from the photos (a video among them, no stored field) and only shown
  * when some product actually carries one (`hasVideo`). «Стан» lists only the
  * values with products in the current results and hides with fewer than two;
- * an active value stays listed (owner 07.12, `conditionOptions`). «Гарантія» and
- * «Сторона» follow the same rule (walk batch 7, `facetOptions`).
+ * an active value stays listed (owner 07.12, `conditionOptions`). «Сторона»
+ * follows the same rule (walk batch 7, `facetOptions`). No «Гарантія» group:
+ * 14 days on every part (owner 14.12); an old `warr` in the address is ignored.
  */
 
 export type Opt = { value: string; label: string; count?: number }
@@ -30,7 +31,6 @@ export type CatalogFiltersProps = {
   modelsByBrand: Record<string, BrandOpt[]>
   categoryFacets: Opt[]
   conditionValues: string[] // «Стан» values with products in the current results (owner 07.12)
-  warrantyValues: string[] // «Гарантія» values with products in the current results (walk batch 7)
   sideValues: string[] // «Сторона» values with products in the current results (walk batch 7)
   current: {
     brand: string
@@ -38,7 +38,6 @@ export type CatalogFiltersProps = {
     cats: string[]
     priceFrom: number
     priceTo: number
-    warr: string[]
     sides: string[]
     conds: string[]
     promo: boolean
@@ -62,11 +61,6 @@ export type CatalogFiltersProps = {
 const PMIN = 100
 const PMAX = 120000
 
-const WARR_OPTS: Opt[] = [
-  { value: '14', label: '14 днів' },
-  { value: '30', label: '30 днів' },
-  { value: '60', label: '60 днів' },
-]
 const SIDE_OPTS: Opt[] = [
   { value: 'left', label: 'Ліва' },
   { value: 'right', label: 'Права' },
@@ -107,7 +101,6 @@ export function CatalogFilters({
   modelsByBrand,
   categoryFacets,
   conditionValues,
-  warrantyValues,
   sideValues,
   current,
   basePath,
@@ -129,7 +122,6 @@ export function CatalogFilters({
     auto: true,
     cat: true,
     price: true,
-    warr: false,
     side: false,
     cond: false,
     extra: false,
@@ -171,7 +163,6 @@ export function CatalogFilters({
   )
 
   const condOpts = conditionOptions(COND_OPTS, conditionValues, current.conds)
-  const warrOpts = facetOptions(WARR_OPTS, warrantyValues, current.warr)
   const sideOpts = facetOptions(SIDE_OPTS, sideValues, current.sides)
 
   const toggleArr = (arr: string[], v: string) =>
@@ -182,7 +173,7 @@ export function CatalogFilters({
     [current.brand, modelsByBrand],
   )
 
-  // Active chips (car / categories / price / warr / side / cond / promo).
+  // Active chips (car / categories / price / side / cond / promo).
   const chips = useMemo(() => {
     const out: { label: string; onRemove: () => void }[] = []
     const removeCar = () => push({ brand: null, model: null })
@@ -213,12 +204,6 @@ export function CatalogFilters({
             : `до ${fmt(current.priceTo)} ₴`
       out.push({ label, onRemove: () => push({ pmin: null, pmax: null }) })
     }
-    current.warr.forEach((v) =>
-      out.push({
-        label: `Гарантія ${WARR_OPTS.find((o) => o.value === v)?.label ?? v}`,
-        onRemove: () => push({ warr: current.warr.filter((x) => x !== v) }),
-      }),
-    )
     current.sides.forEach((v) =>
       out.push({
         label: SIDE_OPTS.find((o) => o.value === v)?.label ?? v,
@@ -247,7 +232,7 @@ export function CatalogFilters({
       cat: null,
       pmin: null,
       pmax: null,
-      warr: null,
+      warr: null, // the removed «Гарантія» filter (14.12): an old address drops it too
       side: null,
       cond: null,
       promo: null,
@@ -362,24 +347,6 @@ export function CatalogFilters({
                   }
                 />
               </Accordion>
-
-              {warrOpts.length ? (
-                <Accordion
-                  id="warr"
-                  title="Гарантія"
-                  open={acc.warr}
-                  onToggle={() => setAcc((s) => ({ ...s, warr: !s.warr }))}
-                >
-                  {warrOpts.map((o) => (
-                    <Check
-                      key={o.value}
-                      label={o.label}
-                      checked={current.warr.includes(o.value)}
-                      onToggle={() => push({ warr: toggleArr(current.warr, o.value) })}
-                    />
-                  ))}
-                </Accordion>
-              ) : null}
 
               {sideOpts.length ? (
                 <Accordion

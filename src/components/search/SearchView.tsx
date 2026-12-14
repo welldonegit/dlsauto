@@ -44,7 +44,6 @@ export type SearchSearch = {
   cat?: string | string[]
   pmin?: string
   pmax?: string
-  warr?: string | string[]
   side?: string | string[]
   cond?: string | string[]
   promo?: string
@@ -125,32 +124,23 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
     ['rel', 'new', 'cheap', 'exp'].includes(search.sort ?? '') ? search.sort : 'rel'
   ) as SearchSort
 
-  const {
-    products,
-    total,
-    categoryFacets,
-    conditionFacets,
-    warrantyValues,
-    sideValues,
-    hasVideo,
-    exactSoldIds,
-  } = await getSearchResults({
-    locale,
-    brand: effBrand,
-    models: effModels,
-    categories: effCats,
-    priceFrom: priceFrom > PMIN ? priceFrom : undefined,
-    priceTo: priceTo < PMAX ? priceTo : undefined,
-    warranty: arr(search.warr).map(Number).filter(Boolean),
-    sides: arr(search.side).filter((s) => s === 'left' || s === 'right') as ('left' | 'right')[],
-    conditions: arr(search.cond),
-    promo: search.promo === '1',
-    video,
-    words,
-    numberNorm,
-    sort,
-    limit: shown,
-  })
+  const { products, total, categoryFacets, conditionFacets, sideValues, hasVideo, exactSoldIds } =
+    await getSearchResults({
+      locale,
+      brand: effBrand,
+      models: effModels,
+      categories: effCats,
+      priceFrom: priceFrom > PMIN ? priceFrom : undefined,
+      priceTo: priceTo < PMAX ? priceTo : undefined,
+      sides: arr(search.side).filter((s) => s === 'left' || s === 'right') as ('left' | 'right')[],
+      conditions: arr(search.cond),
+      promo: search.promo === '1',
+      video,
+      words,
+      numberNorm,
+      sort,
+      limit: shown,
+    })
 
   // exactSoldIds already float first in the ordered result (sold/reserved shown
   // with a status and the card's «Запитати аналог», §A6); the card derives that
@@ -272,7 +262,7 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
             modelsByBrand={modelsByBrand}
             categoryFacets={facets}
             conditionValues={conditionFacets.map((f) => f.value)}
-            warrantyValues={warrantyValues}
+
             sideValues={sideValues}
             basePath={`${prefix}/search`}
             categoryLocked={null}
@@ -290,7 +280,6 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
               cats: effCats,
               priceFrom,
               priceTo,
-              warr: arr(search.warr),
               sides: arr(search.side),
               conds: arr(search.cond),
               promo: search.promo === '1',

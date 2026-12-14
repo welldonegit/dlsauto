@@ -106,18 +106,17 @@ describe('catalogFacetPass — «Стан»', () => {
 })
 
 /**
- * Walk batch 7: «Гарантія» and «Сторона» list only values with products — each
- * counted over every other filter but itself; the category counts follow
- * «З відео перевірки» like the other filters.
+ * Walk batch 7: «Сторона» lists only values with products — counted over every
+ * other filter but itself; the category counts follow «З відео перевірки» like
+ * the other filters. («Гарантія» was removed 14.12 — 14 days on every part.)
  */
-describe('catalogFacetPass — «Гарантія», «Сторона», video in category counts', () => {
+describe('catalogFacetPass — «Сторона», video in category counts', () => {
   const docs = [
     {
       id: 1,
       category: 10,
       photos: [900],
       conditionLabel: 'used',
-      warrantyDays: 14,
       position: 'front-left',
     },
     {
@@ -125,16 +124,14 @@ describe('catalogFacetPass — «Гарантія», «Сторона», video i
       category: 10,
       photos: [],
       conditionLabel: 'used',
-      warrantyDays: 30,
       position: 'rear-right',
     },
-    { id: 3, category: 11, photos: [], conditionLabel: 'new', warrantyDays: 30, position: 'front' },
+    { id: 3, category: 11, photos: [], conditionLabel: 'new', position: 'front' },
     {
       id: 4,
       category: 11,
       photos: [900],
       conditionLabel: 'new',
-      warrantyDays: 60,
       position: 'left',
     },
   ]
@@ -148,38 +145,36 @@ describe('catalogFacetPass — «Гарантія», «Сторона», video i
     expect(sideOfPosition(null)).toBeNull()
   })
 
-  it('lists warranty and side values that have products', () => {
+  it('lists side values that have products; no warranty counts', () => {
     const r = catalogFacetPass(docs, video)
-    expect(facetValues(r.warrantyCounts).sort()).toEqual(['14', '30', '60'])
     expect(facetValues(r.sideCounts).sort()).toEqual(['left', 'right'])
+    expect('warrantyCounts' in r).toBe(false)
   })
 
   it('each facet skips only its own filter', () => {
-    const r = catalogFacetPass(docs, video, { warranty: [30] })
-    // «Гарантія» itself is not narrowed by «Гарантія».
-    expect(facetValues(r.warrantyCounts).sort()).toEqual(['14', '30', '60'])
-    // «Сторона» and «Стан» are: among the 30-day parts only #2 has a side.
-    expect(facetValues(r.sideCounts)).toEqual(['right'])
+    const r = catalogFacetPass(docs, video, { conditions: ['new'] })
+    // «Стан» itself is not narrowed by «Стан».
     expect([...r.conditionCounts].sort()).toEqual([
+      ['new', 2],
+      ['used', 2],
+    ])
+    // «Сторона» is: among the new parts only #4 has a side.
+    expect(facetValues(r.sideCounts)).toEqual(['left'])
+    expect([...r.facetMap]).toEqual([[11, 2]])
+    const bySide = catalogFacetPass(docs, video, { sides: ['left'] })
+    expect(facetValues(bySide.sideCounts).sort()).toEqual(['left', 'right'])
+    expect([...bySide.conditionCounts].sort()).toEqual([
       ['new', 1],
       ['used', 1],
     ])
-    expect([...r.facetMap]).toEqual([
-      [10, 1],
-      [11, 1],
-    ])
-    const bySide = catalogFacetPass(docs, video, { sides: ['left'] })
-    expect(facetValues(bySide.sideCounts).sort()).toEqual(['left', 'right'])
-    expect(facetValues(bySide.warrantyCounts).sort()).toEqual(['14', '60'])
     expect(bySide.videoIds).toEqual([1, 4])
   })
 
-  it('narrows warranty and side by the selected categories and video', () => {
+  it('narrows side by the selected categories and video', () => {
     const byCat = catalogFacetPass(docs, video, { categoryIds: new Set([11]) })
-    expect(facetValues(byCat.warrantyCounts).sort()).toEqual(['30', '60'])
     expect(facetValues(byCat.sideCounts)).toEqual(['left'])
     const byVideo = catalogFacetPass(docs, video, { video: true })
-    expect(facetValues(byVideo.warrantyCounts).sort()).toEqual(['14', '60'])
+    expect(facetValues(byVideo.sideCounts)).toEqual(['left'])
   })
 
   it('counts categories with «З відео перевірки» on', () => {
@@ -231,7 +226,6 @@ describe('getCatalog — base pass', () => {
       category: true,
       photos: true,
       conditionLabel: true,
-      warrantyDays: true,
       position: true,
     })
     const media = find.mock.calls.filter((c) => c[0].collection === 'media')
@@ -270,7 +264,7 @@ describe('getCatalog — base pass', () => {
     expect(res.categoryFacets).toEqual([{ slug: 'dvyguny', name: 'Двигуни', count: 1 }])
   })
 
-  it('leaves «Гарантія»/«Сторона» off the facet pass but filters the listing by them', async () => {
+  it('leaves «Сторона» off the facet pass but filters the listing by it; no warranty filter', async () => {
     find.mockImplementation(async (args: { collection: string; depth?: number }) => {
       if (args.collection === 'media') return { docs: [] }
       if (args.collection === 'categories')
@@ -278,20 +272,22 @@ describe('getCatalog — base pass', () => {
       if (args.depth === 0)
         return {
           docs: [
-            { id: 1, category: 10, photos: [], warrantyDays: 14, position: 'left' },
-            { id: 2, category: 10, photos: [], warrantyDays: 30, position: 'right' },
+            { id: 1, category: 10, photos: [], position: 'left' },
+            { id: 2, category: 10, photos: [], position: 'right' },
           ],
         }
       return { docs: [], totalDocs: 0 }
     })
-    const res = await getCatalog({ sort: 'cheap', warranty: [30], sides: ['right'], locale: 'uk' })
+    const res = await getCatalog({ sort: 'cheap', sides: ['right'], locale: 'uk' })
     const base = find.mock.calls.find((c) => c[0].collection === 'products' && c[0].depth === 0)![0]
-    expect(JSON.stringify(base.where)).not.toContain('warrantyDays')
     expect(JSON.stringify(base.where)).not.toContain('position')
     const list = find.mock.calls.find((c) => c[0].collection === 'products' && c[0].depth === 1)![0]
-    expect(JSON.stringify(list.where)).toContain('{"warrantyDays":{"in":[30]}}')
-    expect(res.warrantyValues).toEqual(['30']) // 14 is on the left side only
-    expect(res.sideValues).toEqual(['right']) // left part has 14-day warranty
+    expect(JSON.stringify(list.where)).toContain('"position":{"in":')
+    // «Гарантія» is gone (14.12): no warranty clause anywhere, no warranty facet.
+    for (const c of find.mock.calls)
+      expect(JSON.stringify(c[0].where ?? {})).not.toContain('warrantyDays')
+    expect('warrantyValues' in res).toBe(false)
+    expect(res.sideValues).toEqual(['left', 'right'])
     expect(res.categoryFacets).toEqual([{ slug: 'dvyguny', name: 'Двигуни', count: 1 }])
   })
 })
