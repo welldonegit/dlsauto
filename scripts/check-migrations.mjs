@@ -27,11 +27,31 @@ const indexPath = path.join(migDir, 'index.ts')
 const before = new Set(fs.readdirSync(migDir))
 const indexBefore = fs.readFileSync(indexPath, 'utf8')
 
-const res = spawnSync('pnpm', ['payload', 'migrate:create', '__drift_check', '--skip-empty'], {
-  cwd: root,
-  encoding: 'utf8',
-  env: { ...process.env, NODE_OPTIONS: '--no-deprecation' },
-})
+// The Payload CLI loads the TS config through tsx (`tsImport` → loader hooks on
+// Node's hooks thread) inside a top-level await. On Node 22 the main thread can
+// run out of referenced handles while that import is still pending — mostly
+// under CPU load — and Node exits with 13 «unsettled top-level await», no other
+// output. A referenced no-op timer keeps the event loop alive; the CLI ends with
+// process.exit() either way, and `timeout` stops a run that never ends.
+// (Measured 14.12, 4 runs in parallel: exit 13 in 4 of 44 runs without it, 0 of 20 with it.)
+const KEEP_ALIVE = 'data:text/javascript,setInterval(()=>{},1<<30)'
+const res = spawnSync(
+  process.execPath,
+  [
+    '--import',
+    KEEP_ALIVE,
+    path.join(root, 'node_modules/payload/bin.js'),
+    'migrate:create',
+    '__drift_check',
+    '--skip-empty',
+  ],
+  {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 300_000,
+    env: { ...process.env, NODE_OPTIONS: '--no-deprecation' },
+  },
+)
 
 const after = fs.readdirSync(migDir)
 const created = after.filter((f) => !before.has(f))
@@ -60,6 +80,7 @@ if (res.status !== 0 && created.length === 0) {
   console.error('check:migrations — migrate:create probe failed:\n')
   console.error(res.stdout || '')
   console.error(res.stderr || '')
+  if (res.error) console.error(res.error.message)
   process.exit(res.status ?? 1)
 }
 
