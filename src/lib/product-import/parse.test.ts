@@ -14,6 +14,7 @@ import {
   ORIGINAL_VALUE,
   parseNumber,
   parseRow,
+  priceText,
   rowKeys,
   similarKey,
   tableLabelOf,
@@ -179,6 +180,14 @@ describe('values', () => {
     expect(parseNumber('1000,5')).toBe(1000.5)
     expect(parseNumber('14.0')).toBe(14)
     expect(parseNumber('від 100')).toBeNull()
+  })
+
+  it('price in the check report: no «.0», a real fraction stays', () => {
+    expect(priceText('1000.0')).toBe('1000')
+    expect(priceText('1000')).toBe('1000')
+    expect(priceText('1000,50')).toBe('1000.5')
+    expect(priceText('від 100')).toBe('від 100')
+    expect(priceText('')).toBe('')
   })
 
   it('model: the template label exactly, else a mention (→ review), else none', () => {

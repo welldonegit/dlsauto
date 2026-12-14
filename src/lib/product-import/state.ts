@@ -4,7 +4,7 @@ import { analysisSignature, type AnalysisCounts, type ArchiveNote, type PhotoFil
 import type { ArchiveCatalog } from './archive'
 import { commonColumn } from './columns'
 import { findRowFolder, indexFolders, type FolderIndex } from './folders'
-import type { DiffLine, Msg } from './parse'
+import { priceText, type DiffLine, type Msg } from './parse'
 import { positionLabel, type Position } from '@/lib/rules/position'
 import {
   countAwaiting,
@@ -419,7 +419,7 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
       folder,
       name: rawValue(r.raw, 'name'),
       model: rawValue(r.raw, 'model'),
-      price: rawValue(r.raw, 'price'),
+      price: priceText(rawValue(r.raw, 'price')),
       photos: r.photo_files ? r.photo_files.filter((f) => f.role !== 'defect').length : photos,
       check: rowCheck(r),
       outcome: r.outcome,

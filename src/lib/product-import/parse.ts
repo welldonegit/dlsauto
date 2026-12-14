@@ -194,6 +194,15 @@ export function parseNumber(s: string): number | null {
   return Number.isFinite(n) ? n : null
 }
 
+/**
+ * A table price as the product card shows it: «1000.0» → «1000», «1000.50» → «1000.5».
+ * Not a number → the cell as typed (the check names the error itself).
+ */
+export function priceText(s: string): string {
+  const n = parseNumber(s)
+  return n == null ? s : String(n)
+}
+
 const parseInt0 = (s: string) => {
   const n = parseNumber(s)
   return n != null && Number.isInteger(n) ? n : null
