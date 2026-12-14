@@ -51,7 +51,7 @@ export type NewCandidate = {
  * Who looks at which products:
  *  - `r84`: the worker pass — published new products without a link and
  *    without a reason that waits for «Повторити», plus linked ones whose
- *    path-Б initial stock is still pending; the worker adds old site-made
+ *    stock was not read yet or whose path-Б initial stock is pending; the worker adds old site-made
  *    products (`orWhere`, its own status clause — ARCH В9: none today);
  *  - `link`: «Прив'язати знайдені» — the same, new products only;
  *  - `file`: the file «Не пов'язані з KeyCRM» — published new products without
@@ -74,8 +74,15 @@ export const PENDING_FILE_STOCK_SQL = `(
 const AWAITING_FREE = `p.lifecycle = 'awaiting_keycrm' AND p.keycrm_offer_id IS NULL
   AND (p.keycrm_issue IS NULL OR p.keycrm_issue NOT IN ${BLOCKING_SQL})`
 
+/**
+ * Linked new products still to settle: the stock was never read after the
+ * link (no reason yet — the read failed), or the path-Б initial stock is
+ * pending. Read again on the next pass instead of waiting for the 30-min
+ * reconcile.
+ */
 const LINKED_PENDING = `p.lifecycle = 'awaiting_keycrm' AND p.keycrm_offer_id IS NOT NULL
-  AND (p.keycrm_issue IS NULL OR p.keycrm_issue = 'no_stock') AND ${PENDING_FILE_STOCK_SQL}`
+  AND (p.keycrm_issue IS NULL
+       OR (p.keycrm_issue = 'no_stock' AND ${PENDING_FILE_STOCK_SQL}))`
 
 function scopeSql(scope: CandidateScope): string {
   switch (scope) {
