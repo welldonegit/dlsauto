@@ -61,6 +61,14 @@ describe('names (ARCH §8)', () => {
       'IMG_10.jpg',
     ])
   })
+
+  it('the guide rule: «1.jpg» or a «0_» prefix puts a phone-named photo first', () => {
+    const phone = ['7914759176_w1280_h1280_photo_4_a.webp', '7914759176_w1280_h1280_photo_1_b.webp']
+    expect([...phone, '0_7914759176_w1280_h1280_photo_1_b.webp'].sort(naturalCompare)[0]).toBe(
+      '0_7914759176_w1280_h1280_photo_1_b.webp',
+    )
+    expect([...phone, '1.jpg'].sort(naturalCompare)[0]).toBe('1.jpg')
+  })
 })
 
 const CP866_LENGTH_OK =
