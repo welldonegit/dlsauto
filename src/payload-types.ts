@@ -599,6 +599,9 @@ export interface Product {
   importBatch?: (number | null) | ImportBatch;
   lifecycle: 'legacy' | 'draft' | 'awaiting_keycrm' | 'open';
   firstPublishedAt?: string | null;
+  keycrmIssue?: ('data_error' | 'mismatch' | 'manual_stock_check' | 'no_stock' | 'stale_day') | null;
+  keycrmIssueText?: string | null;
+  keycrmIssueAt?: string | null;
   importKey?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1792,6 +1795,9 @@ export interface ProductsSelect<T extends boolean = true> {
   importBatch?: T;
   lifecycle?: T;
   firstPublishedAt?: T;
+  keycrmIssue?: T;
+  keycrmIssueText?: T;
+  keycrmIssueAt?: T;
   importKey?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2794,6 +2800,8 @@ export interface Feed {
   keycrm?: {
     key?: string | null;
     newSince?: string | null;
+    autoTransfer?: boolean | null;
+    autoTransferChangedAt?: string | null;
   };
   updatedAt?: string | null;
   createdAt?: string | null;
@@ -2972,6 +2980,8 @@ export interface FeedsSelect<T extends boolean = true> {
     | {
         key?: T;
         newSince?: T;
+        autoTransfer?: T;
+        autoTransferChangedAt?: T;
       };
   updatedAt?: T;
   createdAt?: T;

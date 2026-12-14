@@ -16,7 +16,12 @@ import { getGoogleFeed, getPromFeed } from '../src/lib/data/feeds'
 import { buildKeycrmCatalog } from '../src/lib/feeds/keycrm-catalog'
 import { buildKeycrmStocks } from '../src/lib/feeds/keycrm-stocks'
 import { loadSiteProductRefs } from '../src/lib/feeds/site-products'
-import { availability, IN_STOCK_WHERE } from '../src/lib/rules/availability'
+import {
+  availability,
+  IN_STOCK_WHERE,
+  type Lifecycle,
+  VISIBLE_WHERE,
+} from '../src/lib/rules/availability'
 
 /**
  * Regression snapshot for batch 26 (STAGE_IMPORT_ADMIN_26, step 0 п. 18): what
@@ -131,7 +136,8 @@ async function snapshot(): Promise<void> {
   }
 
   // Who is listed and who is reachable: ids by the listing clause (the code's
-  // own IN_STOCK_WHERE — it carries any later change), ids that are not hidden,
+  // own IN_STOCK_WHERE — it carries any later change), ids the site shows at all
+  // (the code's VISIBLE_WHERE: `status != hidden` + life cycle since 26.3),
   // product URLs of the sitemap (the same data function the sitemap renders).
   const ids = async (where: Where): Promise<number[]> => {
     const res = await payload.find({
@@ -149,7 +155,7 @@ async function snapshot(): Promise<void> {
   const inStock = await ids({ and: [...IN_STOCK_WHERE] } as Where)
   saveText('in-stock-ids.json', JSON.stringify(inStock) + '\n')
   counts['in-stock-ids'] = inStock.length
-  const visible = await ids({ status: { not_equals: 'hidden' } })
+  const visible = await ids({ and: [...VISIBLE_WHERE] } as Where)
   saveText('visible-ids.json', JSON.stringify(visible) + '\n')
   counts['visible-ids'] = visible.length
   const sitemap = (await getSitemapProducts()).map((p) => `/product/${p.slug}-${p.sku}`)
@@ -165,8 +171,9 @@ async function snapshot(): Promise<void> {
     quantity: string | null
     in_reserve: string | null
     keycrm_offer_id: string | null
+    lifecycle: Lifecycle | null
   }>(
-    `SELECT id, sku, prom_id, status, quantity, in_reserve, keycrm_offer_id
+    `SELECT id, sku, prom_id, status, quantity, in_reserve, keycrm_offer_id, lifecycle
        FROM products ORDER BY id`,
   )
   const lines = rows.map((r): AvailRow => {
@@ -180,7 +187,7 @@ async function snapshot(): Promise<void> {
       quantity,
       inReserve,
       keycrmOfferId: r.keycrm_offer_id == null ? null : Number(r.keycrm_offer_id),
-      availability: availability({ status: r.status, quantity, inReserve }),
+      availability: availability({ status: r.status, quantity, inReserve, lifecycle: r.lifecycle }),
     }
   })
   saveText('availability.jsonl', lines.map((l) => JSON.stringify(l)).join('\n') + '\n')

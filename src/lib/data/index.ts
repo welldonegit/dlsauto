@@ -11,6 +11,7 @@ import {
   autoFillOrder,
   partsLabel,
   vehicleTabItems,
+  VISIBLE_WHERE,
 } from '@/lib/rules'
 import { type CachedCard, toCachedCard, toVehicleCardGroup } from '@/lib/productCard'
 import { COMBO_INDEX_MIN } from '@/lib/seo/combo'
@@ -112,7 +113,7 @@ export type InStockCounts = { byModel: Record<number, number>; byCategory: Recor
  * per-document work) than those 46 counts, hence plain SQL here.
  *
  * The WHERE is `IN_STOCK_WHERE` written in SQL (`status = in_stock` AND
- * `quantity > 0`, DEV_CONTEXT §5 Р39); `inStockCounts.test.ts` fails if
+ * `quantity > 0` AND a public life cycle, DEV_CONTEXT §5 Р39, batch 26); `inStockCounts.test.ts` fails if
  * `IN_STOCK_WHERE` changes, pointing here. Counts by the main `model` (not
  * `alsoFits`) and `category`, as before.
  */
@@ -127,7 +128,7 @@ export const getInStockCounts = cachedRead(
     const { rows } = await db.execute(sql`
       SELECT model_id, category_id, count(*)::int AS n
       FROM products
-      WHERE status = 'in_stock' AND quantity > 0
+      WHERE status = 'in_stock' AND quantity > 0 AND lifecycle IN ('legacy', 'open')
       GROUP BY model_id, category_id`)
     return tallyGroupedCounts(
       rows.map((r) => ({
@@ -229,7 +230,7 @@ export const getProduct = cachedRead(
     const res = await payload.find({
       collection: 'products',
       locale,
-      where: { and: [{ slug: { equals: slug } }, { status: { not_equals: 'hidden' } }] },
+      where: { and: [{ slug: { equals: slug } }, ...VISIBLE_WHERE] },
       limit: 1,
       depth: 2,
     })
@@ -249,7 +250,7 @@ export const getProductBySku = cachedRead(
     const res = await payload.find({
       collection: 'products',
       locale,
-      where: { and: [{ sku: { equals: sku } }, { status: { not_equals: 'hidden' } }] },
+      where: { and: [{ sku: { equals: sku } }, ...VISIBLE_WHERE] },
       limit: 1,
       depth: 2,
     })
@@ -270,7 +271,7 @@ export const getProductByPreviousSku = cachedRead(
       collection: 'products',
       locale,
       where: {
-        and: [{ previousSkus: { in: [sku] } }, { status: { not_equals: 'hidden' } }],
+        and: [{ previousSkus: { in: [sku] } }, ...VISIBLE_WHERE],
       },
       limit: 1,
       depth: 0,
@@ -1082,7 +1083,7 @@ export const getSitemapProducts = cachedRead(
     const res = await payload.find({
       collection: 'products',
       where: {
-        and: [{ status: { not_equals: 'hidden' } }, { needsReview: { not_equals: true } }],
+        and: [...VISIBLE_WHERE, { needsReview: { not_equals: true } }],
       },
       sort: 'id',
       limit: 100000,

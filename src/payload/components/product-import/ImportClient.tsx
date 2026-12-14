@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from 're
 import type { BatchView, ImportState, UploadView } from '@/lib/product-import/state'
 
 import { Card, errorStyle, mutedStyle, warnStyle } from '../feeds/ui'
+import { PublishingCards } from './PublishingCards'
 import { uploadFile, UploadFailed } from './upload'
 
 /**
@@ -13,8 +14,9 @@ import { uploadFile, UploadFailed } from './upload'
  * the table and photo archives in parts (resume after a break or a closed page,
  * 26.1), see the check (26.2a), confirm new drafts and updates separately, pick
  * a type for unrecognized rows, follow the creation and photos, download the
- * result table and the error rows, remove the batch's drafts (26.2b). Nothing
- * is published here. The state lives on the server; the page polls it.
+ * result table and the error rows, remove the batch's drafts (26.2b); publish
+ * the ready drafts and see «Не передано в KeyCRM» (26.3). The state lives on
+ * the server; the page polls it.
  */
 
 type Limits = {
@@ -269,6 +271,8 @@ export function ImportClient({
           onAct={(path, body) => void act(() => post(`/batches/${batch.id}${path}`, body))}
         />
       )}
+
+      <PublishingCards state={state.publishing} onChanged={refresh} />
 
       <input
         ref={resumeInput}

@@ -63,8 +63,13 @@ export {
   isAvailable,
   AVAILABILITY_LABEL,
   IN_STOCK_WHERE,
+  VISIBLE_WHERE,
+  PUBLIC_LIFECYCLES,
+  PUBLIC_LIFECYCLE_SQL,
+  isPublicLifecycle,
   type Availability,
   type AvailabilityInput,
+  type Lifecycle,
 } from './availability'
 export {
   alternatives,
@@ -84,3 +89,11 @@ export {
   type VehicleTabResult,
 } from './vehicleTabs'
 export { pickupStatus, DEFAULT_SCHEDULE, type Schedule, type OpenStatus } from '@/lib/hours'
+export {
+  BLOCKING_ISSUES,
+  ISSUES_CLEARED_BY_STOCK,
+  KEYCRM_ISSUE_LABEL,
+  KEYCRM_ISSUE_OPTIONS,
+  KEYCRM_ISSUES,
+  type KeycrmIssue,
+} from './keycrm-issue'

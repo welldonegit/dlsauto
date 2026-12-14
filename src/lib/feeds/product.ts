@@ -23,7 +23,12 @@ const obj = <T>(v: number | T | null | undefined): T | null =>
   v && typeof v === 'object' ? (v as T) : null
 
 export function productAvailability(p: Product): Availability {
-  return availability({ status: p.status, quantity: p.quantity, inReserve: p.inReserve ?? 0 })
+  return availability({
+    status: p.status,
+    quantity: p.quantity,
+    inReserve: p.inReserve ?? 0,
+    lifecycle: p.lifecycle,
+  })
 }
 
 /** Image URLs only (a video goes last in `photos[]`), absolute. */

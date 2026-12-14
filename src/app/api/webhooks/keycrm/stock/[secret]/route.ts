@@ -41,7 +41,16 @@ export async function POST(request: Request, ctx: { params: Promise<{ secret: st
   const payload = await getPayloadClient()
   try {
     const res = await applyStockRows(pgStockStore(pgPool(payload)), rows)
-    if (res.changed.length) revalidateNow(stockTags(res.changed))
+    // Batch 26: a new product opened by this stock is a change of the site too.
+    if (res.changed.length || res.opened.length)
+      revalidateNow(stockTags([...res.changed, ...res.opened]))
+    if (res.opened.length || res.noStock.length) {
+      log(
+        'keycrm',
+        'info',
+        `stock webhook: opened ${res.opened.map((o) => o.sku).join(', ') || '—'}; no stock ${res.noStock.join(', ') || '—'}`,
+      )
+    }
     if (res.unknown.length) {
       log('keycrm', 'warn', `stock webhook: unknown ${res.unknown.slice(0, 20).join(', ')}`)
     }

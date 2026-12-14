@@ -9,6 +9,7 @@
 import { cookies, headers } from 'next/headers'
 
 import { log } from '@/integrations/http'
+import { availability } from '@/lib/rules/availability'
 import { sendLeadNotification } from '@/integrations/email'
 import { leadMessage } from '@/integrations/telegram'
 import { resolveClientIp } from '@/lib/client-ip'
@@ -68,7 +69,8 @@ export async function submitLead(input: LeadInput): Promise<LeadResult> {
         const p = await payload
           .findByID({ collection: 'products', id, depth: 0, locale: 'uk' })
           .catch(() => null)
-        if (!p || p.status === 'hidden') return null
+        if (!p || availability({ status: p.status, lifecycle: p.lifecycle }) === 'hidden')
+          return null
         return { name: p.name, sku: p.sku, path: `/product/${p.slug ?? p.id}-${p.sku}` }
       },
       async findVacancy(slug) {

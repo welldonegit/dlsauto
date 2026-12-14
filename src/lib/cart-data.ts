@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
 import { siteMediaUrl } from '@/lib/media-url'
-import { availability, isBulky, modelYears, type Availability } from '@/lib/rules'
+import { availability, isBulky, modelYears, VISIBLE_WHERE, type Availability } from '@/lib/rules'
 import type { Media, Model, PartType, Product } from '@/payload-types'
 
 /**
@@ -46,7 +46,7 @@ export async function cartLines(skus: string[], locale: Locale = 'uk'): Promise<
   const res = await payload.find({
     collection: 'products',
     locale,
-    where: { and: [{ sku: { in: skus.slice(0, 200) } }, { status: { not_equals: 'hidden' } }] },
+    where: { and: [{ sku: { in: skus.slice(0, 200) } }, ...VISIBLE_WHERE] },
     limit: 200,
     depth: 2, // model (donor label), photos, pickup point
   })
@@ -64,6 +64,7 @@ export async function cartLines(skus: string[], locale: Locale = 'uk'): Promise<
         status: p.status,
         quantity: p.quantity,
         inReserve: p.inReserve ?? 0,
+        lifecycle: p.lifecycle,
       })
       return {
         sku: p.sku,

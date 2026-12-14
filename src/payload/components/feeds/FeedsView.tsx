@@ -29,6 +29,22 @@ export async function FeedsView({ initPageResult }: DocumentViewServerProps) {
     }),
   ) as Record<LinkPlatform, LinkState>
 
+  const keycrm = (
+    feeds as unknown as {
+      keycrm?: { autoTransfer?: boolean | null; autoTransferChangedAt?: string | null }
+    }
+  ).keycrm
   const siteUrl = getSiteUrl()
-  return <FeedsClient links={links} siteUrl={siteUrl} siteIsLocal={isLocalSiteUrl(siteUrl)} />
+  return (
+    <FeedsClient
+      links={links}
+      siteUrl={siteUrl}
+      siteIsLocal={isLocalSiteUrl(siteUrl)}
+      autoTransfer={{
+        on: keycrm?.autoTransfer === true,
+        changedAt: keycrm?.autoTransferChangedAt ?? null,
+        isAdmin: (req.user as { role?: string | null } | null)?.role === 'admin',
+      }}
+    />
+  )
 }

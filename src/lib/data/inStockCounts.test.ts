@@ -23,12 +23,14 @@ describe('tallyGroupedCounts (STAGE_COLD_CACHE_21)', () => {
     expect(tallyGroupedCounts([])).toEqual({ byModel: {}, byCategory: {} })
   })
 
-  // getInStockCounts writes IN_STOCK_WHERE as SQL
-  // (`status = 'in_stock' AND quantity > 0`). Changed the rule? Change that SQL too.
+  // getInStockCounts writes IN_STOCK_WHERE as SQL (`status = 'in_stock' AND
+  // quantity > 0 AND lifecycle IN ('legacy', 'open')`, batch 26). Changed the
+  // rule? Change that SQL too.
   it('IN_STOCK_WHERE is still what getInStockCounts encodes in SQL', () => {
     expect(IN_STOCK_WHERE).toEqual([
       { status: { equals: 'in_stock' } },
       { quantity: { greater_than: 0 } },
+      { lifecycle: { in: ['legacy', 'open'] } },
     ])
   })
 })

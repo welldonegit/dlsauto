@@ -48,7 +48,7 @@ describe('getVehicleCards', () => {
           totalDocs: 2,
         }
       const w = JSON.stringify(args.where)
-      if (w.includes('"in":')) return { docs: pinnedDocs, totalDocs: pinnedDocs.length }
+      if (w.includes('"id":{"in":')) return { docs: pinnedDocs, totalDocs: pinnedDocs.length }
       if (!w.includes('"equals":24')) return { docs: [], totalDocs: 0 }
       const docs = w.includes('"exists":true')
         ? [withPhoto(1, 24), withPhoto(2, 24)]
@@ -72,7 +72,7 @@ describe('getVehicleCards', () => {
       )
     }
     // No pins → no pinned query.
-    expect(prodCalls.some(([c]) => JSON.stringify(c.where).includes('"in":'))).toBe(false)
+    expect(prodCalls.some(([c]) => JSON.stringify(c.where).includes('"id":{"in":'))).toBe(false)
 
     // Navara has no in-stock parts → no tab.
     expect(groups.map((g) => g.key)).toEqual(['ranger'])

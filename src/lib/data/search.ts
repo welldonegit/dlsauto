@@ -2,7 +2,7 @@ import { sql } from '@payloadcms/db-postgres'
 
 import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
-import { availability, IN_STOCK_WHERE } from '@/lib/rules'
+import { availability, IN_STOCK_WHERE, VISIBLE_WHERE } from '@/lib/rules'
 import { orderSearchRows, type SearchSort } from '@/lib/search/order'
 import type { SearchRef } from '@/lib/search/parse'
 import type { Product } from '@/payload-types'
@@ -145,7 +145,7 @@ export const getExactNumberMatches = cachedRead(
     const res = await payload.find({
       collection: 'products',
       locale,
-      where: { and: [{ id: { in: ids } }, { status: { not_equals: 'hidden' } }] },
+      where: { and: [{ id: { in: ids } }, ...VISIBLE_WHERE] },
       limit: ids.length,
       depth: 0,
       select: { slug: true, sku: true, status: true, quantity: true, inReserve: true } as never,

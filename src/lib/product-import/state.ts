@@ -6,6 +6,13 @@ import { commonColumn } from './columns'
 import { findRowFolder, indexFolders, type FolderIndex } from './folders'
 import type { DiffLine, Msg } from './parse'
 import { positionLabel, type Position } from '@/lib/rules/position'
+import {
+  countAwaiting,
+  loadDrafts,
+  loadKeycrmIssues,
+  type DraftView,
+  type KeycrmIssueView,
+} from './publish'
 import { pool, isStale } from './service'
 
 /**
@@ -125,6 +132,26 @@ export type ImportState = {
   history: HistoryItem[]
   /** Part types for a row whose type was not recognized (В16). */
   partTypes: { id: number; name: string }[]
+  /** Publishing (26.3): drafts with readiness, «Не передано в KeyCRM», the switch. */
+  publishing: PublishingState
+}
+
+export type PublishingState = {
+  drafts: DraftView[]
+  issues: KeycrmIssueView[]
+  /** Published, waiting for KeyCRM, no reason yet. */
+  awaiting: number
+  autoTransfer: boolean
+}
+
+async function loadPublishing(payload: Payload): Promise<PublishingState> {
+  const [drafts, issues, awaiting, feeds] = await Promise.all([
+    loadDrafts(payload),
+    loadKeycrmIssues(payload),
+    countAwaiting(payload),
+    payload.findGlobal({ slug: 'feeds', depth: 0 }),
+  ])
+  return { drafts, issues, awaiting, autoTransfer: feeds.keycrm?.autoTransfer === true }
 }
 
 type DbUpload = {
@@ -295,8 +322,9 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
     `SELECT id, name FROM part_types ORDER BY name`,
   )
   const partTypes = types.rows
+  const publishing = await loadPublishing(payload)
   const batch = b.rows[0]
-  if (!batch) return { batch: null, history: historyItems, partTypes }
+  if (!batch) return { batch: null, history: historyItems, partTypes, publishing }
 
   const [uploads, rows] = await Promise.all([
     db.query<DbUpload>(
@@ -415,5 +443,6 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
     },
     history: historyItems,
     partTypes,
+    publishing,
   }
 }

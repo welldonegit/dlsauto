@@ -23,7 +23,8 @@ export function pgPool(payload: PayloadClient): Pool {
   return (payload.db as unknown as { pool: Pool }).pool
 }
 
-const COLS = 'id, sku, slug, quantity, in_reserve, keycrm_offer_id'
+const COLS =
+  'id, sku, slug, quantity, in_reserve, keycrm_offer_id, lifecycle::text AS lifecycle, keycrm_issue::text AS keycrm_issue'
 
 type Row = {
   id: number
@@ -32,6 +33,8 @@ type Row = {
   quantity: string | number | null
   in_reserve: string | number | null
   keycrm_offer_id: string | number | null
+  lifecycle: string | null
+  keycrm_issue: string | null
 }
 
 const toProduct = (r: Row): ProductStock => ({
@@ -41,6 +44,8 @@ const toProduct = (r: Row): ProductStock => ({
   quantity: Number(r.quantity ?? 0),
   inReserve: Number(r.in_reserve ?? 0),
   keycrmOfferId: r.keycrm_offer_id == null ? null : Number(r.keycrm_offer_id),
+  lifecycle: r.lifecycle,
+  keycrmIssue: r.keycrm_issue,
 })
 
 /**
@@ -100,13 +105,31 @@ export function pgStockStore(pool: Pool): StockStore {
             return Number(r.rows[0]?.hold ?? 0)
           },
           async write(productId, patch: StockPatch) {
+            // Batch 26: `lifecycle` only ever moves to `open` here; the reason is
+            // set / cleared only when the patch says so (`keycrmIssue` present).
+            const issueSet = patch.keycrmIssue !== undefined
             await c.query(
               `UPDATE products
                   SET quantity = $2, in_reserve = $3,
                       keycrm_offer_id = COALESCE($4, keycrm_offer_id),
+                      lifecycle = COALESCE($5::enum_products_lifecycle, lifecycle),
+                      keycrm_issue = CASE WHEN $6 THEN $7::enum_products_keycrm_issue
+                                          ELSE keycrm_issue END,
+                      keycrm_issue_text = CASE WHEN $6 THEN NULL ELSE keycrm_issue_text END,
+                      keycrm_issue_at = CASE WHEN $6 THEN
+                                          (CASE WHEN $7::text IS NULL THEN NULL ELSE now() END)
+                                        ELSE keycrm_issue_at END,
                       updated_at = now()
                 WHERE id = $1`,
-              [productId, patch.quantity, patch.inReserve, patch.keycrmOfferId ?? null],
+              [
+                productId,
+                patch.quantity,
+                patch.inReserve,
+                patch.keycrmOfferId ?? null,
+                patch.lifecycle ?? null,
+                issueSet,
+                issueSet ? patch.keycrmIssue : null,
+              ],
             )
           },
         }

@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 import { FEED_PLATFORM_LABEL, type LinkPlatform } from '@/lib/feeds/platforms'
 
+import { AutoTransferBox } from './AutoTransferBox'
 import { KeycrmCatalogBox } from './KeycrmCatalogBox'
 import { KeycrmStocksBox } from './KeycrmStocksBox'
 import { PromCodesBox } from './PromCodesBox'
@@ -17,6 +18,7 @@ type Props = {
   links: Record<LinkPlatform, LinkState>
   siteUrl: string
   siteIsLocal: boolean
+  autoTransfer: { on: boolean; changedAt: string | null; isAdmin: boolean }
 }
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * «Заміна кодів Prom», and the permanent links of Prom and Google. Each card:
  * one line of what it is, numbered steps, details under «Як це працює».
  */
-export function FeedsClient({ links, siteUrl, siteIsLocal }: Props) {
+export function FeedsClient({ links, siteUrl, siteIsLocal, autoTransfer }: Props) {
   const localWarning = (what: string) =>
     siteIsLocal ? (
       <p style={warnStyle}>
@@ -59,6 +61,7 @@ export function FeedsClient({ links, siteUrl, siteIsLocal }: Props) {
             )}
             <KeycrmCatalogBox />
             <KeycrmStocksBox />
+            <AutoTransferBox {...autoTransfer} />
           </Card>
 
           <Card title="Заміна кодів Prom">

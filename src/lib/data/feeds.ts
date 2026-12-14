@@ -7,6 +7,7 @@ import type { FeedPlatform } from '@/lib/feeds/platforms'
 import type { FeedContext } from '@/lib/feeds/product'
 import { promFeed } from '@/lib/feeds/prom'
 import { getPayloadClient } from '@/lib/payload'
+import { VISIBLE_WHERE } from '@/lib/rules'
 import type { Product } from '@/payload-types'
 
 import { getPickupPoints, getSeo, getSettings } from './index'
@@ -82,7 +83,7 @@ async function findAll(where: Where, locale: Locale): Promise<Product[]> {
 export async function getGoogleFeed(): Promise<{ xml: string; count: number }> {
   const [ctx, products] = await Promise.all([
     feedContext('uk'),
-    findAll({ status: { equals: 'in_stock' } }, 'uk'),
+    findAll({ and: [{ status: { equals: 'in_stock' } }, ...VISIBLE_WHERE] }, 'uk'),
   ])
   return googleFeed(products, ctx)
 }
@@ -95,7 +96,7 @@ export async function getPromFeed(newSince: Date | null): Promise<{ xml: string;
   const where: Where = {
     and: [
       { or: [{ promId: { exists: false } }, { promId: { equals: '' } }] },
-      { status: { not_equals: 'hidden' } },
+      ...VISIBLE_WHERE,
       ...(newSince ? [{ createdAt: { greater_than_equal: newSince.toISOString() } }] : []),
     ],
   }

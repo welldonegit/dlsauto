@@ -2,6 +2,7 @@ import type { ProductCardData } from '@/components/ProductCard'
 import type { Locale } from '@/i18n/config'
 import { getBrands, getProductsByModel } from '@/lib/data'
 import { getPayloadClient } from '@/lib/payload'
+import { VISIBLE_WHERE } from '@/lib/rules'
 import { toProductCardData } from '@/lib/productCard'
 import type { Media, Model } from '@/payload-types'
 
@@ -38,7 +39,7 @@ export async function favoritesData(
     const res = await payload.find({
       collection: 'products',
       locale,
-      where: { and: [{ sku: { in: skus } }, { status: { not_equals: 'hidden' } }] },
+      where: { and: [{ sku: { in: skus } }, ...VISIBLE_WHERE] },
       limit: 200,
       depth: 2,
     })

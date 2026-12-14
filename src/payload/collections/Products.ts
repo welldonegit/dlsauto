@@ -7,12 +7,15 @@ import {
   mergePreviousSkus,
   nextSkuSeq,
   normalizeOemList,
+  KEYCRM_ISSUE_OPTIONS,
   REVIEW_REASON_OPTIONS,
   skuPrefixFor,
+  VISIBLE_WHERE,
 } from '@/lib/rules'
 import { issuedImportSkus } from '@/lib/product-import/issued'
 import { POSITION_OPTIONS, type PositionRule } from '@/lib/rules/position'
 import { receivedAtOnCreate } from '@/lib/rules/isNew'
+import { LIFECYCLE_WRITE } from '@/lib/rules/lifecycle'
 
 import { isAdminOrManager } from '../access'
 import { seoFields, slugField } from '../fields'
@@ -31,8 +34,9 @@ export const Products: CollectionConfig = {
   labels: { singular: 'Товар', plural: 'Товари' },
   orderable: true,
   access: {
-    // Guests never see hidden products; staff see everything.
-    read: ({ req: { user } }) => (user ? true : { status: { not_equals: 'hidden' } }),
+    // Guests never see hidden products nor new ones not opened yet (batch 26,
+    // ARCH §2.3); staff see everything.
+    read: ({ req: { user } }) => (user ? true : { and: [...VISIBLE_WHERE] }),
     create: isAdminOrManager,
     update: isAdminOrManager,
     delete: isAdminOrManager,
@@ -125,7 +129,30 @@ export const Products: CollectionConfig = {
       },
     ],
     beforeChange: [
-      ({ data, originalDoc, operation, context }) => {
+      ({ data, originalDoc, operation, context, req }) => {
+        // Life cycle (batch 26, ARCH §2.2–§3). Created by a person (admin form,
+        // staff REST) → a draft with «Опублікувати», hidden until KeyCRM like an
+        // imported one (В3). The Prom import and the seed run without a user and
+        // keep `legacy`; the import worker sets `draft` itself. On update the
+        // form never changes it: a card opened before the worker opened the
+        // product would put it back — only the site's own writes pass
+        // `LIFECYCLE_WRITE` (publish, return to draft).
+        if (!context?.[LIFECYCLE_WRITE]) {
+          if (operation === 'create') {
+            if (req.user) data.lifecycle = 'draft'
+            else data.lifecycle ??= 'legacy'
+            data.firstPublishedAt = null
+            data.keycrmIssue = null
+            data.keycrmIssueText = null
+            data.keycrmIssueAt = null
+          } else if (originalDoc) {
+            data.lifecycle = originalDoc.lifecycle
+            data.firstPublishedAt = originalDoc.firstPublishedAt ?? null
+            data.keycrmIssue = originalDoc.keycrmIssue ?? null
+            data.keycrmIssueText = originalDoc.keycrmIssueText ?? null
+            data.keycrmIssueAt = originalDoc.keycrmIssueAt ?? null
+          }
+        }
         // «Дата надходження» = today on create (admin, client table); the Prom
         // import opts out via context (Р61). Drives «Нове» (DEV_CONTEXT §5).
         const received = receivedAtOnCreate({
@@ -613,11 +640,11 @@ export const Products: CollectionConfig = {
     {
       // Life cycle of a product created after batch 26 (ARCH §2.2, §3): `legacy`
       // — every product made before it (the migration's DB default), the Prom
-      // import and the seed; `draft` — created by «Імпорт товарів» (26.2b; manual
-      // admin creation — 26.3); `awaiting_keycrm` — published, hidden until
-      // KeyCRM has it with stock; `open` — opened by the site. Read-only: only
-      // the import, «Опублікувати» and the KeyCRM link change it. The public
-      // predicate reads it from 26.3 on.
+      // import and the seed; `draft` — created by «Імпорт товарів» or by hand in
+      // the admin; `awaiting_keycrm` — published, hidden until KeyCRM has it
+      // with stock; `open` — opened by the site. Read-only: only the import,
+      // «Опублікувати» and the KeyCRM link change it (the admin form cannot —
+      // see the beforeChange hook). Public predicate: `availability.ts`.
       name: 'lifecycle',
       type: 'select',
       required: true,
@@ -639,6 +666,39 @@ export const Products: CollectionConfig = {
       type: 'date',
       admin: { hidden: true, readOnly: true },
       label: 'Вперше опубліковано',
+    },
+    {
+      // «Не передано в KeyCRM» (batch 26, ARCH §17): why a published new product
+      // did not open by itself. Set and cleared only by the site (the KeyCRM
+      // link, the stock webhook, the reconcile); a product leaves the list when
+      // the reason is gone. 26.3: `no_stock`, `mismatch`; the rest — 26.4–26.5.
+      name: 'keycrmIssue',
+      type: 'select',
+      index: true,
+      label: 'Не передано в KeyCRM',
+      options: KEYCRM_ISSUE_OPTIONS,
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
+      name: 'keycrmIssueText',
+      type: 'text',
+      label: 'Не передано в KeyCRM: деталі',
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
+      name: 'keycrmIssueAt',
+      type: 'date',
+      label: 'Не передано в KeyCRM: з',
+      admin: { hidden: true, readOnly: true },
+    },
+    {
+      // «Опублікувати» / «Повернути в чернетку» of a new product (26.3).
+      name: 'publishControls',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: { Field: '/payload/components/product-import/PublishControls#PublishControls' },
+      },
     },
     {
       // `<batchId>:<rowKey>` (ARCH §4.2) — unique, so a repeated click, a broken

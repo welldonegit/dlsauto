@@ -42,6 +42,7 @@ const RESERVE_SQL = `UPDATE products
    SET quantity = quantity - $2,
        in_reserve = COALESCE(in_reserve, 0) + $2
    WHERE sku = $1 AND status = 'in_stock' AND quantity >= $2
+     AND lifecycle IN ('legacy', 'open')
    RETURNING id`
 
 /**

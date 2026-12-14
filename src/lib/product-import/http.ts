@@ -34,7 +34,7 @@ function sameOrigin(request: Request): boolean {
 export async function importRoute(
   request: Request,
   fn: (ctx: { payload: Payload; user: ImportUser }) => Promise<Response>,
-  opts: { admin?: boolean; write?: boolean } = {},
+  opts: { admin?: boolean; write?: boolean; files?: boolean } = {},
 ): Promise<Response> {
   try {
     const payload = await getPayloadClient()
@@ -44,7 +44,8 @@ export async function importRoute(
     if (opts.admin && u.role !== 'admin')
       return json({ error: 'Дія доступна лише адміністратору.' }, 403)
     if (opts.write && !sameOrigin(request)) return json({ error: 'Немає доступу.' }, 403)
-    importRoot()
+    // Publishing does not touch files: works without IMPORT_DIR.
+    if (opts.files !== false) importRoot()
     return await fn({ payload, user: u })
   } catch (e) {
     if (e instanceof ImportError) return json({ error: e.message, ...e.extra }, e.status)
