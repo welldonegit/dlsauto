@@ -71,12 +71,19 @@ describe('initial KeyCRM stock from a Prom export (owner 03.12)', () => {
   // The client's export lives in the git-ignored docs/products/private — runs
   // locally where the file is, not in CI.
   const EXPORT = 'docs/products/private/export-products-20-11-26_15-30-47.xlsx'
-  it.skipIf(!existsSync(EXPORT))('on the 20.11 export: FR06-0002 → 5, ND40-0003 → 0', () => {
-    const sheet = readWorkbook(readFileSync(EXPORT))[0]
-    const { lines, summary } = buildStockLines(sheet.rows, products)
-    expect(lines.find((l) => l.sku === 'FR06-0002')?.quantity).toBe(5)
-    expect(lines.find((l) => l.sku === 'ND40-0003')?.quantity).toBe(0)
-    expect(lines.find((l) => l.sku === 'TD-0006')?.quantity).toBe(3)
-    expect(summary.rowsTotal).toBe(1407)
-  })
+  it.skipIf(!existsSync(EXPORT))(
+    'on the 20.11 export: FR06-0002 → 5, ND40-0003 → 0',
+    () => {
+      const sheet = readWorkbook(readFileSync(EXPORT))[0]
+      const { lines, summary } = buildStockLines(sheet.rows, products)
+      expect(lines.find((l) => l.sku === 'FR06-0002')?.quantity).toBe(5)
+      expect(lines.find((l) => l.sku === 'ND40-0003')?.quantity).toBe(0)
+      expect(lines.find((l) => l.sku === 'TD-0006')?.quantity).toBe(3)
+      expect(summary.rowsTotal).toBe(1407)
+      // Own limit, as in prom/code-replace.test.ts: parsing the real 1 MB export
+      // (~10 MB of sheet XML) is CPU-bound — ~0.8 s alone, 2–3 s in the parallel
+      // full run, past the default 5 s when the machine is busier (lint, tsc).
+    },
+    30_000,
+  )
 })
