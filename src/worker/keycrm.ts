@@ -18,7 +18,6 @@ import { log } from '@/integrations/http'
 import {
   applyStockRows,
   chunk,
-  classifyOffers,
   createKeycrmClient,
   getOffers,
   getStocks,
@@ -26,7 +25,6 @@ import {
   type KeycrmClient,
   keycrmConfig,
   type KeycrmConfig,
-  readOffersBySku,
   setStocks,
   type StockRow,
   syncOrder,
@@ -34,6 +32,7 @@ import {
 import { getSiteUrl } from '@/lib/env'
 import { loadKeycrmCatalogItems } from '@/lib/feeds/keycrm-catalog'
 import { payloadOrderStore, pgPool, pgStockStore, stockTags } from '@/lib/keycrm/db'
+import { linkVerdicts, loadNewCandidates, readAndClassify } from '@/lib/keycrm/new-products'
 import { loadDueOrders } from '@/lib/keycrm/orders'
 import { revalidateFromWorker } from '@/lib/keycrm/revalidate'
 import { getPayloadClient } from '@/lib/payload'
@@ -41,7 +40,8 @@ import { getPayloadClient } from '@/lib/payload'
 const SCOPE = 'keycrm'
 
 let client: KeycrmClient | null = null
-function kc(cfg: KeycrmConfig): KeycrmClient {
+/** The worker's KeyCRM client (one limiter for every job). */
+export function kc(cfg: KeycrmConfig): KeycrmClient {
   client ??= createKeycrmClient({ baseUrl: cfg.baseUrl, apiKey: cfg.apiKey })
   return client
 }
@@ -175,27 +175,27 @@ export async function runKeycrmReconcile(full: boolean): Promise<{
 
 // ---------------------------------------------------------------- new products
 
-/** Reasons the Р84 pass leaves alone until «Повторити» (26.5). */
-const BLOCKING_SQL = `('data_error', 'mismatch', 'manual_stock_check')`
-
 /**
- * Р84 / Р4, brought to batch 26 rules (ARCH §11.3 №1–5, session 26.3).
- * Candidates — products without a KeyCRM offer and without promId (old Prom
- * products go to KeyCRM by the catalog file, Р75, and are never picked):
- *  - new products published on the site (`lifecycle = awaiting_keycrm`), except
- *    those with a reason that waits for «Повторити»; drafts never;
- *  - products made on the site before batch 26 (`legacy`, not hidden, not in
- *    review) — as before (there are none today, ARCH В9).
- * KeyCRM is read completely by sku (`readOffersBySku`): a group that could not
- * be read is «не перевірено» — neither linked nor created this pass. Exactly
- * one offer with the exact sku → link the ids, then read its available stock
- * at once and run it through the stock rule (opens the product or gives it
- * «немає залишку в KeyCRM»). Two offers, an archived one, one linked to another
- * product of ours, a match only by case → «розбіжність» on the list, nothing
- * written. Not in KeyCRM → created only with «Автопередача в KeyCRM» on (off by
- * default; the creation itself is brought to the batch rules in 26.5) and never
- * for a product in review (В14). KeyCRM is never asked to delete anything.
+ * Р84 / Р4, brought to batch 26 rules (ARCH §11.3 №1–5, sessions 26.3–26.4).
+ * Candidates (`loadNewCandidates('r84')`) — products without a KeyCRM offer and
+ * without promId (old Prom products go to KeyCRM by the catalog file, Р75, and
+ * are never picked): published new products (`awaiting_keycrm`) except those
+ * with a reason that waits for «Повторити»; drafts never; site-made products
+ * from before batch 26 (`legacy`, not hidden, not in review) as before; plus
+ * linked new products whose path-Б initial stock is still pending.
+ * KeyCRM is read completely by sku: a group that could not be read is «не
+ * перевірено» — neither linked nor created this pass. The link itself, the
+ * stock read, the opening and the path-Б initial stock — `linkVerdicts`, the
+ * same as «Прив'язати знайдені» and the file reconcile. A «розбіжність» goes
+ * to the list. Not in KeyCRM → created only with «Автопередача в KeyCRM» on
+ * (off by default; the creation itself is brought to the batch rules in 26.5)
+ * and never for a product in review (В14). KeyCRM is never asked to delete.
  */
+/** Old site-made products (before batch 26): picked as before — visible, not in review. */
+const LEGACY_R84_SQL = `p.lifecycle = 'legacy' AND p.keycrm_offer_id IS NULL
+  AND (p.prom_id IS NULL OR p.prom_id = '') AND p.status <> 'hidden'
+  AND COALESCE(p.needs_review, false) = false`
+
 export async function runKeycrmNewProducts(): Promise<{ linked: number; created: number }> {
   const r = await newProductsPass()
   return { linked: r.linked, created: r.created }
@@ -207,105 +207,50 @@ export type NewProductsStats = {
   opened: number
   mismatched: number
   unverified: number
+  stockWritten: number
 }
 
 /** The Р84 pass with its full counts (the worker tick logs them). */
 export async function newProductsPass(): Promise<NewProductsStats> {
-  const none: NewProductsStats = { linked: 0, created: 0, opened: 0, mismatched: 0, unverified: 0 }
+  const none: NewProductsStats = {
+    linked: 0,
+    created: 0,
+    opened: 0,
+    mismatched: 0,
+    unverified: 0,
+    stockWritten: 0,
+  }
   const cfg = keycrmConfig()
   if (!cfg.enabled) return none
   const payload = await getPayloadClient()
   const pool = pgPool(payload)
-  const { rows } = await pool.query<{
-    id: number
-    sku: string
-    quantity: string
-    in_reserve: string
-    lifecycle: string
-    needs_review: boolean | null
-  }>(
-    `SELECT id, sku, quantity, in_reserve, lifecycle::text AS lifecycle, needs_review FROM products
-      WHERE keycrm_offer_id IS NULL
-        AND (prom_id IS NULL OR prom_id = '')
-        AND (
-          (lifecycle = 'awaiting_keycrm'
-             AND (keycrm_issue IS NULL OR keycrm_issue NOT IN ${BLOCKING_SQL}))
-          OR (lifecycle = 'legacy' AND status <> 'hidden'
-             AND COALESCE(needs_review, false) = false)
-        )
-      ORDER BY id LIMIT 100`,
-  )
+  const rows = await loadNewCandidates(pool, 'r84', { limit: 100, orWhere: LEGACY_R84_SQL })
   if (!rows.length) return none
   const out = { ...none }
 
   // 1) Complete read of KeyCRM by our skus.
-  const read = await readOffersBySku(
-    kc(cfg),
-    rows.map((r) => r.sku),
-  )
-  out.unverified = read.unverified.length
-  const unverified = new Set(read.unverified)
-  const offerIds = [...new Set(read.offers.map((o) => o.id))]
-  const taken = offerIds.length
-    ? await pool.query<{ keycrm_offer_id: string; sku: string }>(
-        `SELECT keycrm_offer_id, sku FROM products WHERE keycrm_offer_id = ANY($1::int[])`,
-        [offerIds],
-      )
-    : { rows: [] }
-  const linkedElsewhere = new Map(taken.rows.map((t) => [Number(t.keycrm_offer_id), t.sku]))
-  const checked = rows.filter((r) => !unverified.has(r.sku))
-  const verdicts = classifyOffers(
-    checked.map((r) => r.sku),
-    read.offers,
-    linkedElsewhere,
-  )
-  const bySku = new Map(rows.map((r) => [r.sku, r]))
+  const { verdicts, unverified } = await readAndClassify(kc(cfg), pool, rows)
+  out.unverified = unverified.length
 
-  // 2) Link the unambiguous ones, then read their stock → open / «немає залишку».
-  const linkedSkus: string[] = []
-  for (const v of verdicts) {
-    const r = bySku.get(v.sku)
-    if (!r) continue
-    if (v.kind === 'link') {
-      const res = await pool.query(
-        `UPDATE products SET keycrm_offer_id = $2, keycrm_product_id = $3, updated_at = now()
-          WHERE id = $1 AND keycrm_offer_id IS NULL`,
-        [r.id, v.offerId, v.productId],
-      )
-      if (res.rowCount) linkedSkus.push(r.sku)
-    } else if (v.kind === 'mismatch') {
-      if (r.lifecycle !== 'awaiting_keycrm') {
-        log(SCOPE, 'warn', `new products: ${r.sku} — ${v.text}`)
-        continue
-      }
-      const res = await pool.query(
-        `UPDATE products SET keycrm_issue = 'mismatch', keycrm_issue_text = $2,
-                keycrm_issue_at = now(), updated_at = now()
-          WHERE id = $1 AND lifecycle = 'awaiting_keycrm' AND keycrm_offer_id IS NULL`,
-        [r.id, v.text.slice(0, 300)],
-      )
-      out.mismatched += res.rowCount ?? 0
-    }
-  }
-  out.linked = linkedSkus.length
-  const opened: { slug?: string | null }[] = []
-  for (const skus of chunk(linkedSkus, 50)) {
-    try {
-      const res = await getStocks(kc(cfg), { skus })
-      const r = await applyPage(pool, toRows(res?.data ?? []))
-      opened.push(...r.opened, ...r.changed)
-      out.opened += r.opened.length
-    } catch (err) {
-      // Linked anyway; the 30-min reconcile reads linked products awaiting KeyCRM.
-      log(SCOPE, 'warn', `new products: stock read after link failed: ${String(err)}`)
-    }
-  }
+  // 2) Link the unambiguous ones, read their stock → open / «немає залишку».
+  const linkedBefore = new Set(rows.filter((r) => r.keycrmOfferId != null).map((r) => r.sku))
+  const stats = await linkVerdicts(
+    { client: kc(cfg), pool, warehouseId: cfg.warehouseId },
+    rows,
+    verdicts,
+    { markMismatch: true },
+  )
+  out.linked = stats.linked.length
+  out.opened = stats.opened.length
+  out.stockWritten = stats.stockWritten.length
+  out.mismatched = stats.mismatches.filter((m) => !linkedBefore.has(m.sku)).length
 
   // 3) Not in KeyCRM: created only with «Автопередача в KeyCRM» on.
+  const bySku = new Map(rows.map((r) => [r.sku, r]))
   const missing = verdicts
     .filter((v) => v.kind === 'missing')
     .map((v) => bySku.get(v.sku))
-    .filter((r): r is NonNullable<typeof r> => !!r && r.needs_review !== true)
+    .filter((r): r is NonNullable<typeof r> => !!r && !r.needsReview && r.keycrmOfferId == null)
   if (missing.length) {
     const feeds = await payload.findGlobal({ slug: 'feeds', depth: 0 })
     if (feeds.keycrm?.autoTransfer !== true) {
@@ -317,21 +262,31 @@ export async function newProductsPass(): Promise<NewProductsStats> {
     } else if (!cfg.warehouseId) {
       log(SCOPE, 'warn', 'new products: creation skipped — KEYCRM_WAREHOUSE_ID is not set')
     } else {
-      const made = await createMissing(cfg, payload, pool, missing)
+      const made = await createMissing(
+        cfg,
+        payload,
+        pool,
+        missing.map((r) => ({
+          id: r.id,
+          sku: r.sku,
+          quantity: String(r.quantity),
+          in_reserve: String(r.inReserve),
+        })),
+      )
       out.created = made.created
       out.linked += made.linked
     }
   }
 
-  if (opened.length) await revalidateFromWorker(stockTags(opened))
+  if (stats.touched.length) await revalidateFromWorker(stockTags(stats.touched))
   if (out.unverified) {
     log(SCOPE, 'warn', `new products: ${out.unverified} not checked (KeyCRM read incomplete)`)
   }
-  if (out.linked || out.created || out.mismatched || out.opened) {
+  if (out.linked || out.created || out.mismatched || out.opened || out.stockWritten) {
     log(
       SCOPE,
       'info',
-      `new products: ${out.linked} linked, ${out.opened} opened, ${out.mismatched} mismatch, ${out.created} created`,
+      `new products: ${out.linked} linked, ${out.opened} opened, ${out.stockWritten} initial stock written, ${out.mismatched} mismatch, ${out.created} created`,
     )
   }
   return out

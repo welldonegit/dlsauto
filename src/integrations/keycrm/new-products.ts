@@ -14,7 +14,8 @@ import { getOffers, type Offer, type Paginated } from './api'
 
 export type OfferWithFlags = Offer & {
   is_archived?: boolean
-  product?: Offer['product'] & { is_archived?: boolean }
+  /** KeyCRM product of the offer (`include=product`); `created_at` — UTC «Y-m-d H:i:s». */
+  product?: Offer['product'] & { is_archived?: boolean; created_at?: string | null }
 }
 
 /** Skus per filtered request (KeyCRM page size). */
@@ -71,7 +72,16 @@ export async function readOffersBySku(
 }
 
 export type OfferVerdict =
-  | { sku: string; kind: 'link'; offerId: number; productId: number }
+  | {
+      sku: string
+      kind: 'link'
+      offerId: number
+      productId: number
+      /** When KeyCRM created the card (path Б: was it made by our file?). */
+      createdAt: string | null
+      /** Stock of the offer as `GET /offers` gave it (null — not given). */
+      stock: { quantity: number; reserve: number } | null
+    }
   | { sku: string; kind: 'mismatch'; text: string }
   | { sku: string; kind: 'missing' }
 
@@ -105,7 +115,17 @@ export function classifyOffers(
           kind: 'mismatch',
           text: `Картка KeyCRM ${o.id} уже пов'язана з товаром ${other}.`,
         }
-      return { sku, kind: 'link', offerId: o.id, productId: o.product_id }
+      return {
+        sku,
+        kind: 'link',
+        offerId: o.id,
+        productId: o.product_id,
+        createdAt: o.product?.created_at ?? null,
+        stock:
+          o.quantity == null
+            ? null
+            : { quantity: Number(o.quantity) || 0, reserve: Number(o.in_reserve ?? 0) || 0 },
+      }
     }
     const lower = sku.toLocaleLowerCase('uk')
     const loose = offers.filter((o) => norm(o.sku).toLocaleLowerCase('uk') === lower)
@@ -117,4 +137,44 @@ export function classifyOffers(
       }
     return { sku, kind: 'missing' }
   })
+}
+
+/** KeyCRM date («2020-05-16 17:00:07», UTC; ISO also accepted) → ms, or null. */
+export function keycrmTime(s: string | null | undefined): number | null {
+  if (!s) return null
+  const iso = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?$/.test(s.trim())
+    ? `${s.trim().replace(' ', 'T')}Z`
+    : s.trim()
+  const t = Date.parse(iso)
+  return Number.isFinite(t) ? t : null
+}
+
+/** Clock difference between KeyCRM and the site we tolerate (path Б). */
+export const CREATED_AFTER_SLACK_MS = 2 * 60_000
+
+/**
+ * Path Б (ARCH §12, prompt «Остатки»): may the site write the initial stock of
+ * a product just linked to a card that came from the file «Не пов'язані з
+ * KeyCRM»? Only once and only for a card our file created:
+ *  - the product is still awaiting KeyCRM and was in an issued file;
+ *  - there is no transfer row yet (a written, requested or finished one means
+ *    «never again» — a sold or reserved part never gets its stock back);
+ *  - KeyCRM created the card after the fresh reconcile of that file confirmed
+ *    the sku was absent (a card that already existed is someone else's);
+ *  - its stock in KeyCRM is 0 / 0 (a number there is KeyCRM's — kept).
+ * Otherwise the KeyCRM stock is taken as it is (`read`).
+ */
+export function initialStockDecision(p: {
+  lifecycle: string | null | undefined
+  /** Earliest issued file with this product: when it confirmed the absence. */
+  exportReadAt: Date | null
+  transfer: boolean
+  cardCreatedAt: string | null
+  stock: { quantity: number; reserve: number } | null
+}): 'write' | 'read' {
+  if (p.lifecycle !== 'awaiting_keycrm' || !p.exportReadAt || p.transfer) return 'read'
+  const created = keycrmTime(p.cardCreatedAt)
+  if (created == null || created < p.exportReadAt.getTime() - CREATED_AFTER_SLACK_MS) return 'read'
+  if (!p.stock || p.stock.quantity !== 0 || p.stock.reserve !== 0) return 'read'
+  return 'write'
 }

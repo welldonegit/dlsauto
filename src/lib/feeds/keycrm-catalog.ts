@@ -77,11 +77,21 @@ export async function loadKeycrmCatalogItems(
   return items
 }
 
+/**
+ * The existing modes of the catalog file («Усі», «Перші N») never carry a new
+ * product without a KeyCRM link (batch 26.4): drafts and products awaiting
+ * KeyCRM go only through the file «Не пов'язані з KeyCRM» (fresh reconcile).
+ * Old products (`legacy`) — exactly as before.
+ */
+export const EXISTING_MODES_WHERE: Where = {
+  or: [{ lifecycle: { equals: 'legacy' } }, { keycrmOfferId: { exists: true } }],
+}
+
 /** The catalog .xlsx for KeyCRM. */
 export async function buildKeycrmCatalog(
   payload: Payload,
   opts: { first?: number } = {},
 ): Promise<{ file: Buffer; count: number }> {
-  const items = await loadKeycrmCatalogItems(payload, opts)
+  const items = await loadKeycrmCatalogItems(payload, { ...opts, where: EXISTING_MODES_WHERE })
   return { file: buildXlsx('Товари', keycrmCatalogRows(items)), count: items.length }
 }

@@ -43,6 +43,7 @@ import * as migration_20261210_211738_telegram_messages from './20261210_211738_
 import * as migration_20261213_162132_import_batches from './20261213_162132_import_batches';
 import * as migration_20261213_212704_product_lifecycle from './20261213_212704_product_lifecycle';
 import * as migration_20261214_081745_keycrm_issue_auto_transfer from './20261214_081745_keycrm_issue_auto_transfer';
+import * as migration_20261214_092304_keycrm_path_b from './20261214_092304_keycrm_path_b';
 
 export const migrations = [
   {
@@ -268,6 +269,11 @@ export const migrations = [
   {
     up: migration_20261214_081745_keycrm_issue_auto_transfer.up,
     down: migration_20261214_081745_keycrm_issue_auto_transfer.down,
-    name: '20261214_081745_keycrm_issue_auto_transfer'
+    name: '20261214_081745_keycrm_issue_auto_transfer',
+  },
+  {
+    up: migration_20261214_092304_keycrm_path_b.up,
+    down: migration_20261214_092304_keycrm_path_b.down,
+    name: '20261214_092304_keycrm_path_b'
   },
 ];

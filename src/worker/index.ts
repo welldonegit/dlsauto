@@ -5,6 +5,7 @@ import { log } from '@/integrations/http'
 import { isKeycrmEnabled } from '@/integrations/keycrm'
 import { runLeadPhotoCleanup } from '@/worker/lead-photos'
 import { runKeycrmNewProducts, runKeycrmOrderSync, runKeycrmReconcile } from '@/worker/keycrm'
+import { requeueStaleChecks, runKeycrmChecks } from '@/worker/keycrm-checks'
 import { runMonopayReconcile } from '@/worker/monopay-reconcile'
 import {
   runProductImportCleanup,
@@ -93,6 +94,11 @@ const tickStock = guarded('stock reconcile', () => {
   return runKeycrmReconcile(full)
 })
 
+// «Звірити з KeyCRM» / «Прив'язати знайдені» / file «Не пов'язані» (batch 26.4):
+// queued by the «Фіди» page, picked every 5 s; runs even with KeyCRM off (fails the task with a reason).
+const KEYCRM_CHECKS_MS = 5_000
+const tickKeycrmChecks = guarded('checks', () => runKeycrmChecks())
+
 // Unattached lead photos (STAGE_FORMS_24B): hourly, so gone within two hours.
 const LEAD_PHOTO_CLEANUP_MS = 60 * 60_000
 let leadPhotoCleanupRunning = false
@@ -140,6 +146,9 @@ function startScheduler(): void {
   setInterval(tickTelegram, TELEGRAM_SEND_MS)
   setTimeout(tickTelegramCleanup, 5 * 60_000)
   setInterval(tickTelegramCleanup, TELEGRAM_CLEANUP_MS)
+  void requeueStaleChecks()
+    .catch((err) => log('keycrm', 'error', `checks requeue failed: ${String(err)}`))
+    .finally(() => setInterval(tickKeycrmChecks, KEYCRM_CHECKS_MS))
   setTimeout(tickImport, 10_000)
   setInterval(tickImport, IMPORT_CHECK_MS)
   setTimeout(tickImportPhotos, 15_000)

@@ -123,6 +123,10 @@ export type HistoryItem = {
   photos: { total: number; done: number; failed: number }
   /** Drafts of the batch that may still be removed. */
   drafts: number
+  /** 26.4: products of the batch published at least once / waiting for KeyCRM / linked. */
+  published: number
+  awaiting: number
+  linked: number
   /** Photos that failed: «Аркуш:рядок файл — причина». */
   photoErrors: string[]
 }
@@ -269,6 +273,9 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
     ph_done: string
     ph_failed: string
     drafts: string
+    published: string
+    awaiting: string
+    linked: string
   }>(
     `SELECT b.id, b.status, b.created_at, u.name AS author_name,
        (SELECT count(*) FROM import_rows r WHERE r.batch_id = b.id) AS rows,
@@ -280,7 +287,13 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
        (SELECT count(*) FROM import_photos p WHERE p.batch_id = b.id AND p.state = 'done') AS ph_done,
        (SELECT count(*) FROM import_photos p WHERE p.batch_id = b.id AND p.state = 'error') AS ph_failed,
        (SELECT count(*) FROM products p WHERE p.import_batch_id = b.id AND p.lifecycle = 'draft'
-          AND p.first_published_at IS NULL AND p.keycrm_offer_id IS NULL) AS drafts
+          AND p.first_published_at IS NULL AND p.keycrm_offer_id IS NULL) AS drafts,
+       (SELECT count(*) FROM products p WHERE p.import_batch_id = b.id
+          AND p.first_published_at IS NOT NULL) AS published,
+       (SELECT count(*) FROM products p WHERE p.import_batch_id = b.id
+          AND p.lifecycle = 'awaiting_keycrm') AS awaiting,
+       (SELECT count(*) FROM products p WHERE p.import_batch_id = b.id
+          AND p.keycrm_offer_id IS NOT NULL) AS linked
      FROM import_batches b LEFT JOIN users u ON u.id = b.author_id
      WHERE NOT b.active ORDER BY b.created_at DESC LIMIT 20`,
   )
@@ -295,6 +308,9 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
     errors: Number(h.errors),
     photos: { total: Number(h.ph_total), done: Number(h.ph_done), failed: Number(h.ph_failed) },
     drafts: Number(h.drafts),
+    published: Number(h.published),
+    awaiting: Number(h.awaiting),
+    linked: Number(h.linked),
     photoErrors: [] as string[],
   }))
   if (historyItems.length) {

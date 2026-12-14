@@ -88,6 +88,9 @@ export interface Config {
     'import-uploads': ImportUpload;
     'import-rows': ImportRow;
     'import-photos': ImportPhoto;
+    'keycrm-checks': KeycrmCheck;
+    'keycrm-file-exports': KeycrmFileExport;
+    'keycrm-transfers': KeycrmTransfer;
     'shipping-cache': ShippingCache;
     users: User;
     'payload-kv': PayloadKv;
@@ -118,6 +121,9 @@ export interface Config {
     'import-uploads': ImportUploadsSelect<false> | ImportUploadsSelect<true>;
     'import-rows': ImportRowsSelect<false> | ImportRowsSelect<true>;
     'import-photos': ImportPhotosSelect<false> | ImportPhotosSelect<true>;
+    'keycrm-checks': KeycrmChecksSelect<false> | KeycrmChecksSelect<true>;
+    'keycrm-file-exports': KeycrmFileExportsSelect<false> | KeycrmFileExportsSelect<true>;
+    'keycrm-transfers': KeycrmTransfersSelect<false> | KeycrmTransfersSelect<true>;
     'shipping-cache': ShippingCacheSelect<false> | ShippingCacheSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -1426,6 +1432,75 @@ export interface ImportPhoto {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "keycrm-checks".
+ */
+export interface KeycrmCheck {
+  id: number;
+  kind: 'check' | 'link' | 'file';
+  state: 'queued' | 'running' | 'done' | 'failed';
+  author?: (number | null) | User;
+  batch?: (number | null) | ImportBatch;
+  startedAt?: string | null;
+  finishedAt?: string | null;
+  result?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  error?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "keycrm-file-exports".
+ */
+export interface KeycrmFileExport {
+  id: number;
+  check?: (number | null) | KeycrmCheck;
+  author?: (number | null) | User;
+  batch?: (number | null) | ImportBatch;
+  readAt: string;
+  count?: number | null;
+  items?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "keycrm-transfers".
+ */
+export interface KeycrmTransfer {
+  id: number;
+  product: number | Product;
+  path: 'api' | 'file';
+  stage: 'queued' | 'create_requested' | 'created' | 'stock_requested' | 'stock_written' | 'done' | 'cancelled';
+  stageAt?: string | null;
+  keycrmProductId?: number | null;
+  keycrmOfferId?: number | null;
+  sentQuantity?: number | null;
+  attempts?: number | null;
+  nextAttemptAt?: string | null;
+  firstQueuedAt?: string | null;
+  lastError?: string | null;
+  fileExport?: (number | null) | KeycrmFileExport;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Кеш довідників перевізників (міста/відділення). Оновлює система.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1556,6 +1631,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'import-photos';
         value: number | ImportPhoto;
+      } | null)
+    | ({
+        relationTo: 'keycrm-checks';
+        value: number | KeycrmCheck;
+      } | null)
+    | ({
+        relationTo: 'keycrm-file-exports';
+        value: number | KeycrmFileExport;
+      } | null)
+    | ({
+        relationTo: 'keycrm-transfers';
+        value: number | KeycrmTransfer;
       } | null)
     | ({
         relationTo: 'shipping-cache';
@@ -2475,6 +2562,56 @@ export interface ImportPhotosSelect<T extends boolean = true> {
   attempts?: T;
   error?: T;
   media?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "keycrm-checks_select".
+ */
+export interface KeycrmChecksSelect<T extends boolean = true> {
+  kind?: T;
+  state?: T;
+  author?: T;
+  batch?: T;
+  startedAt?: T;
+  finishedAt?: T;
+  result?: T;
+  error?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "keycrm-file-exports_select".
+ */
+export interface KeycrmFileExportsSelect<T extends boolean = true> {
+  check?: T;
+  author?: T;
+  batch?: T;
+  readAt?: T;
+  count?: T;
+  items?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "keycrm-transfers_select".
+ */
+export interface KeycrmTransfersSelect<T extends boolean = true> {
+  product?: T;
+  path?: T;
+  stage?: T;
+  stageAt?: T;
+  keycrmProductId?: T;
+  keycrmOfferId?: T;
+  sentQuantity?: T;
+  attempts?: T;
+  nextAttemptAt?: T;
+  firstQueuedAt?: T;
+  lastError?: T;
+  fileExport?: T;
   updatedAt?: T;
   createdAt?: T;
 }

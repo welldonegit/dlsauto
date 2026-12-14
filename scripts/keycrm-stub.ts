@@ -20,11 +20,16 @@
  *   POST /__offers  [{ sku, quantity?, reserve?, archived? }]  add cards
  *   POST /__stock   { sku, quantity, reserve? }  change the stock → webhook
  *   POST /__faults  { offers?: 'error' | 'short', stocks?: 'error' }  next reads fail
+ *   POST /__import-catalog  (body: the site's catalog .xlsx)  like «Імпорт товарів із
+ *        файлу» with «Оновлювати існуючі» off: a row whose «Артикул» exists is skipped,
+ *        a new one becomes a card with stock 0 / 0 (no stock in a catalog file)
  *   GET  /__state   everything;  POST /__reset
  * A stock change (PUT /offers/stocks, /__stock) sends the stock webhook to
  * `--webhook` like KeyCRM: only when the numbers changed.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+
+import { readWorkbook } from '../src/integrations/prom/xlsx'
 
 type OfferRec = {
   id: number
@@ -63,7 +68,7 @@ function addOffer(sku: string, o: Partial<OfferRec> & { archived?: boolean } = {
     reserve: o.reserve ?? 0,
     is_archived: o.archived === true || o.is_archived === true,
     name: o.name ?? sku,
-    created_at: now(),
+    created_at: o.created_at ?? now(),
   }
   offers.push(rec)
   return rec
@@ -96,6 +101,33 @@ function setStock(o: OfferRec, quantity: number, reserve?: number): boolean {
   o.quantity = q
   o.reserve = r
   return true
+}
+
+const readRaw = (req: IncomingMessage): Promise<Buffer> =>
+  new Promise((resolve) => {
+    const chunks: Buffer[] = []
+    req.on('data', (c: Buffer) => chunks.push(c))
+    req.on('end', () => resolve(Buffer.concat(chunks)))
+  })
+
+/** «Імпорт товарів із файлу», «Оновлювати існуючі» off: existing sku — skipped. */
+function importCatalog(file: Buffer): { created: string[]; skipped: string[] } {
+  const out = { created: [] as string[], skipped: [] as string[] }
+  const sheet = readWorkbook(file)[0]
+  const [head, ...rows] = sheet?.rows ?? []
+  const iSku = (head ?? []).indexOf('Артикул')
+  const iName = (head ?? []).indexOf('Назва')
+  if (iSku < 0) return out
+  for (const r of rows) {
+    const sku = (r[iSku] ?? '').trim()
+    if (!sku) continue
+    if (offers.some((o) => o.sku === sku)) out.skipped.push(sku)
+    else {
+      addOffer(sku, { name: r[iName] ?? sku })
+      out.created.push(sku)
+    }
+  }
+  return out
 }
 
 const readBody = (req: IncomingMessage): Promise<unknown> =>
@@ -148,6 +180,11 @@ const server = createServer(async (req, res) => {
   const method = req.method ?? 'GET'
 
   // ------------------------------------------------------------ control
+  if (path === '/__import-catalog') {
+    const r = importCatalog(await readRaw(req))
+    log.push(`import-catalog: +${r.created.length}, skipped ${r.skipped.length}`)
+    return send(res, 200, r)
+  }
   if (path.startsWith('/__')) {
     const body = await readBody(req)
     if (path === '/__state') return send(res, 200, { offers, orders, faults, log })
@@ -196,7 +233,15 @@ const server = createServer(async (req, res) => {
         in_reserve: o.reserve,
         is_archived: o.is_archived,
         ...(url.searchParams.get('include') === 'product'
-          ? { product: { id: o.product_id, name: o.name, sku: o.sku } }
+          ? {
+              product: {
+                id: o.product_id,
+                name: o.name,
+                sku: o.sku,
+                is_archived: o.is_archived,
+                created_at: o.created_at,
+              },
+            }
           : {}),
       })),
       url,

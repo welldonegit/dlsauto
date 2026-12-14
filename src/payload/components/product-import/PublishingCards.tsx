@@ -46,6 +46,35 @@ export function PublishingCards({
   const ready = useMemo(() => state.drafts.filter((d) => d.ready), [state.drafts])
   const chosen = ready.filter((d) => picked[d.id]).map((d) => d.id)
   const allPicked = ready.length > 0 && chosen.length === ready.length
+  const [retrying, setRetrying] = useState<Record<number, boolean>>({})
+  const [retryNote, setRetryNote] = useState<string | null>(null)
+
+  /** «Повторити» (26.4): takes the «розбіжність» off; the next link or reconcile checks again. */
+  const retry = async (id: number, sku: string) => {
+    if (retrying[id]) return
+    setRetrying((r) => ({ ...r, [id]: true }))
+    setRetryNote(null)
+    try {
+      const res = await fetch('/api/product-import/keycrm/retry', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
+      const json = (await res.json().catch(() => ({}))) as { retried?: boolean; error?: string }
+      if (!res.ok) throw new Error(json.error ?? 'Не вдалося.')
+      setRetryNote(
+        json.retried
+          ? `${sku}: причину знято — товар перевірять знову під час наступного зв’язку зі KeyCRM (до 10 хвилин).`
+          : `${sku}: причину вже знято.`,
+      )
+      await onChanged()
+    } catch (e) {
+      setRetryNote(e instanceof Error ? e.message : 'Не вдалося.')
+    } finally {
+      setRetrying((r) => ({ ...r, [id]: false }))
+    }
+  }
 
   const publish = async () => {
     if (!chosen.length) return
@@ -186,6 +215,7 @@ export function PublishingCards({
                   <th style={cell}>Назва</th>
                   <th style={cell}>Причина</th>
                   <th style={cell}>З</th>
+                  <th style={cell} />
                 </tr>
               </thead>
               <tbody>
@@ -202,6 +232,18 @@ export function PublishingCards({
                       {i.text ? <div style={mutedStyle}>{i.text}</div> : null}
                     </td>
                     <td style={cell}>{i.since ? when(i.since) : '—'}</td>
+                    <td style={cell}>
+                      {i.issue === 'mismatch' ? (
+                        <Button
+                          size="small"
+                          buttonStyle="secondary"
+                          disabled={retrying[i.id] === true}
+                          onClick={() => void retry(i.id, i.sku)}
+                        >
+                          {retrying[i.id] ? 'Зачекайте…' : 'Повторити'}
+                        </Button>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -210,6 +252,7 @@ export function PublishingCards({
         ) : (
           <p style={mutedStyle}>Список порожній.</p>
         )}
+        {retryNote ? <p style={mutedStyle}>{retryNote}</p> : null}
       </Card>
     </>
   )

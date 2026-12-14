@@ -300,6 +300,9 @@ export function ImportClient({
                   <th style={cell}>Оновлено</th>
                   <th style={cell}>Помилок</th>
                   <th style={cell}>Фото оброблено</th>
+                  <th style={cell}>Опубліковано</th>
+                  <th style={cell}>Чекає KeyCRM</th>
+                  <th style={cell}>Пов’язано</th>
                   <th style={cell}>Стан</th>
                   <th style={cell}>Дії</th>
                 </tr>
@@ -328,6 +331,9 @@ export function ImportClient({
                         </details>
                       ) : null}
                     </td>
+                    <td style={cell}>{h.published}</td>
+                    <td style={cell}>{h.awaiting}</td>
+                    <td style={cell}>{h.linked}</td>
                     <td style={cell}>{BATCH_LABEL[h.status] ?? h.status}</td>
                     <td style={cell}>
                       <BatchLinks

@@ -23,6 +23,9 @@ import { ImportBatches } from './payload/collections/ImportBatches'
 import { ImportPhotos } from './payload/collections/ImportPhotos'
 import { ImportRows } from './payload/collections/ImportRows'
 import { ImportUploads } from './payload/collections/ImportUploads'
+import { KeycrmChecks } from './payload/collections/KeycrmChecks'
+import { KeycrmFileExports } from './payload/collections/KeycrmFileExports'
+import { KeycrmTransfers } from './payload/collections/KeycrmTransfers'
 import { Leads } from './payload/collections/Leads'
 import { LeadPhotos } from './payload/collections/LeadPhotos'
 import { Media } from './payload/collections/Media'
@@ -121,6 +124,10 @@ export default buildConfig({
     ImportUploads,
     ImportRows,
     ImportPhotos,
+    // KeyCRM path Б and transfers (batch 26.4): service tables.
+    KeycrmChecks,
+    KeycrmFileExports,
+    KeycrmTransfers,
     ShippingCache,
     Users,
   ],

@@ -7,6 +7,7 @@ import { FEED_PLATFORM_LABEL, type LinkPlatform } from '@/lib/feeds/platforms'
 
 import { AutoTransferBox } from './AutoTransferBox'
 import { KeycrmCatalogBox } from './KeycrmCatalogBox'
+import { KeycrmPathB } from './KeycrmPathB'
 import { KeycrmStocksBox } from './KeycrmStocksBox'
 import { PromCodesBox } from './PromCodesBox'
 import { Card, HowItWorks, mutedStyle, Section, Steps, warnStyle } from './ui'
@@ -61,7 +62,9 @@ export function FeedsClient({ links, siteUrl, siteIsLocal, autoTransfer }: Props
             )}
             <KeycrmCatalogBox />
             <KeycrmStocksBox />
-            <AutoTransferBox {...autoTransfer} />
+            <KeycrmPathB isAdmin={autoTransfer.isAdmin} autoTransferOn={autoTransfer.on} />
+            {/* The switch is the admin's alone — a manager does not see it (26.4). */}
+            {autoTransfer.isAdmin ? <AutoTransferBox {...autoTransfer} /> : null}
           </Card>
 
           <Card title="Заміна кодів Prom">
