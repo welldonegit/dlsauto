@@ -60,6 +60,7 @@ export const VACANCIES = [
     title: 'Менеджер з продажу',
     direction: 'Продажі',
     experience: 'від 1 року',
+    salary: 'за домовленістю',
     sections: [] as { title: string; items: string }[],
   },
   {
@@ -67,6 +68,7 @@ export const VACANCIES = [
     title: 'Авторозбірник',
     direction: 'Розбірка',
     experience: 'бажано',
+    salary: 'за домовленістю',
     sections: [
       {
         title: 'Що потрібно робити',
@@ -100,6 +102,8 @@ export const VACANCIES = [
     title: 'Автослюсар',
     direction: 'СТО',
     experience: 'від 1 року',
+    // Client 14.12: a share of the work done, not a fixed rate.
+    salary: 'Відсоток від виконаних робіт',
     sections: [
       {
         title: 'Що потрібно робити',
@@ -121,7 +125,7 @@ export const VACANCIES = [
       {
         title: 'Що пропонуємо',
         items: lines([
-          'оплата за домовленістю, вчасно;',
+          'оплата — відсоток від виконаних робіт, вчасно;',
           'обладнаний бокс та інструмент;',
           'постійний потік робіт.',
         ]),
@@ -131,7 +135,6 @@ export const VACANCIES = [
 ].map((v) => ({
   ...v,
   format: lines(['На місці', 'Повний день']),
-  salary: 'за домовленістю',
   published: true,
 }))
 
