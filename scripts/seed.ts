@@ -10,6 +10,7 @@ import config from '../src/payload.config'
 
 import { CATEGORIES, PART_TYPES, MODELS, type SpecTemplateEntry } from './seed/catalog-reference'
 import { seedPartAliases } from './seed/part-aliases'
+import { SEED_REVIEWS } from './seed/reviews'
 import { VACANCIES, VACANCIES_PAGE_PHOTOS, VACANCIES_PAGE_TEXT } from './seed/vacancies'
 import { loadLegalPages } from '../src/lib/legal/pages'
 
@@ -506,7 +507,7 @@ async function run(): Promise<void> {
         { number: '+380 98 640 13 57' },
         { number: '+380 73 640 13 57' },
       ],
-      email: 'info@dlsauto.com.ua',
+      // email: the client has not given one (14.12) — empty until they do.
       messengers: {
         telegram: 'https://t.me/dlsauto',
         viber: 'viber://chat?number=%2B380986401357',
@@ -519,9 +520,10 @@ async function run(): Promise<void> {
         phone: 'Якщо треба обговорити голосом. Пн–Сб 9:00–17:00',
       },
       socials: {
-        telegram: 'https://t.me/dlsauto',
+        // Client 14.12. socials.telegram is also the «DLSAuto у Telegram» link.
+        telegram: 'https://t.me/dlsautozp',
         viber: '#',
-        tiktok: '#',
+        tiktok: 'https://www.tiktok.com/@dlsautorazborka',
         instagram: '#',
         facebook: '#',
       },
@@ -723,7 +725,8 @@ async function run(): Promise<void> {
       ],
     },
     // «DLSAuto у Telegram» (owner 10.12) — right after «Що ще ми робимо»; texts
-    // from the export (`telegram-block/`), link from settings.messengers.telegram.
+    // from the export (`telegram-block/`), link from settings.socials.telegram
+    // (empty → settings.messengers.telegram; client 14.12).
     {
       blockType: 'telegram',
       heading: 'DLSAuto у\u00a0Telegram',
@@ -877,26 +880,6 @@ async function run(): Promise<void> {
     },
   ]
 
-  const teamWorkshop = await media(
-    'assets/about-ceh.jpg',
-    'Цех у Запоріжжі, Південне шосе',
-    'about-team-ceh.jpg',
-  )
-  const teamP1 = await media(
-    'assets/team-mechanic1.jpg',
-    'Майстер біля двигуна на стенді',
-    'team-p1.jpg',
-  )
-  const teamP2 = await media(
-    'assets/team-mechanic2.jpg',
-    'Майстер зі схрещеними руками в цеху',
-    'team-p2.jpg',
-  )
-  const teamP3 = await media(
-    'assets/team-mechanic3.jpg',
-    'Майстер з ключем біля пікапа',
-    'team-p3.jpg',
-  )
   const gatePhoto = await media(
     'assets/contacts-gate.jpg',
     'Сіра брама з логотипом DLSAuto, вид з дороги',
@@ -979,20 +962,7 @@ async function run(): Promise<void> {
         },
       ],
     },
-    {
-      blockType: 'team',
-      heading: 'Хто розбирає ваше авто',
-      lead: teamWorkshop,
-      leadCaption: 'Запоріжжя, Південне шосе',
-      members: [
-        { photo: teamP1, name: 'Дмитро', role: 'Перевірка двигунів і КПП' },
-        { photo: teamP2, name: 'Олена', role: 'Менеджер, підбір і сумісність' },
-        { photo: teamP3, name: 'Андрій', role: 'Розбирання' },
-        { photo: teamP1, name: 'Сергій', role: 'Фото і опис деталей' },
-        { photo: teamP3, name: 'Ігор', role: 'Пакування і відправка' },
-        { photo: teamP2, name: 'Максим', role: 'Приймання авто' },
-      ],
-    },
+    // «Команда і цех» (`team`) — hidden at the client's request (14.12).
     { blockType: 'reviewsBlock', heading: 'Відгуки покупців', limit: 8 },
     {
       blockType: 'ctaText',
@@ -1110,83 +1080,16 @@ async function run(): Promise<void> {
   }
 
   // ------------------------------------------------------------- demo (reviews)
-  // Sample testimonials tied to a demo product — dev/test only (--demo).
+  // Sample testimonials — dev/test only (--demo). Written unpublished (client
+  // 14.12: only real reviews from the form go on the site; `apply:client-1412`
+  // unpublishes them on stage); publish one in the admin to see the block.
   if (includeDemo) {
     // ---------------------------------------------------------------- reviews
-    // [author, rating, text, photo, date, productSku?]. A productSku ties the
-    // review to one product so the product-page «Відгуки покупців» block has data
-    // (DLS-3C-125 — the Toyota Hilux disks); the rest are site-wide (home block).
-    const REVIEWS: [string, number, string, number | null, string, string?][] = [
-      [
-        'Олександр',
-        5,
-        'Замовляв фару на Ranger, переживав через стан — на фото маркером були позначені дві подряпини, у реалі так і є, нічого зайвого. Поставив, працює. Відправили в той же день.',
-        reviewHub,
-        '2026-09-28',
-      ],
-      [
-        'Віталій, СТО «АвтоМайстер»',
-        5,
-        'СТО з Дніпра, беремо запчастини для клієнтів регулярно. Привозять самі, якщо деталь не підходить — міняють без питань. Це головне.',
-        null,
-        '2026-09-21',
-      ],
-      [
-        'Андрій',
-        4,
-        'Двигун на Навару приїхав з відео запуску і пробігом донора. Один мінус — довго погоджували передплату, але це моя обережність, не їхня.',
-        reviewEngine,
-        '2026-09-14',
-      ],
-      [
-        'Дмитро',
-        5,
-        'Шукав дзеркало на Grand Cherokee по всій Україні, тут було в наявності. Менеджер за 5 хвилин перевірив, чи підійде на мій рік.',
-        null,
-        '2026-09-09',
-      ],
-      [
-        'Сергій',
-        5,
-        'Забирав самовивозом, показали деталь до оплати, дали оглянути. Нормальні люди, не перший раз вже.',
-        null,
-        '2026-09-02',
-      ],
-      [
-        'Ігор',
-        5,
-        'Бампер прийшов у плівці, без нових пошкоджень. Ціна в півтора рази нижча за нову копію, стан кращий.',
-        reviewBumper,
-        '2026-08-27',
-      ],
-      // Product-linked (DLS-3C-125 — Toyota Hilux disks) so the product page block shows.
-      [
-        'Руслан',
-        5,
-        'Диски прийшли в описаному стані, без прихованих тріщин. Віддав на шиномонтаж — баланс тримають, биття немає. За ці гроші дуже добре.',
-        null,
-        '2026-10-02',
-        'DLS-3C-125',
-      ],
-      [
-        'Тарас',
-        4,
-        'Комплект дисків під мій розмір, резина ще жива. Одне колесо трохи брудніше за інші, але це дрібниця — відмив. Самовивозом забрав у Запоріжжі.',
-        null,
-        '2026-09-30',
-        'DLS-3C-125',
-      ],
-      [
-        'Богдан',
-        5,
-        'Питав про сумісність по телефону — підказали PCD і виліт, усе зійшлось. Прикрутив без перехідників. Дякую за консультацію.',
-        null,
-        '2026-09-25',
-        'DLS-3C-125',
-      ],
-    ]
+    const reviewPhoto = { hub: reviewHub, engine: reviewEngine, bumper: reviewBumper }
     // Resolve product skus referenced by reviews to ids once.
-    const reviewSkus = [...new Set(REVIEWS.map((r) => r[5]).filter(Boolean))] as string[]
+    const reviewSkus = [
+      ...new Set(SEED_REVIEWS.map((r) => r.productSku).filter(Boolean)),
+    ] as string[]
     const reviewProductId = new Map<string, number>()
     for (const sku of reviewSkus) {
       const found = await payload.find({
@@ -1198,7 +1101,8 @@ async function run(): Promise<void> {
       if (found.docs[0]) reviewProductId.set(sku, found.docs[0].id)
     }
     await payload.delete({ collection: 'reviews', where: { id: { exists: true } } })
-    for (const [author, rating, text, photo, date, productSku] of REVIEWS) {
+    for (const { author, rating, text, photo: photoKey, date, productSku } of SEED_REVIEWS) {
+      const photo = photoKey ? reviewPhoto[photoKey] : null
       await upsert(
         'reviews',
         { author: { equals: author } },
@@ -1206,7 +1110,7 @@ async function run(): Promise<void> {
           author,
           rating,
           text,
-          published: true,
+          published: false,
           createdAt: `${date}T10:00:00.000Z`,
           ...(photo ? { photo } : {}),
           ...(productSku && reviewProductId.has(productSku)
@@ -1215,7 +1119,7 @@ async function run(): Promise<void> {
         },
       )
     }
-    log(`reviews: ${REVIEWS.length}`)
+    log(`reviews: ${SEED_REVIEWS.length} (unpublished)`)
   } // end demo (reviews)
 
   // ---------------------------------------------------------------- search synonyms
