@@ -33,3 +33,5 @@ docker rmi dls26d-web:1 dls26d-worker:1 dls26d-web:2 dls26d-worker:2
 docker exec dlsauto-postgres psql -U dlsauto -d postgres -c 'DROP DATABASE IF EXISTS dlsauto_t26d' -c 'DROP DATABASE IF EXISTS dlsauto_t26c' -c 'DROP DATABASE IF EXISTS dlsauto_t26b' -c 'DROP DATABASE IF EXISTS dlsauto_t26a'
 rm -rf ~/e2e26d ~/e2e26c ~/e2e26b .regression/after26d .regression/stand26d.sh .regression/stand26d-users.ts .regression/stand26d-fixtures.ts .regression/e2e26c.ts /tmp/claude-1000/s/301607143703/scratchpad
 ```
+
+**Исправление 14.12 (меню).** Владелец не нашёл «Імпорт товарів» в меню на stage (a2a5a8f). Пункт есть с 26.1: `afterNavLinks` в `src/payload.config.ts`, сразу под «Аналітика», внизу меню, admin + manager. По решению владельца код меню не меняли. Проверка роли вынесена в `src/lib/product-import/access.ts`; тест `access.test.ts` проверяет роли (совпадают с доступом к странице) и наличие пункта в конфиге и importMap. Ссылок из списков у «Фіди»/«Аналітика» нет, поэтому не добавлялась. В IMPORT_GUIDE уточнено место: «внизу, під „Аналітика“».
