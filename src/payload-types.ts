@@ -2864,7 +2864,7 @@ export interface Seo {
    */
   productTitle?: string | null;
   /**
-   * Опис (~155 знаків). Токени: {partType} {position} {brand} {model} {years} {condition} {oem} {price} {city} {name}
+   * Опис (~155 знаків). Токени: {partType} {position} {brand} {model} {years} {car} {condition} {oem} {price} {city} {name} {sku}. « | » — запасний варіант речення: береться перший, де всі токени заповнені ({car} порожній — товар без моделі). Артикул тримати в першому реченні: хвіст обрізається
    */
   productDescription?: string | null;
   /**
@@ -2872,7 +2872,7 @@ export interface Seo {
    */
   productSoldTitle?: string | null;
   /**
-   * Опис (~155 знаків). Токени: {name} {brand} {model}
+   * Опис (~155 знаків). Токени: {name} {sku} {brand} {model} (прибрати {sku} = ризик дублів description)
    */
   productSoldDescription?: string | null;
   /**
