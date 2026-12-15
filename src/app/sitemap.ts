@@ -11,6 +11,7 @@ import {
   getSitemapVacancies,
 } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
+import { getRuOpen } from '@/lib/seo/page-metadata'
 import { SITEMAP_SHARDS } from '@/lib/seo/sitemap'
 
 /**
@@ -18,7 +19,8 @@ import { SITEMAP_SHARDS } from '@/lib/seo/sitemap'
  * pages, categories, brands, models, vacancies and every indexable product —
  * in-stock AND sold (sold pages live on, Р39) — but never hidden or in-review
  * ones. Each
- * entry carries hreflang alternates for uk / ru / x-default (uk is canonical).
+ * entry carries hreflang alternates for uk / ru / x-default (uk is canonical) —
+ * only while the ru version is open to indexing (SEO C1, `ruIndexed`).
  *
  * Built from the data layer, so it is cached and refreshed by the same tags as
  * the pages themselves (an admin edit or the KeyCRM stock webhook updates it).
@@ -38,15 +40,23 @@ export async function generateSitemaps(): Promise<{ id: number }[]> {
   return Array.from({ length: SITEMAP_SHARDS }, (_, id) => ({ id }))
 }
 
-/** One sitemap entry: uk URL as canonical, with uk/ru/x-default alternates. */
-function entry(path: string, lastModified?: string | Date): MetadataRoute.Sitemap[number] {
+/**
+ * One sitemap entry: uk URL as canonical, with uk/ru/x-default alternates while
+ * the ru version is open to indexing (`ruIndexed`, SEO C1); closed → the uk URL
+ * alone, no /ru address anywhere in the sitemap.
+ */
+function entry(
+  path: string,
+  lastModified: string | Date | null | undefined,
+  ruOpen: boolean,
+): MetadataRoute.Sitemap[number] {
   const base = getSiteUrl()
   const uk = `${base}${path}`
   const ru = `${base}/ru${path === '/' ? '' : path}`
   return {
     url: uk,
     ...(lastModified ? { lastModified } : {}),
-    alternates: { languages: { uk, ru, 'x-default': uk } },
+    ...(ruOpen ? { alternates: { languages: { uk, ru, 'x-default': uk } } } : {}),
   }
 }
 
@@ -59,11 +69,10 @@ export default async function sitemap({
 }): Promise<MetadataRoute.Sitemap> {
   await connection() // defer the DB reads to request time (no DB at build)
   const shardId = Number(await id)
-  const products = await getSitemapProducts()
+  const [products, ruOpen] = await Promise.all([getSitemapProducts(), getRuOpen()])
+  const e = (path: string, lastModified?: string | Date | null) => entry(path, lastModified, ruOpen)
   const shard = products.filter((_, i) => i % SITEMAP_SHARDS === shardId)
-  const out: MetadataRoute.Sitemap = shard.map((p) =>
-    entry(`/product/${p.slug}-${p.sku}`, p.updatedAt),
-  )
+  const out: MetadataRoute.Sitemap = shard.map((p) => e(`/product/${p.slug}-${p.sku}`, p.updatedAt))
 
   // The non-product URLs (home, pages, categories, brands, models) all live in
   // the first shard — small and stable, no need to spread them.
@@ -77,19 +86,19 @@ export default async function sitemap({
       getSitemapVacancies(),
     ])
     out.unshift(
-      entry('/'),
-      entry('/catalog'),
-      ...pages.map((p) => entry(`/${p.slug}`, p.updatedAt)),
-      ...cats.filter((c) => c.slug).map((c) => entry(`/catalog/${c.slug}`, c.updatedAt)),
-      ...brands.filter((b) => b.slug).map((b) => entry(`/brand/${b.slug}`, b.updatedAt)),
-      ...models.map((m) => entry(`/brand/${m.brandSlug}/${m.slug}`, m.updatedAt)),
+      e('/'),
+      e('/catalog'),
+      ...pages.map((p) => e(`/${p.slug}`, p.updatedAt)),
+      ...cats.filter((c) => c.slug).map((c) => e(`/catalog/${c.slug}`, c.updatedAt)),
+      ...brands.filter((b) => b.slug).map((b) => e(`/brand/${b.slug}`, b.updatedAt)),
+      ...models.map((m) => e(`/brand/${m.brandSlug}/${m.slug}`, m.updatedAt)),
       // «тип + модель» pages that reached the index threshold (Stage 8c).
       ...combos.map((c) =>
-        entry(`/brand/${c.brandSlug}/${c.modelSlug}/${c.partTypeSlug}`, c.updatedAt),
+        e(`/brand/${c.brandSlug}/${c.modelSlug}/${c.partTypeSlug}`, c.updatedAt),
       ),
       // «Вакансії» and each published vacancy (STAGE_VACANCIES).
-      entry('/vacancies'),
-      ...vacancies.map((v) => entry(`/vacancies/${v.slug}`, v.updatedAt)),
+      e('/vacancies'),
+      ...vacancies.map((v) => e(`/vacancies/${v.slug}`, v.updatedAt)),
     )
   }
 

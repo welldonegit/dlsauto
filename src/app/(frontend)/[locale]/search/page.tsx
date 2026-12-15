@@ -9,6 +9,7 @@ import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getExactNumberMatches, getSearchRef } from '@/lib/data'
 import { breadcrumbJsonLd, localeAlternates, metadataBase } from '@/lib/meta'
+import { getRuOpen } from '@/lib/seo/page-metadata'
 import { parseQuery } from '@/lib/search/parse'
 
 /**
@@ -25,11 +26,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
+  const ruOpen = await getRuOpen()
   return {
     metadataBase: metadataBase(),
     title: getDictionary(locale).search.metaTitle,
     robots: { index: false, follow: true },
-    alternates: localeAlternates(locale, '/search'),
+    alternates: localeAlternates(locale, '/search', ruOpen),
   }
 }
 

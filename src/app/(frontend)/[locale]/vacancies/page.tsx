@@ -15,7 +15,8 @@ import { VacancyCard } from '@/components/vacancies/VacancyCard'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getSeo, getVacancies, getVacanciesPage } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { breadcrumbJsonLd } from '@/lib/meta'
+import { pageMetadata } from '@/lib/seo/page-metadata'
 import { clamp, pageMeta } from '@/lib/seo/templates'
 
 /**
@@ -48,7 +49,7 @@ export async function generateMetadata({
   // Title — the export's «Вакансії — DLSAuto»; description — the intro text,
   // else the static-page template (8b).
   const intro = page.intro?.replace(/\s+/g, ' ').trim()
-  return coreMetadata({
+  return pageMetadata({
     locale,
     path: '/vacancies',
     title: dict.metaTitle,

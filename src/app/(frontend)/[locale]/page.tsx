@@ -7,7 +7,8 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getPage, getPickupPoints, getSeo, getSettings } from '@/lib/data'
-import { coreMetadata, faqPageJsonLd } from '@/lib/meta'
+import { faqPageJsonLd } from '@/lib/meta'
+import { pageMetadata } from '@/lib/seo/page-metadata'
 import { storeJsonLd } from '@/lib/seo/jsonld'
 import { homeMeta } from '@/lib/seo/templates'
 
@@ -28,7 +29,7 @@ export async function generateMetadata({
   const [page, seo] = await Promise.all([getPage('home', locale), getSeo(locale)])
   if (!page) return {}
   const m = homeMeta(seo, page)
-  return coreMetadata({ locale, path: '/', title: m.title, description: m.description })
+  return pageMetadata({ locale, path: '/', title: m.title, description: m.description })
 }
 
 type FaqItem = { question?: string | null; answer?: string | null }

@@ -14,7 +14,8 @@ import { VacancyForm } from '@/components/vacancies/VacancyForm'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getVacancy } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { breadcrumbJsonLd } from '@/lib/meta'
+import { pageMetadata } from '@/lib/seo/page-metadata'
 import { clamp } from '@/lib/seo/templates'
 
 /**
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   ].filter(Boolean)
   const first = v.sections?.[0]
   const lead = first ? `${first.title}: ${itemLines(first.items).join(' ')}` : ''
-  return coreMetadata({
+  return pageMetadata({
     locale,
     path: `/vacancies/${v.slug}`,
     title: clamp(t.vacancyMetaTitle.replace('{title}', v.title), 60),

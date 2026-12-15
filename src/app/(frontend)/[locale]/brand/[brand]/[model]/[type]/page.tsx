@@ -14,6 +14,7 @@ import {
   type PartTypeLite,
 } from '@/lib/data'
 import { breadcrumbJsonLd, coreMetadata, pageParam } from '@/lib/meta'
+import { getRuOpen } from '@/lib/seo/page-metadata'
 import { modelLabel, partsLabel } from '@/lib/rules'
 import type { Brand, Model } from '@/payload-types'
 import { comboState } from '@/lib/seo/combo'
@@ -58,10 +59,11 @@ export async function generateMetadata({
   const { locale, brand, model, type } = await params
   if (!isLocale(locale)) return {}
   const loc = locale as Locale
-  const [r, seo, sp] = await Promise.all([
+  const [r, seo, sp, ruOpen] = await Promise.all([
     resolve(brand, model, type, loc),
     getSeo(loc),
     searchParams,
+    getRuOpen(),
   ])
   if (!r) return {}
   const count = await getPartTypeModelCount(r.partType.slug, r.model.slug as string)
@@ -75,9 +77,10 @@ export async function generateMetadata({
       title: m.title,
       description: m.description,
       page: pageParam(sp.page),
+      ruOpen,
     }),
-    // ≥3 → indexable; 1–2 → opens but noindex (Stage 8c).
-    robots: { index: state === 'index', follow: true },
+    // ≥3 → indexable; 1–2 → opens but noindex (Stage 8c); /ru while closed — noindex (SEO C1).
+    robots: { index: state === 'index' && (loc === 'uk' || ruOpen), follow: true },
   }
 }
 

@@ -6,7 +6,8 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getBrands, getModelsByBrand, getSeo } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata, pageParam } from '@/lib/meta'
+import { breadcrumbJsonLd, pageParam } from '@/lib/meta'
+import { pageMetadata } from '@/lib/seo/page-metadata'
 import { modelLabel, partsLabel } from '@/lib/rules'
 import { modelMeta } from '@/lib/seo/templates'
 
@@ -47,7 +48,7 @@ export async function generateMetadata({
     r.model,
     r.model.partsCount > 0 ? partsLabel(r.model.partsCount) : '',
   )
-  return coreMetadata({
+  return pageMetadata({
     locale,
     path: `/brand/${r.brand.slug}/${r.model.slug}`,
     title: m.title,

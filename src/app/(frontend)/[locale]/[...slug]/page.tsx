@@ -9,7 +9,8 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getPage, getPickupPoints, getSeo, getSettings, RESERVED_PAGE_SLUGS } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { breadcrumbJsonLd } from '@/lib/meta'
+import { pageMetadata } from '@/lib/seo/page-metadata'
 import { pageMeta } from '@/lib/seo/templates'
 import type { Page } from '@/payload-types'
 
@@ -62,7 +63,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!resolved) return {}
   const seo = await getSeo(resolved.locale)
   const m = pageMeta(seo, resolved.page)
-  return coreMetadata({
+  return pageMetadata({
     locale: resolved.locale,
     path: `/${resolved.slug}`,
     title: m.title,

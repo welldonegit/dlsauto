@@ -20,7 +20,8 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale } from '@/i18n/config'
 import { getPickupPoints, getSettings } from '@/lib/data'
 import { mapEmbedUrl } from '@/lib/maps-embed'
-import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { breadcrumbJsonLd } from '@/lib/meta'
+import { pageMetadata } from '@/lib/seo/page-metadata'
 import { formatScheduleLabel, pickupOpenStatus } from '@/lib/schedule'
 import { storeJsonLd } from '@/lib/seo/jsonld'
 import { socialHref } from '@/lib/social'
@@ -35,7 +36,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
-  return coreMetadata({
+  return pageMetadata({
     locale,
     path: '/contacts',
     title: 'Контакти — DLSAuto',

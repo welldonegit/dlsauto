@@ -5,7 +5,14 @@ import { CatalogView, type CatalogSearch } from '@/components/catalog/CatalogVie
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
-import { breadcrumbJsonLd, localeAlternates, metadataBase, pageParam } from '@/lib/meta'
+import {
+  breadcrumbJsonLd,
+  localeAlternates,
+  localeRobots,
+  metadataBase,
+  pageParam,
+} from '@/lib/meta'
+import { getRuOpen } from '@/lib/seo/page-metadata'
 
 /**
  * Catalog root `/catalog` — the full in-stock listing (DLSCatalog). Filters are
@@ -22,6 +29,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params
   if (!isLocale(locale)) return {}
+  const ruOpen = await getRuOpen()
   const page = pageParam((await searchParams).page)
   // Filters/sort collapse to the clean /catalog canonical; only the page number
   // gives a deeper page its own self-referencing canonical (Stage 8a §4).
@@ -34,7 +42,8 @@ export async function generateMetadata({
     title,
     description:
       'Каталог вживаних автозапчастин з власної розбірки DLSAuto — фільтри за авто, категорією та ціною. Перевірені деталі з фото, відправка в день замовлення.',
-    alternates: localeAlternates(locale, canonPath),
+    alternates: localeAlternates(locale, canonPath, ruOpen),
+    ...(localeRobots(locale, ruOpen) ? { robots: localeRobots(locale, ruOpen) } : {}),
   }
 }
 

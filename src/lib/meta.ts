@@ -23,14 +23,35 @@ function languageAlternates(path: string): Record<string, string> {
   return { uk: path, ru: ruPath(path), 'x-default': path }
 }
 
-/** Absolute canonical + hreflang for the given locale and locale-less path. */
+/**
+ * Is the ru version open to indexing? (SEO C1, owner decision 15.12 №5.) Tied to
+ * the existing `settings.showLanguageSwitcher`: while the switcher is off, ru
+ * keeps its uk SEO texts and stays out of the index — no /ru in the sitemap, no
+ * hreflang (Google ignores a pair without return links, and a lone uk hreflang
+ * says nothing), `noindex` on /ru pages. robots.txt must NOT close /ru: Google
+ * would then never see the noindex. Switcher on → everything as before.
+ */
+export function ruIndexed(settings: { showLanguageSwitcher?: boolean | null } | null | undefined) {
+  return !!settings?.showLanguageSwitcher
+}
+
+/** robots for a page of `locale`: noindex on ru while ru is closed; else nothing. */
+export function localeRobots(locale: Locale, ruOpen: boolean): Metadata['robots'] | undefined {
+  return locale === 'ru' && !ruOpen ? { index: false, follow: true } : undefined
+}
+
+/**
+ * Absolute canonical + hreflang for the given locale and locale-less path.
+ * `ruOpen` false → canonical only (self), no hreflang set.
+ */
 export function localeAlternates(
   locale: Locale,
   path: string,
+  ruOpen: boolean,
 ): NonNullable<Metadata['alternates']> {
   return {
     canonical: locale === 'uk' ? path : ruPath(path),
-    languages: languageAlternates(path),
+    ...(ruOpen ? { languages: languageAlternates(path) } : {}),
   }
 }
 
@@ -70,6 +91,7 @@ export function coreMetadata({
   description,
   image,
   page,
+  ruOpen,
 }: {
   locale: Locale
   path: string
@@ -77,17 +99,21 @@ export function coreMetadata({
   description: string
   image?: string | null
   page?: number
+  /** `ruIndexed(settings)` — see there. */
+  ruOpen: boolean
 }): Metadata {
   const paged = page != null && page > 1
   const canonPath = paged ? `${path}?page=${page}` : path
   const effTitle = paged ? `${title} — сторінка ${page}` : title
   const url = locale === 'uk' ? canonPath : ruPath(canonPath)
   const images = image ? [{ url: image }] : undefined
+  const robots = localeRobots(locale, ruOpen)
   return {
     metadataBase: metadataBase(),
     title: effTitle,
     description,
-    alternates: localeAlternates(locale, canonPath),
+    alternates: localeAlternates(locale, canonPath, ruOpen),
+    ...(robots ? { robots } : {}),
     openGraph: {
       type: 'website',
       siteName: 'DLSAuto',

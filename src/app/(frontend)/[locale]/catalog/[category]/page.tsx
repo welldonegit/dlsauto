@@ -6,7 +6,8 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getCategoryTree, getSeo } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata, pageParam } from '@/lib/meta'
+import { breadcrumbJsonLd, pageParam } from '@/lib/meta'
+import { pageMetadata } from '@/lib/seo/page-metadata'
 import { partsLabel } from '@/lib/rules'
 import { categoryMeta } from '@/lib/seo/templates'
 
@@ -36,7 +37,7 @@ export async function generateMetadata({
   ])
   if (!cat) return {}
   const m = categoryMeta(seo, cat, cat.partsCount > 0 ? partsLabel(cat.partsCount) : '')
-  return coreMetadata({
+  return pageMetadata({
     locale,
     path: `/catalog/${cat.slug}`,
     title: m.title,

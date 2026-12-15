@@ -64,14 +64,16 @@ export const Settings: GlobalConfig = {
             {
               // Owner 06.12 (batch 3): the uk/ru switch is hidden until the ru
               // version is ready. Off → no switch in the header strip or the
-              // mobile menu; /ru pages, hreflang and the sitemap are unaffected.
+              // mobile menu. SEO C1 (owner 15.12 №5): it also opens the ru version
+              // to indexing — off → /ru pages still work for visitors but carry
+              // noindex, no hreflang, no /ru in the sitemap (`ruIndexed`, lib/meta).
               name: 'showLanguageSwitcher',
               type: 'checkbox',
               defaultValue: false,
               label: 'Показувати перемикач мови',
               admin: {
                 description:
-                  'Перемикач UA/RU у шапці та мобільному меню. Вимкнено — перемикача немає; сторінки /ru, hreflang і sitemap працюють як раніше.',
+                  'Перемикач UA/RU у шапці та мобільному меню. Вимкнено — перемикача немає, а російська версія закрита від індексації: сторінки /ru відкриваються, але з noindex, без hreflang і без /ru у карті сайту. Увімкнено — /ru індексується.',
               },
             },
             {

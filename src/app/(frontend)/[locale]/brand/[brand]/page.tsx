@@ -6,7 +6,8 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getBrands, getModelsByBrand, getSeo } from '@/lib/data'
-import { breadcrumbJsonLd, coreMetadata, pageParam } from '@/lib/meta'
+import { breadcrumbJsonLd, pageParam } from '@/lib/meta'
+import { pageMetadata } from '@/lib/seo/page-metadata'
 import { partsLabel } from '@/lib/rules'
 import { brandMeta } from '@/lib/seo/templates'
 
@@ -39,7 +40,7 @@ export async function generateMetadata({
   ])
   const count = models.reduce((s, m) => s + m.partsCount, 0)
   const m = brandMeta(seo, b, count > 0 ? partsLabel(count) : '')
-  return coreMetadata({
+  return pageMetadata({
     locale,
     path: `/brand/${b.slug}`,
     title: m.title,

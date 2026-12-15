@@ -19,7 +19,8 @@ import {
 } from '@/lib/data'
 import { productAutoDescription, richTextToText } from '@/lib/auto-description'
 import { hasRichText, showManualDescription } from '@/lib/description'
-import { breadcrumbJsonLd, coreMetadata } from '@/lib/meta'
+import { breadcrumbJsonLd } from '@/lib/meta'
+import { pageMetadata } from '@/lib/seo/page-metadata'
 import { relatedTypesOf, toReco } from '@/lib/reco'
 import { availability } from '@/lib/rules'
 import { comboState } from '@/lib/seo/combo'
@@ -88,7 +89,7 @@ export async function generateMetadata({
     .find((u): u is string => !!u)
   // No real photo → the placeholder is NOT emitted as the product image; the OG
   // card falls back to the site logo instead (client 02.12, task point 4).
-  return coreMetadata({
+  return pageMetadata({
     locale,
     path: canonical,
     title: m.title,
