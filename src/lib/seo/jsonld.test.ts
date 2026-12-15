@@ -41,6 +41,13 @@ describe('productJsonLd', () => {
     expect(offer.itemCondition).toBe('https://schema.org/UsedCondition')
     expect(offer.availability).toBe('https://schema.org/InStock')
     expect(String(offer.url)).toContain('/product/x-DLS-1')
+    // SEO C1: the shop is the seller — the same node as the Organization.
+    expect(offer.seller).toEqual({
+      '@type': 'Organization',
+      '@id': `${getSiteUrl()}/#organization`,
+      name: 'DLSAuto',
+      url: getSiteUrl(),
+    })
   })
 
   it('maps availability sold → SoldOut and new → NewCondition', () => {

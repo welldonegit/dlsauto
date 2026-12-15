@@ -68,6 +68,16 @@ export function productJsonLd(args: {
       itemCondition: itemCondition(product.conditionLabel),
       availability: availabilityUrl(availability),
       url: `${origin}${canonicalPath}`,
+      // The shop sells its own parts (merchant listing: the merchant "has to be
+      // the seller of the product"). Same @id as the Organization node of the
+      // home page / «Контакти», with name + url inline so the product page
+      // stands alone (SEO C1).
+      seller: {
+        '@type': 'Organization',
+        '@id': `${origin}/#organization`,
+        name: SITE,
+        url: origin,
+      },
     },
   }
   // Reviews only where they genuinely exist (prompt §3).
