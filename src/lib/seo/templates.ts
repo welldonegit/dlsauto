@@ -72,25 +72,68 @@ export const SEO_DEFAULTS: Record<SeoTemplateKey, string> = {
   // their titles collapse to duplicates (owner decision 01.12). productMeta
   // shortens {name} so the full {sku} always survives the 60-char clamp.
   productTitle: '{name} · {sku} — DLSAuto',
+  //
+  // Description (SEO C1, owner 15.12): the first sentence names the part and
+  // always carries {sku} — physically identical units (same name, OEM, price)
+  // otherwise share one description. ` | ` gives fallbacks for that sentence
+  // (first variant whose tokens all resolve wins): no position → without it;
+  // no model ({car} empty) → the product's own {name}. The tail (city, dispatch)
+  // is what the 155-char clamp cuts, never the name or the {sku}.
   productDescription:
-    '{partType} {position} на {brand} {model} {years}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.',
+    '{partType} {position} на {car}, артикул {sku}. | {partType} на {car}, артикул {sku}. | {name}, артикул {sku}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.',
   // Sold product — its own template (part sold, alternatives exist)
   productSoldTitle: '{name} — продано · {sku} — DLSAuto',
   productSoldDescription:
-    '{name} — продано. Подивіться схожі вживані запчастини {brand} {model} у наявності на DLSAuto.',
+    '{name} — продано, артикул {sku}. Подивіться схожі вживані запчастини {brand} {model} у наявності на DLSAuto.',
   // Static CMS page fallback — {title}
   pageTitle: '{title} — DLSAuto',
   pageDescription: 'Вживані автозапчастини з власної розбірки DLSAuto — Запоріжжя.',
 }
 
+/** Previous product description templates (before SEO C1) — what
+ * `apply:seo-c1` replaces in the global when nobody has edited them by hand. */
+export const SEO_DEFAULTS_BEFORE_C1: Partial<Record<SeoTemplateKey, string>> = {
+  productDescription:
+    '{partType} {position} на {brand} {model} {years}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.',
+  productSoldDescription:
+    '{name} — продано. Подивіться схожі вживані запчастини {brand} {model} у наявності на DLSAuto.',
+}
+
+const TOKEN_RE = /\{(\w+)\}/g
+const filled = (v: string | null | undefined): boolean => (v ?? '').trim() !== ''
+
+/**
+ * Resolve ` | ` fallbacks — the same rule as the auto-description lines
+ * (src/lib/auto-description.ts): within one sentence, the first variant whose
+ * every token resolves wins; if none does, the last variant is used (and its
+ * empty tokens are dropped as usual). Sentences end at `.`/`!`/`?` followed by a
+ * space that does not start another variant. A template without ` | ` is
+ * returned unchanged.
+ */
+function pickVariants(template: string, vars: Record<string, string | null | undefined>): string {
+  if (!template.includes(' | ')) return template
+  return template
+    .split(/(?<=[.!?])\s+(?!\|)/)
+    .map((sentence) => {
+      const variants = sentence.split(/\s+\|\s+/)
+      if (variants.length === 1) return sentence
+      const ok = variants.find((v) => [...v.matchAll(TOKEN_RE)].every((m) => filled(vars[m[1]])))
+      return ok ?? variants[variants.length - 1]
+    })
+    .join(' ')
+}
+
 /** Replace `{token}`s, drop empties, tidy the separators/punctuation they leave. */
 export function render(template: string, vars: Record<string, string | null | undefined>): string {
-  const out = template.replace(/\{(\w+)\}/g, (_, k: string) => (vars[k] ?? '').trim())
+  const out = pickVariants(template, vars).replace(TOKEN_RE, (_, k: string) =>
+    (vars[k] ?? '').trim(),
+  )
   return out
     .replace(/«\s*»/g, '') // empty «quotes» left by a missing token
     .replace(/\(\s*\)/g, '') // empty (parens)
     .replace(/\s+на(?=\s*[.,;]|\s*$)/giu, '') // "{part} на {brand}" with no brand → drop dangling preposition
     .replace(/\s+([,.;:!?»])/g, '$1') // space before punctuation
+    .replace(/,(?:\s*,)+/g, ',') // ", ," left by an empty token between commas
     .replace(/([«(])\s+/g, '$1') // space after opening quote/paren
     .replace(/(?:[.!?]\s*){2,}/g, '. ') // ". ." → ". " (dropped sentence)
     .replace(/(?:\s*[–—·|]\s*){2,}/g, ' — ') // doubled dash separators
@@ -287,6 +330,11 @@ export function productMeta(
     brand: brand?.name ?? '',
     model: model ? modelDisplayName(model) : '',
     years: model ? modelYears(model) : '',
+    // Brand + model + years in one token — empty without a model, which is what
+    // the description's ` | ` fallback keys on (SEO C1).
+    car: model
+      ? [brand?.name, modelDisplayName(model), modelYears(model)].filter(Boolean).join(' ')
+      : '',
     oem: oemPhrase(product),
     price: pricePhrase(product.price),
     city: cityPhrase(product, opts.pickupPoints),

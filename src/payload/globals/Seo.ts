@@ -107,7 +107,7 @@ export const Seo: GlobalConfig = {
         desc(
           'productDescription',
           'Товар — description',
-          '{partType} {position} {brand} {model} {years} {condition} {oem} {price} {city} {name}',
+          '{partType} {position} {brand} {model} {years} {car} {condition} {oem} {price} {city} {name} {sku}. « | » — запасний варіант речення: береться перший, де всі токени заповнені ({car} порожній — товар без моделі). Артикул тримати в першому реченні: хвіст обрізається',
         ),
       ],
     },
@@ -117,7 +117,11 @@ export const Seo: GlobalConfig = {
       admin: { initCollapsed: true },
       fields: [
         title('productSoldTitle', 'Продано — title', '{name} {sku} {partType} {brand} {model}'),
-        desc('productSoldDescription', 'Продано — description', '{name} {brand} {model}'),
+        desc(
+          'productSoldDescription',
+          'Продано — description',
+          '{name} {sku} {brand} {model} (прибрати {sku} = ризик дублів description)',
+        ),
       ],
     },
     {

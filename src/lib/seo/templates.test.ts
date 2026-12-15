@@ -40,6 +40,18 @@ describe('render', () => {
     )
   })
 
+  it('picks the first ` | ` variant whose tokens all resolve, else the last', () => {
+    const t = '{a} {b}. | {a}. | {c}. Хвіст.'
+    expect(render(t, { a: 'A', b: 'B', c: 'C' })).toBe('A B. Хвіст.')
+    expect(render(t, { a: 'A', b: '', c: 'C' })).toBe('A. Хвіст.')
+    expect(render(t, { a: '', b: '', c: 'C' })).toBe('C. Хвіст.')
+    expect(render(t, { a: '', b: '', c: '' })).toBe('Хвіст.')
+  })
+
+  it('collapses the ", ," an empty token leaves between commas', () => {
+    expect(render('{a}, {b}, {c}.', { a: 'A', b: '', c: 'C' })).toBe('A, C.')
+  })
+
   it('strips a leading separator left by a missing lead token', () => {
     expect(render('{position} {brand}', { position: '', brand: 'BMW' })).toBe('BMW')
   })
@@ -132,16 +144,55 @@ describe('builders', () => {
     expect(a.title).not.toBe(b.title)
   })
 
-  it('description drops the position placeholder and a dangling preposition', () => {
-    // No position and no model (e.g. universal wheels): "{partType} на ." must
-    // not leave a stray "—" or a hanging "на".
-    const m = productMeta(null, product({ position: null, model: undefined, oem: [] }), {
-      sold: false,
-    })
-    expect(m.description).not.toContain('—')
+  it('description without a model leads with the name, not a bare part type (SEO C1)', () => {
+    // No position and no model (e.g. universal wheels): the old template
+    // collapsed to "Диски. Б/в. …" for every such part.
+    const m = productMeta(
+      null,
+      product({
+        name: 'Диски r16 6x139.7 Toyota Hilux',
+        sku: 'TD-0006',
+        position: null,
+        model: undefined,
+        oem: [],
+      }),
+      { sold: false },
+    )
+    expect(m.description).toMatch(/^Диски r16 6x139\.7 Toyota Hilux, артикул TD-0006\. Б\/в/)
     expect(m.description).not.toMatch(/\sна[.,;]/)
-    // partType leads, immediately followed by a period (no empty "{position} на {brand}").
-    expect(m.description).toMatch(/^Фара\./)
+  })
+
+  it('description falls back to the variant without position, keeping the model', () => {
+    const m = productMeta(null, product({ position: null }), { sold: false })
+    expect(m.description).toMatch(/^Фара на Nissan Navara 2005–2015, артикул ABC-1\./)
+  })
+
+  it('identical units differ only by sku — their descriptions still differ (SEO C1)', () => {
+    const a = productMeta(null, product({ sku: 'ND40-0038' }), { sold: false })
+    const b = productMeta(null, product({ sku: 'ND40-0122' }), { sold: false })
+    expect(a.description).not.toBe(b.description)
+    expect(a.description).toContain('артикул ND40-0038')
+    const sa = productMeta(null, product({ sku: 'FR98-0054' }), { sold: true })
+    const sb = productMeta(null, product({ sku: 'FR98-0106' }), { sold: true })
+    expect(sa.description).not.toBe(sb.description)
+  })
+
+  it('the longest name and sku still fit with the sku; the tail is what gets cut', () => {
+    const name = 'Ш'.repeat(115) // longest product name in the catalog (15.12)
+    for (const over of [{ model: undefined }, {}] as Partial<Product>[]) {
+      for (const sold of [false, true]) {
+        const m = productMeta(null, product({ name, sku: 'PROM-31273716', ...over }), { sold })
+        expect(m.description.length).toBeLessThanOrEqual(DESC_MAX)
+        expect(m.description).toContain('PROM-31273716')
+      }
+    }
+    const long = productMeta(
+      null,
+      product({ partType: { id: 1, name: 'Склоочисник (трапеція, моторчик)' } as never }),
+      { sold: false },
+    )
+    expect(long.description).toContain('артикул ABC-1')
+    expect(long.description.endsWith('…')).toBe(true)
   })
 
   it('product without OEM drops the OEM phrase cleanly', () => {
