@@ -31,12 +31,13 @@
 set -euo pipefail
 
 DEPLOY_USER="deploy"
-# Медиа каждого набора лежит в своём каталоге на хосте (bind-mount в compose):
-# stage → /data/stage/media, prod → /data/prod/media. Оба владеет deploy
-# (uid 1000 == node внутри контейнера), поэтому и контейнер пишет, и бэкап читает.
+# Медиа прода лежит в каталоге на хосте (bind-mount в compose): /data/prod/media.
+# После запуска на сервере только прод (решение владельца 10.12, stage удалён —
+# docs/DEPLOY.md §22). Владелец deploy (uid 1000 == node внутри контейнера),
+# поэтому и контейнер пишет, и бэкап читает.
 MEDIA_BASE="/data"
-MEDIA_DIRS=("/data/stage/media" "/data/prod/media")
-# Staging-каталог для разовой доставки seed-ассетов/выгрузок (docs/DEPLOY.md §9.0
+MEDIA_DIRS=("/data/prod/media")
+# Каталог для разовой доставки seed-ассетов/выгрузок (docs/DEPLOY.md §9.0
 # rsync'ит сюда с локальной машины). Создаём заранее владельцем deploy.
 SEED_DIR="/data/seed"
 # Каталог логов бэкапа: /var/log принадлежит root, deploy туда писать не может,
@@ -451,8 +452,8 @@ print_summary() {
      затем в браузере: http://localhost:${PANEL_PORT}  (мастер первого входа Dokploy).
 
   5. Дальше — по инструкции docs/DEPLOY.md / deploy/README.md:
-     подключить реестр GHCR, создать приложения stage/prod из
-     deploy/dokploy/*.compose.yml, задать env, задеплоить.
+     подключить реестр GHCR, создать приложение prod из
+     deploy/dokploy/prod.compose.yml, задать env, задеплоить.
 
   Примечание: членство '${DEPLOY_USER}' в группе docker применится после
   повторного входа (релогина).
