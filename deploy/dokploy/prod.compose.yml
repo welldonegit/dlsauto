@@ -4,8 +4,10 @@
 # НЕ в коммит. Образы web/worker собираются в GitHub Actions и пушатся в GHCR;
 # сервер только тянет и запускает. Dokploy подставляет WEB_IMAGE и WORKER_IMAGE.
 #
-# Хост: ${DOMAIN}. Cloudflare проксирует трафик в режиме Full (strict):
-# Traefik терминирует TLS через letsencrypt, Cloudflare держит свой edge-серт.
+# Хост: ${DOMAIN} (основной адрес, без www). Прокси Cloudflare выключен (DNS
+# only, решение 15–16.12): Traefik сам терминирует TLS (Let's Encrypt, HTTP-01)
+# для ${DOMAIN} и www.${DOMAIN}; www и http → https://${DOMAIN} одним
+# постоянным редиректом (метки web ниже, DEPLOY «День переезда»).
 
 services:
   postgres:
@@ -90,8 +92,10 @@ services:
       PAYLOAD_ADMIN_EMAIL: ${PAYLOAD_ADMIN_EMAIL}
       PAYLOAD_ADMIN_PASSWORD: ${PAYLOAD_ADMIN_PASSWORD}
       NEXT_PUBLIC_BUILD_SHA: ${NEXT_PUBLIC_BUILD_SHA}
-      # Real visitor IP behind Cloudflare+Traefik (order rate-limit, logs). Only a
-      # trusted edge sets this header; without it forwarded headers are ignored.
+      # Real visitor IP (order / lead / review rate limits, logs). Only a trusted
+      # edge sets this header; without it forwarded headers are ignored. Without
+      # the Cloudflare proxy (launch 16.12) Dokploy sets `x-real-ip`: Traefik drops
+      # a client's X-Real-Ip and writes the peer address (DEPLOY «День переезда»).
       CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-cf-connecting-ip}
       # Prod is public — no site-wide password (BASIC_AUTH_* unset = disabled).
       # Uploaded media: a bind-mount of a host directory (see volumes below), not
@@ -156,10 +160,35 @@ services:
       start_period: 40s
     labels:
       - 'traefik.enable=true'
+      # https://<DOMAIN> — the site.
       - 'traefik.http.routers.dlsauto-prod.rule=Host(`${DOMAIN}`)'
       - 'traefik.http.routers.dlsauto-prod.entrypoints=websecure'
       - 'traefik.http.routers.dlsauto-prod.tls=true'
       - 'traefik.http.routers.dlsauto-prod.tls.certresolver=letsencrypt'
+      - 'traefik.http.routers.dlsauto-prod.service=dlsauto-prod'
+      # https://www.<DOMAIN> → https://<DOMAIN>. Own router so Traefik requests a
+      # certificate for www (the resolver takes the name from Host()); needs the
+      # www A record.
+      - 'traefik.http.routers.dlsauto-prod-www.rule=Host(`www.${DOMAIN}`)'
+      - 'traefik.http.routers.dlsauto-prod-www.entrypoints=websecure'
+      - 'traefik.http.routers.dlsauto-prod-www.tls=true'
+      - 'traefik.http.routers.dlsauto-prod-www.tls.certresolver=letsencrypt'
+      - 'traefik.http.routers.dlsauto-prod-www.middlewares=dlsauto-prod-canonical'
+      - 'traefik.http.routers.dlsauto-prod-www.service=dlsauto-prod'
+      # http://<DOMAIN> and http://www.<DOMAIN> → https://<DOMAIN> in one hop.
+      # The ACME HTTP-01 challenge on the same entrypoint keeps working
+      # («Redirection is fully compatible with the HTTP-01 challenge», Traefik ACME docs).
+      - 'traefik.http.routers.dlsauto-prod-http.rule=Host(`${DOMAIN}`) || Host(`www.${DOMAIN}`)'
+      - 'traefik.http.routers.dlsauto-prod-http.entrypoints=web'
+      - 'traefik.http.routers.dlsauto-prod-http.middlewares=dlsauto-prod-canonical'
+      - 'traefik.http.routers.dlsauto-prod-http.service=dlsauto-prod'
+      # Any scheme, with or without www → https://<host without www><path?query>.
+      # `$$` = a literal `$` in compose. permanent=true: Traefik answers 301 to
+      # GET/HEAD and 308 to other methods (pkg/middlewares/redirect/redirect.go);
+      # 308 for GET is not configurable — owner 16.12: accept 301.
+      - 'traefik.http.middlewares.dlsauto-prod-canonical.redirectregex.regex=^https?://(?:www\.)?([^/:]+)(?::[0-9]+)?(.*)$$'
+      - 'traefik.http.middlewares.dlsauto-prod-canonical.redirectregex.replacement=https://$${1}$${2}'
+      - 'traefik.http.middlewares.dlsauto-prod-canonical.redirectregex.permanent=true'
       - 'traefik.http.services.dlsauto-prod.loadbalancer.server.port=3000'
     networks:
       - internal
