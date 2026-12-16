@@ -13,7 +13,7 @@
  * changes nothing. The new values are the seed's (a test keeps them in step).
  */
 import { lexicalText, type PlanLine } from '@/lib/client-1412/apply'
-import { parseTime } from '@/lib/hours'
+import { DEFAULT_SCHEDULE_LINE, parseTime } from '@/lib/hours'
 
 export type { PlanLine } from '@/lib/client-1412/apply'
 
@@ -28,10 +28,14 @@ const short = (s: string, n = 60) => (s.length > n ? `${s.slice(0, n)}…` : s)
 
 // ------------------------------------------------------------------ values
 
-/** The schedule in one line, as the site prints it (src/lib/schedule.ts). */
+/**
+ * The schedule in one line, as the site prints it (src/lib/schedule.ts): hours
+ * without «:00», a group never breaks inside (U+00A0, U+2060 — owner 16.12).
+ * `before` — the seed's old texts and the first version of this command.
+ */
 export const SCHEDULE_TEXT = {
-  before: ['Пн–Сб 9:00–17:00', 'Пн–Сб 9:00–18:00'],
-  after: 'Пн–Пт 9:00–18:00, Сб 9:00–15:00',
+  before: ['Пн–Пт 9:00–18:00, Сб 9:00–15:00', 'Пн–Сб 9:00–17:00', 'Пн–Сб 9:00–18:00'],
+  after: DEFAULT_SCHEDULE_LINE,
 } as const
 
 export const PHONES = ['+380 96 640 13 57', '+380 98 640 13 57', '+380 73 640 13 57'] as const
@@ -65,20 +69,25 @@ export const BENEFIT_SHIP_TAG = {
 
 /**
  * Legal pages: the text of scripts/seed/legal/*.md before → after this change.
- * The `after` is in the .md files now; `before` is what they held before.
+ * The `after` is in the .md files now; `before` — what they held before (each
+ * earlier version; the first that is found in the base is replaced).
  */
 export const LEGAL_EDITS = [
   {
     slug: 'delivery',
     what: '«Самовивіз»: графік',
-    before: 'м. Запоріжжя, Південне шосе, 64. Пн–Сб, 9:00–17:00.',
-    after: 'м. Запоріжжя, Південне шосе, 64. Пн–Пт 9:00–18:00, Сб 9:00–15:00.',
+    before: [
+      'м. Запоріжжя, Південне шосе, 64. Пн–Сб, 9:00–17:00.',
+      'м. Запоріжжя, Південне шосе, 64. Пн–Пт 9:00–18:00, Сб 9:00–15:00.',
+    ],
+    after: `м. Запоріжжя, Південне шосе, 64. ${DEFAULT_SCHEDULE_LINE}.`,
   },
   {
     slug: 'warranty',
     what: '«Хто оплачує доставку при поверненні»',
-    before:
+    before: [
       '- Деталь несправна або не відповідає опису — доставку в обидва боки оплачуємо ми.\n- Деталь справна, але не підійшла — доставку оплачує покупець.',
+    ],
     // The client's words, verbatim (16.12).
     after:
       'Якщо деталь не підійшла — доставку оплачує покупець. Якщо деталь з браком або ми надіслали не ту — оплачуємо ми.',

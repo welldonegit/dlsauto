@@ -22,6 +22,7 @@ import { getPickupPoints, getSettings } from '@/lib/data'
 import { mapEmbedUrl } from '@/lib/maps-embed'
 import { breadcrumbJsonLd } from '@/lib/meta'
 import { pageMetadata } from '@/lib/seo/page-metadata'
+import { DEFAULT_SCHEDULE_LINE } from '@/lib/hours'
 import { formatScheduleLines, pickupOpenStatus } from '@/lib/schedule'
 import { storeJsonLd } from '@/lib/seo/jsonld'
 import { socialHref } from '@/lib/social'
@@ -49,7 +50,7 @@ export async function generateMetadata({
 const CHANNEL_TEXT: Record<Channel['kind'], string> = {
   telegram: 'Найшвидше. Надішліть фото деталі та номер — відповімо за 5–10 хвилин у робочий час',
   viber: 'Те саме, якщо зручніше у Viber',
-  phone: 'Якщо треба обговорити голосом. Пн–Пт 9:00–18:00, Сб 9:00–15:00',
+  phone: `Якщо треба обговорити голосом. ${DEFAULT_SCHEDULE_LINE}`,
 }
 
 export default async function ContactsPage({ params }: { params: Promise<{ locale: string }> }) {

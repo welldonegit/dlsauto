@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 
 import {
   DEFAULT_SCHEDULE,
+  DEFAULT_SCHEDULE_LINE,
+  formatHour,
   formatScheduleInline,
+  keepTogether,
   formatScheduleLines,
   parseTime,
   pickupStatus,
@@ -12,6 +15,9 @@ import {
 } from './hours'
 
 const h = (hh: number, mm = 0) => hh * 60 + mm
+/** The text as read: no-break space → space, word joiner dropped. */
+const plain = (s: string) => s.replace(/\u00a0/g, ' ').replace(/\u2060/g, '')
+const plainAll = (xs: string[]) => xs.map(plain)
 
 // January → Europe/Kyiv is EET (UTC+2), no DST, so these instants are stable.
 // 2026-01-05 is Monday, 01-09 Friday, 01-10 Saturday, 01-11 Sunday.
@@ -68,14 +74,15 @@ describe('pickupStatus (Europe/Kyiv, Пн–Пт 9–18, Сб 9–15)', () => {
 
 describe('schedule format', () => {
   it('one line per group, neighbouring days fold into a range', () => {
-    expect(formatScheduleLines(DEFAULT_SCHEDULE)).toEqual(['Пн–Пт 9:00–18:00', 'Сб 9:00–15:00'])
-    expect(formatScheduleInline(DEFAULT_SCHEDULE)).toBe('Пн–Пт 9:00–18:00, Сб 9:00–15:00')
+    expect(plainAll(formatScheduleLines(DEFAULT_SCHEDULE))).toEqual(['Пн–Пт 9–18', 'Сб 9–15'])
+    expect(plain(formatScheduleInline(DEFAULT_SCHEDULE))).toBe('Пн–Пт 9–18, Сб 9–15')
+    expect(DEFAULT_SCHEDULE_LINE).toBe(formatScheduleInline(DEFAULT_SCHEDULE))
   })
 
   it('a single row → one line', () => {
     const one: Schedule = [{ days: [6, 1, 2, 3, 4, 5], open: h(9), close: h(17) }]
-    expect(formatScheduleLines(one)).toEqual(['Пн–Сб 9:00–17:00'])
-    expect(formatScheduleInline(one)).toBe('Пн–Сб 9:00–17:00')
+    expect(plainAll(formatScheduleLines(one))).toEqual(['Пн–Сб 9–17'])
+    expect(plain(formatScheduleInline(one))).toBe('Пн–Сб 9–17')
   })
 
   it('rows with the same hours make one group; gaps stay visible', () => {
@@ -84,10 +91,7 @@ describe('schedule format', () => {
       { days: [4], open: h(9), close: h(18) },
       { days: [3], open: h(10), close: h(14) },
     ]
-    expect(scheduleGroups(s).map((g) => g.label)).toEqual([
-      'Пн–Вт, Чт 9:00–18:00',
-      'Ср 10:00–14:00',
-    ])
+    expect(plainAll(scheduleGroups(s).map((g) => g.label))).toEqual(['Пн–Вт, Чт 9–18', 'Ср 10–14'])
   })
 
   it('days off are not shown, groups in weekday order', () => {
@@ -95,8 +99,30 @@ describe('schedule format', () => {
       { days: [6], open: h(9), close: h(15) },
       { days: [1, 2, 3, 4, 5], open: h(9), close: h(18) },
     ]
-    expect(formatScheduleInline(s)).toBe('Пн–Пт 9:00–18:00, Сб 9:00–15:00')
+    expect(plain(formatScheduleInline(s))).toBe('Пн–Пт 9–18, Сб 9–15')
     expect(formatScheduleLines([])).toEqual([])
+  })
+
+  it('zero minutes are not written, other minutes are', () => {
+    expect(formatHour(h(9))).toBe('9')
+    expect(formatHour(h(18))).toBe('18')
+    expect(formatHour(h(9, 30))).toBe('9:30')
+    expect(formatHour(h(0, 5))).toBe('0:05')
+    const s: Schedule = [{ days: [1, 2, 3, 4, 5], open: h(9, 30), close: h(18) }]
+    expect(plain(formatScheduleInline(s))).toBe('Пн–Пт 9:30–18')
+  })
+
+  it('a group never breaks inside; lines break only between groups', () => {
+    const line = formatScheduleInline(DEFAULT_SCHEDULE)
+    const groups = line.split(', ')
+    expect(groups).toHaveLength(2) // the only ordinary space is between groups
+    for (const g of groups) {
+      expect(g).not.toMatch(/ /) // no breakable space inside
+      expect(g).not.toMatch(/–(?!\u2060)/) // every dash is followed by a word joiner
+    }
+    expect(groups[0]).toBe('Пн–\u2060Пт\u00a09–\u206018')
+    // keepTogether: a whole text, as written into the seed and the base
+    expect(keepTogether('Сб 9–15')).toBe('Сб\u00a09–\u206015')
   })
 })
 

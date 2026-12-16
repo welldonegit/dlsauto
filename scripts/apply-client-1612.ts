@@ -181,14 +181,17 @@ async function run(): Promise<void> {
     if (edit) {
       if (!md.includes(edit.after))
         throw new Error(`${source.file}: the new text is not in the file — fix LEGAL_EDITS`)
-      const before = legalPageData(source, md.replace(edit.after, edit.before))
-      const r = planLegalEdit(
-        `/${source.slug}`,
-        edit.what,
-        stored,
-        before.layout[0].content,
-        after.layout[0].content,
+      // Each earlier version of the .md text: the first not «skipped» wins.
+      const tries = edit.before.map((b) =>
+        planLegalEdit(
+          `/${source.slug}`,
+          edit.what,
+          stored,
+          legalPageData(source, md.replace(edit.after, b)).layout[0].content,
+          after.layout[0].content,
+        ),
       )
+      const r = tries.find((t) => t.line.status !== 'skipped') ?? tries[0]
       plan.push(r.line)
       if (pDoc && r.content) {
         const content = r.content

@@ -6,6 +6,7 @@ import path from 'path'
 
 import { getPayload, type Payload } from 'payload'
 
+import { DEFAULT_SCHEDULE_LINE } from '../src/lib/hours'
 import config from '../src/payload.config'
 
 import { CATEGORIES, PART_TYPES, MODELS, type SpecTemplateEntry } from './seed/catalog-reference'
@@ -349,7 +350,7 @@ async function run(): Promise<void> {
       address: 'Південне шосе, 64',
       phone: '+380 96 640 13 57',
       // Rows «days + opening + closing» (owner 16.12, pickup-points.schedule).
-      // Client 16.12: Пн–Пт 9:00–18:00, Сб 9:00–15:00.
+      // Client 16.12: Пн–Пт 9–18, Сб 9–15.
       schedule: [
         { days: ['1', '2', '3', '4', '5'], opens: '9:00', closes: '18:00' },
         { days: ['6'], opens: '9:00', closes: '15:00' },
@@ -523,7 +524,7 @@ async function run(): Promise<void> {
         telegram:
           'Найшвидше. Надішліть фото деталі та номер — відповімо за 5–10 хвилин у робочий час',
         viber: 'Те саме, якщо зручніше у Viber',
-        phone: 'Якщо треба обговорити голосом. Пн–Пт 9:00–18:00, Сб 9:00–15:00',
+        phone: `Якщо треба обговорити голосом. ${DEFAULT_SCHEDULE_LINE}`,
       },
       socials: {
         // Client 14.12. socials.telegram is also the «DLSAuto у Telegram» link.
@@ -835,8 +836,7 @@ async function run(): Promise<void> {
         },
         {
           question: 'Чи можна забрати самовивозом і подивитися деталь перед покупкою?',
-          answer:
-            'Так, більшість клієнтів забирають замовлення самі. Ми за адресою Запоріжжя, Південне шосе, працюємо Пн–Пт 9:00–18:00, Сб 9:00–15:00. Напишіть або зателефонуйте перед приїздом — відкладемо деталь і підготуємо її до огляду.',
+          answer: `Так, більшість клієнтів забирають замовлення самі. Ми за адресою Запоріжжя, Південне шосе, працюємо ${DEFAULT_SCHEDULE_LINE}. Напишіть або зателефонуйте перед приїздом — відкладемо деталь і підготуємо її до огляду.`,
         },
       ],
     },
@@ -982,7 +982,7 @@ async function run(): Promise<void> {
       blockType: 'ctaText',
       heading: 'Зв’яжіться з нами',
       text: 'Питання щодо деталей, пропозиції про співпрацю або просто хочете уточнити наявність — напишіть, і ми відповімо протягом робочого дня',
-      address: 'Запоріжжя, Південне шосе · Пн–Пт 9:00–18:00, Сб 9:00–15:00',
+      address: `Запоріжжя, Південне шосе · ${DEFAULT_SCHEDULE_LINE}`,
       buttonLabel: 'Написати нам',
       buttonLink: '/contacts',
       linkLabel: 'або зателефонувати: +380 98 640 13 57',

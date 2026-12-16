@@ -9,8 +9,9 @@ const client = [
 
 describe('pickup-points schedule rows → site text (owner 16.12)', () => {
   it('one line where there is room for one, a line per group elsewhere', () => {
-    expect(formatScheduleLabel(client)).toBe('Пн–Пт 9:00–18:00, Сб 9:00–15:00')
-    expect(formatScheduleLines(client)).toEqual(['Пн–Пт 9:00–18:00', 'Сб 9:00–15:00'])
+    const plain = (s: string) => s.replace(/\u00a0/g, ' ').replace(/\u2060/g, '')
+    expect(plain(formatScheduleLabel(client))).toBe('Пн–Пт 9–18, Сб 9–15')
+    expect(formatScheduleLines(client).map(plain)).toEqual(['Пн–Пт 9–18', 'Сб 9–15'])
   })
 
   it('no rows → «графік уточнюється» and no status', () => {

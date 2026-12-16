@@ -4,6 +4,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { lexicalText } from '@/lib/client-1412/apply'
+import { DEFAULT_SCHEDULE_LINE } from '@/lib/hours'
 import { formatScheduleLabel } from '@/lib/schedule'
 import { LEGAL_DIR, LEGAL_PAGES, legalPageData } from '@/lib/legal/pages'
 
@@ -114,6 +115,15 @@ describe('apply:client-1612 — settings', () => {
     })
   })
 
+  it('the first version of this command («9:00–18:00») → the new format', () => {
+    const r = planChannelNote(
+      'uk',
+      'Якщо треба обговорити голосом. Пн–Пт 9:00–18:00, Сб 9:00–15:00',
+    )
+    expect(r.line?.status).toBe('change')
+    expect(r.next).toBe(`Якщо треба обговорити голосом. ${SCHEDULE_TEXT.after}`)
+  })
+
   it('«Контакти» phone caption: uk and ru each on their own value', () => {
     const uk = planChannelNote('uk', 'Якщо треба обговорити голосом. Пн–Сб 9:00–17:00')
     expect(uk.next).toBe(`Якщо треба обговорити голосом. ${SCHEDULE_TEXT.after}`)
@@ -129,7 +139,7 @@ describe('apply:client-1612 — pickup point', () => {
   it('migrated single row → the two client rows', () => {
     const r = planPickupSchedule({ id: 1, schedule: [...ZP_SCHEDULE.before] })
     expect(r.line.status).toBe('change')
-    expect(formatScheduleLabel(r.schedule)).toBe('Пн–Пт 9:00–18:00, Сб 9:00–15:00')
+    expect(formatScheduleLabel(r.schedule)).toBe(SCHEDULE_TEXT.after)
   })
   it('already new (in any day order or time spelling) → done; other → skipped', () => {
     expect(
@@ -190,11 +200,22 @@ describe('apply:client-1612 — legal pages', () => {
     return {
       edit,
       after: legalPageData(src, md).layout[0].content,
-      before: legalPageData(src, md.replace(edit.after, edit.before)).layout[0].content,
+      before: legalPageData(src, md.replace(edit.after, edit.before[0])).layout[0].content,
     }
   }
 
   for (const slug of ['delivery', 'warranty']) {
+    it(`${slug}: every earlier .md version → exactly the new .md`, () => {
+      const { edit, after } = read(slug)
+      const src = LEGAL_PAGES.find((p) => p.slug === slug)!
+      const md = readFileSync(path.join(LEGAL_DIR, src.file), 'utf8')
+      for (const b of edit.before) {
+        const before = legalPageData(src, md.replace(edit.after, b)).layout[0].content
+        const r = planLegalEdit(slug, edit.what, before, before, after)
+        expect(lexicalText(r.content)).toBe(lexicalText(after))
+      }
+    })
+
     it(`${slug}: the .md holds the new text; old page → exactly the new .md, then done`, () => {
       const { edit, after, before } = read(slug)
       expect(lexicalText(after)).toContain(edit.after.replace(/^- /gm, ''))
@@ -248,7 +269,7 @@ describe('apply:client-1612 — the new values are the seed’s', () => {
     expect(seedTs).toContain(`telegram: '${SETTINGS_1612.telegram.after}'`)
     expect(seedTs).toContain(`viber: '${SETTINGS_1612.viber.after}'`)
     for (const p of PHONES) expect(seedTs).toContain(`{ number: '${p}' }`)
-    expect(seedTs).toContain(`phone: 'Якщо треба обговорити голосом. ${SCHEDULE_TEXT.after}'`)
+    expect(seedTs).toContain('phone: `Якщо треба обговорити голосом. ${DEFAULT_SCHEDULE_LINE}`')
   })
   it('schedule and texts', () => {
     for (const r of ZP_SCHEDULE.after)
@@ -256,8 +277,9 @@ describe('apply:client-1612 — the new values are the seed’s', () => {
         `{ days: [${r.days.map((d) => `'${d}'`).join(', ')}], opens: '${r.opens}', closes: '${r.closes}' }`,
       )
     expect(seedTs).toContain(`tag: '${BENEFIT_SHIP_TAG.after}',`)
-    expect(seedTs).toContain(`працюємо ${SCHEDULE_TEXT.after}.`)
-    expect(seedTs).toContain(`address: 'Запоріжжя, Південне шосе · ${SCHEDULE_TEXT.after}'`)
+    expect(seedTs).toContain('працюємо ${DEFAULT_SCHEDULE_LINE}.')
+    expect(SCHEDULE_TEXT.after).toBe(DEFAULT_SCHEDULE_LINE)
+    expect(seedTs).toContain('address: `Запоріжжя, Південне шосе · ${DEFAULT_SCHEDULE_LINE}`')
     for (const old of SCHEDULE_TEXT.before) expect(seedTs).not.toContain(old)
   })
 })

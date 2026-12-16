@@ -17,7 +17,7 @@ export type ScheduleRow = {
 
 export type Schedule = ScheduleRow[]
 
-/** Mon–Fri 9:00–18:00, Sat 9:00–15:00 — DLSAuto, client 16.12 (PROJECT_CONTEXT §1). */
+/** Mon–Fri 9–18, Sat 9–15 — DLSAuto, client 16.12 (PROJECT_CONTEXT §1). */
 export const DEFAULT_SCHEDULE: Schedule = [
   { days: [1, 2, 3, 4, 5], open: 9 * 60, close: 18 * 60 },
   { days: [6], open: 9 * 60, close: 15 * 60 },
@@ -44,6 +44,22 @@ export function parseTime(value: unknown): number | null {
 /** Minutes → «9:00» (hour without a leading zero, as on the site). */
 export function formatTime(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`
+}
+
+/**
+ * Minutes → the hour in a schedule line: «9», «18», «9:30» — zero minutes are
+ * not written (owner 16.12). One format for every place the schedule is shown.
+ */
+export function formatHour(minutes: number): string {
+  const m = minutes % 60
+  return m ? formatTime(minutes) : String(Math.floor(minutes / 60))
+}
+
+/** No break inside: U+00A0 for spaces, U+2060 (word joiner) after a dash. */
+export const NBSP = '\u00a0'
+export const WJ = '\u2060'
+export function keepTogether(text: string): string {
+  return text.replace(/ /g, NBSP).replace(/–/g, `–${WJ}`)
 }
 
 /** Minutes → «09:00» (schema.org `opens` / `closes`). */
@@ -79,7 +95,8 @@ function dayLabel(days: Weekday[]): string {
 
 /**
  * The schedule as display groups: days with the same hours form one group,
- * neighbouring days fold into a range («Пн–Пт 9:00–18:00», «Сб 9:00–15:00»).
+ * neighbouring days fold into a range («Пн–Пт 9–18», «Сб 9–15»; minutes only
+ * when not zero, «9:30–18»). The label keeps together: no break inside a group.
  * Groups go in weekday order of their first day. Days off are not shown.
  */
 export function scheduleGroups(schedule: Schedule): ScheduleGroup[] {
@@ -96,7 +113,8 @@ export function scheduleGroups(schedule: Schedule): ScheduleGroup[] {
       days,
       open,
       close,
-      label: `${dayLabel(days)} ${formatTime(open)}–${formatTime(close)}`,
+      // A group never breaks inside («Пн–Пт 9–18»); lines break only between groups.
+      label: keepTogether(`${dayLabel(days)} ${formatHour(open)}–${formatHour(close)}`),
     }
   })
 }
@@ -180,3 +198,6 @@ export function pickupStatus(now: Date, schedule: Schedule = DEFAULT_SCHEDULE): 
   }
   return { open: false, label: 'Зачинено' }
 }
+
+/** The DLSAuto schedule in one line — seed texts and code fallbacks use it. */
+export const DEFAULT_SCHEDULE_LINE = formatScheduleInline(DEFAULT_SCHEDULE)
