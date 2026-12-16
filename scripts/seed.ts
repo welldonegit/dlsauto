@@ -349,7 +349,11 @@ async function run(): Promise<void> {
       address: 'Південне шосе, 64',
       phone: '+380 96 640 13 57',
       // Rows «days + opening + closing» (owner 16.12, pickup-points.schedule).
-      schedule: [{ days: ['1', '2', '3', '4', '5', '6'], opens: '9:00', closes: '17:00' }],
+      // Client 16.12: Пн–Пт 9:00–18:00, Сб 9:00–15:00.
+      schedule: [
+        { days: ['1', '2', '3', '4', '5'], opens: '9:00', closes: '18:00' },
+        { days: ['6'], opens: '9:00', closes: '15:00' },
+      ],
       mapCoords: { lat: 47.8388, lng: 35.1396 },
       isDefault: true,
       published: true,
@@ -508,17 +512,18 @@ async function run(): Promise<void> {
         { number: '+380 98 640 13 57' },
         { number: '+380 73 640 13 57' },
       ],
-      // email: the client has not given one (14.12) — empty until they do.
+      email: 'dlsrozborka@gmail.com', // client 16.12
       messengers: {
-        telegram: 'https://t.me/dlsauto',
-        viber: 'viber://chat?number=%2B380986401357',
+        // Client 16.12: Telegram and Viber on the main number 096 640 13 57.
+        telegram: 'https://t.me/+380966401357',
+        viber: 'viber://chat?number=%2B380966401357',
       },
       headerNote: 'Відправляємо в день замовлення',
       channelNotes: {
         telegram:
           'Найшвидше. Надішліть фото деталі та номер — відповімо за 5–10 хвилин у робочий час',
         viber: 'Те саме, якщо зручніше у Viber',
-        phone: 'Якщо треба обговорити голосом. Пн–Сб 9:00–17:00',
+        phone: 'Якщо треба обговорити голосом. Пн–Пт 9:00–18:00, Сб 9:00–15:00',
       },
       socials: {
         // Client 14.12. socials.telegram is also the «DLSAuto у Telegram» link.
@@ -831,7 +836,7 @@ async function run(): Promise<void> {
         {
           question: 'Чи можна забрати самовивозом і подивитися деталь перед покупкою?',
           answer:
-            'Так, більшість клієнтів забирають замовлення самі. Ми за адресою Запоріжжя, Південне шосе, працюємо Пн–Сб 9:00–17:00. Напишіть або зателефонуйте перед приїздом — відкладемо деталь і підготуємо її до огляду.',
+            'Так, більшість клієнтів забирають замовлення самі. Ми за адресою Запоріжжя, Південне шосе, працюємо Пн–Пт 9:00–18:00, Сб 9:00–15:00. Напишіть або зателефонуйте перед приїздом — відкладемо деталь і підготуємо її до огляду.',
         },
       ],
     },
@@ -844,7 +849,7 @@ async function run(): Promise<void> {
           shipDay: true,
           icon: 'tread',
           note: 'Підтверджуємо замовлення дзвінком',
-          tag: 'Пн–Сб 9–18',
+          tag: 'Пн–Сб',
           pairs: [
             { k: 'Перевізники', v: 'Нова пошта, Delivery' },
             { k: 'Габаритні', v: '1–2 дні' },
@@ -977,7 +982,7 @@ async function run(): Promise<void> {
       blockType: 'ctaText',
       heading: 'Зв’яжіться з нами',
       text: 'Питання щодо деталей, пропозиції про співпрацю або просто хочете уточнити наявність — напишіть, і ми відповімо протягом робочого дня',
-      address: 'Запоріжжя, Південне шосе · Пн–Сб 9:00–17:00',
+      address: 'Запоріжжя, Південне шосе · Пн–Пт 9:00–18:00, Сб 9:00–15:00',
       buttonLabel: 'Написати нам',
       buttonLink: '/contacts',
       linkLabel: 'або зателефонувати: +380 98 640 13 57',
