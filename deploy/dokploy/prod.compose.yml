@@ -54,7 +54,8 @@ services:
       # Read while loading payload.config (first admin, site origin, media path) —
       # pnpm check:env. Migrate writes no files, so no media mount is needed.
       DOMAIN: ${DOMAIN}
-      SITE_ENV: production
+      # Same value as web (indexing switch, see there).
+      SITE_ENV: ${SITE_ENV:-production}
       PAYLOAD_ADMIN_EMAIL: ${PAYLOAD_ADMIN_EMAIL}
       PAYLOAD_ADMIN_PASSWORD: ${PAYLOAD_ADMIN_PASSWORD}
       MEDIA_DIR: /data/media
@@ -78,8 +79,11 @@ services:
     environment:
       NODE_ENV: production
       DOMAIN: ${DOMAIN}
-      # Открывает сайт поисковикам (Stage 8a §2). Только `production` индексирует.
-      SITE_ENV: production
+      # Индексация (Stage 8a §2, DEPLOY «День переезда» / «Открытие»). Пусто →
+      # `production`: сайт открыт поисковикам. До открытия в Dokploy задано
+      # SITE_ENV=prelaunch: адрес тот же (<DOMAIN>), но robots `Disallow: /` и
+      # `X-Robots-Tag: noindex`. Открытие — удалить переменную и Deploy.
+      SITE_ENV: ${SITE_ENV:-production}
       # DATABASE_URL указывает на сервис postgres внутри compose-сети.
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       PAYLOAD_SECRET: ${PAYLOAD_SECRET}
@@ -185,7 +189,8 @@ services:
       # Same import bind-mount as web (batch 26): the worker checks the uploads.
       IMPORT_DIR: /data/imports
       # Read while loading payload.config / shared env helpers (pnpm check:env).
-      SITE_ENV: production
+      # Same value as web (indexing switch, see there).
+      SITE_ENV: ${SITE_ENV:-production}
       PAYLOAD_ADMIN_EMAIL: ${PAYLOAD_ADMIN_EMAIL}
       PAYLOAD_ADMIN_PASSWORD: ${PAYLOAD_ADMIN_PASSWORD}
       # ---- Integrations (same rule as web: only listed variables get in).

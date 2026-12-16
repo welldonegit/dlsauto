@@ -32,13 +32,38 @@
  * `--ru=on|off` additionally asserts the switch is in that state, so a run
  * cannot silently check the wrong one.
  *
- *   BASE_URL=http://localhost:3000 node scripts/check-seo.mjs
+ * Indexing (launch prep 16.12): the state is read from robots.txt — `Disallow: /`
+ * = closed (SITE_ENV ≠ production: stage, or prod before the opening with
+ * SITE_ENV=prelaunch). `--index=open|closed` asserts it, like `--ru`.
+ *   • open   → robots lists the sitemap shards and keeps /ru open; no page has
+ *              `X-Robots-Tag: noindex`;
+ *   • closed → robots is `Disallow: /` with no Sitemap line; EVERY crawled page
+ *              (uk + the ru sample) has `X-Robots-Tag: noindex`.
+ * Every other rule is checked the same in both states (a closed prod must be
+ * ready to open by one variable).
+ * `--origin=https://<domain>` asserts every absolute address — canonical,
+ * hreflang, sitemap <loc>/alternates, robots Sitemap/Host — is on that origin
+ * (the main domain, not stage.); without it only paths are compared.
+ *
+ *   BASE_URL=http://localhost:3000 node scripts/check-seo.mjs \
+ *     --index=closed --origin=https://dlsautorozborka.com
  *
  * Needs the prod standalone server (HOSTNAME=::) and a seeded/imported DB — like
  * check-revalidation.mjs it is NOT in `pnpm test` (CI has no DB/server). All uk
  * URLs are crawled; ru — the sample above (ru lives at /ru as an alternate).
  */
 const BASE = process.env.BASE_URL || 'http://localhost:3000'
+const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3)
+const ORIGIN = arg('origin')?.replace(/\/$/, '')
+
+/** Is `url` on the expected origin? Always true without --origin. */
+const onOrigin = (url) => !ORIGIN || url === ORIGIN || url.startsWith(`${ORIGIN}/`)
+
+/** Indexing state from robots.txt: `Disallow: /` closes the whole site. */
+async function indexOpenState() {
+  const txt = await (await fetch(`${BASE}/robots.txt`)).text()
+  return !/^Disallow:\s*\/\s*$/im.test(txt)
+}
 const TITLE_MAX = 60
 const DESC_MAX = 160
 
@@ -79,15 +104,31 @@ function extract(html) {
   )
   const canonical = html.match(/<link[^>]+rel="canonical"[^>]+href="([^"]*)"/i)?.[1] ?? ''
   // Next renders the JSX `hrefLang` attribute with a capital L — match case-insensitively.
-  const hreflang = [...html.matchAll(/<link[^>]+rel="alternate"[^>]+hreflang="([^"]*)"/gi)].map(
-    (m) => m[1],
-  )
+  const alternates = [...html.matchAll(/<link[^>]+rel="alternate"[^>]+hreflang="([^"]*)"[^>]*>/gi)]
+  const hreflang = alternates.map((m) => m[1])
+  const hreflangHrefs = alternates.map((m) => m[0].match(/href="([^"]*)"/i)?.[1] ?? '')
   const ld = [
     ...html.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g),
   ].map((m) => m[1])
   const h1 = (html.match(/<h1[\s>]/g) ?? []).length
   const robots = (html.match(/<meta[^>]+name="robots"[^>]+content="([^"]*)"/i)?.[1] ?? '').trim()
-  return { title, desc, canonical, hreflang, ld, h1, robots }
+  return { title, desc, canonical, hreflang, hreflangHrefs, ld, h1, robots }
+}
+
+/** Absolute addresses of a page on the expected origin (--origin). */
+function checkOrigin(path, canonical, hreflangHrefs, fails) {
+  if (canonical && !onOrigin(canonical))
+    fails.push(`${path} — canonical "${canonical}" not on ${ORIGIN}`)
+  for (const h of hreflangHrefs)
+    if (!onOrigin(h)) fails.push(`${path} — hreflang href "${h}" not on ${ORIGIN}`)
+}
+
+/** X-Robots-Tag by the indexing state: closed → noindex everywhere, open → none. */
+function checkXRobots(path, xRobots, indexOpen, fails) {
+  const noindex = /noindex/i.test(xRobots ?? '')
+  if (indexOpen && noindex) fails.push(`${path} — X-Robots-Tag "${xRobots}" while indexing is open`)
+  if (!indexOpen && !noindex)
+    fails.push(`${path} — no X-Robots-Tag noindex while indexing is closed`)
 }
 
 /** The set of indexable entities — the single source for both the crawl and the
@@ -237,7 +278,12 @@ async function checkSitemap(expectedPaths, ruOpen, fails) {
       if (['uk', 'ru', 'x-default'].every((l) => langs.has(l))) withRu++
       if (/https?:\/\/[^"<]+\/ru(?:[/"<]|$)/.test(u[1])) anyRu = true
     }
-    for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) locs.push(normPath(m[1]))
+    for (const m of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) {
+      if (!onOrigin(m[1])) fails.push(`sitemap: <loc> ${m[1]} not on ${ORIGIN}`)
+      locs.push(normPath(m[1]))
+    }
+    for (const m of xml.matchAll(/hreflang="[^"]+"[^>]*href="([^"]+)"/gi))
+      if (!onOrigin(m[1])) fails.push(`sitemap: alternate ${m[1]} not on ${ORIGIN}`)
   }
   if (!locs.length) {
     fails.push('sitemap: no URLs found across shards')
@@ -303,9 +349,23 @@ function checkLd(path, blocks, fails) {
   return nodes
 }
 
-/** robots.txt must not close /ru: a blocked page's noindex is never read. */
-async function checkRobots(fails) {
+/** robots.txt by the indexing state. Open: lists the shards on the origin and
+ *  must not close /ru (a blocked page's noindex is never read). Closed: only
+ *  `Disallow: /`, no Sitemap line. */
+async function checkRobots(indexOpen, fails) {
   const txt = await (await fetch(`${BASE}/robots.txt`)).text()
+  const sitemaps = [...txt.matchAll(/^Sitemap:\s*(\S+)/gim)].map((m) => m[1])
+  if (!indexOpen) {
+    if (sitemaps.length)
+      fails.push(`robots.txt: closed, but lists ${sitemaps.length} Sitemap line(s)`)
+    console.log('robots.txt: closed (Disallow: /)')
+    return
+  }
+  if (!sitemaps.length) fails.push('robots.txt: open, but no Sitemap line')
+  for (const u of sitemaps)
+    if (!onOrigin(u)) fails.push(`robots.txt: Sitemap ${u} not on ${ORIGIN}`)
+  const host = txt.match(/^Host:\s*(\S+)/im)?.[1]
+  if (host && !onOrigin(host)) fails.push(`robots.txt: Host ${host} not on ${ORIGIN}`)
   for (const m of txt.matchAll(/^Disallow:\s*(\S+)/gim)) {
     const v = m[1]
     if (v === '/' || v === '/ru' || v === '/ru/' || v === '/ru*')
@@ -314,7 +374,7 @@ async function checkRobots(fails) {
 }
 
 /** The ru sample: 200, self canonical under /ru, indexing by the switch. */
-async function checkRuSample(sample, ruOpen, fails) {
+async function checkRuSample(sample, ruOpen, indexOpen, fails) {
   for (const path of sample) {
     const ru = path === '/' ? '/ru' : `/ru${path}`
     const res = await fetch(`${BASE}${ru}`)
@@ -322,7 +382,9 @@ async function checkRuSample(sample, ruOpen, fails) {
       fails.push(`ru: ${ru} returned ${res.status}`)
       continue
     }
-    const { canonical, hreflang, robots } = extract(await res.text())
+    checkXRobots(ru, res.headers.get('x-robots-tag'), indexOpen, fails)
+    const { canonical, hreflang, hreflangHrefs, robots } = extract(await res.text())
+    checkOrigin(ru, canonical, hreflangHrefs, fails)
     if (normPath(canonical) !== normPath(ru))
       fails.push(`ru: ${ru} canonical "${canonical}" ≠ self`)
     const noindex = /noindex/i.test(robots)
@@ -398,9 +460,19 @@ async function run() {
   const { paths, cats, skuOfPath } = data
   const ruOpen = await ruOpenState()
   console.log(`ru version: ${ruOpen ? 'ON (indexed)' : 'OFF (noindex, no hreflang)'}`)
-  const expectRu = process.argv.find((a) => a.startsWith('--ru='))?.slice(5)
+  const expectRu = arg('ru')
   if (expectRu && expectRu !== (ruOpen ? 'on' : 'off')) {
     console.log(`✗ --ru=${expectRu}, but the switch is ${ruOpen ? 'on' : 'off'}`)
+    process.exit(1)
+  }
+  const indexOpen = await indexOpenState()
+  console.log(
+    `indexing: ${indexOpen ? 'OPEN' : 'CLOSED (robots Disallow: /, X-Robots-Tag noindex)'}` +
+      (ORIGIN ? `, origin ${ORIGIN}` : ''),
+  )
+  const expectIndex = arg('index')
+  if (expectIndex && expectIndex !== (indexOpen ? 'open' : 'closed')) {
+    console.log(`✗ --index=${expectIndex}, but robots.txt says ${indexOpen ? 'open' : 'closed'}`)
     process.exit(1)
   }
   console.log(`Crawling ${paths.length} indexable uk pages on ${BASE} (pool ${CONCURRENCY})\n`)
@@ -418,7 +490,7 @@ async function run() {
     done++
     if (done % 200 === 0) console.log(`  …${done}/${paths.length}`)
     if (res.status !== 200) return { path, error: `HTTP ${res.status}` }
-    return { path, ...extract(await res.text()) }
+    return { path, xRobots: res.headers.get('x-robots-tag'), ...extract(await res.text()) }
   })
 
   const byTitle = new Map()
@@ -431,8 +503,10 @@ async function run() {
       fails.push(`${path} — ${r.error}`)
       continue
     }
-    const { title, desc, canonical, hreflang, ld, h1, robots } = r
+    const { title, desc, canonical, hreflang, hreflangHrefs, ld, h1, robots, xRobots } = r
     checked++
+    checkXRobots(path, xRobots, indexOpen, fails)
+    checkOrigin(path, canonical, hreflangHrefs, fails)
 
     if (h1 !== 1) fails.push(`${path} — ${h1} <h1> (expected exactly 1)`)
     if (!title) fails.push(`${path} — no <title>`)
@@ -487,7 +561,7 @@ async function run() {
   await check404(fails)
   await checkPagination(cats, fails)
   await checkSitemap(paths, ruOpen, fails)
-  await checkRobots(fails)
+  await checkRobots(indexOpen, fails)
   await checkRedirects(data, fails)
 
   // ru sample: one of each page type, the in-stock and a sold product.
@@ -509,7 +583,7 @@ async function run() {
     pick(/^\/(?!catalog|brand|product|vacancies|contacts)[^/]+$/),
     '/vacancies',
   ].filter(Boolean)
-  await checkRuSample([...new Set(sample)], ruOpen, fails)
+  await checkRuSample([...new Set(sample)], ruOpen, indexOpen, fails)
 
   if (fails.length) {
     console.log(`\n✗ ${fails.length} problem(s):`)
@@ -517,7 +591,8 @@ async function run() {
     process.exit(1)
   }
   console.log(
-    `\n✓ ru ${ruOpen ? 'on' : 'off'}: 200 + one H1 + canonical + hreflang by the switch each;` +
+    `\n✓ indexing ${indexOpen ? 'open' : 'closed'}${ORIGIN ? ` on ${ORIGIN}` : ''},` +
+      ` ru ${ruOpen ? 'on' : 'off'}: X-Robots-Tag by the state; 200 + one H1 + canonical + hreflang by the switch each;` +
       ' titles/descriptions within length, unique, sku in product descriptions; JSON-LD valid' +
       ' with required fields; 404s, redirects, robots, ru sample correct; sitemap reconciles',
   )
