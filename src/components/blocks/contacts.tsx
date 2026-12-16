@@ -40,7 +40,10 @@ export function PickupCard({ pickup }: { pickup: Pickup }) {
         style={{ gap: 'var(--space-8)', margin: 0, padding: 0, listStyle: 'none' }}
       >
         <InfoRow icon={<MapPinIcon size="20" />}>{pickup.address}</InfoRow>
-        <InfoRow icon={<ClockIcon size="20" />}>{pickup.schedule}</InfoRow>
+        <InfoRow icon={<ClockIcon size="20" />}>
+          {/* a line per schedule group (owner 16.12) */}
+          <span style={{ whiteSpace: 'pre-line' }}>{pickup.schedule}</span>
+        </InfoRow>
       </ul>
       {pickup.status ? (
         <StatusDot open={pickup.status.open}>{pickup.status.label}</StatusDot>

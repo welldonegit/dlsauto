@@ -1144,7 +1144,7 @@ function PickupBlock({
           <span className="dls-co__pickMeta">
             {' · '}
             {p.address}
-            {p.hours ? `, ${p.hours}` : ''}
+            {p.hours ? `\n${p.hours}` : ''}
           </span>
         </p>
       </div>
@@ -1184,7 +1184,7 @@ function PickupBlock({
                 <span className="dls-co__pickMeta">
                   {' · '}
                   {p.address}
-                  {p.hours ? `, ${p.hours}` : ''}
+                  {p.hours ? `\n${p.hours}` : ''}
                 </span>
               </span>
             </button>

@@ -1,14 +1,15 @@
 import type { CollectionConfig } from 'payload'
 
+import { parseTime, validateScheduleRows } from '@/lib/hours'
 import { parseMapEmbed } from '@/lib/maps-embed'
 
 import { anyone, isAdmin } from '../access'
 
 /**
  * Pickup points (DEV_CONTEXT §4): name, address, schedule, mapCoords, mapEmbedUrl,
- * phone, isDefault, published. `schedule` is structured (weekday range + open/close
- * hour) so the "Зараз відкрито" status can be computed in Europe/Kyiv
- * (src/lib/hours). Scales to N points. Only `published` points are shown on the
+ * phone, isDefault, published. `schedule` is structured (rows of weekdays +
+ * opening/closing time, owner 16.12) so the "Зараз відкрито" status can be
+ * computed in Europe/Kyiv (src/lib/hours). Scales to N points. Only `published` points are shown on the
  * site (`getPickupPoints`); Дніпро is unpublished — planned, not operating yet
  * (ADR 0004 kept for the future, 01.12).
  */
@@ -37,42 +38,49 @@ export const PickupPoints: CollectionConfig = {
     { name: 'address', type: 'text', required: true, label: 'Адреса', localized: true },
     { name: 'phone', type: 'text', label: 'Телефон' },
     {
+      // Owner 16.12 (client brief 16.12): a list of rows «days + opening +
+      // closing» instead of one weekday range with one pair of hours. Days do
+      // not repeat across rows; a day in no row is a day off (no separate field
+      // or text for days off). No rows → «графік уточнюється». Shown by one
+      // formatter for the whole site (src/lib/schedule.ts).
       name: 'schedule',
-      type: 'group',
+      type: 'array',
       label: 'Графік роботи',
+      labels: { singular: 'Рядок графіка', plural: 'Рядки графіка' },
+      admin: {
+        description:
+          'Рядок — дні та години, напр. Пн–Пт 9:00–18:00 і окремим рядком Сб 9:00–15:00. Дні в рядках не повторюються; день, якого немає в жодному рядку, — вихідний. Порожньо — на сайті «графік уточнюється».',
+      },
+      validate: (value: unknown) => validateScheduleRows(value),
       fields: [
+        {
+          name: 'days',
+          type: 'select',
+          hasMany: true,
+          required: true,
+          options: WEEKDAYS,
+          label: 'Дні',
+        },
         {
           type: 'row',
           fields: [
             {
-              name: 'dayFrom',
-              type: 'select',
-              options: WEEKDAYS,
-              defaultValue: '1',
-              label: 'З дня',
+              name: 'opens',
+              type: 'text',
+              required: true,
+              label: 'Відкриття (ГГ:ХХ)',
+              admin: { placeholder: '9:00' },
+              validate: (value: unknown) =>
+                parseTime(value) != null || 'Час у форматі ГГ:ХХ, напр. 9:00.',
             },
             {
-              name: 'dayTo',
-              type: 'select',
-              options: WEEKDAYS,
-              defaultValue: '6',
-              label: 'По день',
-            },
-            {
-              name: 'openHour',
-              type: 'number',
-              defaultValue: 9,
-              min: 0,
-              max: 23,
-              label: 'Відкриття (год)',
-            },
-            {
-              name: 'closeHour',
-              type: 'number',
-              defaultValue: 18,
-              min: 0,
-              max: 24,
-              label: 'Закриття (год)',
+              name: 'closes',
+              type: 'text',
+              required: true,
+              label: 'Закриття (ГГ:ХХ)',
+              admin: { placeholder: '18:00' },
+              validate: (value: unknown) =>
+                parseTime(value) != null || 'Час у форматі ГГ:ХХ, напр. 18:00.',
             },
           ],
         },

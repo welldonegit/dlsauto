@@ -74,7 +74,7 @@ export function ServiceDialog({
   onClose: () => void
   locale: Locale
   policyHref: string
-  /** Working hours from the default pickup point («Пн–Сб 9:00–17:00»). */
+  /** Working hours from the default pickup point («Пн–Пт 9:00–18:00, Сб 9:00–15:00»). */
   hours?: string
 }) {
   const dict = getDictionary(locale)

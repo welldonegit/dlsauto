@@ -1,5 +1,7 @@
 import { getSiteUrl } from '@/lib/env'
+import { formatTime24 } from '@/lib/hours'
 import type { Availability } from '@/lib/rules'
+import { pickupScheduleGroups } from '@/lib/schedule'
 import type { Brand, Media, Model, PickupPoint, Product, Review, Setting } from '@/payload-types'
 
 /**
@@ -130,7 +132,7 @@ function isPlaceholderAddress(address: string | null | undefined): boolean {
  * Organization + an AutoPartsStore per real pickup point (DEV_CONTEXT §8),
  * returned as a `@graph`. A point whose street address is still a `[...]`
  * placeholder keeps its city (addressLocality) but omits the fake street;
- * opening hours are emitted only when both open/close hours are set.
+ * opening hours: one entry per schedule group, none without schedule rows.
  */
 export function storeJsonLd(args: {
   settings: Pick<Setting, 'phones' | 'email' | 'messengers' | 'socials'>
@@ -169,17 +171,14 @@ export function storeJsonLd(args: {
 
   const stores = points.map((p, i) => {
     const addressReal = !isPlaceholderAddress(p.address)
-    const hours =
-      p.schedule?.openHour != null && p.schedule?.closeHour != null
-        ? [
-            {
-              '@type': 'OpeningHoursSpecification',
-              dayOfWeek: dayRange(p.schedule.dayFrom, p.schedule.dayTo),
-              opens: hhmm(p.schedule.openHour),
-              closes: hhmm(p.schedule.closeHour),
-            },
-          ]
-        : []
+    // One OpeningHoursSpecification per display group (owner 16.12):
+    // «Пн–Пт 9:00–18:00», «Сб 9:00–15:00» → two entries. No rows → none.
+    const hours = pickupScheduleGroups(p.schedule).map((g) => ({
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: g.days.map((d) => `https://schema.org/${DAYS[d]}`),
+      opens: formatTime24(g.open),
+      closes: formatTime24(g.close),
+    }))
     return {
       '@type': 'AutoPartsStore',
       '@id': `${origin}/#store-${p.id ?? i}`,
@@ -207,17 +206,4 @@ export function storeJsonLd(args: {
   })
 
   return { '@context': 'https://schema.org', '@graph': [org, ...stores] }
-}
-
-function hhmm(hour: number): string {
-  return `${String(hour).padStart(2, '0')}:00`
-}
-
-/** schema.org DayOfWeek names for a weekday range (1=Mon … 7=Sun). */
-function dayRange(from: string | null | undefined, to: string | null | undefined): string[] {
-  const a = Number(from ?? '1')
-  const b = Number(to ?? '7')
-  const out: string[] = []
-  for (let d = a; d <= b; d++) if (DAYS[d]) out.push(`https://schema.org/${DAYS[d]}`)
-  return out
 }

@@ -20,7 +20,7 @@ import {
   isBulky,
   modelYears,
 } from '@/lib/rules'
-import { formatScheduleLabel } from '@/lib/schedule'
+import { formatScheduleLines } from '@/lib/schedule'
 import { productImageAlt } from '@/lib/seo/templates'
 import type { Brand, Donor, Media, Model, PartType, Product } from '@/payload-types'
 
@@ -512,7 +512,7 @@ export function ProductView({
                   ? {
                       name: pickup.name,
                       address: pickup.address,
-                      hours: pickup.schedule ? formatScheduleLabel(pickup.schedule) : null,
+                      hours: formatScheduleLines(pickup.schedule).join('\n'),
                     }
                   : null
               }

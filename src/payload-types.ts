@@ -622,12 +622,17 @@ export interface PickupPoint {
   name: string;
   address: string;
   phone?: string | null;
-  schedule?: {
-    dayFrom?: ('1' | '2' | '3' | '4' | '5' | '6' | '7') | null;
-    dayTo?: ('1' | '2' | '3' | '4' | '5' | '6' | '7') | null;
-    openHour?: number | null;
-    closeHour?: number | null;
-  };
+  /**
+   * Рядок — дні та години, напр. Пн–Пт 9:00–18:00 і окремим рядком Сб 9:00–15:00. Дні в рядках не повторюються; день, якого немає в жодному рядку, — вихідний. Порожньо — на сайті «графік уточнюється».
+   */
+  schedule?:
+    | {
+        days: ('1' | '2' | '3' | '4' | '5' | '6' | '7')[];
+        opens: string;
+        closes: string;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Для маркера на карті.
    */
@@ -1912,10 +1917,10 @@ export interface PickupPointsSelect<T extends boolean = true> {
   schedule?:
     | T
     | {
-        dayFrom?: T;
-        dayTo?: T;
-        openHour?: T;
-        closeHour?: T;
+        days?: T;
+        opens?: T;
+        closes?: T;
+        id?: T;
       };
   mapCoords?:
     | T

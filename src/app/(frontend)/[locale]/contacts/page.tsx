@@ -22,7 +22,7 @@ import { getPickupPoints, getSettings } from '@/lib/data'
 import { mapEmbedUrl } from '@/lib/maps-embed'
 import { breadcrumbJsonLd } from '@/lib/meta'
 import { pageMetadata } from '@/lib/seo/page-metadata'
-import { formatScheduleLabel, pickupOpenStatus } from '@/lib/schedule'
+import { formatScheduleLines, pickupOpenStatus } from '@/lib/schedule'
 import { storeJsonLd } from '@/lib/seo/jsonld'
 import { socialHref } from '@/lib/social'
 
@@ -49,7 +49,7 @@ export async function generateMetadata({
 const CHANNEL_TEXT: Record<Channel['kind'], string> = {
   telegram: 'Найшвидше. Надішліть фото деталі та номер — відповімо за 5–10 хвилин у робочий час',
   viber: 'Те саме, якщо зручніше у Viber',
-  phone: 'Якщо треба обговорити голосом. Пн–Сб 9:00–17:00',
+  phone: 'Якщо треба обговорити голосом. Пн–Пт 9:00–18:00, Сб 9:00–15:00',
 }
 
 export default async function ContactsPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -71,7 +71,8 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
   const pickups: Pickup[] = points.map((p) => ({
     city: p.name,
     address: p.address,
-    schedule: formatScheduleLabel(p.schedule),
+    // a line per schedule group (owner 16.12)
+    schedule: formatScheduleLines(p.schedule).join('\n'),
     status: null,
   }))
 

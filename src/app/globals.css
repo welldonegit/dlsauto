@@ -2352,6 +2352,8 @@
     line-height: var(--text-14--line-height);
     color: var(--color-neutral-900);
     text-wrap: pretty;
+    /* «Самовивіз — …» then a line per schedule group (owner 16.12) */
+    white-space: pre-line;
   }
   .dls-pd__defectPhotos {
     display: flex;
@@ -4583,6 +4585,8 @@
   }
   .dls-co__pickMeta {
     color: var(--color-neutral-600);
+    /* address, then a line per schedule group (owner 16.12) */
+    white-space: pre-line;
   }
   .dls-co__pickNote {
     margin: 0 0 var(--space-4) 26px;

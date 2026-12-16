@@ -7,7 +7,7 @@ import { Container } from '@/components/ui/layout'
 import { ArrowRightIcon, TelegramIcon, TikTokIcon, ViberIcon } from '@/components/ui/icons'
 import type { Locale } from '@/i18n/config'
 import { getBrands, getCategoryTree, getPickupPoints, getSettings } from '@/lib/data'
-import { formatScheduleLabel } from '@/lib/schedule'
+import { formatScheduleLines } from '@/lib/schedule'
 import { socialHref } from '@/lib/social'
 
 import { FooterCallback } from './FooterCallback'
@@ -142,12 +142,14 @@ function Brand({
               fontSize: 'var(--text-14)',
               lineHeight: 'var(--text-14--line-height)',
               color: 'var(--color-neutral-600)',
+              whiteSpace: 'pre-line',
             }}
           >
             <span className="font-semibold" style={{ color: 'var(--color-neutral-900)' }}>
               {a.city}
             </span>{' '}
-            — {a.line}, {a.hours}
+            — {a.line}
+            {`\n${a.hours}`}
           </li>
         ))}
       </ul>
@@ -218,7 +220,8 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
   const addresses: Address[] = points.map((p) => ({
     city: p.name,
     line: p.address,
-    hours: formatScheduleLabel(p.schedule),
+    // a line per schedule group, under the address (owner 16.12)
+    hours: formatScheduleLines(p.schedule).join('\n'),
   }))
   // An icon only for a link set in settings (owner 06.12). Telegram and Viber
   // read the same fields as the header (messengers.*, owner 06.12 batches 3–4);

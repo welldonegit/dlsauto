@@ -127,10 +127,10 @@ export function ProductDelivery({
   const warranty = warrantyParts(accept.warranty, warrantyDays)
   const ret = leadBold(accept.return)
   const pickupText = pickup
-    ? `Самовивіз — ${[pickup.name, pickup.address, pickup.hours]
+    ? `Самовивіз — ${[pickup.name, pickup.address]
         .map((s) => s?.trim())
         .filter(Boolean)
-        .join(', ')}`
+        .join(', ')}${pickup.hours?.trim() ? `\n${pickup.hours.trim()}` : ''}`
     : d.pickupNote?.trim() || 'Самовивіз'
 
   const rows = [

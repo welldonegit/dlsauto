@@ -5,7 +5,7 @@
  * on Sunday). Pure over an injected `now`, evaluated in Europe/Kyiv regardless
  * of server locale. Shares the Schedule shape with the pickup-status rule.
  */
-import { type Schedule, type Weekday, DEFAULT_SCHEDULE } from '@/lib/hours'
+import { type Schedule, type Weekday, DEFAULT_SCHEDULE, isWorkday as worksOn } from '@/lib/hours'
 
 const CUTOFF_HOUR = 15
 
@@ -22,7 +22,7 @@ function kyivParts(now: Date): { wd: Weekday; hour: number } {
   return { wd, hour }
 }
 
-const isWorkday = (wd: Weekday, s: Schedule) => wd >= s.days[0] && wd <= s.days[1]
+const isWorkday = (wd: Weekday, s: Schedule) => worksOn(s, wd)
 
 export type Dispatch = 'today' | 'tomorrow' | 'monday'
 

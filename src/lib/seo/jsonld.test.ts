@@ -121,7 +121,10 @@ const point = (over: Partial<PickupPoint> = {}): PickupPoint =>
     name: 'Запоріжжя',
     address: 'Південне шосе, 10',
     phone: '+380 98 000 00 00',
-    schedule: { dayFrom: '1', dayTo: '6', openHour: 9, closeHour: 18 },
+    schedule: [
+      { days: ['1', '2', '3', '4', '5'], opens: '9:00', closes: '18:00' },
+      { days: ['6'], opens: '9:00', closes: '15:00' },
+    ],
     mapCoords: { lat: 47.8388, lng: 35.1396 },
     isDefault: true,
     ...over,
@@ -140,9 +143,28 @@ describe('storeJsonLd', () => {
     expect((store.address as Record<string, unknown>).streetAddress).toBe('Південне шосе, 10')
     expect((store.address as Record<string, unknown>).addressLocality).toBe('Запоріжжя')
     expect(store.geo).toBeTruthy()
+    // one entry per schedule group (owner 16.12)
     const hours = store.openingHoursSpecification as Record<string, unknown>[]
-    expect(hours[0].opens).toBe('09:00')
-    expect((hours[0].dayOfWeek as string[]).length).toBe(6)
+    expect(hours).toEqual([
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: [
+          'https://schema.org/Monday',
+          'https://schema.org/Tuesday',
+          'https://schema.org/Wednesday',
+          'https://schema.org/Thursday',
+          'https://schema.org/Friday',
+        ],
+        opens: '09:00',
+        closes: '18:00',
+      },
+      {
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: ['https://schema.org/Saturday'],
+        opens: '09:00',
+        closes: '15:00',
+      },
+    ])
   })
 
   it('omits a placeholder [...] street but keeps the city', () => {
@@ -153,11 +175,8 @@ describe('storeJsonLd', () => {
     expect(address.addressLocality).toBe('Запоріжжя')
   })
 
-  it('omits opening hours when the schedule hours are not set', () => {
-    const ld = storeJsonLd({
-      settings,
-      points: [point({ schedule: { dayFrom: '1', dayTo: '6', openHour: null, closeHour: null } })],
-    })
+  it('omits opening hours when the schedule has no rows', () => {
+    const ld = storeJsonLd({ settings, points: [point({ schedule: [] })] })
     const store = (ld['@graph'] as Record<string, unknown>[])[1]
     expect(store.openingHoursSpecification).toBeUndefined()
   })

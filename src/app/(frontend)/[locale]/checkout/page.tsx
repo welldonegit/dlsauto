@@ -12,7 +12,7 @@ import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getPickupPoints, getSettings } from '@/lib/data'
 import { breadcrumbJsonLd, metadataBase } from '@/lib/meta'
-import { formatScheduleLabel } from '@/lib/schedule'
+import { formatScheduleLines } from '@/lib/schedule'
 
 /**
  * Checkout `/checkout` (§8, noindex). The cart lives in the browser, so the form
@@ -53,7 +53,8 @@ export default async function CheckoutRoutePage({
     id: p.id,
     city: p.name,
     address: p.address ?? '',
-    hours: formatScheduleLabel(p.schedule),
+    // a line per schedule group, under the address (owner 16.12)
+    hours: formatScheduleLines(p.schedule).join('\n'),
   }))
 
   const payment = {

@@ -348,7 +348,8 @@ async function run(): Promise<void> {
       name: 'Запоріжжя',
       address: 'Південне шосе, 64',
       phone: '+380 96 640 13 57',
-      schedule: { dayFrom: '1', dayTo: '6', openHour: 9, closeHour: 17 },
+      // Rows «days + opening + closing» (owner 16.12, pickup-points.schedule).
+      schedule: [{ days: ['1', '2', '3', '4', '5', '6'], opens: '9:00', closes: '17:00' }],
       mapCoords: { lat: 47.8388, lng: 35.1396 },
       isDefault: true,
       published: true,
@@ -360,7 +361,7 @@ async function run(): Promise<void> {
     {
       name: 'Дніпро',
       address: 'вул. [адреса]',
-      schedule: { dayFrom: '1', dayTo: '6', openHour: null, closeHour: null },
+      schedule: [], // no hours yet → «графік уточнюється»
       mapCoords: { lat: 48.4647, lng: 35.0462 },
       isDefault: false,
       // Planned, not operating yet (01.12) — kept in the DB (ADR 0004) but hidden

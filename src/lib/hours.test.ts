@@ -1,37 +1,137 @@
 import { describe, expect, it } from 'vitest'
 
-import { pickupStatus } from './hours'
+import {
+  DEFAULT_SCHEDULE,
+  formatScheduleInline,
+  formatScheduleLines,
+  parseTime,
+  pickupStatus,
+  scheduleGroups,
+  type Schedule,
+  validateScheduleRows,
+} from './hours'
+
+const h = (hh: number, mm = 0) => hh * 60 + mm
 
 // January → Europe/Kyiv is EET (UTC+2), no DST, so these instants are stable.
-// 2026-01-05 is Monday, 01-10 Saturday, 01-11 Sunday.
-describe('pickupStatus (Europe/Kyiv, Mon–Sat 9–17)', () => {
+// 2026-01-05 is Monday, 01-09 Friday, 01-10 Saturday, 01-11 Sunday.
+describe('pickupStatus (Europe/Kyiv, Пн–Пт 9–18, Сб 9–15)', () => {
   it('open during working hours', () => {
     const s = pickupStatus(new Date('2026-01-05T12:00:00Z')) // 14:00 Mon
-    expect(s.open).toBe(true)
-    expect(s.label).toContain('Зараз відкрито')
+    expect(s).toEqual({ open: true, label: 'Зараз відкрито, працюємо до 18:00' })
+  })
+
+  it('opening and closing minute are the bounds (open at 9:00, closed at 18:00)', () => {
+    expect(pickupStatus(new Date('2026-01-05T07:00:00Z')).open).toBe(true) // 9:00 Mon
+    expect(pickupStatus(new Date('2026-01-05T06:59:00Z')).open).toBe(false) // 8:59 Mon
+    expect(pickupStatus(new Date('2026-01-05T15:59:00Z')).open).toBe(true) // 17:59 Mon
+    expect(pickupStatus(new Date('2026-01-05T16:00:00Z')).open).toBe(false) // 18:00 Mon
   })
 
   it('closed before opening → today', () => {
     const s = pickupStatus(new Date('2026-01-05T06:00:00Z')) // 08:00 Mon
-    expect(s.open).toBe(false)
-    expect(s.label).toContain('сьогодні')
+    expect(s).toEqual({ open: false, label: 'Зачинено, відкриємось сьогодні о 9:00' })
   })
 
   it('closed after closing on a weekday → tomorrow', () => {
     const s = pickupStatus(new Date('2026-01-05T17:00:00Z')) // 19:00 Mon
-    expect(s.open).toBe(false)
-    expect(s.label).toContain('завтра')
+    expect(s).toEqual({ open: false, label: 'Зачинено, відкриємось завтра о 9:00' })
   })
 
-  it('closed on Saturday evening → Monday', () => {
-    const s = pickupStatus(new Date('2026-01-10T17:00:00Z')) // 19:00 Sat
-    expect(s.open).toBe(false)
-    expect(s.label).toContain('понеділок')
+  it('Saturday has its own hours: open at 14:00, closed at 15:00 → Monday', () => {
+    expect(pickupStatus(new Date('2026-01-10T12:00:00Z'))).toEqual({
+      open: true,
+      label: 'Зараз відкрито, працюємо до 15:00',
+    }) // 14:00 Sat
+    expect(pickupStatus(new Date('2026-01-10T13:00:00Z'))).toEqual({
+      open: false,
+      label: 'Зачинено, відкриємось у понеділок о 9:00',
+    }) // 15:00 Sat
+  })
+
+  it('Friday evening → tomorrow (Saturday works)', () => {
+    const s = pickupStatus(new Date('2026-01-09T17:00:00Z')) // 19:00 Fri
+    expect(s.label).toBe('Зачинено, відкриємось завтра о 9:00')
   })
 
   it('closed all Sunday → Monday', () => {
     const s = pickupStatus(new Date('2026-01-11T12:00:00Z')) // 14:00 Sun
-    expect(s.open).toBe(false)
-    expect(s.label).toContain('понеділок')
+    expect(s).toEqual({ open: false, label: 'Зачинено, відкриємось у понеділок о 9:00' })
+  })
+
+  it('a day further than tomorrow is named, minutes kept', () => {
+    const sched: Schedule = [{ days: [3], open: h(10, 30), close: h(12) }]
+    const s = pickupStatus(new Date('2026-01-05T12:00:00Z'), sched) // Mon → Wed
+    expect(s).toEqual({ open: false, label: 'Зачинено, відкриємось у середу о 10:30' })
+  })
+})
+
+describe('schedule format', () => {
+  it('one line per group, neighbouring days fold into a range', () => {
+    expect(formatScheduleLines(DEFAULT_SCHEDULE)).toEqual(['Пн–Пт 9:00–18:00', 'Сб 9:00–15:00'])
+    expect(formatScheduleInline(DEFAULT_SCHEDULE)).toBe('Пн–Пт 9:00–18:00, Сб 9:00–15:00')
+  })
+
+  it('a single row → one line', () => {
+    const one: Schedule = [{ days: [6, 1, 2, 3, 4, 5], open: h(9), close: h(17) }]
+    expect(formatScheduleLines(one)).toEqual(['Пн–Сб 9:00–17:00'])
+    expect(formatScheduleInline(one)).toBe('Пн–Сб 9:00–17:00')
+  })
+
+  it('rows with the same hours make one group; gaps stay visible', () => {
+    const s: Schedule = [
+      { days: [1, 2], open: h(9), close: h(18) },
+      { days: [4], open: h(9), close: h(18) },
+      { days: [3], open: h(10), close: h(14) },
+    ]
+    expect(scheduleGroups(s).map((g) => g.label)).toEqual([
+      'Пн–Вт, Чт 9:00–18:00',
+      'Ср 10:00–14:00',
+    ])
+  })
+
+  it('days off are not shown, groups in weekday order', () => {
+    const s: Schedule = [
+      { days: [6], open: h(9), close: h(15) },
+      { days: [1, 2, 3, 4, 5], open: h(9), close: h(18) },
+    ]
+    expect(formatScheduleInline(s)).toBe('Пн–Пт 9:00–18:00, Сб 9:00–15:00')
+    expect(formatScheduleLines([])).toEqual([])
+  })
+})
+
+describe('parseTime', () => {
+  it('reads H:MM and HH:MM, up to 24:00', () => {
+    expect(parseTime('9:00')).toBe(540)
+    expect(parseTime('09:30')).toBe(570)
+    expect(parseTime(' 18:00 ')).toBe(1080)
+    expect(parseTime('24:00')).toBe(1440)
+  })
+  it('refuses anything else', () => {
+    for (const v of ['9', '9.00', '25:00', '24:30', '9:60', '', null, 9])
+      expect(parseTime(v)).toBeNull()
+  })
+})
+
+describe('validateScheduleRows', () => {
+  const row = (days: string[], opens = '9:00', closes = '18:00') => ({ days, opens, closes })
+  it('accepts the client schedule and an empty list', () => {
+    expect(
+      validateScheduleRows([row(['1', '2', '3', '4', '5']), row(['6'], '9:00', '15:00')]),
+    ).toBe(true)
+    expect(validateScheduleRows([])).toBe(true)
+    expect(validateScheduleRows(null)).toBe(true)
+  })
+  it('refuses a repeated day', () => {
+    expect(validateScheduleRows([row(['1', '2']), row(['2', '3'])])).toMatch(/Вт вже є в рядку 1/)
+  })
+  it('refuses closing not later than opening', () => {
+    expect(validateScheduleRows([row(['1'], '18:00', '9:00')])).toMatch(/пізніше/)
+    expect(validateScheduleRows([row(['1'], '9:00', '9:00')])).toMatch(/пізніше/)
+  })
+  it('refuses a row without days or with a bad time', () => {
+    expect(validateScheduleRows([row([])])).toMatch(/оберіть дні/)
+    expect(validateScheduleRows([row(['1'], '9')])).toMatch(/відкриття/)
+    expect(validateScheduleRows([row(['1'], '9:00', '18')])).toMatch(/закриття/)
   })
 })
