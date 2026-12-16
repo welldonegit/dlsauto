@@ -70,7 +70,7 @@
 | Деплой | Dokploy. Ветка `stage` → stage.<домен>, `main` → прод. Отдельные БД и env |
 | CI | GitHub Actions: lint, typecheck, build образа → GHCR. Сервер только pull + run |
 | Сеть | Cloudflare: DNS, CDN, WAF. Кэш картинок и статики на edge |
-| Бэкапы | ежедневно: pg_dump + rsync `/data/media` → Cloudflare R2 (только бэкап, не хранилище). Плюс бэкапы Hostpro. **На 10.12 автоматические бэкапы в R2 не настроены** (DEPLOY §15) — обязательно до запуска, отложено владельцем 10.12 |
+| Бэкапы | ежедневно: pg_dump + rsync `/data/media` → Cloudflare R2 (только бэкап, не хранилище). Плюс бэкапы Hostpro. **Бэкапы в R2 — после запуска (решение владельца 16.12)**; до этого опора — ежедневные копии хостинга и ручной дамп перед переездом (DEPLOY §15, §20.3) |
 | Мониторинг | Sentry (free), UptimeRobot (free), Telegram-бот Hostpro |
 | Аналитика | GTM (подключается позже), события e-commerce в dataLayer закладываются сразу |
 | Языки | uk (основной, без префикса) + ru (`/ru/...`). Payload localization для контента, словарь для UI |
