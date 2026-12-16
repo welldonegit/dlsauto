@@ -38,6 +38,7 @@
 | 12/14 | Перенос медиа и бэкап (dump через `docker exec`) | [проверено локально] (пара «дамп+медиа» между наборами — не проверено без сервера) |
 | 15 | Бэкап + восстановление **в непустую базу** | [проверено локально] на прод-образах (reset схемы + `ON_ERROR_STOP`); заливка в R2 — не проверено |
 | прочее | DNS, домен, индексация, Traefik-серт | [не проверено без сервера] |
+| 20–22 | Переезд на основной домен, открытие, удаление stage | [не проверено без сервера]; режимы индексации `prelaunch`/`production` — прогоном `check:seo` на прод-образе с копией базы (16.12) |
 
 ---
 
@@ -59,6 +60,12 @@
 14. Фото товаров: как доставить на сервер
 15. Бэкапы (cron + R2 + восстановление)
 16. Прод — позже, перед запуском
+17. Подключение KeyCRM после деплоя
+18. Telegram: уведомления менеджерам
+19. Импорт товаров в админке (партия 26)
+20. **День переезда на основной домен**
+21. **Открытие индексации**
+22. Удаление stage — через несколько дней
 
 ---
 
@@ -395,7 +402,9 @@ Dokploy достаточно (гвард `pnpm check:env` следит, чтоб
 > **Чего задавать НЕ нужно:**
 > - `DATABASE_URL` — compose собирает его из `POSTGRES_*` и указывает на
 >   внутренний сервис `postgres`.
-> - `SITE_ENV` на stage/prod — уже прописан в compose (`staging` / `production`).
+> - `SITE_ENV` на stage — уже прописан в compose (`staging`). На prod compose
+>   берёт его из env: пусто = `production` (индексация открыта); до открытия —
+>   `prelaunch` (основной домен, индексация закрыта; §20.4, §21).
 > - `NEXT_PUBLIC_BUILD_SHA` — это **build-time** значение (SHA коммита), уже
 >   вшито в образ при сборке в CI. Руками в Dokploy не ставьте; оно видно на
 >   главной и в `/api/health` (`version`) — так вы узнаёте, какая сборка живёт.
@@ -1013,6 +1022,10 @@ postgres** (версия pg_dump совпадает с сервером; хос�
 
 ## 16. Прод — позже, перед запуском
 
+> **Переезд — по §20** (решения 15–16.12): новый набор prod, перенос со stage,
+> stage останавливается сразу после переключения DNS и удаляется через несколько
+> дней (§22). Ниже — прежнее общее описание.
+>
 > **Решение владельца 10.12:** после запуска на сервере только прод, stage
 > параллельно не живёт. Ниже описан прод **рядом** со stage (второе приложение,
 > оценка памяти на два набора) — это расхождение, процедура не переписана.
@@ -1024,9 +1037,10 @@ postgres** (версия pg_dump совпадает с сервером; хос�
    `deploy/dokploy/prod.compose.yml`, ветка `main`. Env — как в 6.3, но:
    - **свои** `POSTGRES_PASSWORD`, `PAYLOAD_SECRET` (отличные от stage);
    - `BASIC_AUTH_*` **не задавать** (прод открыт);
-   - `SITE_ENV` уже `production` в compose — **именно это открывает сайт
-     поисковикам** (robots открывается, снимается `noindex`). Пока stage —
-     `staging`, он закрыт; никакой другой переключатель индексацию не трогает.
+   - `SITE_ENV` — **именно он открывает сайт поисковикам** (robots
+     открывается, снимается `noindex`): на prod пусто = `production`, до
+     открытия задан `prelaunch` (§20.4); stage — `staging`. Никакой другой
+     переключатель индексацию не трогает.
 2. `DOKPLOY_PROD_WEBHOOK` в GitHub Secrets (6.4).
 3. Deploy, проверка по чек-листу (раздел 10) уже на `<DOMAIN>`.
 4. Наполнение prod — тем же порядком (раздел 9), но против **prod**-worker и
@@ -1209,3 +1223,425 @@ worker повторяет через 1, 2, 5, 15, 30, 60 мин и дальше 
 
 **Проверки в боевом KeyCRM — не больше 20 товаров** (правило владельца 13.12).
 Первая загрузка реальной таблицы клиента — до 20 строк.
+
+## 20. День переезда на основной домен
+
+Решения владельца 15–16.12: прод — **новый набор prod** в Dokploy по
+`deploy/dokploy/prod.compose.yml`, база и фото — копией со stage (§14), основной
+адрес `https://dlsautorozborka.com` без www (www и http → постоянный редирект).
+Этап 1 — прод **закрыт от индексации, без пароля** (`SITE_ENV=prelaunch`), KeyCRM,
+Prom и Telegram работают; этап 2 — открытие отдельной командой (§21). Прокси
+Cloudflare выключен (серое облако) и при переезде не включается. Сервер —
+**194.28.86.230** (адрес после восстановления хостингом 15.12; прежний
+194.28.86.124 теперь у чужой машины — не входить туда, см. «грабли» в CLAUDE.md).
+
+**[не проверено без сервера]** весь раздел. Проверено локально: закрытый и открытый
+режим индексации на прод-образе с копией базы (`check:seo` в обоих режимах,
+16.12); перенос «дамп + восстановление» — §15. Метки Traefik для www/http
+сверены с документацией и исходником Traefik, но на живом Traefik не запускались.
+
+Кто что делает: **Mac** — Терминал вашего Mac; **devcontainer** — терминал
+проекта; **сервер** — `ssh deploy@194.28.86.230`; **Dokploy** — панель через
+туннель (§5); **Cloudflare**, **KeyCRM** — их кабинеты в браузере.
+
+### 20.0. Что подготовить заранее
+
+- Значения переменных набора stage: Dokploy → проект → приложение stage →
+  **Environment** → скопировать в заметку (понадобятся в 20.4).
+- В KeyCRM — текущие адреса: «Налаштування → Товари → Склад → Webhooks» (адрес
+  вебхука остатков) и два триггера автоматизации с действием «Відправити HTTP
+  запит» (адрес и заголовок `X-DLS-Webhook-Secret`) — **записать как есть**: это
+  точка отката (20.16).
+- Во время переезда в админке stage **ничего не править** после дампа (20.3):
+  правки не попадут в прод.
+
+### 20.1. Тестовые данные — убрать на stage до дампа
+
+Где: **stage, админка** (под администратором). Иначе они переедут в прод, а
+неотправленные тестовые заказы уйдут в боевой KeyCRM, как только все их товары
+будут связаны (§17).
+
+На локальной копии базы 16.12 тестовыми были: **3 заказа** (`DLS-100010`…`12`,
+все «Очікує», два товара в резерве — `FR06-0003`, `HLX05-0006`) и **9 отзывов сида**;
+заявок, журнала Telegram и партий импорта — 0. На stage цифры свои — смотрите
+списки в админке:
+
+1. **«Замовлення → Замовлення».** Тестовый заказ с «Синхронізація» = «Очікує» или
+   «Помилка»: открыть → **«Скасувати замовлення»** (вернёт товары в продажу) →
+   удалить (галочка в списке → Delete). С «Синхронізовано» (он есть в KeyCRM):
+   сначала отменить в KeyCRM (резерв вернёт вебхук остатков), потом удалить на
+   сайте. Получится: в списке только настоящие заказы, у тестовых товаров снова
+   «В наявності». Сбой («Скасувати» нет / ошибка) — не удалять, написать
+   разработчику номер заказа.
+2. **«Замовлення → Заявки».** Тестовые заявки — удалить. Их фото воркер удалит сам
+   в течение ~2 часов (фото без заявки чистятся раз в час).
+3. **«Контент → Відгуки».** Отзывы сида (сняты с публикации 14.12) и тестовые с
+   формы — удалить. Настоящие отзывы не трогать.
+4. **«Замовлення → Повідомлення Telegram».** Тестовые записи — удалить (иначе сами
+   удалятся через 30 дней). Обязательно: **не должно остаться «Очікує» / «Повтор»**
+   — прод отправит их в чат.
+5. **Товары, заведённые только для проверки** (если были) — «Каталог → Товари» →
+   удалить.
+6. Партии импорта и журналы KeyCRM (звірки, передачі, файли) админка удалить не
+   даёт — так задумано: это история, на сайт она не влияет, временные файлы
+   импорта в прод не переносятся. Оставить. Незавершённых партий импорта к дампу
+   быть не должно.
+
+### 20.2. Версия и зелёный CI
+
+1. **devcontainer** — по команде владельца перенести `stage` в `main` (только
+   перемотка, без слияний):
+
+   ```sh
+   git fetch origin
+   git checkout main && git merge --ff-only origin/stage && git push origin main
+   git checkout stage
+   ```
+
+   Получится: `main` = `stage`. Сбой «Not possible to fast-forward» — в `main`
+   есть свои коммиты: остановиться, к разработчику.
+2. **GitHub → Actions** — оба прогона последнего коммита `main` зелёные: **CI** и
+   **Deploy prod** (собирает `…-web:latest` / `…-worker:latest` и `:<sha>`; шаг
+   «Trigger Dokploy redeploy» пропущен — вебхука нет, это норма). Красный — не
+   продолжать.
+3. **Mac** — stage работает на той же версии:
+
+   ```sh
+   curl -s -u "$BA" https://stage.dlsautorozborka.com/api/health
+   ```
+
+   (`BA` — логин:пароль stage, как в §10.) `version` = SHA последнего коммита
+   `main`. Не совпал — Deploy stage в Dokploy и повторить (дамп должен быть со
+   схемой той же версии, что прод).
+
+### 20.3. Свежий дамп базы stage — на сервере и копия на Mac
+
+1. **сервер** — имена контейнеров:
+
+   ```sh
+   docker ps --format '{{.Names}}\t{{.Image}}' | grep -E 'postgres|web|worker'
+   ```
+
+   Запишите имя postgres stage в `PG_STAGE`; `U` и `D` — `POSTGRES_USER` и
+   `POSTGRES_DB` из env stage.
+2. **сервер** — дамп:
+
+   ```sh
+   PG_STAGE=<postgres stage>; U=<POSTGRES_USER>; D=<POSTGRES_DB>
+   mkdir -p ~/move
+   F=~/move/dls-$(date +%F-%H%M).sql.gz
+   docker exec "$PG_STAGE" pg_dump -U "$U" -d "$D" --no-owner --no-privileges | gzip > "$F"
+   gunzip -t "$F" && ls -lh "$F"
+   gunzip -c "$F" | grep -c 'stage\.dlsautorozborka'
+   ```
+
+   Получится: файл в десятки МБ, `gunzip -t` без ошибок. Последняя команда
+   считает адреса stage, записанные в данные (ссылки в текстах страниц и т. п.):
+   ждём `0`; не ноль — показать разработчику до продолжения. `--no-owner
+   --no-privileges` — дамп не привязан к имени пользователя БД.
+3. **Mac** — копия (решение 16.12: до бэкапов в R2 — ручной дамп перед переездом
+   плюс ежедневные копии хостинга):
+
+   ```sh
+   mkdir -p ~/DLSAuto-backups
+   scp 'deploy@194.28.86.230:~/move/dls-*.sql.gz' ~/DLSAuto-backups/
+   ls -lh ~/DLSAuto-backups
+   ```
+
+   Размер совпадает с серверным. Сбой scp — повторить; без копии на Mac дальше не
+   идти.
+
+### 20.4. Набор prod в Dokploy и его переменные
+
+**Dokploy** → проект → **Create Service → Compose**: имя `prod`; источник — Git по
+SSH с тем же Deploy key (§6.1), ветка **`main`**, Compose Path
+`deploy/dokploy/prod.compose.yml`. Сеть `dokploy-network` — как у stage (§6.2).
+**Deploy пока не нажимать.** Environment:
+
+| Переменная | Значение | Почему |
+| --- | --- | --- |
+| `DOMAIN`, `POSTGRES_USER`, `POSTGRES_DB`, `PAYLOAD_ADMIN_EMAIL`, `PAYLOAD_ADMIN_PASSWORD`, `WORKER_PORT` | **как на stage** | `DOMAIN` уже основной (`dlsautorozborka.com`), stage сам дописывал `stage.`; админ из env создаётся только на пустой базе — после переноса входят прежние пользователи |
+| `KEYCRM_API_KEY`, `KEYCRM_API_URL` (если задан), `KEYCRM_SOURCE_ID`, `KEYCRM_WAREHOUSE_ID` | **как на stage** | тот же аккаунт KeyCRM, тот же источник и склад |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `NOVAPOSHTA_API_KEY`, `MONOPAY_TOKEN` и подстройки `*_MS`/`*_MAX` (что задано) | **как на stage** | те же интеграции |
+| `WEB_IMAGE` / `WORKER_IMAGE` | `ghcr.io/<owner>/<repo>-web:latest` / `…-worker:latest` | образы ветки `main` (20.2) |
+| `SITE_ENV` | `prelaunch` | основной домен во всех ссылках, индексация закрыта (robots `Disallow: /`, `X-Robots-Tag: noindex`); снимается в §21 |
+| `CLIENT_IP_HEADER` | `x-real-ip` | без прокси Cloudflare заголовка `cf-connecting-ip` нет — все посетители попали бы в одну корзину лимита заказов/заявок/отзывов, а сам заголовок мог бы подделать клиент. `X-Real-Ip` Traefik ставит сам по адресу соединения и стирает присланный клиентом. Включите прокси Cloudflare — верните `cf-connecting-ip` |
+| `KEYCRM_ENABLED` | `false` | **пока stage работает** — два воркера не должны работать с одним KeyCRM; `true` — в 20.12 |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | **не задавать сейчас** | то же для Telegram: значения stage — в 20.12 |
+| `POSTGRES_PASSWORD`, `PAYLOAD_SECRET`, `KEYCRM_STOCK_WEBHOOK_SECRET`, `KEYCRM_ORDER_WEBHOOK_SECRET` | **новые**: `openssl rand -hex 32` (Mac), каждое своё | у прода свои секреты, не общие со stage. Новый `PAYLOAD_SECRET` лишь разлогинит админку (зашифрованных им данных в базе нет). Адреса вебхуков в KeyCRM всё равно меняются (20.13), поэтому секреты вебхуков — новые, и старые адреса stage перестают что-либо значить |
+
+Не задавать: `BASIC_AUTH_*` (прод без пароля), `DATABASE_URL`,
+`NEXT_PUBLIC_BUILD_SHA` (§6.3). Секреты — только латиница и цифры (§6.3).
+
+### 20.5. Каталоги на хосте
+
+**сервер:**
+
+```sh
+sudo mkdir -p /data/prod/media /data/prod/imports
+sudo chown 1000:1000 /data/prod/media /data/prod/imports
+ls -ld /data/prod/media /data/prod/imports
+df -h /data
+```
+
+Получится: оба каталога, владелец `1000` (у `ls -ld` может показываться
+`deploy` — это тот же uid 1000). Свободно ≥ 10 ГБ (фото ~2,7 ГБ, §14, плюс запас
+импорта §19). Каталог не создан до Deploy — Docker создаст его от root, и загрузка
+фото/импорт упадут «нет доступа».
+
+### 20.6. Первый Deploy prod — пустая база
+
+**Dokploy** → prod → **Deploy**. Получится: `postgres` healthy → `migrate`
+завершился (exit 0) → `web` и `worker` healthy. Traefik попробует выпустить
+сертификаты для `dlsautorozborka.com` и `www…` и **не сможет** (DNS ещё на
+заглушке) — это ожидаемо, в логе Traefik будет ошибка ACME; лишний раз Deploy до
+20.10 не жать (лимит Let's Encrypt — 5 неудачных проверок в час на имя).
+Сбой migrate — Logs сервиса migrate → разработчику.
+
+### 20.7. Перенос базы и фото
+
+**сервер**, в той же ssh-сессии, что 20.3 (`F`, `U`, `D`, `PG_STAGE` — оттуда; имена prod-контейнеров — из `docker ps`, как
+в 20.3):
+
+```sh
+PG_PROD=<postgres prod>; WEB_PROD=<web prod>; WK_PROD=<worker prod>
+docker stop "$WEB_PROD" "$WK_PROD"
+docker exec -i "$PG_PROD" psql -U "$U" -d "$D" -v ON_ERROR_STOP=1 \
+  -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
+gunzip -c "$F" | docker exec -i "$PG_PROD" psql -q -U "$U" -d "$D" --set ON_ERROR_STOP=1
+for c in "$PG_STAGE" "$PG_PROD"; do
+  docker exec "$c" psql -U "$U" -d "$D" -tAc 'select count(*) from products'
+done
+sudo rsync -a /data/stage/media/ /data/prod/media/
+sudo chown -R 1000:1000 /data/prod/media
+sudo find /data/stage/media -type f | wc -l; sudo find /data/prod/media -type f | wc -l
+docker start "$WEB_PROD" "$WK_PROD"
+```
+
+Получится: загрузка без `ERROR`, число товаров в двух базах одинаковое (1405 и
+больше), число файлов медиа одинаковое. Затем **Dokploy** → prod → **Deploy**
+ещё раз: пересоздаёт web с пустым кэшем (§9.5) и прогоняет migrate (ничего не
+применит — версии совпадают). Сбой загрузки (`ERROR … already exists`) — схема
+не очистилась: повторить обе команды psql. rsync прервался — повторить ту же
+команду, он докачает. Каталог импорта (`/data/prod/imports`) не переносится.
+
+### 20.8. Проверка прода в обход DNS (до переключения)
+
+**Mac** (zsh). Сертификата ещё нет, поэтому `-k`; `--resolve` шлёт запрос на
+сервер мимо DNS:
+
+```sh
+D=dlsautorozborka.com
+R=(--resolve "$D:443:194.28.86.230" --resolve "$D:80:194.28.86.230")
+curl -sk $R "https://$D/api/health"
+for p in / /catalog /ru /checkout /admin; do
+  curl -sk $R -o /dev/null -w "%{http_code}  $p\n" "https://$D$p"
+done
+curl -sk $R "https://$D/robots.txt"
+curl -skI $R "https://$D/" | grep -i x-robots-tag
+curl -sk $R "https://$D/catalog" | grep -o '<link rel="canonical"[^>]*>'
+curl -sk $R -o /dev/null -w "%{http_code}\n" "https://$D/___no-such-page"
+curl -s  $R -o /dev/null -w "%{http_code} %{redirect_url}\n" "http://$D/catalog"
+```
+
+Ждём: `status: ok`, `db: true`, `version` = SHA `main`; страницы `200`; robots —
+`User-Agent: *` и `Disallow: /`; `x-robots-tag: noindex, nofollow`; canonical
+`https://dlsautorozborka.com/catalog`; мусорный адрес — `404`; http — `301
+https://dlsautorozborka.com/catalog`. Robots открыт или noindex нет — не задан
+`SITE_ENV=prelaunch`: исправить в Environment, Deploy, повторить. Фото и вход в
+админку в браузере можно проверить, временно добавив на Mac в `/etc/hosts` строку
+`194.28.86.230 dlsautorozborka.com` (браузер предупредит о сертификате — это
+ожидаемо до 20.10); после проверки строку **убрать**.
+
+### 20.9. Cloudflare: записи основного домена и www
+
+**Cloudflare** → домен → **DNS → Records**:
+
+1. `dlsautorozborka.com` (A, `@`) → Edit → IPv4 `194.28.86.230`, Proxy status —
+   **DNS only (серое облако)**, TTL Auto → Save.
+2. `www` (A) → то же: `194.28.86.230`, серое облако. Если `www` — запись CNAME,
+   а не A, — удалить её и создать A `www` → `194.28.86.230`, серое облако.
+3. **`*`** (→ 91.206.200.32, заглушка хостинга) — **не трогать.** Записи `@` и
+   `www` заданы явно и важнее звёздочки; звёздочка отвечает только за имена без
+   своей записи, и на них может опираться почта хостинга (если MX клиента
+   указывает на имя под этим доменом). Нам она не мешает. Решить её судьбу — вместе
+   с клиентом, когда будет понятно, что ею не пользуется почта.
+4. **MX и TXT не трогать** (почта клиента). Запись `stage` — пока не трогать (§22).
+
+Проверка (**Mac**), через 1–5 минут:
+
+```sh
+dig +short dlsautorozborka.com @1.1.1.1
+dig +short www.dlsautorozborka.com @1.1.1.1
+```
+
+Ждём `194.28.86.230` в обоих. Старый адрес — подождать ещё несколько минут.
+
+### 20.10. Сертификат
+
+Traefik не повторяет неудачную выдачу сам — нужен повторный **Deploy prod** в
+Dokploy (новые контейнеры → Traefik заново заявляет оба имени). Через 1–2 минуты,
+**Mac**:
+
+```sh
+curl -sI https://dlsautorozborka.com/ | head -1
+curl -sI https://www.dlsautorozborka.com/ | grep -iE '^HTTP|^location'
+```
+
+Ждём: без `-k` и без ошибки сертификата — `HTTP/2 200`; для www — `301` и
+`location: https://dlsautorozborka.com/`. Ошибка `SSL certificate problem` —
+DNS ещё не у всех: подождать 10 минут, Deploy ещё раз (не чаще раза в 15 минут);
+в логе Traefik (`docker logs dokploy-traefik 2>&1 | grep -i acme | tail`) — причина.
+
+### 20.11. Остановить stage — сразу после переключения
+
+**Dokploy** → stage → **Stop** (не Delete). **сервер:** `docker ps | grep -c
+stage` → `0`. Зачем: дальше KeyCRM и Telegram включаются на проде, и два воркера
+не должны одновременно сверять остатки, слать заказы и писать в один чат.
+Пропущенные stage вебхуки KeyCRM поправит сверка прода (раз в 30 минут и ночная).
+
+### 20.12. KeyCRM и Telegram — включить на проде
+
+1. **Dokploy** → prod → Environment: `KEYCRM_ENABLED=true`, `TELEGRAM_BOT_TOKEN` и
+   `TELEGRAM_CHAT_ID` — значения stage (тот же бот и чат) → Save → **Deploy**.
+   Перед этим в админке прода «Повідомлення Telegram» — нет записей «Очікує» /
+   «Повтор» (20.1 п. 4), иначе они уйдут в чат.
+2. **сервер:** `docker logs --since 5m "$WK_PROD" 2>&1 | grep -iE 'keycrm|telegram' | tail`
+   — без `error`; нет строки `telegram disabled`.
+
+### 20.13. KeyCRM: новые адреса вебхуков
+
+1. **KeyCRM** → «Налаштування → Товари → Склад → Webhooks» → вебхук сайта →
+   редактировать URL (второй **не** добавлять):
+   `https://dlsautorozborka.com/api/webhooks/keycrm/stock/<KEYCRM_STOCK_WEBHOOK_SECRET прода>`.
+   Склады — как были.
+2. **KeyCRM** → автоматизация (те же два триггера, что настраивали по §17 Б6:
+   «змінено статус замовлення» и «змінено статус оплати», джерело «Сайт», дія
+   «Відправити HTTP запит»; точный путь меню в документах проекта не записан —
+   справка KeyCRM `process-automation-api-and-more/webhook-setup-in-keycrm`) → в
+   каждом: URL `https://dlsautorozborka.com/api/webhooks/keycrm/order`, заголовок
+   `X-DLS-Webhook-Secret` = `KEYCRM_ORDER_WEBHOOK_SECRET` прода → сохранить.
+3. **Проверка остатков** (правило: в боевом KeyCRM — один товар): в KeyCRM у
+   связанного товара в наличии изменить остаток на +1 → сохранить. **сервер:**
+
+   ```sh
+   docker logs --since 5m "$WEB_PROD" 2>&1 | grep 'stock webhook'
+   ```
+
+   Ждём `stock webhook: 1 rows, 1 changed, 0 unknown`; в админке прода у товара
+   новое «Кількість». Затем вернуть остаток в KeyCRM — вторая такая же строка.
+   Строки нет — URL или секрет вебхука с ошибкой (сравнить с Environment); ответ
+   404 у вебхука в KeyCRM — неверный секрет или `KEYCRM_ENABLED` не `true`.
+4. Вебхук заказов проверится первым заказом с сайта: в логе web строка
+   `order webhook: DLS-… → …`. Тестовый заказ — только по решению владельца (Р86).
+5. Если площадкам (Prom, Merchant Center, KeyCRM) давали ссылки фидов или файлов
+   со `stage.` — заменить адрес на `https://dlsautorozborka.com/…`; ключ в ссылке
+   прежний (он в базе). Актуальные ссылки — админка «Фіди».
+
+### 20.14. Telegram
+
+**сервер:** `docker exec "$WK_PROD" pnpm telegram:test` → в чате «Тест DLSAuto:
+Telegram підключено», в консоли «Надіслано». Ошибки 401/400/403 — §18 п. 6.
+
+### 20.15. Проверки после переключения
+
+**Mac:**
+
+```sh
+D=dlsautorozborka.com
+curl -s "https://$D/api/health"
+curl -s "https://$D/robots.txt"
+curl -sI "https://$D/" | grep -i x-robots-tag
+curl -s "https://$D/catalog" | grep -o '<link rel="canonical"[^>]*>'
+curl -s "https://$D/sitemap/0.xml" | grep -o '<loc>[^<]*' | head -3
+curl -s -o /dev/null -w "%{http_code}\n" "https://$D/___no-such-page"
+for u in "http://$D/catalog" "http://www.$D/catalog" "https://www.$D/catalog"; do
+  curl -s -o /dev/null -w "%{http_code} %{redirect_url}  $u\n" "$u"
+done
+```
+
+Ждём: `version` = SHA `main`; robots — `Disallow: /`; `x-robots-tag: noindex,
+nofollow`; canonical и `<loc>` — `https://dlsautorozborka.com/…`; `404`; все три
+— `301 https://dlsautorozborka.com/catalog` (одним шагом). Код 301, а не 308, —
+так Traefik отвечает на GET (решение владельца 16.12); на POST — 308.
+
+**Фиды с ключом:** в админке «Фіди» скопировать ссылку Prom и Google →
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" '<ссылка>'
+curl -s '<ссылка>' | grep -c 'https://dlsautorozborka.com'
+```
+
+→ `200` и не ноль. **Фото:** каталог и товар в браузере — фото видны;
+**сервер:** `docker logs "$WEB_PROD" 2>&1 | grep -c "internal image response failed"` → `0`.
+
+**Полная проверка (devcontainer)**, ~1400 запросов, бережно:
+
+```sh
+SEO_CONCURRENCY=4 BASE_URL=https://dlsautorozborka.com \
+  node scripts/check-seo.mjs --index=closed --origin=https://dlsautorozborka.com --ru=off
+```
+
+Ждём `✓ indexing closed on https://dlsautorozborka.com, ru off …`. Замечания о
+текстах (дубли description и т. п.) — разработчику; замечания `X-Robots-Tag`,
+`not on https://dlsautorozborka.com` или `robots.txt` — переезд не закончен.
+
+### 20.16. Откат
+
+- **До 20.9** (DNS не трогали): публично ничего не изменилось. Dokploy → prod →
+  Stop; stage продолжает работать.
+- **Сломан код прода после переключения:** §11 (предыдущий sha-тег образов).
+- **Вернуться на stage целиком:** Dokploy → prod → Stop; stage → Deploy (Start);
+  в KeyCRM вернуть записанные в 20.0 адреса вебхука остатков и триггеров (у stage
+  прежние секреты); Cloudflare — `@` и `www` обратно на `91.206.200.32` (там была
+  заглушка, живого сайта не было). Заказы и правки, сделанные на проде после
+  переезда, в stage не попадут — выписать их из админки прода до отката.
+
+## 21. Открытие индексации (по отдельной команде владельца)
+
+1. **Dokploy** → prod → Environment → удалить строку `SITE_ENV=prelaunch` → Save →
+   **Deploy** (Restart переменные не подхватывает, §9.5). Пустой `SITE_ENV` в
+   prod-compose = `production`.
+2. **Mac** — проверки первого часа (план SEO §3):
+
+   ```sh
+   D=dlsautorozborka.com
+   curl -s "https://$D/robots.txt"
+   curl -sI "https://$D/" | grep -ci x-robots-tag
+   curl -s -o /dev/null -w "%{http_code}\n" "https://$D/sitemap/0.xml"
+   ```
+
+   Ждём: robots — прод-вариант (`Allow: /`, закрыты `/admin`, `/api/`, `/search`,
+   `/checkout`, `/feeds/` …, строки `Sitemap: https://dlsautorozborka.com/sitemap/N.xml` (сейчас четыре));
+   `0` (заголовка noindex нет); карта сайта `200`. Страница товара — canonical,
+   hreflang (при включённом переключателе языка) и `og:url` на основном домене;
+   www и http → 301 на канон; мусорный адрес — 404; фиды с ключом — 200 (как в
+   20.15). Полная проверка — **devcontainer**:
+
+   ```sh
+   SEO_CONCURRENCY=4 BASE_URL=https://dlsautorozborka.com \
+     node scripts/check-seo.mjs --index=open --origin=https://dlsautorozborka.com --ru=off
+   ```
+
+   Search Console → URL Inspection одной страницы товара → «URL is available to
+   Google». Сбой: robots закрыт / noindex остался — переменная не удалена или не
+   было Deploy.
+3. Кабинеты (Search Console, Merchant Center, Bing, Google Business Profile) —
+   по списку плана SEO §4 (`docs/stages/STAGE_SEO_AI_PLAN.md`). Первая неделя —
+   §3 того же плана.
+
+## 22. Удаление stage — через несколько дней после переезда
+
+Когда прод проверен (заказы, вебхуки KeyCRM, Telegram, фото):
+
+1. **сервер** — убедиться, что фото прода на месте:
+   `sudo find /data/prod/media -type f | wc -l` — не меньше, чем было на stage (20.7).
+2. **Dokploy** → stage → **Delete** (с томами, если панель предложит). Затем
+   **сервер:** `docker volume ls | grep stage` → если остался `dlsauto-stage-pgdata`:
+   `docker volume rm dlsauto-stage-pgdata`.
+3. **сервер:** `sudo du -sh /data/stage/*` → `sudo rm -r /data/stage` → `ls /data` —
+   только `prod` (и `seed`, если есть).
+4. **Cloudflare** → DNS → запись `stage` → Delete.
+5. **GitHub** → Settings → Secrets → `DOKPLOY_STAGE_WEBHOOK`, если был задан, — удалить.
+   Ветка `stage` остаётся рабочей веткой разработки (образы `:stage` CI собирает
+   и дальше, сервер их не берёт).
