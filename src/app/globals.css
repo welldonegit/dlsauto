@@ -2352,8 +2352,6 @@
     line-height: var(--text-14--line-height);
     color: var(--color-neutral-900);
     text-wrap: pretty;
-    /* «Самовивіз — …» then a line per schedule group (owner 16.12) */
-    white-space: pre-line;
   }
   .dls-pd__defectPhotos {
     display: flex;
@@ -2480,6 +2478,8 @@
     line-height: var(--text-14--line-height);
     color: var(--color-neutral-900);
     text-wrap: pretty;
+    /* «Самовивіз — …» then a line per schedule group (owner 16.12) */
+    white-space: pre-line;
   }
   .dls-pd__delivTariff {
     flex-shrink: 0;
