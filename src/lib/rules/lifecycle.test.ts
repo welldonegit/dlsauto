@@ -35,8 +35,15 @@ describe('publishCheck (26.3 п. 3)', () => {
     expect(publishCheck({ lifecycle: 'draft', photos: [2], queue }).ok).toBe(false)
     expect(publishCheck({ lifecycle: 'draft', photos: [9, 2], queue }).ok).toBe(true)
   })
-  it('no import photos (v4/v5, by hand): needs a main photo in the card', () => {
-    expect(publishCheck({ lifecycle: 'draft', photos: [], queue: [] }).ok).toBe(false)
+  it('no photos at all (no card photos, no import queue) → ok, placeholder (owner 17.12)', () => {
+    expect(publishCheck({ lifecycle: 'draft', photos: [], queue: [] })).toEqual({ ok: true })
     expect(publishCheck({ lifecycle: 'draft', photos: [5], queue: [] }).ok).toBe(true)
+  })
+  it('import photos all failed and none in the card → still not ok', () => {
+    const queue = [q('main', 'error', null), q('extra', 'error', null)]
+    expect(publishCheck({ lifecycle: 'draft', photos: [], queue })).toEqual({
+      ok: false,
+      reason: 'Немає головного фото — додайте його в картці.',
+    })
   })
 })

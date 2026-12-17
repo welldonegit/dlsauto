@@ -26,8 +26,10 @@ export type PublishCheck = { ok: true } | { ok: false; reason: string }
  * photo of it processed (errors of extra photos do not block), the main photo
  * processed successfully. When the imported main photo failed, a main photo
  * added in the card by hand (not one of the import's) takes its place. A
- * product with no import photos at all (v4/v5 without «Папка з фото», created
- * by hand) — once it has a main photo in the card.
+ * product with no photos at all — none in the card and none in the import
+ * queue — may be published too (owner 17.12): the site shows the placeholder,
+ * as for the old products without a photo. Import photos that are still
+ * processing or failed keep blocking.
  */
 export function publishCheck(p: {
   lifecycle: Lifecycle | null | undefined
@@ -42,6 +44,7 @@ export function publishCheck(p: {
     return { ok: false, reason: `Фото ще обробляються (${done} з ${p.queue.length}).` }
   }
   const main = p.photos[0]
+  if (main == null && p.queue.length === 0) return { ok: true }
   if (main == null) return { ok: false, reason: 'Немає головного фото — додайте його в картці.' }
   const importMain = p.queue.find((q) => q.role === 'main')
   if (importMain?.state === 'error') {
