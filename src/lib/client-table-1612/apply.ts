@@ -92,11 +92,16 @@ const CLOSES: Record<string, (t: TableCard) => boolean> = {
 
 /**
  * The next free article at the end of `prefix`, as the site gives one to a new
- * product (Products hook): above every current article and every article once
- * given to an import row.
+ * product (Products hook): above every current article, every article once
+ * given to an import row and every article a product had before (17.12).
  */
-export function nextFreeSku(prefix: string, existing: Iterable<string>, issued: Iterable<string>) {
-  return formatSku(prefix, nextSkuSeq(prefix, existing, issued))
+export function nextFreeSku(
+  prefix: string,
+  existing: Iterable<string>,
+  issued: Iterable<string>,
+  previous: Iterable<string> = [],
+) {
+  return formatSku(prefix, nextSkuSeq(prefix, existing, issued, previous))
 }
 
 /** Prom import status (Р58) from the export's availability. */

@@ -19,6 +19,7 @@ export {
   maxSkuSeq,
   nextSkuSeq,
   mergePreviousSkus,
+  SKIP_PREVIOUS_SKU,
 } from './sku'
 export {
   REVIEW_REASONS,

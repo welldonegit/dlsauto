@@ -60,6 +60,14 @@ export function skuPrefixFor(input: {
 }
 
 /**
+ * Request context key: change the article WITHOUT keeping the old one in
+ * `previousSkus` — only for a never-published draft whose article is another
+ * product's old article (`apply:tails-1712`, owner 17.12): that old address
+ * belongs to the other product.
+ */
+export const SKIP_PREVIOUS_SKU = 'skipPreviousSku'
+
+/**
  * Old SKUs to keep when a product's article changes, so the former
  * /product/<slug>-<oldSku> URL 301s to the new one (Stage 8a). The new SKU is
  * never listed as "previous" (a reused code is current again).
@@ -89,15 +97,21 @@ export function maxSkuSeq(skus: Iterable<string>, prefix: string): number {
 
 /**
  * Next free sequence of `prefix` (Р65): above every article of the prefix the
- * products have now AND every article ever given to a row of «Імпорт товарів»
- * (owner 14.12). The result table hands articles to the client, so a draft
- * removed later must not free its number: another part under it would take the
- * updates of an old result table uploaded again. Without import rows — as before.
+ * products have now, every article a product had before (`previousSkus`, owner
+ * 17.12) AND every article ever given to a row of «Імпорт товарів» (owner
+ * 14.12). A number once used never comes back: the result table hands articles
+ * to the client, and an old article still 308s to its product — a draft under
+ * it would take an old result table's updates and the old address. 17.12: three
+ * cards moved B2500 → FR98, and the next import gave B2500-0001/0002 again.
  */
 export function nextSkuSeq(
   prefix: string,
   existing: Iterable<string>,
   issued: Iterable<string> = [],
+  previous: Iterable<string> = [],
 ): number {
-  return Math.max(maxSkuSeq(existing, prefix), maxSkuSeq(issued, prefix)) + 1
+  return (
+    Math.max(maxSkuSeq(existing, prefix), maxSkuSeq(issued, prefix), maxSkuSeq(previous, prefix)) +
+    1
+  )
 }

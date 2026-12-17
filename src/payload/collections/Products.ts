@@ -6,13 +6,14 @@ import {
   formatSku,
   mergePreviousSkus,
   nextSkuSeq,
+  SKIP_PREVIOUS_SKU,
   normalizeOemList,
   KEYCRM_ISSUE_OPTIONS,
   REVIEW_REASON_OPTIONS,
   skuPrefixFor,
   VISIBLE_WHERE,
 } from '@/lib/rules'
-import { issuedImportSkus } from '@/lib/product-import/issued'
+import { usedSkusBesidesCurrent } from '@/lib/product-import/issued'
 import { POSITION_OPTIONS, type PositionRule } from '@/lib/rules/position'
 import { receivedAtOnCreate } from '@/lib/rules/isNew'
 import { LIFECYCLE_WRITE } from '@/lib/rules/lifecycle'
@@ -121,9 +122,10 @@ export const Products: CollectionConfig = {
             pagination: false,
           })
           const skus = existing.docs.map((d) => d.sku as string).filter(Boolean)
-          // Articles once given to import rows are never given again (owner 14.12).
-          const issued = await issuedImportSkus(req.payload, prefix)
-          data.sku = formatSku(prefix, nextSkuSeq(prefix, skus, issued))
+          // Articles once given to import rows (owner 14.12) or once held by a
+          // product (`previousSkus`, owner 17.12) are never given again.
+          const { issued, previous } = await usedSkusBesidesCurrent(req.payload, prefix)
+          data.sku = formatSku(prefix, nextSkuSeq(prefix, skus, issued, previous))
         }
         return data
       },
@@ -166,6 +168,7 @@ export const Products: CollectionConfig = {
         // former URL (/product/<slug>-<oldSku>) can 301 to the new one (§5).
         if (
           operation === 'update' &&
+          !context?.[SKIP_PREVIOUS_SKU] &&
           originalDoc?.sku &&
           data.sku &&
           data.sku !== originalDoc.sku

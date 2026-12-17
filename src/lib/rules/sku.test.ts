@@ -127,4 +127,13 @@ describe('next number of a prefix (owner 14.12)', () => {
   it('products above the issued ones win', () => {
     expect(nextSkuSeq('ND40', products, ['ND40-0010'])).toBe(301)
   })
+  it('an article a product had before is never given again (owner 17.12)', () => {
+    // B2500-0001…0003 moved to FR98: the prefix is empty now, the numbers are not free.
+    const moved = ['B2500-0001', 'B2500-0002', 'B2500-0003', '5131153']
+    expect(nextSkuSeq('B2500', [], [], moved)).toBe(4)
+    expect(nextSkuSeq('FR06', products, ['FR06-0125'], ['FR06-0130'])).toBe(131)
+  })
+  it('previous articles of another prefix or legacy codes do not count', () => {
+    expect(nextSkuSeq('FR06', products, [], ['FR98-0900', 'PROM-2712803081'])).toBe(125)
+  })
 })

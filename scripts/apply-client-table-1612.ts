@@ -14,7 +14,7 @@ import {
   type SiteCard,
   type TableCard,
 } from '../src/lib/client-table-1612/apply'
-import { issuedImportSkus } from '../src/lib/product-import/issued'
+import { usedSkusBesidesCurrent } from '../src/lib/product-import/issued'
 import { parseSku, skuPrefixFor } from '../src/lib/rules/sku'
 import config from '../src/payload.config'
 import { MODELS } from './seed/catalog-reference'
@@ -134,8 +134,8 @@ async function run(): Promise<void> {
             overrideAccess: true,
           })
         ).docs.map((d) => d.sku as string)
-        const issued = await issuedImportSkus(payload, prefix)
-        newSku = nextFreeSku(prefix, [...existing, ...(taken.get(prefix) ?? [])], issued)
+        const { issued, previous } = await usedSkusBesidesCurrent(payload, prefix)
+        newSku = nextFreeSku(prefix, [...existing, ...(taken.get(prefix) ?? [])], issued, previous)
       }
     }
     const plan = planCard(card, t, { models: MODELS, newSku })

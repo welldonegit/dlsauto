@@ -46,6 +46,7 @@
     "apply:client-1412": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-client-1412.ts",
     "apply:client-1612": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-client-1612.ts",
     "apply:client-table-1612": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-client-table-1612.ts",
+    "apply:tails-1712": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-tails-1712.ts",
     "apply:seo-c1": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-seo-c1.ts",
     "check:seed": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/check-seed-updatable.ts",
     "check:revalidation": "node scripts/check-revalidation.mjs",
