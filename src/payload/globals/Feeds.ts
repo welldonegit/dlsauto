@@ -12,6 +12,7 @@ import {
 } from '@/lib/feeds/platforms'
 
 import { replacePromCodes } from '@/integrations/prom/code-replace'
+import { KeycrmCatalogNameError } from '@/integrations/keycrm/catalog'
 import { PromExportError } from '@/integrations/prom/export-match'
 import { buildKeycrmCatalog } from '@/lib/feeds/keycrm-catalog'
 import { buildKeycrmStocks } from '@/lib/feeds/keycrm-stocks'
@@ -186,7 +187,15 @@ const keycrmCatalog: Endpoint = {
     const denied = forbidUnlessStaff(req)
     if (denied) return denied
     const first = positiveInt(req.searchParams?.get('first') ?? undefined)
-    const { file, count } = await buildKeycrmCatalog(req.payload, { first })
+    let built: Awaited<ReturnType<typeof buildKeycrmCatalog>>
+    try {
+      built = await buildKeycrmCatalog(req.payload, { first })
+    } catch (e) {
+      if (e instanceof KeycrmCatalogNameError)
+        return Response.json({ error: e.message }, { status: 409 })
+      throw e
+    }
+    const { file, count } = built
     const name = `keycrm-catalog-${today()}${first ? `-first-${first}` : ''}.xlsx`
     return xlsxResponse(file, name, { 'X-Rows': String(count) })
   },

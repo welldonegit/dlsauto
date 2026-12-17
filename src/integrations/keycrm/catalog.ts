@@ -81,7 +81,31 @@ export function keycrmCatalogRow(item: KeycrmCatalogItem): XlsxValue[] {
   return KEYCRM_CATALOG_HEADERS.map((h) => byHeader[h] ?? null)
 }
 
-/** Header row + item rows. */
+/** Equal «Назва» in one KeyCRM file — KeyCRM would merge the rows into one card. */
+export class KeycrmCatalogNameError extends Error {
+  constructor(readonly duplicates: string[]) {
+    super(
+      `У файлі KeyCRM повторюються назви (${duplicates.length}): ${duplicates.slice(0, 5).join('; ')}` +
+        (duplicates.length > 5 ? '…' : '.'),
+    )
+    this.name = 'KeycrmCatalogNameError'
+  }
+}
+
+/** Names met more than once (KeyCRM compares them as given — exact match). */
+export function duplicateKeycrmNames(names: string[]): string[] {
+  const seen = new Set<string>()
+  const dup = new Set<string>()
+  for (const n of names) (seen.has(n) ? dup : seen).add(n)
+  return [...dup]
+}
+
+/**
+ * Header row + item rows. Throws {@link KeycrmCatalogNameError} when two rows
+ * carry one «Назва»: such a file would lose cards silently, better none.
+ */
 export function keycrmCatalogRows(items: KeycrmCatalogItem[]): XlsxValue[][] {
+  const dup = duplicateKeycrmNames(items.map(keycrmCatalogName))
+  if (dup.length) throw new KeycrmCatalogNameError(dup)
   return [[...KEYCRM_CATALOG_HEADERS], ...items.map(keycrmCatalogRow)]
 }

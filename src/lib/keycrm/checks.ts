@@ -8,7 +8,7 @@
 import type { Pool } from 'pg'
 import type { Payload } from 'payload'
 
-import { keycrmCatalogRows } from '@/integrations/keycrm/catalog'
+import { KeycrmCatalogNameError, keycrmCatalogRows } from '@/integrations/keycrm/catalog'
 import { loadKeycrmCatalogItems } from '@/lib/feeds/keycrm-catalog'
 import { ImportError } from '@/lib/product-import/service'
 import { BLOCKING_ISSUES } from '@/lib/rules/keycrm-issue'
@@ -169,8 +169,15 @@ export async function buildUnlinkedFile(
   const items = keep.length
     ? await loadKeycrmCatalogItems(payload, { where: { id: { in: keep } } })
     : []
+  let sheet: ReturnType<typeof keycrmCatalogRows>
+  try {
+    sheet = keycrmCatalogRows(items)
+  } catch (e) {
+    if (e instanceof KeycrmCatalogNameError) throw new ImportError(e.message, 409)
+    throw e
+  }
   return {
-    file: buildXlsx('Товари', keycrmCatalogRows(items)),
+    file: buildXlsx('Товари', sheet),
     count: items.length,
     readAt: new Date(ex.read_at),
   }

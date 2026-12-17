@@ -7,6 +7,7 @@ import { buildXlsx } from '@/lib/xlsx/write'
 
 import {
   KEYCRM_CATALOG_HEADERS,
+  KeycrmCatalogNameError,
   keycrmCatalogRows,
   keycrmCategory,
   type KeycrmCatalogItem,
@@ -65,5 +66,22 @@ describe('KeyCRM catalog file (STAGE_FEEDS_1, FEEDS_MAPPING §2.1)', () => {
     expect(back[0].rows[1][12]).toBe('5589')
     expect(back[0].rows[2][10]).toBe('TD-0006')
     expect(back[0].rows[2][5] ?? '').toBe('')
+  })
+
+  it('equal site names get distinct «Назва» (17.12: B2500-0005 merged into FR98-0117)', () => {
+    const a = { ...FR06, sku: 'FR98-0117', name: 'Генератор Ford Ranger' }
+    const b = { ...FR06, sku: 'B2500-0005', name: 'Генератор Ford Ranger ' }
+    const [head, ...rows] = keycrmCatalogRows([a, b])
+    const names = rows.map((r) => r[head.indexOf('Назва')])
+    expect(names).toEqual([
+      'Генератор Ford Ranger — FR98-0117',
+      'Генератор Ford Ranger — B2500-0005',
+    ])
+    expect(new Set(names).size).toBe(rows.length)
+  })
+
+  it('refuses a file with a repeated «Назва»', () => {
+    expect(() => keycrmCatalogRows([FR06, { ...FR06 }])).toThrow(KeycrmCatalogNameError)
+    expect(() => keycrmCatalogRows([FR06, { ...FR06 }])).toThrow(/FR06-0002/)
   })
 })
