@@ -8,6 +8,8 @@
  *     `previousSkus`: a never-published draft with no KeyCRM link gets the next
  *     free number of its prefix (its old article is NOT kept in `previousSkus`
  *     — it still leads to the other product); anything else is only shown.
+ *  2) «Про компанію», «Що ще ми робимо»: the two cards open the service dialogs,
+ *     as they do on «Головна» (the field exists since 07.12, it was empty here).
  */
 import { parseSku } from '@/lib/rules/sku'
 
@@ -99,4 +101,59 @@ export function planSkuClashes(
   if (!clashes.length)
     lines.push({ area, status: 'done', text: 'no article is another product’s old article' })
   return { lines, changes }
+}
+
+// -------------------------------------------------- «Про компанію» dialogs
+
+/** Card title on «Про компанію» → the dialog it opens (as on «Головна»). */
+export const ABOUT_CARD_DIALOGS: { title: string; dialog: 'sto' | 'buyout' }[] = [
+  { title: 'Ремонт у власному сервісі', dialog: 'sto' },
+  { title: 'Викуповуємо авто на розбірку', dialog: 'buyout' },
+]
+
+export type LayoutBlock = { blockType: string; id?: string; [k: string]: unknown }
+type Card = { id?: string; title?: unknown; openDialog?: unknown; [k: string]: unknown }
+
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+
+/**
+ * Sets `openDialog` on the «Що ще ми робимо» cards of «Про компанію» where it is
+ * empty. A card with another dialog chosen by hand stays as is. Block and row
+ * ids are kept, so Payload keeps their ru texts.
+ */
+export function planAboutDialogs(current: LayoutBlock[]): {
+  lines: PlanLine[]
+  layout: LayoutBlock[] | null
+} {
+  const area = '«Про компанію» «Що ще ми робимо»'
+  const layout = structuredClone(current)
+  const lines: PlanLine[] = []
+  const cards = layout
+    .filter((b) => b.blockType === 'whatElseWeDo')
+    .flatMap((b) => (Array.isArray(b.cards) ? (b.cards as Card[]) : []))
+  for (const want of ABOUT_CARD_DIALOGS) {
+    const card = cards.find((c) => str(c.title) === want.title)
+    if (!card) {
+      lines.push({ area, status: 'skipped', text: `no card «${want.title}» — left as is` })
+      continue
+    }
+    const cur = str(card.openDialog)
+    if (cur === want.dialog)
+      lines.push({ area, status: 'done', text: `«${want.title}»: already opens «${cur}»` })
+    else if (cur)
+      lines.push({
+        area,
+        status: 'skipped',
+        text: `«${want.title}»: opens «${cur}» (set by hand) — left as is`,
+      })
+    else {
+      card.openDialog = want.dialog
+      lines.push({
+        area,
+        status: 'change',
+        text: `«${want.title}»: open dialog → «${want.dialog}»`,
+      })
+    }
+  }
+  return { lines, layout: lines.some((l) => l.status === 'change') ? layout : null }
 }

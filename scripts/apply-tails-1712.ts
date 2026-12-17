@@ -5,7 +5,9 @@ import { getPayload } from 'payload'
 
 import {
   findSkuClashes,
+  type LayoutBlock,
   type PlanLine,
+  planAboutDialogs,
   planSkuClashes,
   type SkuProduct,
 } from '../src/lib/tails-1712/apply'
@@ -18,6 +20,9 @@ import config from '../src/payload.config'
  *  1) a product whose article is another product's old article (`previousSkus`):
  *     a never-published draft with no KeyCRM link gets the next free number of
  *     its prefix, the old article is not kept on it; anything else is shown;
+ *  2) «Про компанію», «Що ще ми робимо»: «Ремонт у власному сервісі» opens
+ *     «Запис на СТО», «Викуповуємо авто на розбірку» — «Викуп авто на розбірку»
+ *     (only where the card's «Відкривати вікно заявки» is empty).
  * Default is a dry run; `--write` writes; a repeated run changes nothing. Drops
  * the web cache at the end. Run it in the worker container.
  */
@@ -80,6 +85,36 @@ async function run(): Promise<void> {
           context: { [SKIP_PREVIOUS_SKU]: true },
         }),
     })
+
+  // ---- 2) «Про компанію» cards
+  const about = (
+    await payload.find({
+      collection: 'pages',
+      where: { slug: { equals: 'about' } },
+      limit: 1,
+      depth: 0,
+      locale: 'uk',
+      pagination: false,
+      overrideAccess: true,
+    })
+  ).docs[0]
+  if (!about) plan.push({ area: '/about', status: 'skipped', text: 'page not found' })
+  else {
+    const { lines, layout } = planAboutDialogs((about.layout ?? []) as LayoutBlock[])
+    plan.push(...lines)
+    if (layout)
+      writes.push({
+        what: '/about layout',
+        run: () =>
+          payload.update({
+            collection: 'pages',
+            id: about.id,
+            locale: 'uk',
+            data: { layout: layout as never },
+            overrideAccess: true,
+          }),
+      })
+  }
 
   // ---- report
   for (const l of plan) log(`${MARK[l.status]} ${l.area}: ${l.text}`)

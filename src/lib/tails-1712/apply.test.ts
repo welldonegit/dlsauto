@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import { formatSku, nextSkuSeq } from '@/lib/rules/sku'
 
-import { findSkuClashes, planSkuClashes, reissueBlocker, type SkuProduct } from './apply'
+import {
+  findSkuClashes,
+  type LayoutBlock,
+  planAboutDialogs,
+  planSkuClashes,
+  reissueBlocker,
+  type SkuProduct,
+} from './apply'
 
 const prod = (id: number, sku: string, over: Partial<SkuProduct> = {}): SkuProduct => ({
   id,
@@ -85,5 +92,42 @@ describe('tails 17.12 — articles given again', () => {
     const again = planSkuClashes(findSkuClashes(after), nextFree(after))
     expect(again.changes).toEqual([])
     expect(again.lines.map((l) => l.status)).toEqual(['done'])
+  })
+})
+
+describe('tails 17.12 — «Про компанію» cards open the service dialogs', () => {
+  const layout = (a: unknown = null, b: unknown = null): LayoutBlock[] => [
+    { blockType: 'heroAbout', id: 'h' },
+    {
+      blockType: 'whatElseWeDo',
+      id: 'w',
+      cards: [
+        { id: 'c1', title: 'Ремонт у власному сервісі', openDialog: a },
+        { id: 'c2', title: 'Викуповуємо авто на розбірку', openDialog: b },
+      ],
+    },
+  ]
+
+  it('sets the empty dialogs, keeping block and row ids', () => {
+    const r = planAboutDialogs(layout())
+    expect(r.lines.map((l) => l.status)).toEqual(['change', 'change'])
+    const cards = r.layout![1].cards as { id: string; openDialog: string }[]
+    expect(cards.map((c) => [c.id, c.openDialog])).toEqual([
+      ['c1', 'sto'],
+      ['c2', 'buyout'],
+    ])
+  })
+
+  it('already set — nothing written; set by hand to another — left as is', () => {
+    expect(planAboutDialogs(layout('sto', 'buyout')).layout).toBeNull()
+    const r = planAboutDialogs(layout('fuel', null))
+    expect(r.lines.map((l) => l.status)).toEqual(['skipped', 'change'])
+    expect((r.layout![1].cards as { openDialog: unknown }[])[0].openDialog).toBe('fuel')
+  })
+
+  it('no block — skipped, nothing written', () => {
+    const r = planAboutDialogs([{ blockType: 'heroAbout' }])
+    expect(r.layout).toBeNull()
+    expect(r.lines.every((l) => l.status === 'skipped')).toBe(true)
   })
 })

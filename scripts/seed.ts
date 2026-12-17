@@ -713,6 +713,7 @@ async function run(): Promise<void> {
       cards: [
         {
           title: 'Ремонт у власному сервісі',
+          openDialog: 'sto' as const,
           text: 'Діагностика, ходова, двигуни та агрегати. Ставимо деталі з нашої розборки',
           image: await media(
             'assets/service-sto.jpg',
@@ -722,6 +723,7 @@ async function run(): Promise<void> {
         },
         {
           title: 'Викуповуємо авто на розбірку',
+          openDialog: 'buyout' as const,
           text: 'Биті, після ДТП, з несправним двигуном — оцінимо за фото за годину, заберемо самі по Запоріжжю та області',
           image: await media(
             'assets/service-razborka.jpg',
@@ -958,11 +960,13 @@ async function run(): Promise<void> {
       cards: [
         {
           title: 'Ремонт у власному сервісі',
+          openDialog: 'sto' as const,
           text: 'Діагностика, ходова, двигуни та агрегати. Ставимо деталі з нашої розборки',
           image: svcSto,
         },
         {
           title: 'Викуповуємо авто на розбірку',
+          openDialog: 'buyout' as const,
           text: 'Биті, після ДТП, з несправним двигуном — оцінимо за фото за годину, заберемо самі по Запоріжжю та області',
           image: svcRazborka,
         },
