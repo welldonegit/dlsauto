@@ -9,29 +9,19 @@ import { getPayload } from 'payload'
 import { MODELS, PART_TYPES } from './seed/catalog-reference'
 
 import config from '../src/payload.config'
-import { hidesUntilReview, normalizeOem } from '../src/lib/rules'
-import { resolveAvailability } from '../src/integrations/prom/availability'
-import { cleanDescriptionLines, linesToRichText } from '../src/integrations/prom/description'
-import { resolveModel } from '../src/integrations/prom/model'
+import { hidesUntilReview } from '../src/lib/rules'
+import { createPromProduct, loadImportRefs, photoDownloader } from '../src/integrations/prom/create'
+import {
+  buildRecords,
+  type ImportRecord as Record_,
+  type SkippedRow,
+} from '../src/integrations/prom/records'
 import {
   mergeImportRows,
   parseSkuMap,
   serializeSkuMap,
   type SkuMapRow,
 } from '../src/integrations/prom/sku-map'
-import {
-  buildCodeTypeIndex,
-  charValue,
-  oemCandidates,
-  parseExportRow,
-  parseMarkupRow,
-  positionFromLabel,
-  type ExportRow,
-  type MarkupRow,
-} from '../src/integrations/prom/parse'
-import { PROM_IMPORT_CONTEXT } from '../src/integrations/prom/context'
-import { productSlug } from '../src/integrations/prom/slug'
-import { countCodes, resolveSku } from '../src/integrations/prom/sku'
 import { readWorkbook } from '../src/integrations/prom/xlsx'
 
 /**
@@ -54,167 +44,6 @@ const MARKUP_DEFAULT = 'docs/products/DLSAuto_prom_rozmitka.xlsx'
 // (local dev); override with PROM_SKU_MAP_OUT when running from the worker image
 // on the server, where the repo path is not writable (deploy prep §1).
 const SKU_MAP_OUT = process.env.PROM_SKU_MAP_OUT || 'docs/products/private/prom-sku-map.csv'
-const PHOTO_CONCURRENCY = 3
-const DEFAULT_WARRANTY_DAYS = 14
-
-const MIME: Record<string, string> = {
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.png': 'image/png',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-}
-
-// Characteristics mapped to dedicated fields or already represented elsewhere —
-// kept out of the free-form specs[] («Додатково»).
-const CHAR_SKIP = new Set([
-  'Сумісність з маркою',
-  'Сумісність з моделлю',
-  'Код запчастини',
-  'Стан',
-  'Тип запчастини',
-])
-
-type Record_ = {
-  promId: string
-  sku: string
-  skuReason: string
-  oldKod: string
-  nameUk: string
-  nameRu: string
-  slug: string
-  partTypeName: string
-  position: string | null
-  modelSlug: string | null
-  alsoFitsSlugs: string[]
-  descUk: string[]
-  descRu: string[]
-  conditionText: string
-  isOriginal: 'original' | 'analog' | null
-  price: number
-  quantity: number
-  baseStatus: 'in_stock' | 'sold'
-  searchUk: string
-  searchRu: string
-  specs: { label: string; value: string }[]
-  oem: string[]
-  images: string[]
-  needsReview: boolean
-  reasons: string[]
-  location: string
-}
-
-/** Build import records from the export + markup, plus skipped rows and stats. */
-function buildRecords(exportRows: string[][], markupRows: string[][]) {
-  const exports = new Map<string, ExportRow>()
-  for (const r of exportRows.slice(1)) {
-    const row = parseExportRow(r)
-    if (row.promId) exports.set(row.promId, row)
-  }
-  const markup = new Map<string, MarkupRow>()
-  for (const r of markupRows.slice(1)) {
-    const row = parseMarkupRow(r)
-    if (row.promId) markup.set(row.promId, row)
-  }
-
-  // Shared-OEM index (Р47): a normalized code on ≥ 2 distinct part types.
-  const kodCounts = countCodes([...exports.values()].map((e) => e.kod))
-  const codeIndex = buildCodeTypeIndex(
-    [...exports.values()].map((e) => ({
-      oem: oemCandidates(e),
-      type: markup.get(e.promId)?.type ?? '',
-    })),
-  )
-
-  const records: Record_[] = []
-  const skipped: { promId: string; name: string; reason: string }[] = []
-
-  for (const [promId, ex] of exports) {
-    const mk = markup.get(promId)
-    const partTypeName = mk?.type ?? ''
-    if (!partTypeName) {
-      skipped.push({ promId, name: ex.nameUk, reason: 'тип не розпізнано (markup)' })
-      continue
-    }
-
-    const reasons = new Set<string>()
-    if (mk?.status === 'Перевірити') reasons.add('markup')
-    if (ex.images.length === 0) reasons.add('no_photo')
-    if (ex.priceFrom) reasons.add('price_from')
-    if (ex.currency && ex.currency !== 'UAH') reasons.add('currency')
-
-    const avail = resolveAvailability(ex.avail, ex.qty)
-    avail.reasons.forEach((r) => reasons.add(r))
-
-    const model = resolveModel(
-      ex.group,
-      ex.nameUk,
-      charValue(ex, 'Сумісність з моделлю'),
-      MODELS,
-      partTypeName,
-      ex.nameRu,
-    )
-    model.reasons.forEach((r) => reasons.add(r))
-
-    // OEM: drop codes shared across ≥ 2 types so they never pull a wrong-type
-    // alternative (Р47). The product itself is NOT hidden for this (owner 30.11,
-    // Р47 clarification) — the dropped code stays in searchKeywords (old code).
-    const oemOut: string[] = []
-    for (const cand of oemCandidates(ex)) {
-      const n = normalizeOem(cand)
-      if (!n) continue
-      if ((codeIndex.get(n)?.size ?? 0) < 2) oemOut.push(cand)
-    }
-
-    const { sku, reason: skuReason } = resolveSku(ex.kod, promId, kodCounts)
-
-    // Old Prom code kept for search (Р59): appended to searchKeywords.
-    const searchUk = [ex.searchUk, ex.kod].filter(Boolean).join(' ')
-    const searchRu = [ex.searchRu, ex.kod].filter(Boolean).join(' ')
-
-    const isOriginalRaw = charValue(ex, 'Тип запчастини').toLowerCase()
-    const isOriginal = isOriginalRaw.includes('ригінал')
-      ? 'original'
-      : isOriginalRaw.includes('налог')
-        ? 'analog'
-        : null
-
-    const specs = ex.chars
-      .filter((c) => !CHAR_SKIP.has(c.name))
-      .map((c) => ({ label: c.name, value: c.value }))
-
-    records.push({
-      promId,
-      sku,
-      skuReason,
-      oldKod: ex.kod,
-      nameUk: ex.nameUk || ex.nameRu || sku,
-      nameRu: ex.nameRu || ex.nameUk || sku,
-      slug: productSlug(ex.nameUk || sku),
-      partTypeName,
-      position: positionFromLabel(mk?.position ?? ''),
-      modelSlug: model.modelSlug,
-      alsoFitsSlugs: model.alsoFitsSlugs,
-      descUk: cleanDescriptionLines(ex.descUk),
-      descRu: cleanDescriptionLines(ex.descRu),
-      conditionText: charValue(ex, 'Стан') || 'Без зауважень',
-      isOriginal,
-      price: ex.price > 0 ? ex.price : 1,
-      quantity: avail.quantity,
-      baseStatus: avail.status === 'sold' ? 'sold' : 'in_stock',
-      searchUk,
-      searchRu,
-      specs,
-      oem: oemOut,
-      images: ex.images,
-      needsReview: reasons.size > 0,
-      reasons: [...reasons],
-      location: ex.location,
-    })
-  }
-  return { records, skipped }
-}
-
 /**
  * Write the promId → prom_code → temp_sku → new_sku map (private, for re-numbering).
  * Unified schema shared with renumber:sku; PRESERVES any new_sku already written by
@@ -289,81 +118,15 @@ type WriteOpts = {
   reset: boolean
 }
 
-async function writeAll(
-  records: Record_[],
-  skipped: { promId: string; name: string; reason: string }[],
-  opts: WriteOpts,
-) {
+async function writeAll(records: Record_[], skipped: SkippedRow[], opts: WriteOpts) {
   const payload = await getPayload({ config })
   const log = (m: string) => payload.logger.info(`[import-prom] ${m}`)
   const work = opts.limit ? records.slice(0, opts.limit) : records
 
   // Reference ids.
-  const modelId = new Map<string, number>()
-  for (const m of (await payload.find({ collection: 'models', limit: 1000, depth: 0 })).docs) {
-    modelId.set(m.slug as string, m.id as number)
-  }
-  const ptId = new Map<string, number>()
-  for (const p of (await payload.find({ collection: 'part-types', limit: 1000, depth: 0 })).docs) {
-    ptId.set(p.name as string, p.id as number)
-  }
-  const pickup = await payload.find({
-    collection: 'pickup-points',
-    where: { name: { like: 'Запор' } },
-    limit: 1,
-    depth: 0,
-  })
-  const zpId = pickup.docs[0]?.id as number | undefined
-
-  // --- photo downloading with a small concurrency pool + resume ---
-  const mediaByName = new Map<string, number>()
-  async function ensureMedia(
-    url: string,
-    promId: string,
-    i: number,
-    alt: string,
-  ): Promise<number | null> {
-    const ext = (path.extname(new URL(url).pathname) || '.jpg').toLowerCase()
-    const name = `prom-${promId}-${i}${MIME[ext] ? ext : '.jpg'}`
-    if (mediaByName.has(name)) return mediaByName.get(name)!
-    const existing = await payload.find({
-      collection: 'media',
-      where: { filename: { equals: name } },
-      limit: 1,
-      depth: 0,
-    })
-    if (existing.docs[0]) {
-      mediaByName.set(name, existing.docs[0].id as number)
-      return existing.docs[0].id as number
-    }
-    try {
-      const res = await fetch(url)
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const buf = Buffer.from(await res.arrayBuffer())
-      const created = await payload.create({
-        collection: 'media',
-        data: { alt },
-        file: { data: buf, mimetype: MIME[ext] ?? 'image/jpeg', name, size: buf.length },
-      })
-      mediaByName.set(name, created.id as number)
-      return created.id as number
-    } catch (e) {
-      log(`WARN photo failed ${promId} #${i}: ${(e as Error).message}`)
-      return null
-    }
-  }
-  async function downloadPhotos(r: Record_): Promise<number[]> {
-    const ids: (number | null)[] = new Array(r.images.length).fill(null)
-    let next = 0
-    async function worker() {
-      while (next < r.images.length) {
-        const i = next++
-        ids[i] = await ensureMedia(r.images[i], r.promId, i, r.nameUk)
-      }
-    }
-    await Promise.all(Array.from({ length: Math.min(PHOTO_CONCURRENCY, r.images.length) }, worker))
-    return ids.filter((x): x is number => x != null)
-  }
+  const refs = await loadImportRefs(payload)
+  const { ptId } = refs
+  const downloadPhotos = photoDownloader(payload, log)
 
   // Remove the seed demo products (DLS-3C-…) before importing so the live
   // catalog has no duplicates — several demo rows carry real promIds, so
@@ -449,73 +212,7 @@ async function writeAll(
     if (!opts.skipPhotos && photos.length < r.images.length) {
       photoSkipped += r.images.length - photos.length
     }
-    // Hidden only when a reason other than «no_photo» needs a human (client 02.12):
-    // a part with no photo is published with the placeholder, still flagged.
-    const status = hidesUntilReview(r.reasons) ? 'hidden' : r.baseStatus
-
-    const data: Record<string, unknown> = {
-      sku: r.sku,
-      promId: r.promId,
-      name: r.nameUk,
-      slug: r.slug,
-      partType,
-      ...(r.position ? { position: r.position } : {}),
-      ...(r.modelSlug && modelId.get(r.modelSlug) ? { model: modelId.get(r.modelSlug) } : {}),
-      ...(r.alsoFitsSlugs.length
-        ? { alsoFits: r.alsoFitsSlugs.map((s) => modelId.get(s)).filter(Boolean) }
-        : {}),
-      ...(r.oem.length ? { oem: r.oem.map((number) => ({ number })) } : {}),
-      ...(r.descUk.length ? { description: linesToRichText(r.descUk) } : {}),
-      // Prom descriptions are chopped; the site builds the «Опис» from data. Keep
-      // the imported text in the DB/search but hide it (owner 03.12).
-      showDescription: false,
-      conditionLabel: 'used',
-      conditionText: r.conditionText,
-      ...(r.isOriginal ? { isOriginal: r.isOriginal } : {}),
-      ...(r.specs.length ? { specs: r.specs } : {}),
-      ...(photos.length ? { photos } : {}),
-      price: r.price,
-      warrantyDays: DEFAULT_WARRANTY_DAYS,
-      quantity: r.quantity,
-      status,
-      ...(zpId ? { pickupPoint: zpId } : {}),
-      searchKeywords: r.searchUk,
-      needsReview: r.needsReview,
-      ...(r.needsReview ? { reviewReasons: r.reasons } : {}),
-      // receivedAt stays empty (Р61) — imported parts are not "new". The create
-      // hook would stamp «today»; PROM_IMPORT_CONTEXT tells it not to.
-    }
-    const doc = await payload.create({
-      collection: 'products',
-      data: data as never,
-      context: PROM_IMPORT_CONTEXT,
-    })
-    // ru localized fields. Required localized fields (conditionText, specs
-    // label/value) must be present on the ru write too — Payload validates the
-    // written locale and does not fall back on write. specs rows must carry the
-    // server-generated ids from the uk create, else Payload drops the uk rows.
-    let specsRu: { id?: string | null; label: string; value: string }[] = r.specs
-    if (r.specs.length) {
-      const fresh = await payload.findByID({
-        collection: 'products',
-        id: doc.id as number,
-        locale: 'uk',
-      })
-      const ids = (fresh.specs ?? []).map((row) => row.id)
-      specsRu = r.specs.map((s, i) => ({ ...(ids[i] ? { id: ids[i] } : {}), ...s }))
-    }
-    await payload.update({
-      collection: 'products',
-      id: doc.id as number,
-      locale: 'ru',
-      data: {
-        name: r.nameRu,
-        conditionText: r.conditionText,
-        searchKeywords: r.searchRu,
-        ...(r.specs.length ? { specs: specsRu } : {}),
-        ...(r.descRu.length ? { description: linesToRichText(r.descRu) } : {}),
-      } as never,
-    })
+    await createPromProduct(payload, r, partType, refs, photos, { sku: 'record' })
     created += 1
     if (created % 100 === 0) log(`created ${created}…`)
   }
@@ -533,7 +230,7 @@ async function main() {
 
   const exportSheet = readWorkbook(readFileSync(path.resolve(exportPath)))[0]
   const markupSheet = readWorkbook(readFileSync(path.resolve(markupPath)))[0]
-  const { records, skipped } = buildRecords(exportSheet.rows, markupSheet.rows)
+  const { records, skipped } = buildRecords(exportSheet.rows, markupSheet.rows, MODELS)
 
   writeSkuMap(records)
   printReport(records, skipped, write ? 'ЗАПИС (WRITE)' : 'ПРОБНИЙ ПРОГІН (DRY RUN)')
