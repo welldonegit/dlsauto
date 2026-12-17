@@ -1642,6 +1642,39 @@ SEO_CONCURRENCY=4 BASE_URL=https://dlsautorozborka.com \
    (`docker exec "$WK_PROD" pnpm <команда>` — сначала без флага, план; затем
    `--write`).
 
+### 20.18. Актуализация каталога по свежей выгрузке Prom (`prom:sync`)
+
+Команда многоразовая: сайт сверяется с выгрузкой кабинета Prom по `promId`
+(STAGE_PROM_SYNC_1712, правила — `src/integrations/prom/sync.ts`). Меняет у
+существующих товаров только цену, статус и количество (Р57/Р58); скрытые остаются
+скрытыми; у связанных с KeyCRM и у товаров с бронью заказа сайта — только цену.
+Пропавшие из выгрузки — «Продано». Новые объявления сначала сверяются с товарами
+без `promId` (по id фото Prom, у открытого без фото — по коду): совпал однозначно
+открытый товар — ему пишется `promId`; черновик или неясное — только в плане.
+Остальные новые создаются, как в `import:prom` (фото качаются с Prom, сомнительное —
+скрыто «на перевірці»). Больше 60 новых, больше 60 пропавших или цена у трети
+товаров — `--write` откажет без `--force`: остановиться и разобраться.
+
+Перед `--write` — **дамп прода** (20.17 п. 5).
+
+```sh
+# Mac → сервер (выгрузка Prom, xlsx; разметка — та же, что для import:prom)
+scp ~/Downloads/prom-export-1712.xlsx deploy@194.28.86.230:/data/seed/products/
+# на сервере
+docker exec -u 0 "$WK_PROD" mkdir -p /app/docs/products
+docker cp /data/seed/products/. "$WK_PROD":/app/docs/products/
+F=docs/products/prom-export-1712.xlsx
+docker exec "$WK_PROD" pnpm prom:sync --file=$F            # план
+docker exec "$WK_PROD" pnpm prom:sync --file=$F --write    # запись + сброс кэша
+docker exec "$WK_PROD" pnpm prom:sync --file=$F            # ждём «усього дій: 0»
+```
+
+Адрес сервера сверять с панелью хостинга (CLAUDE.md, 15.12). Если в
+`/data/seed/products` нет `DLSAuto_prom_rozmitka.xlsx` — положить туда из
+`docs/products` репозитория: по ней, как в `import:prom`, считаются спорные OEM-коды
+(Р47) новых товаров. Тип нового объявления в разметке не бывает — он читается из
+названия, как в импорте в админке. Файлы в контейнере живут до следующего Deploy.
+
 ## 21. Открытие индексации (по отдельной команде владельца)
 
 1. **Dokploy** → prod → Environment → удалить строку `SITE_ENV=prelaunch` → Save →
