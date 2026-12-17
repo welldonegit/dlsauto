@@ -176,8 +176,8 @@ export type NewListing = {
 export type ListingMatch =
   /** No product found — create it. */
   | { kind: 'create' }
-  /** One open product, by photos both ways — write the promId to it. */
-  | { kind: 'link'; productId: number; sku: string; shared: number }
+  /** One open product, by photos both ways (or by code, see below) — write the promId. */
+  | { kind: 'link'; productId: number; sku: string; by: 'photo' | 'code'; shared: number }
   /** A draft is this listing — neither create nor change, show. */
   | { kind: 'draft'; products: { id: number; sku: string; by: 'photo' | 'code' }[] }
   /** Several / not open / only by code — neither create nor change, show. */
@@ -188,9 +188,10 @@ const overlap = (a: string[], b: Set<string>) => a.filter((x) => b.has(x)).lengt
 /**
  * Step 6. A listing and a product match by Prom picture ids (photos); with no
  * photo in common, by code (the listing's Код_товару / OEM against the product's
- * OEM) — that only holds the listing back, never links it. A link needs: the
- * product is the listing's single best photo match, the listing is the
- * product's single best, and the product is open. A draft among the matches —
+ * OEM). A link needs: the product is the listing's single best photo match,
+ * the listing is the product's single best, and the product is open; by code —
+ * the only candidate, open, with no Prom photos, and no other new listing with
+ * that code (owner 17.12). A draft among the matches, or anything else —
  * not created, not changed.
  */
 export function matchNewListings(
@@ -224,6 +225,9 @@ export function matchNewListings(
     return top.length === 1 ? top[0] : null
   }
 
+  const listingCodes = (l: NewListing) =>
+    new Set(l.codes.map(matchCode).filter(Boolean) as string[])
+
   const out = new Map<string, ListingMatch>()
   for (const l of listings) {
     const hits = byListing.get(l.promId) ?? []
@@ -231,7 +235,13 @@ export function matchNewListings(
       const best = singleBest(hits)
       const back = best ? singleBest(byProduct.get(best.c.id) ?? []) : null
       if (best && back?.promId === l.promId && best.c.lifecycle === 'open') {
-        out.set(l.promId, { kind: 'link', productId: best.c.id, sku: best.c.sku, shared: best.n })
+        out.set(l.promId, {
+          kind: 'link',
+          productId: best.c.id,
+          sku: best.c.sku,
+          by: 'photo',
+          shared: best.n,
+        })
         continue
       }
       const products = hits.map((h) => ({ id: h.c.id, sku: h.c.sku, by: 'photo' as const }))
@@ -239,8 +249,20 @@ export function matchNewListings(
       out.set(l.promId, draft ? { kind: 'draft', products } : { kind: 'unclear', products })
       continue
     }
-    const codes = new Set(l.codes.map(matchCode).filter(Boolean) as string[])
-    const byCode = candidates.filter((c) => overlap([...codes], candCodes.get(c.id)!) > 0)
+    const byCode = candidates.filter((c) => overlap([...listingCodes(l)], candCodes.get(c.id)!) > 0)
+    // By code alone (owner 17.12: an open product opened without photos): the
+    // single candidate, open, with no Prom photos of its own, and no other new
+    // listing carrying its code.
+    if (byCode.length === 1) {
+      const c = byCode[0]
+      const others = listings.filter(
+        (o) => o.promId !== l.promId && overlap([...listingCodes(o)], candCodes.get(c.id)!) > 0,
+      )
+      if (c.lifecycle === 'open' && c.pictureIds.length === 0 && others.length === 0) {
+        out.set(l.promId, { kind: 'link', productId: c.id, sku: c.sku, by: 'code', shared: 0 })
+        continue
+      }
+    }
     if (byCode.length) {
       const products = byCode.map((c) => ({ id: c.id, sku: c.sku, by: 'code' as const }))
       const draft = byCode.some((c) => c.lifecycle === 'draft')

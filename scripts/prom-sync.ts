@@ -262,7 +262,8 @@ async function run(): Promise<void> {
     out.push('\nнові оголошення:')
     const label = (m: ListingMatch) => {
       if (m.kind === 'create') return 'створити'
-      if (m.kind === 'link') return `promId → ${m.sku} (спільних фото ${m.shared})`
+      if (m.kind === 'link')
+        return `promId → ${m.sku} (${m.by === 'photo' ? `спільних фото ${m.shared}` : 'за кодом, фото на сайті немає'})`
       const who = m.products.map((p) => `${p.sku} (${p.by === 'photo' ? 'фото' : 'код'})`)
       return `${m.kind === 'draft' ? 'чернетка' : 'неоднозначно'}: ${who.join(', ')}`
     }
@@ -272,10 +273,11 @@ async function run(): Promise<void> {
       const r = records.find((x) => x.promId === id)
       const extra = r
         ? ` | тип ${r.partTypeName}, модель ${r.modelSlug ?? '—'}${r.reasons.length ? `, перевірка: ${r.reasons.join('/')}` : ''}`
-        : notTyped.some((s) => s.promId === id)
-          ? ' | тип не розпізнано — пропущено'
-          : ''
-      out.push(`  ${id.padEnd(11)} ${ex.nameUk.slice(0, 60).padEnd(60)} → ${label(m)}${extra}`)
+        : ''
+      const what = notTyped.some((s) => s.promId === id)
+        ? 'пропустити: тип не розпізнано (як в import:prom)'
+        : label(m)
+      out.push(`  ${id.padEnd(11)} ${ex.nameUk.slice(0, 60).padEnd(60)} → ${what}${extra}`)
       const l = links.find((x) => x.promId === id)
       if (l?.change) out.push(`  ${''.padEnd(11)} і ${describe(l.change)}`)
     }

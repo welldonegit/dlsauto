@@ -168,7 +168,13 @@ describe('prom:sync — new listings against products without promId (step 6)', 
       ],
       [cand({ id: 10, pictureIds: ['1', '2', '3', '9'] })],
     )
-    expect(m.get('A')).toEqual({ kind: 'link', productId: 10, sku: 'SY05-0001', shared: 3 })
+    expect(m.get('A')).toEqual({
+      kind: 'link',
+      productId: 10,
+      sku: 'SY05-0001',
+      by: 'photo',
+      shared: 3,
+    })
     // B shares one photo with the product A took — not linked, held back.
     expect(m.get('B')?.kind).toBe('unclear')
   })
@@ -197,21 +203,49 @@ describe('prom:sync — new listings against products without promId (step 6)', 
     expect(awaiting.get('A')?.kind).toBe('unclear')
   })
 
-  it('by code only (leading zeros lost in Excel) — held back, never linked', () => {
+  it('by code: the one open product without photos → link (leading zeros lost in Excel)', () => {
     const m = matchNewListings(
+      [{ promId: 'A', name: 'a', pictureIds: ['5'], codes: ['445010125'] }],
+      [cand({ id: 11, codes: ['0 445 010 125'] })],
+    )
+    expect(m.get('A')).toEqual({
+      kind: 'link',
+      productId: 11,
+      sku: 'SY05-0001',
+      by: 'code',
+      shared: 0,
+    })
+  })
+
+  it('by code: a draft, two candidates, own photos or two listings → held, never linked', () => {
+    const draft = matchNewListings(
       [{ promId: 'A', name: 'a', pictureIds: ['5'], codes: ['445010125'] }],
       [
         cand({ id: 10, lifecycle: 'draft', codes: ['0445010125'] }),
         cand({ id: 11, codes: ['0 445 010 125'] }),
       ],
     )
-    expect(m.get('A')).toEqual({
+    expect(draft.get('A')).toEqual({
       kind: 'draft',
       products: [
         { id: 10, sku: 'SY05-0001', by: 'code' },
         { id: 11, sku: 'SY05-0001', by: 'code' },
       ],
     })
+    const ownPhotos = matchNewListings(
+      [{ promId: 'A', name: 'a', pictureIds: ['5'], codes: ['2210030090'] }],
+      [cand({ id: 11, pictureIds: ['8'], codes: ['2210030090'] })],
+    )
+    expect(ownPhotos.get('A')?.kind).toBe('unclear')
+    const twoListings = matchNewListings(
+      [
+        { promId: 'A', name: 'a', pictureIds: [], codes: ['2210030090'] },
+        { promId: 'B', name: 'b', pictureIds: [], codes: ['2210030090'] },
+      ],
+      [cand({ id: 11, codes: ['2210030090'] })],
+    )
+    expect(twoListings.get('A')?.kind).toBe('unclear')
+    expect(twoListings.get('B')?.kind).toBe('unclear')
   })
 
   it('nothing in common → create', () => {
