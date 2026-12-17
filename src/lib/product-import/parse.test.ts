@@ -295,6 +295,60 @@ describe('new rows', () => {
     expect(p.data.specs).toEqual([{ label: 'Колір', value: 'сірий' }])
   })
 
+  it("Excel date in «Об'єм» → error of the row; out of limits → error (owner 17.12)", () => {
+    const engine = { ...ROW, 'Назва *': 'Двигун 2.5 dCi', 'Паливо *': 'Дизель' }
+    const date = parseRow({ ...engine, "Об'єм, л *": '46144' }, ctx({ sheet: 'Двигуни' }))
+    expect(date.errors.map((e) => e.code)).toEqual(['spec_range'])
+    expect(date.errors[0].text).toContain('схоже, Excel перетворив значення на дату')
+    const big = parseRow({ ...engine, "Об'єм, л *": '25' }, ctx({ sheet: 'Двигуни' }))
+    expect(big.errors[0].text).toBe("«Об'єм»: «25» — поза межами 0.5–8 л.")
+    for (const ok of ['2.5', '0.5', '8', '3,0'])
+      expect(parseRow({ ...engine, "Об'єм, л *": ok }, ctx({ sheet: 'Двигуни' })).errors).toEqual(
+        [],
+      )
+    // the same in an update row (Паливна апаратура has «Об'єм» too)
+    const upd = parseRow(
+      { Артикул: 'FR06-0001', "Об'єм, л *": '46144' },
+      ctx({ current: CURRENT, productCategoryId: 6 }),
+    )
+    expect(upd.errors.map((e) => e.code)).toEqual(['spec_range'])
+  })
+
+  it('«цифри.0» in OEM, cross, engine code → a warning, the value without «.0»', () => {
+    const p = parseRow(
+      {
+        ...ROW,
+        'Назва *': 'Двигун 2.5 dCi',
+        "Об'єм, л *": '2.5',
+        'Паливо *': 'Дизель',
+        'Код двигуна * (для двигуна)': '5131153.0',
+        'OEM-номер': '5131153.0; 80101EB330',
+        'Крос-номери': '4496218.00; 1.5',
+      },
+      ctx({ sheet: 'Двигуни' }),
+    )
+    if (p.kind !== 'new') throw new Error('new')
+    expect(p.errors).toEqual([])
+    expect(p.data.oem).toEqual(['5131153', '80101EB330'])
+    expect(p.data.cross).toEqual(['4496218', '1.5'])
+    expect(p.data.specValues.find((v) => v.key === 'engineCode')?.value).toBe('5131153')
+    expect(p.warnings.filter((w) => w.code === 'code_trailing_zero')).toHaveLength(3)
+    // v4 (no cross column): stripped before the split OEM / cross
+    const v4 = parseRow(
+      { ...ROW, 'OEM-номер': '5131153.0; 4496218.0' },
+      ctx({ hasCrossColumn: false }),
+    )
+    if (v4.kind !== 'new') throw new Error('new')
+    expect([v4.data.oem, v4.data.cross]).toEqual([['5131153'], ['4496218']])
+    const upd = parseRow(
+      { Артикул: 'FR06-0001', 'OEM-номер': '5131153.0' },
+      ctx({ current: CURRENT }),
+    )
+    if (upd.kind !== 'update') throw new Error('update')
+    expect(upd.data.oem).toEqual(['5131153'])
+    expect(upd.warnings.map((w) => w.code)).toContain('code_trailing_zero')
+  })
+
   it('article: template code DLS-… → new with a note; a stray value → error', () => {
     expect(parseRow({ ...ROW, Артикул: 'DLS-10001' }, ctx()).notes[0]?.code).toBe('template_code')
     expect(parseRow({ ...ROW, Артикул: 'abc' }, ctx()).errors[0]?.code).toBe('bad_sku')
@@ -417,8 +471,14 @@ describe.skipIf(!existsSync(CLIENT_V4))('the client v4 table (61 rows)', () => {
       (x) =>
         `${x.r.sheet}:${x.r.rowNumber} ${x.p.errors.map((e) => e.code).join(',')} | ${x.p.warnings.map((e) => e.code).join(',')}`,
     )
-    // Most rows are clean: errors only where the table really lacks something.
-    const withErrors = parsed.filter((x) => x.p.errors.length)
+    // «Об'єм» turned into an Excel date in 7 engines (owner 17.12) — errors of the rows.
+    const dates = parsed.filter((x) => x.p.errors.some((e) => e.code === 'spec_range'))
+    expect(dates.map((x) => x.r.rowNumber)).toEqual([2, 3, 7, 9, 10, 12, 13])
+    expect(dates.every((x) => x.p.errors.some((e) => e.text.includes('Excel перетворив')))).toBe(
+      true,
+    )
+    // Most rows are clean: other errors only where the table really lacks something.
+    const withErrors = parsed.filter((x) => x.p.errors.some((e) => e.code !== 'spec_range'))
     if (process.env.PRINT_CLIENT_REPORT) console.log(report.join('\n'))
     expect(withErrors.length, report.join('\n')).toBeLessThanOrEqual(5)
   })

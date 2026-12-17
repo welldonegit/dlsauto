@@ -216,6 +216,49 @@ export function splitList(s: string): string[] {
     .filter(Boolean)
 }
 
+/**
+ * Values Excel spoils (owner 17.12, STAGE_TAILS_1712), by the characteristic
+ * templates (`categories.specTemplate`). «Об'єм» (`volume`, л — «Двигуни»,
+ * «Навісні агрегати», «Паливна апаратура»): outside the limits the row is an
+ * error — «2.5» typed into a date cell comes as its serial (46144).
+ */
+export const SPEC_LIMITS: Record<string, { min: number; max: number; unit: string }> = {
+  volume: { min: 0.5, max: 8, unit: 'л' },
+}
+/** Excel date serials of 1982–2064: a «number» in this range is a date cell. */
+const EXCEL_DATE_SERIAL = { min: 30000, max: 60000 }
+
+/** Text characteristics that are codes: «5131153.0» → «5131153» (Excel float). */
+export const CODE_SPEC_KEYS = new Set(['engineCode'])
+
+/** «5131153.0» — a code Excel read as a number and wrote back with «.0». */
+const TRAILING_ZERO_RE = /^(\d+)\.0+$/
+
+/**
+ * Codes (OEM, cross, engine code) without the «.0» Excel adds to a code made
+ * only of digits; each fix is a warning of the row.
+ */
+export function codesWithoutZero(list: string[], label: string, warnings: Msg[]): string[] {
+  return list.map((v) => {
+    const m = TRAILING_ZERO_RE.exec(v)
+    if (!m) return v
+    warnings.push(
+      err('code_trailing_zero', `${label}: «${v}» → «${m[1]}» — Excel додав «.0», прибрано.`),
+    )
+    return m[1]
+  })
+}
+
+/** Error text for a number outside its limits; null — within. */
+export function specLimitError(name: string, key: string, raw: string, n: number): string | null {
+  const lim = SPEC_LIMITS[key]
+  if (!lim || (n >= lim.min && n <= lim.max)) return null
+  const range = `${lim.min}–${lim.max} ${lim.unit}`
+  if (Number.isInteger(n) && n >= EXCEL_DATE_SERIAL.min && n <= EXCEL_DATE_SERIAL.max)
+    return `«${name}»: «${raw}» — схоже, Excel перетворив значення на дату. Введіть число (${range}), напр. 2.5, і задайте клітинці текстовий формат.`
+  return `«${name}»: «${raw}» — поза межами ${range}.`
+}
+
 const textKey = (s: string) => nameKey(s).replace(/[–—]/g, '-')
 
 /**
@@ -301,6 +344,7 @@ function readSpecs(
   category: CategoryRef | null,
   typeId: number | null,
   warnings: Msg[],
+  errors: Msg[],
   forUpdate: boolean,
 ): { specValues: SpecValue[]; specs: { label: string; value: string }[] } {
   const specValues: SpecValue[] = []
@@ -315,7 +359,13 @@ function readSpecs(
     if (spec.type === 'number') {
       const n = parseNumber(value)
       if (n == null) warnings.push(err('spec_number', `«${spec.name}»: «${value}» — не число.`))
-      else v = String(n)
+      else {
+        const bad = specLimitError(spec.name, spec.key, value, n)
+        if (bad) errors.push(err('spec_range', bad))
+        v = String(n)
+      }
+    } else if (spec.type === 'text' && CODE_SPEC_KEYS.has(spec.key)) {
+      v = codesWithoutZero([value], `«${spec.name}»`, warnings)[0]
     } else if (spec.type === 'select' && spec.options.length) {
       const opt = spec.options.find((o) => textKey(o) === textKey(value))
       if (opt) v = opt
@@ -549,9 +599,9 @@ function parseNew(
 
   // OEM / cross. v4 has no cross column: the first OEM number is the OEM, the
   // rest after «;» are cross numbers (Р56).
-  const oemList = common.oem ? splitList(common.oem) : []
+  const oemList = common.oem ? codesWithoutZero(splitList(common.oem), 'OEM', warnings) : []
   let oem = oemList
-  let cross = common.cross ? splitList(common.cross) : []
+  let cross = common.cross ? codesWithoutZero(splitList(common.cross), 'Крос-номери', warnings) : []
   if (!ctx.hasCrossColumn && oemList.length > 1) {
     oem = oemList.slice(0, 1)
     cross = oemList.slice(1)
@@ -563,7 +613,14 @@ function parseNew(
   // Characteristics: by the category of the type; without a type — the sheet's
   // category (v5 / site sheets are categories), only to keep the values.
   const specCategory = category ?? categoryOfSheet(ctx.sheet, dicts)
-  const { specValues, specs } = readSpecs(other, specCategory, type?.id ?? null, warnings, false)
+  const { specValues, specs } = readSpecs(
+    other,
+    specCategory,
+    type?.id ?? null,
+    warnings,
+    errors,
+    false,
+  )
 
   return {
     kind: 'new',
@@ -743,13 +800,13 @@ function parseUpdate(
     else data.warrantyDays = w
   }
   if (common.oem) {
-    const list = splitList(common.oem)
+    const list = codesWithoutZero(splitList(common.oem), 'OEM', warnings)
     if (!ctx.hasCrossColumn && list.length > 1) {
       data.oem = list.slice(0, 1)
       data.cross = list.slice(1)
     } else data.oem = list
   }
-  if (common.cross) data.cross = splitList(common.cross)
+  if (common.cross) data.cross = codesWithoutZero(splitList(common.cross), 'Крос-номери', warnings)
   if (common.alsoFits) {
     const ids: number[] = []
     for (const token of splitList(common.alsoFits)) {
@@ -783,7 +840,7 @@ function parseUpdate(
   }
   if (other.length) {
     const cat = categoryOfProduct(ctx)
-    const { specValues, specs } = readSpecs(other, cat, null, warnings, true)
+    const { specValues, specs } = readSpecs(other, cat, null, warnings, errors, true)
     if (specValues.length) data.specValues = specValues
     for (const s of specs)
       warnings.push(
