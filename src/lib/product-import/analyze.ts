@@ -706,7 +706,7 @@ export async function analyzeBatch(
     notes.push({
       uploadId: table.id,
       fileName: table.file_name,
-      text: 'У таблиці немає колонки «Папка з фото»: нові товари будуть без фото — головне фото додається в картці перед публікацією.',
+      text: 'У таблиці немає колонки «Папка з фото»: нові товари будуть без фото — на сайті заглушка, фото можна додати в картці.',
     })
   if (templateCodes)
     notes.push({
