@@ -1,0 +1,645 @@
+{
+  "source": "Client table 16.12 (DLSAuto_tovary_shablon_v4.xlsx), rows linked to one site card (STAGE_CLIENT_TABLE_1612_STEP1_REPORT, part B). Excel-damaged values dropped; «43\\11» → «43/11».",
+  "cards": [
+    {
+      "sku": "TIT20-0001",
+      "row": "Двигун і навісне:2",
+      "model": "landtrek-2020",
+      "price": 182000,
+      "specs": [
+        {
+          "key": "fuel",
+          "label": "Паливо",
+          "value": "дизель"
+        },
+        {
+          "key": "engineCode",
+          "label": "Код двигуна",
+          "value": "D20TCIE"
+        },
+        {
+          "key": "mileage",
+          "label": "Пробіг",
+          "value": "100000"
+        }
+      ],
+      "oem": ["D20TCIE"],
+      "prom": {
+        "id": "3228049789",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "PRD90-0001",
+      "row": "Двигун і навісне:4",
+      "model": "hilux-vii-2005",
+      "price": 85000,
+      "specs": [
+        {
+          "key": "volume",
+          "label": "Об'єм",
+          "value": "3"
+        },
+        {
+          "key": "fuel",
+          "label": "Паливо",
+          "value": "дизель"
+        },
+        {
+          "key": "engineCode",
+          "label": "Код двигуна",
+          "value": "1KD-FTV"
+        },
+        {
+          "key": "mileage",
+          "label": "Пробіг",
+          "value": "120000"
+        }
+      ],
+      "oem": ["1900030550"],
+      "prom": {
+        "id": "2712406681",
+        "avail": "+",
+        "qty": "3"
+      }
+    },
+    {
+      "sku": "PRD90-0017",
+      "row": "Двигун і навісне:5",
+      "model": "land-cruiser-prado-90-1996",
+      "price": 78000,
+      "specs": [
+        {
+          "key": "volume",
+          "label": "Об'єм",
+          "value": "3"
+        },
+        {
+          "key": "fuel",
+          "label": "Паливо",
+          "value": "дизель"
+        },
+        {
+          "key": "engineCode",
+          "label": "Код двигуна",
+          "value": "1KZTE"
+        },
+        {
+          "key": "mileage",
+          "label": "Пробіг",
+          "value": "170000"
+        }
+      ],
+      "oem": ["1KZTE"],
+      "prom": {
+        "id": "3230509089",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "ACT06-0031",
+      "row": "Двигун і навісне:6",
+      "model": "actyon-i-2006",
+      "price": 75000,
+      "specs": [
+        {
+          "key": "volume",
+          "label": "Об'єм",
+          "value": "2"
+        },
+        {
+          "key": "fuel",
+          "label": "Паливо",
+          "value": "дизель"
+        },
+        {
+          "key": "engineCode",
+          "label": "Код двигуна",
+          "value": "D20DT"
+        },
+        {
+          "key": "mileage",
+          "label": "Пробіг",
+          "value": "150000"
+        }
+      ],
+      "oem": ["D20DT"],
+      "prom": {
+        "id": "3228045217",
+        "avail": "+",
+        "qty": "3"
+      }
+    },
+    {
+      "sku": "XC90-0016",
+      "row": "Двигун і навісне:9",
+      "model": null,
+      "price": 65000,
+      "specs": [
+        {
+          "key": "fuel",
+          "label": "Паливо",
+          "value": "дизель"
+        },
+        {
+          "key": "engineCode",
+          "label": "Код двигуна",
+          "value": "D5244T"
+        }
+      ],
+      "oem": ["D5244T"],
+      "prom": {
+        "id": "3228039362",
+        "avail": "+",
+        "qty": ""
+      }
+    },
+    {
+      "sku": "REX01-0017",
+      "row": "Двигун і навісне:10",
+      "model": "rexton-i-2001",
+      "price": 64000,
+      "specs": [
+        {
+          "key": "fuel",
+          "label": "Паливо",
+          "value": "дизель"
+        },
+        {
+          "key": "engineCode",
+          "label": "Код двигуна",
+          "value": "D27DT"
+        },
+        {
+          "key": "mileage",
+          "label": "Пробіг",
+          "value": "120000"
+        }
+      ],
+      "oem": ["D27DT"],
+      "prom": {
+        "id": "3228042393",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "TRG02-0024",
+      "row": "Двигун і навісне:11",
+      "model": "touareg-i-2002",
+      "price": 60000,
+      "specs": [
+        {
+          "key": "volume",
+          "label": "Об'єм",
+          "value": "3"
+        },
+        {
+          "key": "fuel",
+          "label": "Паливо",
+          "value": "дизель"
+        },
+        {
+          "key": "engineCode",
+          "label": "Код двигуна",
+          "value": "059100031J"
+        },
+        {
+          "key": "mileage",
+          "label": "Пробіг",
+          "value": "110000"
+        }
+      ],
+      "oem": ["059100031J"],
+      "prom": {
+        "id": "3230516785",
+        "avail": "+",
+        "qty": ""
+      }
+    },
+    {
+      "sku": "B2500-0001",
+      "row": "Двигун і навісне:13",
+      "model": "ranger-1998",
+      "price": 50000,
+      "specs": [
+        {
+          "key": "fuel",
+          "label": "Паливо",
+          "value": "дизель"
+        },
+        {
+          "key": "mileage",
+          "label": "Пробіг",
+          "value": "130000"
+        }
+      ],
+      "oem": [],
+      "prom": {
+        "id": "2712775628",
+        "avail": "+",
+        "qty": "5"
+      }
+    },
+    {
+      "sku": "FR06-0015",
+      "row": "Підвіска та ходова:2",
+      "model": "ranger-2006",
+      "price": 6000,
+      "specs": [],
+      "oem": ["1447185"],
+      "prom": {
+        "id": "2709311620",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "FR06-0010",
+      "row": "Підвіска та ходова:3",
+      "model": "ranger-2006",
+      "price": 5000,
+      "specs": [],
+      "oem": ["1486845"],
+      "prom": {
+        "id": "2709248555",
+        "avail": "+",
+        "qty": "5"
+      }
+    },
+    {
+      "sku": "FR98-0046",
+      "row": "Підвіска та ходова:4",
+      "model": "ranger-1998",
+      "price": 6000,
+      "specs": [],
+      "oem": ["2274060"],
+      "prom": {
+        "id": "2733167259",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "FR98-0061",
+      "row": "Підвіска та ходова:6",
+      "model": "ranger-1998",
+      "price": 5000,
+      "specs": [],
+      "oem": ["4482049"],
+      "prom": {
+        "id": "2854755611",
+        "avail": "+",
+        "qty": "2"
+      }
+    },
+    {
+      "sku": "FR98-0012",
+      "row": "Підвіска та ходова:8",
+      "model": "ranger-1998",
+      "price": 3000,
+      "specs": [],
+      "oem": ["4901685"],
+      "prom": {
+        "id": "2716059817",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "FR98-0057",
+      "row": "Підвіска та ходова:9",
+      "model": "ranger-1998",
+      "price": 3000,
+      "specs": [],
+      "oem": ["1489291"],
+      "prom": {
+        "id": "2854693761",
+        "avail": "+",
+        "qty": "6"
+      }
+    },
+    {
+      "sku": "FR06-0031",
+      "row": "Підвіска та ходова:12",
+      "model": "ranger-2006",
+      "price": 3000,
+      "specs": [],
+      "oem": ["1484028"],
+      "prom": {
+        "id": "2710104429",
+        "avail": "+",
+        "qty": "6"
+      }
+    },
+    {
+      "sku": "FR06-0021",
+      "row": "Підвіска та ходова:13",
+      "model": "ranger-2006",
+      "price": 3000,
+      "specs": [],
+      "oem": ["1484027"],
+      "prom": {
+        "id": "2709374039",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "PF05-0004",
+      "row": "КПП, роздатки, мости:3",
+      "model": "navara-d40-2005",
+      "price": 45000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["31020X689C"],
+      "prom": {
+        "id": "3025887278",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "DMX02-0001",
+      "row": "КПП, роздатки, мости:6",
+      "model": "d-max",
+      "price": 27000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["8980089480"],
+      "prom": {
+        "id": "3191815166",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "TRG02-0028",
+      "row": "КПП, роздатки, мости:8",
+      "model": "touareg-i-2002",
+      "price": 23000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["09D300037K"],
+      "prom": {
+        "id": "3280555539",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "L205-0026",
+      "row": "КПП, роздатки, мости:9",
+      "model": "l200-iv-2005",
+      "price": 17500,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["2500A240"],
+      "prom": {
+        "id": "2853793123",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "B2500-0003",
+      "row": "КПП, роздатки, мости:10",
+      "model": "ranger-1998",
+      "price": 18000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["4038235"],
+      "prom": {
+        "id": "2712789591",
+        "avail": "+",
+        "qty": "2"
+      }
+    },
+    {
+      "sku": "SFE00-0008",
+      "row": "КПП, роздатки, мости:13",
+      "model": "santa-fe-i-2000",
+      "price": 14000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["4300039964"],
+      "prom": {
+        "id": "3182081451",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "FR06-0002",
+      "row": "КПП, роздатки, мости:15",
+      "model": "ranger-2006",
+      "price": 13000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["1490758"],
+      "prom": {
+        "id": "2709160820",
+        "avail": "+",
+        "qty": "2"
+      }
+    },
+    {
+      "sku": "XT30-0026",
+      "row": "КПП, роздатки, мости:16",
+      "model": "x-trail-t30-2001",
+      "price": 6000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["32010EQ06C"],
+      "prom": {
+        "id": "3043335629",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "HLX05-0040",
+      "row": "КПП, роздатки, мости:19",
+      "model": "hilux-vii-2005",
+      "price": 50000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        },
+        {
+          "key": "ratio",
+          "label": "Передатне число",
+          "value": "43/11"
+        }
+      ],
+      "oem": ["411103D380"],
+      "prom": {
+        "id": "3240924758",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "GC99-0079",
+      "row": "КПП, роздатки, мости:21",
+      "model": "grand-cherokee-wj-wg-1999",
+      "price": 30000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["5093064AA"],
+      "prom": {
+        "id": "3209379960",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "PRD90-0021",
+      "row": "КПП, роздатки, мости:23",
+      "model": "land-cruiser-prado-90-1996",
+      "price": 33000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        },
+        {
+          "key": "ratio",
+          "label": "Передатне число",
+          "value": "43/12"
+        }
+      ],
+      "oem": ["4111060640"],
+      "prom": {
+        "id": "3254398998",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "GC99-0058",
+      "row": "КПП, роздатки, мости:24",
+      "model": "grand-cherokee-wj-wg-1999",
+      "price": 30000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["5083172AA"],
+      "prom": {
+        "id": "3208675401",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "B2500-0002",
+      "row": "КПП, роздатки, мости:27",
+      "model": "ranger-1998",
+      "price": 24000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        },
+        {
+          "key": "ratio",
+          "label": "Передатне число",
+          "value": "40/9"
+        }
+      ],
+      "oem": ["4496218"],
+      "prom": {
+        "id": "2712781180",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "REX01-0019",
+      "row": "КПП, роздатки, мости:28",
+      "model": "rexton-i-2001",
+      "price": 24000,
+      "specs": [
+        {
+          "key": "drive",
+          "label": "Привід",
+          "value": "4WD"
+        }
+      ],
+      "oem": ["4200008T05"],
+      "prom": {
+        "id": "3230496738",
+        "avail": "+",
+        "qty": "1"
+      }
+    },
+    {
+      "sku": "XT30-0027",
+      "row": "Паливна система:10",
+      "model": "x-trail-t30-2001",
+      "price": 8500,
+      "specs": [],
+      "oem": ["167008H800"],
+      "prom": {
+        "id": "3100775713",
+        "avail": "+",
+        "qty": "3"
+      }
+    }
+  ]
+}

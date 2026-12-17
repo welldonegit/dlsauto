@@ -131,7 +131,7 @@ export function mentionsName(text: string, name: string): boolean {
 }
 
 /** Twin models of a generation (other brand, same car — Р11), both directions. */
-function twinsOf(gen: ModelLite, models: ModelLite[]): ModelLite[] {
+export function twinsOf(gen: ModelLite, models: ModelLite[]): ModelLite[] {
   return models.filter((m) => m.slug !== gen.slug && (m.twin === gen.slug || gen.twin === m.slug))
 }
 
