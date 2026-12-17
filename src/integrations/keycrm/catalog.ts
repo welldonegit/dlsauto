@@ -55,10 +55,20 @@ export function keycrmCategory(category: string, partType: string): string {
   return [clean(category), clean(partType)].filter(Boolean).join(';')
 }
 
+/**
+ * «Назва» in the KeyCRM file: name + « — » + sku, on every row (17.12). KeyCRM
+ * treats rows with one name as variants of one product and keeps one card:
+ * the site has products with equal names (B2500-0005 was lost to FR98-0117).
+ * Only the file — names on the site, Prom and the feeds stay as they are.
+ */
+export function keycrmCatalogName(item: Pick<KeycrmCatalogItem, 'name' | 'sku'>): string {
+  return `${item.name.trim()} — ${item.sku}`
+}
+
 /** One row in {@link KEYCRM_CATALOG_HEADERS} order. */
 export function keycrmCatalogRow(item: KeycrmCatalogItem): XlsxValue[] {
   const byHeader: Partial<Record<(typeof KEYCRM_CATALOG_HEADERS)[number], XlsxValue>> = {
-    Назва: item.name.trim(),
+    Назва: keycrmCatalogName(item),
     Опис: item.description,
     Валюта: KEYCRM_CURRENCY,
     'Одиниці виміру': KEYCRM_UNIT,

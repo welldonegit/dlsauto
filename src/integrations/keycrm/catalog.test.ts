@@ -36,7 +36,7 @@ describe('KeyCRM catalog file (STAGE_FEEDS_1, FEEDS_MAPPING §2.1)', () => {
   it('maps a product onto the columns', () => {
     const [head, row] = keycrmCatalogRows([FR06])
     const get = (h: string) => row[head.indexOf(h)]
-    expect(get('Назва')).toBe(FR06.name)
+    expect(get('Назва')).toBe(`${FR06.name} — FR06-0002`)
     expect(get('Опис')).toBe(FR06.description)
     expect(get('Валюта')).toBe('UAH')
     expect(get('Одиниці виміру')).toBe('шт')
