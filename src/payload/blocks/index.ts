@@ -89,6 +89,7 @@ export const heroBlock: Block = {
       name: 'tiles',
       type: 'array',
       label: 'Плитки довіри (варіант B)',
+      labels: { singular: 'Плитка', plural: 'Плитки' },
       maxRows: 4,
       admin: { description: 'Чотири плитки під текстом першого екрана. Лише для варіанта B.' },
       fields: [
@@ -120,6 +121,7 @@ export const statsBlock: Block = {
       name: 'items',
       type: 'array',
       label: 'Картки',
+      labels: { singular: 'Картка', plural: 'Картки' },
       maxRows: 4,
       fields: [
         eyebrow,
@@ -158,6 +160,7 @@ export const categoriesBlock: Block = {
       name: 'searchChips',
       type: 'array',
       label: 'Кнопки «Часто шукають» (темна панель)',
+      labels: { singular: 'Кнопка', plural: 'Кнопки' },
       admin: { description: 'Популярні запити в темній панелі «Усі категорії».' },
       fields: [text('label', 'Запит')],
     },
@@ -242,6 +245,7 @@ export const servicesBlock: Block = {
       name: 'items',
       type: 'array',
       label: 'Послуги',
+      labels: { singular: 'Послуга', plural: 'Послуги' },
       fields: [
         text('title', 'Назва'),
         area('text', 'Опис'),
@@ -288,6 +292,7 @@ export const videoCheckBlock: Block = {
       name: 'videos',
       type: 'array',
       label: 'Відео',
+      labels: { singular: 'Відео', plural: 'Відео' },
       maxRows: 12,
       fields: [
         { name: 'video', type: 'upload', relationTo: 'media', label: 'Відео (mp4)' },
@@ -308,6 +313,7 @@ export const faqBlock: Block = {
       name: 'items',
       type: 'array',
       label: 'Питання',
+      labels: { singular: 'Питання', plural: 'Питання' },
       fields: [text('question', 'Питання'), area('answer', 'Відповідь')],
     },
   ],
@@ -337,6 +343,7 @@ export const benefitsBlock: Block = {
       name: 'items',
       type: 'array',
       label: 'Картки',
+      labels: { singular: 'Картка', plural: 'Картки' },
       maxRows: 3,
       fields: [
         text('label', 'Напис зверху (напр. «Відправка»)'),
@@ -365,6 +372,7 @@ export const benefitsBlock: Block = {
           name: 'pairs',
           type: 'array',
           label: 'Рядки «назва — значення»',
+          labels: { singular: 'Рядок', plural: 'Рядки' },
           fields: [text('k', 'Назва'), text('v', 'Значення')],
         },
       ],
@@ -383,6 +391,7 @@ export const whatElseWeDoBlock: Block = {
       name: 'cards',
       type: 'array',
       label: 'Картки-послуги',
+      labels: { singular: 'Картка-послуга', plural: 'Картки-послуги' },
       maxRows: 2,
       fields: [
         text('title', 'Назва'),
@@ -452,6 +461,7 @@ export const telegramBlock: Block = {
       name: 'items',
       type: 'array',
       label: 'Напрями',
+      labels: { singular: 'Напрям', plural: 'Напрями' },
       maxRows: 3,
       defaultValue: ({ locale }: { locale?: string }) =>
         TELEGRAM_DEFAULTS.items.map((i) =>
@@ -491,6 +501,7 @@ export const partPathBlock: Block = {
       name: 'steps',
       type: 'array',
       label: 'Кроки',
+      labels: { singular: 'Крок', plural: 'Кроки' },
       fields: [
         text('title', 'Заголовок'),
         area('text', 'Текст'),
@@ -511,6 +522,7 @@ export const teamBlock: Block = {
       name: 'members',
       type: 'array',
       label: 'Люди',
+      labels: { singular: 'Людина', plural: 'Люди' },
       fields: [
         { name: 'photo', type: 'upload', relationTo: 'media', label: 'Фото' },
         text('name', "Ім'я"),

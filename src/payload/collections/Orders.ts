@@ -74,6 +74,7 @@ export const Orders: CollectionConfig = {
       name: 'items',
       type: 'array',
       label: 'Позиції',
+      labels: { singular: 'Позиція', plural: 'Позиції' },
       fields: [
         { name: 'product', type: 'relationship', relationTo: 'products', label: 'Товар' },
         { name: 'price', type: 'number', label: 'Ціна за одиницю на момент замовлення' },

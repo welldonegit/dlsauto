@@ -28,6 +28,7 @@ export const Settings: GlobalConfig = {
               name: 'phones',
               type: 'array',
               label: 'Телефони',
+              labels: { singular: 'Телефон', plural: 'Телефони' },
               fields: [{ name: 'number', type: 'text', required: true, label: 'Номер' }],
             },
             { name: 'email', type: 'email', label: 'Електронна пошта' },
