@@ -246,3 +246,55 @@ export function reviewMessage(d: ReviewTelegramData): string {
     d.text,
   )
 }
+
+// ---------------------------------------------------------------- prices (Р92)
+
+/** KeyCRM prices could not be read for ~3 rounds (STAGE_PRICE_SYNC_1). */
+export function priceReadFailedMessage(d: { minutes: number; at: Date }): string {
+  return [
+    '<b>Ціни з KeyCRM не читаються</b>',
+    kyivDateTime(d.at),
+    '',
+    `KeyCRM не відповідає вже ~${d.minutes} хв. Сайт тримає попередні ціни, на Prom нічого не йде.`,
+  ].join('\n')
+}
+
+/** A round found more price changes than the pause limit — confirm in the admin. */
+export function pricePauseMessage(d: {
+  count: number
+  sample: { sku: string; from: number; to: number }[]
+  at: Date
+  adminUrl: string
+}): string {
+  return fitTelegram(
+    [
+      `<b>Змінилося ${d.count} цін у KeyCRM — підтвердіть</b>`,
+      kyivDateTime(d.at),
+      '',
+      'Сайт їх не застосував (більше 50 за коло). Перевірте список і натисніть «Застосувати ціни з KeyCRM».',
+      ...d.sample.map((s) => `${esc(s.sku)}: ${money(s.from)} → ${money(s.to)}`),
+      d.count > d.sample.length ? `… ще ${d.count - d.sample.length}` : null,
+      link(d.adminUrl, 'Відкрити список в адмінці'),
+    ]
+      .filter((l): l is string => l !== null)
+      .join('\n'),
+  )
+}
+
+/** A price did not reach Prom after the attempts. */
+export function pricePushFailedMessage(d: {
+  sku: string
+  price: number
+  error: string
+  attempts: number
+  adminUrl: string
+}): string {
+  return fitTelegram(
+    [
+      '<b>Ціна не дійшла на Prom</b>',
+      `${esc(d.sku)}: ${money(d.price)}, спроб ${d.attempts}`,
+      `Помилка: ${esc(d.error)}`,
+      adminLine(d.adminUrl),
+    ].join('\n'),
+  )
+}

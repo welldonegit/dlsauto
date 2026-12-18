@@ -14,14 +14,29 @@ export type Paginated<T> = {
   next_page_url?: string | null
 }
 
-/** `GET /offers/stocks` row. Available = quantity − reserve. */
-export type OfferStock = { id: number; sku: string | null; quantity: number; reserve: number }
+/**
+ * `GET /offers/stocks` row. Available = quantity − reserve. `price` («Вартість»)
+ * comes with it (api.yaml `OfferStocks`; seen in the live answer 18.12).
+ */
+export type OfferStock = {
+  id: number
+  sku: string | null
+  quantity: number
+  reserve: number
+  price?: number | null
+}
 
-/** `GET /offers` row (with `include=product`). */
+/**
+ * `GET /offers` row (with `include=product`). `price` — «Вартість» (api.yaml
+ * `Offer`); `is_archived` / `updated_at` are not in api.yaml but come in the live
+ * answer (read 18.12, STAGE_PRICE_SYNC_0B §1 A1).
+ */
 export type Offer = {
   id: number
   product_id: number
   sku: string | null
+  price?: number | null
+  is_archived?: boolean
   quantity?: number
   in_reserve?: number
   product?: { id: number; name?: string; sku?: string | null }
@@ -126,17 +141,35 @@ export function getStocks(
   )
 }
 
-/** One page of offers with their product (`include=product`); `skus` (≤ 50) narrows. */
+/**
+ * One page of offers; `skus` (≤ 50) narrows. With the product (`include=product`)
+ * unless `product: false`. `sort: 'id'` — a stable order for a pass over all
+ * pages (without it KeyCRM does not answer by id, read 18.12).
+ */
 export function getOffers(
   c: KeycrmClient,
-  q: { page?: number; skus?: string[] } = {},
+  q: { page?: number; skus?: string[]; sort?: 'id'; product?: boolean } = {},
 ): Promise<Paginated<Offer>> {
   return c.get<Paginated<Offer>>('/offers', {
     limit: PAGE_LIMIT,
     page: q.page ?? 1,
-    include: 'product',
+    ...(q.product === false ? {} : { include: 'product' }),
+    ...(q.sort ? { sort: q.sort } : {}),
     ...(q.skus?.length ? { filter: { sku: q.skus.join(',') } } : {}),
   })
+}
+
+/**
+ * Set «Вартість» of offers by id (`PUT /offers`, api.yaml `offersUpdate`, ≤ 10 000
+ * per call; KeyCRM answers 202 without per-row results). Only the one-off
+ * alignment (`price:align`, Р92) writes prices to KeyCRM.
+ */
+export function putOfferPrices(
+  c: KeycrmClient,
+  offers: { id: number; price: number }[],
+): Promise<unknown> {
+  if (offers.length > 10_000) throw new KeycrmError('putOfferPrices: at most 10 000 per call')
+  return c.put('/offers', { offers })
 }
 
 /** Bulk-create products (≤ 100). KeyCRM answers `{ status }` only — ids come from {@link getOffers}. */

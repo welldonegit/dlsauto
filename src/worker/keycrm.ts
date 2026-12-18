@@ -13,6 +13,8 @@
  *    KeyCRM has exactly that sku (and read its stock: the stock rule opens it),
  *    a «розбіжність» goes to the list; never created here (owner 14.12: a new
  *    product reaches KeyCRM by the file «Не пов'язані з KeyCRM», path Б).
+ *  - prices (Р92): the reconcile rows carry «Вартість» — handed to the price
+ *    round (keycrm-prices.ts; the round itself reads `/offers` page by page).
  * Cache: the worker cannot drop Next's cache itself → `revalidateFromWorker`.
  */
 import type { Pool } from 'pg'
@@ -36,6 +38,8 @@ import { loadDueOrders } from '@/lib/keycrm/orders'
 import { reconcileChunk } from '@/lib/keycrm/relink'
 import { revalidateFromWorker } from '@/lib/keycrm/revalidate'
 import { getPayloadClient } from '@/lib/payload'
+
+import { addReconcilePrices } from './keycrm-prices'
 
 const SCOPE = 'keycrm'
 
@@ -122,6 +126,7 @@ export async function runKeycrmReconcile(full: boolean): Promise<{
       const res = await getStocks(kc(cfg), { page })
       const data = res?.data ?? []
       if (!data.length) break
+      await addReconcilePrices(data)
       const r = await applyPage(pool, toRows(data))
       checked += data.length
       missing += r.unknown.length
@@ -147,6 +152,7 @@ export async function runKeycrmReconcile(full: boolean): Promise<{
       50,
     )) {
       const { data, result: r } = await reconcileChunk({ client: kc(cfg), pool, store }, skus)
+      await addReconcilePrices(data)
       checked += skus.length
       missing += skus.length - data.length
       changed.push(...r.changed)

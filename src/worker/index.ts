@@ -6,6 +6,8 @@ import { isKeycrmEnabled } from '@/integrations/keycrm'
 import { runLeadPhotoCleanup } from '@/worker/lead-photos'
 import { runKeycrmNewProducts, runKeycrmOrderSync, runKeycrmReconcile } from '@/worker/keycrm'
 import { requeueStaleChecks, runKeycrmChecks } from '@/worker/keycrm-checks'
+import { PRICE_PAGE_MS, runKeycrmPricePage } from '@/worker/keycrm-prices'
+import { isPriceFromKeycrm } from '@/lib/prices/config'
 import { runMonopayReconcile } from '@/worker/monopay-reconcile'
 import {
   runProductImportCleanup,
@@ -87,6 +89,9 @@ const KEYCRM_NEW_PRODUCTS_MS = 10 * 60_000
 let lastFullReconcile = ''
 const tickOrderSync = guarded('order sync', () => runKeycrmOrderSync())
 const tickNewProducts = guarded('new products', () => runKeycrmNewProducts())
+// Prices from KeyCRM (Р92, STAGE_PRICE_SYNC_1): one `/offers` page every 20 s,
+// a round ≈ 10 min; off unless PRICE_FROM_KEYCRM=true (and KeyCRM on).
+const tickPrices = guarded('prices', () => runKeycrmPricePage())
 const tickStock = guarded('stock reconcile', () => {
   const k = kyivNow()
   const full = k.hour === 3 && lastFullReconcile !== k.date
@@ -140,6 +145,8 @@ function startScheduler(): void {
   setTimeout(tickStock, 120_000)
   // The 30-min tick also catches the 03:00 Kyiv hour for the nightly full pass.
   setInterval(tickStock, KEYCRM_RECONCILE_MS)
+  setTimeout(tickPrices, 60_000)
+  setInterval(tickPrices, PRICE_PAGE_MS)
   setTimeout(tickLeadPhotoCleanup, 150_000)
   setInterval(tickLeadPhotoCleanup, LEAD_PHOTO_CLEANUP_MS)
   setTimeout(tickTelegram, 20_000)
@@ -157,6 +164,9 @@ function startScheduler(): void {
   setInterval(tickImportCleanup, IMPORT_CLEANUP_MS)
   if (isTelegramEnabled()) console.log('[worker] telegram ON: outbox every 15 s, clean-up daily')
   else logTelegramDisabledOnce()
+  console.log(
+    `[worker] prices from KeyCRM ${isPriceFromKeycrm() && isKeycrmEnabled() ? 'ON: one page every 20 s' : 'off (PRICE_FROM_KEYCRM≠true or KeyCRM off)'}`,
+  )
   console.log(
     `[worker] keycrm jobs ${isKeycrmEnabled() ? 'ON' : 'off (KEYCRM_ENABLED≠true)'}: orders 1 min, new products 10 min, stock 30 min + nightly full`,
   )

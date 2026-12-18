@@ -8,8 +8,12 @@
 import { log } from '@/integrations/http'
 import { isTelegramEnabled, logTelegramDisabledOnce } from '@/integrations/telegram'
 
-/** `lead-photos` — the photos of a lead, sent after its `lead` message (owner 14.12). */
-export type TelegramKind = 'order' | 'lead' | 'review' | 'lead-photos'
+/**
+ * `lead-photos` — the photos of a lead, sent after its `lead` message (owner 14.12);
+ * `prices` — price alerts (Р92: KeyCRM unreadable, a round to confirm, a price
+ * that did not reach Prom), refId `<what>-<time>`.
+ */
+export type TelegramKind = 'order' | 'lead' | 'review' | 'lead-photos' | 'prices'
 
 export type OutboxNewRow = {
   key: string

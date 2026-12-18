@@ -1289,7 +1289,7 @@ export interface LeadPhoto {
 export interface TelegramMessage {
   id: number;
   key: string;
-  kind: 'order' | 'lead' | 'review' | 'lead-photos';
+  kind: 'order' | 'lead' | 'review' | 'lead-photos' | 'prices';
   refId: string;
   text: string;
   status: 'pending' | 'sent' | 'failed';
