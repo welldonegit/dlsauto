@@ -3,6 +3,9 @@ import { Container } from '@/components/ui/layout'
 import { RichTextNodes, splitLexicalSections, type LexRoot } from '@/components/ui/RichText'
 import type { Locale } from '@/i18n/config'
 import { PageHeading } from '@/components/ui/SectionHeading'
+import { requisiteRows, type RequisiteKey, type Requisites } from '@/lib/legal/requisites'
+
+export type { Requisites }
 
 /**
  * Shared layout for the two legal pages (STAGE_3A §2): breadcrumb, H1, "updated"
@@ -19,17 +22,6 @@ export type LegalLabels = {
   phone: string
   email: string
   shopAddress: string
-}
-
-/** ФОП requisites (settings.fop) + the shop contacts from settings / the default
- * pickup point (owner 09.12). An empty value hides its row. */
-export type Requisites = {
-  name?: string | null
-  edrpou?: string | null
-  address?: string | null
-  phone?: string | null
-  email?: string | null
-  shopAddress?: string | null
 }
 
 function formatUpdated(iso: string | undefined, locale: Locale): string | null {
@@ -61,16 +53,8 @@ export function LegalPage({
   requisites?: Requisites
 }) {
   const sections = splitLexicalSections(content)
-  const hasRequisites =
-    !!requisites &&
-    !!(
-      requisites.name ||
-      requisites.edrpou ||
-      requisites.address ||
-      requisites.phone ||
-      requisites.email ||
-      requisites.shopAddress
-    )
+  // Empty value → no row; all empty → no block, heading included (polish 2).
+  const rows = requisiteRows(requisites)
 
   const updated = formatUpdated(updatedAt, locale)
   const homeHref = locale === 'uk' ? '/' : '/ru'
@@ -111,7 +95,7 @@ export function LegalPage({
             <RichTextNodes nodes={s.nodes} />
           </section>
         ))}
-        {hasRequisites ? (
+        {rows.length > 0 ? (
           <section id="sec-requisites" style={{ scrollMarginTop: 'var(--space-96)' }}>
             <div className="flex flex-col" style={{ gap: 'var(--space-16)' }}>
               <h2
@@ -121,20 +105,9 @@ export function LegalPage({
                 {labels.requisites}
               </h2>
               <dl className="flex flex-col" style={{ margin: 0, gap: 'var(--space-8)' }}>
-                {requisites?.name ? <RequisiteRow value={requisites.name} /> : null}
-                {requisites?.edrpou ? (
-                  <RequisiteRow label="ЄДРПОУ / ІПН" value={requisites.edrpou} />
-                ) : null}
-                {requisites?.address ? <RequisiteRow value={requisites.address} /> : null}
-                {requisites?.phone ? (
-                  <RequisiteRow label={labels.phone} value={requisites.phone} />
-                ) : null}
-                {requisites?.email ? (
-                  <RequisiteRow label={labels.email} value={requisites.email} />
-                ) : null}
-                {requisites?.shopAddress ? (
-                  <RequisiteRow label={labels.shopAddress} value={requisites.shopAddress} />
-                ) : null}
+                {rows.map((r) => (
+                  <RequisiteRow key={r.key} label={rowLabel(r.key, labels)} value={r.value} />
+                ))}
               </dl>
             </div>
           </section>
@@ -142,6 +115,22 @@ export function LegalPage({
       </article>
     </Container>
   )
+}
+
+/** ФОП name and address print bare; the rest carry a label (unchanged since 3A). */
+function rowLabel(key: RequisiteKey, labels: LegalLabels): string | undefined {
+  switch (key) {
+    case 'edrpou':
+      return 'ЄДРПОУ / ІПН'
+    case 'phone':
+      return labels.phone
+    case 'email':
+      return labels.email
+    case 'shopAddress':
+      return labels.shopAddress
+    default:
+      return undefined
+  }
 }
 
 function RequisiteRow({ label, value }: { label?: string; value: string }) {
