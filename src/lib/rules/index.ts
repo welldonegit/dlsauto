@@ -33,6 +33,7 @@ export {
   catalogCarFilter,
   facetCountBySlug,
   railCategoryCount,
+  railCategoryHref,
   railIsScoped,
   type RailCategory,
 } from './railCounts'

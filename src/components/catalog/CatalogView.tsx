@@ -18,6 +18,7 @@ import {
   facetCountBySlug,
   partsLabel,
   railCategoryCount,
+  railCategoryHref,
   railIsScoped,
 } from '@/lib/rules'
 import { itemListJsonLd } from '@/lib/seo/jsonld'
@@ -295,7 +296,7 @@ export async function CatalogView({
             {tree.map((c) => (
               <Link
                 key={c.slug}
-                href={`${prefix}/catalog/${c.slug}`}
+                href={railCategoryHref(prefix, c.slug, { brand: effBrand, model: effModel })}
                 className="dls-cat-page__railCard"
               >
                 <div className="dls-cat-page__railPhoto">

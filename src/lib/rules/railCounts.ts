@@ -59,3 +59,22 @@ export function railCategoryCount(
   if (!category.slug) return 0
   return bySlug.get(category.slug) ?? 0
 }
+
+/**
+ * Link of a category card on the root /catalog (owner 18.12, polish 2 В3): it
+ * carries the Авто filter from the address (`brand`, `model`) — exactly what
+ * the scoped card count is computed over — so the category page opens the same
+ * parts the card counted. Other filters (price, condition…) do not narrow the
+ * count and are not carried.
+ */
+export function railCategoryHref(
+  base: string,
+  categorySlug: string | null | undefined,
+  car: { brand?: string | null; model?: string | null },
+): string {
+  const q = new URLSearchParams()
+  if (car.brand) q.set('brand', car.brand)
+  if (car.model) q.set('model', car.model)
+  const qs = q.toString()
+  return `${base}/catalog/${categorySlug ?? ''}${qs ? `?${qs}` : ''}`
+}

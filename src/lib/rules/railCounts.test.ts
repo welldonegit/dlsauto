@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   catalogCarFilter,
   facetCountBySlug,
+  railCategoryHref,
   railCategoryCount,
   railIsScoped,
   type RailCategory,
@@ -119,5 +120,20 @@ describe('catalogCarFilter — only the address narrows', () => {
       brand: 'ford',
       model: undefined,
     })
+  })
+})
+
+describe('railCategoryHref — root /catalog card link carries the Авто filter (owner 18.12)', () => {
+  it('no filter → plain category link', () => {
+    expect(railCategoryHref('', 'dvyguny', {})).toBe('/catalog/dvyguny')
+    expect(railCategoryHref('/ru', 'dvyguny', { brand: '', model: null })).toBe(
+      '/ru/catalog/dvyguny',
+    )
+  })
+  it('brand / brand + model from the address go along', () => {
+    expect(railCategoryHref('', 'dvyguny', { brand: 'ford' })).toBe('/catalog/dvyguny?brand=ford')
+    expect(railCategoryHref('/ru', 'dvyguny', { brand: 'ford', model: 'ranger-1998' })).toBe(
+      '/ru/catalog/dvyguny?brand=ford&model=ranger-1998',
+    )
   })
 })
