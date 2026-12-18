@@ -390,8 +390,11 @@ Dokploy достаточно (гвард `pnpm check:env` следит, чтоб
 трогать): `MONOPAY_MIN_INTERVAL_MS`, `MONOPAY_COOLDOWN_MS`, `MONOPAY_RECONCILE_MS`,
 `ORDER_RATELIMIT_MAX`, `ORDER_RATELIMIT_WINDOW_MS`, `KEYCRM_MIN_INTERVAL_MS`,
 `MIGRATE_DB_WAIT_RETRIES`, `MIGRATE_DB_WAIT_INTERVAL_MS`. `WEB_INTERNAL_URL` уже задан
-в compose (`http://web:3000`). `PROM_API_TOKEN`, `DELIVERY_API_KEY`, `SENTRY_DSN` есть
-в `.env.example` как заготовки, но код их пока **не читает** — задавать незачем.
+в compose (`http://web:3000`). `PROM_API_TOKEN` (worker) читается с 18.12 — токен
+Prom для передачи цен на Prom вместе с `PRICE_FROM_KEYCRM` и `PROM_PRICE_PUSH`
+(§20.19); на проде задан: website-token, права только «Продукти та групи — читання та
+запис». `DELIVERY_API_KEY`, `SENTRY_DSN` есть в `.env.example` как заготовки, но код
+их пока **не читает** — задавать незачем.
 
 **KeyCRM — только на одном окружении.** stage и prod смотрят в **один и тот же
 боевой** аккаунт KeyCRM: заказы обоих попадут клиенту, вебхуки и сверка обоих будут
@@ -1676,6 +1679,12 @@ docker exec "$WK_PROD" pnpm prom:sync --file=$F            # ждём «усьо
 названия, как в импорте в админке. Файлы в контейнере живут до следующего Deploy.
 
 ### 20.19. Включення передачі цін (KeyCRM → сайт → Prom)
+
+> **Выполнено 18.12 на проде.** `prom:sync` план — 0 изменений цены; `price:align` —
+> 1419 из 1419 совпали; первый круг — 0 changes; проба `ACT06-0001` (16 000 → 16 001
+> в KeyCRM) — на сайте и Prom примерно через 9 мин, наличие прежнее, цена возвращена.
+> Токен Prom — website-token, права только «Продукти та групи — читання та запис».
+> Шаги ниже — для повторного включения после отката.
 
 Цену ведёт KeyCRM (договор, CATALOG_PLAN Р92; механизм — DEV_CONTEXT §6 «Цена из
 KeyCRM»). Сайт раз в 20 с читает страницу офферов KeyCRM (круг ≈ 10 мин), пишет цену
