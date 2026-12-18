@@ -27,8 +27,22 @@ describe('isOnSale / discountPercent', () => {
     expect(discountPercent(5589, 6986)).toBe(20)
     expect(discountPercent(2000, 2353)).toBe(15)
     expect(discountPercent(999, 1000)).toBe(0)
+    expect(isOnSale(999, 1000)).toBe(false)
     expect(discountPercent(1000, 1000)).toBe(0)
     expect(discountPercent(1200, 1000)).toBe(0)
+  })
+})
+
+describe('a discount under 1 % is no discount', () => {
+  it('7000 / 6990 → 0 % → not on sale (no «−0%»)', () => {
+    expect(discountPercent(6990, 7000)).toBe(0)
+    expect(isOnSale(6990, 7000)).toBe(false)
+    expect(onSaleForWrite({ price: 6990 }, { oldPrice: 7000 })).toBe(false)
+  })
+  it('7000 / 6930 → 1 % → on sale', () => {
+    expect(discountPercent(6930, 7000)).toBe(1)
+    expect(isOnSale(6930, 7000)).toBe(true)
+    expect(onSaleForWrite({ price: 6930 }, { oldPrice: 7000 })).toBe(true)
   })
 })
 

@@ -13,7 +13,8 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   UPDATE "products"
      SET "old_price" = round("price" / (1 - "discount_percent" / 100.0))
    WHERE "discount_percent" > 0 AND "discount_percent" < 100 AND "price" > 0;
-  UPDATE "products" SET "on_sale" = ("old_price" IS NOT NULL AND "old_price" > "price");
+  UPDATE "products" SET "on_sale" = COALESCE("old_price" > "price" AND "price" > 0
+                                AND round(("old_price" - "price") / "old_price" * 100) >= 1, false);
   ALTER TABLE "products" DROP COLUMN "discount_percent";`)
 }
 

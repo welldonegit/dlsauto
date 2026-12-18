@@ -16,19 +16,21 @@ export const OLD_PRICE_NOT_WHOLE = 'Стара ціна — ціле число 
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
-/** True when the struck-out old price is shown (`oldPrice > price > 0`). */
+const rawPercent = (p: number | null, o: number | null): number =>
+  p != null && o != null && p > 0 && o > p ? Math.round(((o - p) / o) * 100) : 0
+
+/**
+ * The one sale predicate — `onSale` hook, storefront, «Акції», feeds, jsonld:
+ * the old price is above a positive price **and** «−N%» rounds to ≥ 1
+ * (7000 / 6990 → 0 % → no discount, never «−0%»).
+ */
 export function isOnSale(price: unknown, oldPrice: unknown): boolean {
-  const p = num(price)
-  const o = num(oldPrice)
-  return p != null && o != null && p > 0 && o > p
+  return rawPercent(num(price), num(oldPrice)) >= 1
 }
 
 /** «−N%» = round((old − price) / old × 100); 0 when not on sale. */
 export function discountPercent(price: unknown, oldPrice: unknown): number {
-  if (!isOnSale(price, oldPrice)) return 0
-  const p = price as number
-  const o = oldPrice as number
-  return Math.round(((o - p) / o) * 100)
+  return rawPercent(num(price), num(oldPrice))
 }
 
 /**
