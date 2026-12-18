@@ -7,6 +7,7 @@ import { entryContent, newEntry, readZip, writeZip, type ZipEntry } from '@/lib/
 
 import { replacePromCodes } from './code-replace'
 import { PromExportError, type SiteProductRef } from './export-match'
+import { promGroupIdsFile } from './group-ids'
 import { readWorkbook } from './xlsx'
 
 // ── a small file shaped like a Prom export (openpyxl inline strings, numeric
@@ -229,6 +230,78 @@ describe('Prom code replacement (STAGE_FEEDS_1 §4)', () => {
       expect(readWorkbook(trial.file)[0].rows).toHaveLength(6)
       // Own limit: the full 1407-row file takes ~3 s alone and ~14 s with the
       // whole suite running in parallel (default 5 s is not enough).
+    },
+    60_000,
+  )
+})
+
+describe('Prom group ids file (STAGE_PROM_FEED_GROUPS)', () => {
+  const g = (f: Buffer) => readZip(f).find((e) => e.name === GROUPS_PART) as ZipEntry
+
+  it('all groups: empty ids = «Номер_групи», set ids kept, product sheet byte-identical', () => {
+    const src = fixture()
+    const { file, summary } = promGroupIdsFile(src)
+    expect(summary).toEqual({ groupsTotal: 2, groupsFilled: 1, rowsInFile: 4, rowsTotal: 4 })
+    const groups = readWorkbook(file)[1].rows
+    expect(groups[1][3]).toBe('145787767')
+    expect(groups[2][3]).toBe('777')
+    expect(entryContent(g(file)).toString('utf8')).toContain(
+      '<c r="D2" t="n"><v>145787767</v></c><c r="E2" t="inlineStr"></c>',
+    )
+    // Codes are not replaced: only the groups part differs from the export.
+    assertOnlyColumnsChanged(src, file, [], [GROUPS_PART])
+    const p = (f: Buffer) => readZip(f).find((e) => e.name === PRODUCTS_PART) as ZipEntry
+    expect(Buffer.compare(p(file).data, p(src).data)).toBe(0)
+  })
+
+  it('trial: one group filled, only its product rows, every group row kept', () => {
+    const src = fixture()
+    const { file, summary } = promGroupIdsFile(src, { group: '145787767' })
+    expect(summary).toMatchObject({ groupsFilled: 1, rowsInFile: 1, rowsTotal: 4 })
+    const [products, groups] = readWorkbook(file)
+    expect(products.rows).toHaveLength(2)
+    expect(products.rows[1][0]).toBe('4943873') // unchanged code
+    expect(groups.rows).toHaveLength(3)
+    expect(groups.rows[1][3]).toBe('145787767')
+
+    const other = promGroupIdsFile(src, { group: '145801395' }) // id already set
+    expect(other.summary.groupsFilled).toBe(0)
+    expect(readWorkbook(other.file)[1].rows[1][3] ?? '').toBe('')
+  })
+
+  it('rejects a group that is not on the groups tab, and non-Prom files', () => {
+    expect(() => promGroupIdsFile(fixture(), { group: '145678649' })).toThrow(PromExportError)
+    expect(() => promGroupIdsFile(Buffer.from('nope'))).toThrow(PromExportError)
+  })
+
+  // The client's 18.12 export (git-ignored) — runs locally where the file is.
+  const EXPORT_1812 = 'docs/products/private/export-products-18-12-26_22-55-05.xlsx'
+  it.skipIf(!existsSync(EXPORT_1812))(
+    '18.12 export: 32 groups filled, products untouched; trial group keeps its rows',
+    () => {
+      const src = readFileSync(EXPORT_1812)
+      const { file, summary } = promGroupIdsFile(src)
+      expect(summary).toEqual({
+        groupsTotal: 32,
+        groupsFilled: 32,
+        rowsInFile: 1422,
+        rowsTotal: 1422,
+      })
+      const groups = readWorkbook(file)[1].rows
+      const h = groups[0]
+      for (const r of groups.slice(1)) {
+        expect(r[h.indexOf('Ідентифікатор_групи')]).toBe(r[h.indexOf('Номер_групи')])
+      }
+      const before = readZip(src)
+      const after = readZip(file)
+      const part = sheetPartByName(before, 'Export Groups Sheet') as string
+      for (const e of before) {
+        if (e.name === part) continue
+        const b = after.find((x) => x.name === e.name) as ZipEntry
+        expect(Buffer.compare(b.data, e.data), e.name).toBe(0)
+      }
+      const trial = promGroupIdsFile(src, { group: '153452127' }) // Isuzu D-MAX
+      expect(trial.summary).toMatchObject({ groupsFilled: 1, rowsInFile: 1 })
     },
     60_000,
   )

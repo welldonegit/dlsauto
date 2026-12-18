@@ -1,15 +1,11 @@
 import {
-  cellValue,
   headerColumns,
   listRows,
   mapRows,
-  numberCellXml,
   readSharedStrings,
-  rowCells,
   rowValue,
   setRowCell,
   sheetPartByName,
-  colToIndex,
   stringCellXml,
 } from '@/lib/xlsx/sheet'
 import { entryContent, readZip, withContent, writeZip, type ZipEntry } from '@/lib/xlsx/zip'
@@ -17,18 +13,16 @@ import { entryContent, readZip, withContent, writeZip, type ZipEntry } from '@/l
 import {
   COL_CODE,
   COL_EXTERNAL_ID,
-  COL_GROUP_ID,
-  COL_GROUP_NUMBER,
   COL_PROM_ID,
   matchSummary,
   normalizePromId,
   promIdToSku,
-  PROM_GROUPS_SHEET,
   PROM_PRODUCTS_SHEET,
   PromExportError,
   type MatchSummary,
   type SiteProductRef,
 } from './export-match'
+import { fillGroupsTab } from './group-ids'
 
 /**
  * Prom code replacement (STAGE_FEEDS_1 §4, Р70, FEEDS_MAPPING §1.2). Takes a
@@ -41,7 +35,7 @@ import {
  *
  * Trial mode keeps only the chosen rows (by promId list, or the first N matched)
  * — Prom recommends 5–10 first. Optionally fills «Ідентифікатор_групи» =
- * «Номер_групи» on the groups tab (only where it is empty).
+ * «Номер_групи» on the groups tab (only where it is empty, `fillGroupsTab`).
  */
 
 export type CodeReplaceOptions = {
@@ -148,29 +142,9 @@ export function replacePromCodes(
 
   let groupsFilled = 0
   if (opts.fillGroupIds) {
-    const groupsEntry = partEntry(entries, PROM_GROUPS_SHEET)
-    const gXml = entryContent(groupsEntry).toString('utf8')
-    const gRows = listRows(gXml)
-    if (gRows.length > 0) {
-      const gCols = headerColumns(gRows[0].xml, shared)
-      const colNum = requireCol(gCols, COL_GROUP_NUMBER)
-      const colGid = requireCol(gCols, COL_GROUP_ID)
-      const gHeaderR = gRows[0].r
-      const out = mapRows(gXml, (row) => {
-        if (row.r === gHeaderR) return row.xml
-        const numCell = rowCells(row.xml).find((c) => c.colIndex === colToIndex(colNum))
-        const num = numCell ? cellValue(numCell, shared).trim() : ''
-        if (!num || rowValue(row.xml, colGid, shared).trim() !== '') return row.xml
-        groupsFilled++
-        const numeric = /\bt="n"/.test(numCell?.attrs ?? '') || !/\bt="/.test(numCell?.attrs ?? '')
-        return setRowCell(row.xml, colGid, (attrs) =>
-          numeric
-            ? numberCellXml(`${colGid}${row.r}`, num, attrs)
-            : stringCellXml(`${colGid}${row.r}`, num, attrs),
-        )
-      })
-      replaced.set(groupsEntry.name, Buffer.from(out, 'utf8'))
-    }
+    const groups = fillGroupsTab(entries, shared)
+    groupsFilled = groups.filled
+    replaced.set(groups.entry.name, groups.content)
   }
 
   const file = writeZip(
