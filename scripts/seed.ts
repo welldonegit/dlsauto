@@ -570,7 +570,8 @@ async function run(): Promise<void> {
           conditionText: 'Передплата від 3000 грн або повна оплата',
         },
       },
-      fop: { name: 'ФОП [ПІБ]', edrpou: '[ЄДРПОУ]', address: '[адреса]' },
+      // The client gives no requisites (polish 2): empty → /oferta prints no ФОП rows.
+      fop: { name: '', edrpou: '', address: '' },
       keycrmBaseUrl: '',
       quickView: {
         services: [
