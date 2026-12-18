@@ -223,14 +223,14 @@ postgres (версия pg_dump совпадает с сервером; хост�
 
 Сборка и пуш образов идут в GitHub Actions. Нужны секреты репозитория:
 
-- `DOKPLOY_STAGE_WEBHOOK` — URL деплой-вебхука stage-приложения из Dokploy
-  (дёргается после пуша образа с тегом `stage`).
-- `DOKPLOY_PROD_WEBHOOK` — URL деплой-вебхука prod-приложения из Dokploy.
+- `DOKPLOY_PROD_WEBHOOK` — URL деплой-вебхука prod-приложения из Dokploy
+  (необязательный: без него Deploy — кнопкой). Ветка `stage` и её вебхук с 18.12
+  не используются — одна ветка `main`.
 - Для пуша в GHCR отдельный секрет не нужен — используется встроенный
   `GITHUB_TOKEN` (дай workflow права `packages: write`).
 
-После пуша в соответствующую ветку CI собирает образы, пушит в GHCR и
-дёргает вебхук Dokploy — тот тянет свежий образ и перезапускает приложение.
+После пуша в `main` CI (`ci.yml`) проверяет код и собирает образы `:<sha>`; только
+если оба зелёные — ставит `:latest` на этот sha и дёргает вебхук Dokploy (если задан).
 
 ---
 
@@ -244,4 +244,4 @@ postgres (версия pg_dump совпадает с сервером; хост�
 - [ ] Env заданы (см. `.env.example`), разные для stage/prod
 - [ ] Первый деплой прошёл, `/api/health` → ok + версия
 - [ ] Cron на `backup.sh` настроен, тестовый прогон удачен
-- [ ] GitHub Secrets (`DOKPLOY_STAGE_WEBHOOK`, `DOKPLOY_PROD_WEBHOOK`) заданы
+- [ ] GitHub Secret `DOKPLOY_PROD_WEBHOOK` задан (необязательно)

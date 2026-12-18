@@ -261,18 +261,21 @@ hreflang, sitemap и CSP.
 Образы собираются в GitHub Actions и пушатся в GHCR; сервер (Dokploy) только тянет и
 запускает — см. [`deploy/README.md`](deploy/README.md).
 
-- PR в `stage`/`main` → `ci.yml` (lint, typecheck, test, build).
-- push в `stage` → `deploy-stage.yml`: сборка образов (теги `stage` + sha) → GHCR →
-  webhook Dokploy. Хост `stage.<DOMAIN>`.
-- push в `main` → `deploy-prod.yml`: то же, теги `latest` + sha. Хост `<DOMAIN>`.
+Одна ветка — `main` (решение владельца 18.12). Один workflow `ci.yml`:
+
+- PR в `main` → job `quality` (`pnpm quality`: lint, typecheck, test, гварды, build).
+- push в `main` → `quality` и `images` параллельно; `images` собирает web и worker и
+  пушит в GHCR **только** `:<sha>`; после того как зелёные оба, `promote` переставляет
+  `:latest` на этот sha без пересборки и дёргает webhook Dokploy, если он задан. Красный
+  `quality` не становится `:latest`. Хост `<DOMAIN>`; Deploy в Dokploy — вручную.
 
 Один `Dockerfile` с двумя таргетами: **`web`** (Next standalone) и **`worker`**
 (процесс на `tsx`). Выбор в пользу общего Dockerfile с разными таргетами: единый граф
 сборки гарантирует одинаковые версии зависимостей для обоих процессов и одну сборку в CI;
 таргеты отличаются только содержимым и командой запуска.
 
-Нужные секреты GitHub: `DOKPLOY_STAGE_WEBHOOK`, `DOKPLOY_PROD_WEBHOOK` (GHCR использует
-встроенный `GITHUB_TOKEN`).
+Секрет GitHub (необязательный): `DOKPLOY_PROD_WEBHOOK` — без него Deploy кнопкой (GHCR
+использует встроенный `GITHUB_TOKEN`).
 
 ## Зависимости и причины
 
