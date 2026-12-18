@@ -1,5 +1,6 @@
 import type { Locale } from '@/i18n/config'
 import type { Page } from '@/payload-types'
+import type { SiteBlockSlug } from '@/payload/blocks'
 
 import { AboutHero } from './AboutHero'
 import { BenefitsBlock } from './BenefitsBlock'
@@ -38,7 +39,8 @@ export type BlockComponentProps<T extends PageBlock['blockType']> = Extract<
 type BlockComponent<K extends PageBlock['blockType']> = (
   props: BlockComponentProps<K>,
 ) => React.ReactNode | Promise<React.ReactNode>
-type Registry = { [K in PageBlock['blockType']]?: BlockComponent<K> }
+// Keys are exactly SITE_BLOCK_SLUGS — the admin offers only these in «Додати Блок».
+type Registry = { [K in SiteBlockSlug]: BlockComponent<K> }
 
 const REGISTRY: Registry = {
   hero: HeroBlock,
@@ -67,7 +69,9 @@ export function BlockRenderer({ blocks, locale }: { blocks: Page['layout']; loca
   return (
     <div className="dls-sections">
       {blocks.map((block) => {
-        const Component = REGISTRY[block.blockType] as
+        const Component = (REGISTRY as Partial<Record<PageBlock['blockType'], unknown>>)[
+          block.blockType
+        ] as
           | ((props: PageBlock & { locale: Locale }) => React.ReactNode | Promise<React.ReactNode>)
           | undefined
         const key = block.id ?? block.blockType

@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin, publishedOrStaff } from '../access'
-import { pageBlocks } from '../blocks'
+import { pageBlocks, pageBlocksFilter } from '../blocks'
 import { publishedField, seoFields, slugField } from '../fields'
 import { GROUP } from '../groups'
 
@@ -29,6 +29,7 @@ export const Pages: CollectionConfig = {
       // Row name and the «Додати Блок» button (Payload showed «Додати Layout»).
       labels: { singular: 'Блок', plural: 'Блоки' },
       blocks: pageBlocks,
+      filterOptions: pageBlocksFilter,
       admin: {
         description: 'Порядок змінюйте перетягуванням. Порожній блок на сайті не показується.',
       },

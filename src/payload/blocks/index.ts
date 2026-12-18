@@ -1,4 +1,4 @@
-import type { Block, Field } from 'payload'
+import type { Block, BlocksField, Field } from 'payload'
 
 /**
  * Page blocks (DEV_CONTEXT §3, PROJECT_CONTEXT §4–5). One block type per block
@@ -591,3 +591,49 @@ export const pageBlocks: Block[] = [
   richTextBlock,
   contactsBlock,
 ]
+
+/**
+ * Block types the site renders — the keys of `REGISTRY` in
+ * `src/components/blocks/BlockRenderer.tsx` (its type requires exactly these).
+ * `services`, `contactsBlock` and `richText` have no component: «Послуги» and
+ * «Контакти» render nothing, a text block renders only as the whole layout of a
+ * legal page (`[...slug]/page.tsx` → `legalContent`). Audit 18.12, owner 19.12.
+ */
+export const SITE_BLOCK_SLUGS = [
+  'hero',
+  'modelsPicker',
+  'hotOffers',
+  'categoriesBlock',
+  'newArrivals',
+  'pickupsParts',
+  'suvsParts',
+  'videoCheck',
+  'benefits',
+  'aboutHero',
+  'stats',
+  'partPath',
+  'team',
+  'whatElseWeDo',
+  'telegram',
+  'reviewsBlock',
+  'ctaText',
+  'faq',
+] as const
+export type SiteBlockSlug = (typeof SITE_BLOCK_SLUGS)[number]
+
+/**
+ * «Додати Блок» offers only blocks the site renders (Payload `filterOptions` on
+ * the blocks field — admin-only, the schema keeps every block). A block type
+ * already in the layout stays allowed: Payload rejects a save that holds a
+ * filtered-out block, and legal pages (one text block) and the seeded «Контакти»
+ * page must keep saving.
+ */
+export const pageBlocksFilter: NonNullable<BlocksField['filterOptions']> = ({ siblingData }) => {
+  const layout = (siblingData as { layout?: unknown } | undefined)?.layout
+  const present = Array.isArray(layout)
+    ? layout
+        .map((b) => (b as { blockType?: unknown } | null)?.blockType)
+        .filter((t): t is string => typeof t === 'string')
+    : []
+  return [...new Set<string>([...SITE_BLOCK_SLUGS, ...present])]
+}
