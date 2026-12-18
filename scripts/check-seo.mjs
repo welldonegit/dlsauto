@@ -15,7 +15,8 @@
  *   • every <script type="application/ld+json"> block parses as JSON, and the
  *     fields Google requires are there (SEO C1): BreadcrumbList ≥ 2 items with
  *     position + name (+ item except the last); Product — name, image, offers
- *     with price + priceCurrency, and the seller.
+ *     with price + priceCurrency, and the seller; Organization's return policy
+ *     (С1б) — applicableCountry, returnPolicyCategory, merchantReturnDays.
  * Plus, once over the whole run (Stage 8a §7):
  *   • a sample of non-existent URLs (uk + ru) return 404;
  *   • a paginated listing's ?page=2 is 200 with its own ?page=2 canonical;
@@ -332,6 +333,22 @@ function checkLd(path, blocks, fails) {
         if (it.position !== i + 1 || !it.name || (i < items.length - 1 && !it.item))
           fails.push(`${path} — BreadcrumbList item ${i + 1} lacks position/name/item`)
       })
+    }
+    // Organization return policy (С1б): Google's required set for a finite
+    // window — applicableCountry, returnPolicyCategory, merchantReturnDays.
+    if (n['@type'] === 'Organization') {
+      const r = n.hasMerchantReturnPolicy ?? {}
+      const finite =
+        r.returnPolicyCategory === 'https://schema.org/MerchantReturnFiniteReturnWindow'
+      const missing = [
+        !r.applicableCountry && 'applicableCountry',
+        !r.returnPolicyCategory && 'returnPolicyCategory',
+        finite && !(r.merchantReturnDays > 0) && 'merchantReturnDays',
+      ].filter(Boolean)
+      if (!n.hasMerchantReturnPolicy)
+        fails.push(`${path} — Organization lacks hasMerchantReturnPolicy`)
+      else if (missing.length)
+        fails.push(`${path} — MerchantReturnPolicy lacks ${missing.join(', ')}`)
     }
     if (n['@type'] === 'Product') {
       const o = n.offers ?? {}

@@ -167,6 +167,25 @@ describe('storeJsonLd', () => {
     ])
   })
 
+  it('carries the /warranty return policy on the Organization (С1б)', () => {
+    const ld = storeJsonLd({ settings, points: [point()] })
+    const org = (ld['@graph'] as Record<string, unknown>[])[0]
+    const policy = org.hasMerchantReturnPolicy as Record<string, unknown>
+    expect(policy).toMatchObject({
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'UA',
+      returnPolicyCountry: 'UA',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: 14,
+      customerRemorseReturnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+      itemDefectReturnFees: 'https://schema.org/FreeReturn',
+    })
+    expect(String(policy.merchantReturnLink)).toMatch(/\/warranty$/)
+    // ReturnFeesCustomerResponsibility / FreeReturn take no amount (Google docs)
+    expect(policy.customerRemorseReturnShippingFeesAmount).toBeUndefined()
+    expect(policy.returnShippingFeesAmount).toBeUndefined()
+  })
+
   it('omits a placeholder [...] street but keeps the city', () => {
     const ld = storeJsonLd({ settings, points: [point({ address: 'вул. [адреса]' })] })
     const store = (ld['@graph'] as Record<string, unknown>[])[1]

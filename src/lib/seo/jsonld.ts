@@ -129,6 +129,32 @@ function isPlaceholderAddress(address: string | null | undefined): boolean {
 }
 
 /**
+ * Return policy at the Organization level (STAGE_SEO_AI_PLAN decision 1, С1б;
+ * Google «Merchant return policy», read 18.12), mirroring the /warranty page:
+ * 14 days from receipt; a part that did not fit — the buyer pays the return
+ * shipping (no fixed amount: the buyer ships it, so ReturnFeesCustomerResponsibility,
+ * not ReturnShippingFees, which needs an amount); a defect or a wrong part — we
+ * pay (FreeReturn). Body parts cut to order are not returnable, but Google has no
+ * per-category exception at this level — not expressed (the page says it).
+ * Return method and refund type are agreed with the manager — not stated.
+ * The window lives in the /warranty text (Payload), no model field — keep in sync.
+ */
+export const RETURN_WINDOW_DAYS = 14
+
+function returnPolicyJsonLd(origin: string): Record<string, unknown> {
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'UA',
+    returnPolicyCountry: 'UA',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: RETURN_WINDOW_DAYS,
+    customerRemorseReturnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+    itemDefectReturnFees: 'https://schema.org/FreeReturn',
+    merchantReturnLink: `${origin}/warranty`,
+  }
+}
+
+/**
  * Organization + an AutoPartsStore per real pickup point (DEV_CONTEXT §8),
  * returned as a `@graph`. A point whose street address is still a `[...]`
  * placeholder keeps its city (addressLocality) but omits the fake street;
@@ -167,6 +193,7 @@ export function storeJsonLd(args: {
         }
       : {}),
     ...(sameAs.length ? { sameAs } : {}),
+    hasMerchantReturnPolicy: returnPolicyJsonLd(origin),
   }
 
   const stores = points.map((p, i) => {
