@@ -23,28 +23,20 @@ type Column = { title: string; items: { label: string; href: string; external?: 
 
 // The «Каталог» and «Марки» columns are built from collections at render time
 // (see Footer) so they always reflect the real data — never a hard-coded list.
-// «Покупцям» keeps the export's item set and order; each item points to its page
-// where one exists, and stays a `#` placeholder where the page arrives in a later
-// stage. «Компанія» is built in Footer so Prom.ua / OLX get their real external
-// URLs from settings.marketplaces. Layout is unchanged — only hrefs.
+// «Покупцям» keeps only the items that have a page, in the export's order: the
+// `#` placeholders («Як підібрати запчастину», «Часті питання», «Відгуки»,
+// «Умови для СТО») were removed before the hand-over (STAGE_POLISH_1, owner
+// 18.12); they come back with their pages. «Компанія» is built in Footer so
+// Prom.ua / OLX get their real external URLs from settings.marketplaces.
 const BUYERS_COL: Column = {
   title: 'Покупцям',
-  items: [
-    // «Оплата і доставка» / «Гарантія та повернення» get their pages in Footer
-    // (STAGE_LEGAL_TEXTS); the rest have no page yet (FAQ/reviews are home
-    // blocks today, СТО has no standalone page).
-    'Як підібрати запчастину',
-    'Оплата і доставка',
-    'Гарантія та повернення',
-    'Часті питання',
-    'Відгуки',
-    'Умови для СТО',
-  ].map((label) => ({ label, href: '#' })),
+  // hrefs are set in Footer (STAGE_LEGAL_TEXTS: /delivery, /warranty)
+  items: ['Оплата і доставка', 'Гарантія та повернення'].map((label) => ({ label, href: '#' })),
 }
 
-// Export's «Марки» column: the same five labels + «Усі марки», resolved to real
-// brand pages from the brands collection. A label with no matching published
-// brand stays `#`; «Усі марки» stays `#` until a brands index page exists.
+// Export's «Марки» column: the same five labels, resolved to real brand pages
+// from the brands collection. A label with no matching published brand stays
+// `#`. «Усі марки» was removed (no brands index page; STAGE_POLISH_1, 18.12).
 const FOOTER_BRANDS = ['Mitsubishi', 'Ford', 'Nissan', 'Mazda', 'Jeep']
 
 type Address = { city: string; line: string; hours: string }
@@ -182,13 +174,10 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
   const brandSlug = new Map(brands.map((b) => [b.name, b.slug]))
   const marksCol: Column = {
     title: 'Марки',
-    items: [
-      ...FOOTER_BRANDS.map((name) => {
-        const slug = brandSlug.get(name)
-        return { label: name, href: slug ? `${prefix}/brand/${slug}` : '#' }
-      }),
-      { label: 'Усі марки', href: '#' },
-    ],
+    items: FOOTER_BRANDS.map((name) => {
+      const slug = brandSlug.get(name)
+      return { label: name, href: slug ? `${prefix}/brand/${slug}` : '#' }
+    }),
   }
   // «Компанія» column: export's item set + order, with Prom.ua / OLX resolved to
   // their real external URLs from settings.marketplaces (new tab). avto.pro is not
