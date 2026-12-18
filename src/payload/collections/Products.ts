@@ -18,6 +18,7 @@ import { POSITION_OPTIONS, type PositionRule } from '@/lib/rules/position'
 import { receivedAtOnCreate } from '@/lib/rules/isNew'
 import { LIFECYCLE_WRITE } from '@/lib/rules/lifecycle'
 import { isPriceFromKeycrm } from '@/lib/prices/config'
+import { promPriceAfterChange } from '@/lib/prices/prom-queue'
 
 import { isAdminOrManager } from '../access'
 import { seoFields, slugField } from '../fields'
@@ -181,6 +182,14 @@ export const Products: CollectionConfig = {
           )
         }
         return data
+      },
+    ],
+    afterChange: [
+      // Р92 (STAGE_PRICE_SYNC_1): a price change of a product with a promId goes
+      // to the Prom queue (`price-pushes`), behind PROM_PRICE_PUSH.
+      async ({ doc, previousDoc, operation, req }) => {
+        await promPriceAfterChange({ doc, previousDoc, operation, req })
+        return doc
       },
     ],
   },

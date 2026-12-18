@@ -34,6 +34,7 @@ import { Orders } from './payload/collections/Orders'
 import { Pages } from './payload/collections/Pages'
 import { PartTypes } from './payload/collections/PartTypes'
 import { PickupPoints } from './payload/collections/PickupPoints'
+import { PricePushes } from './payload/collections/PricePushes'
 import { Products } from './payload/collections/Products'
 import { Reviews } from './payload/collections/Reviews'
 import { SearchSynonyms } from './payload/collections/SearchSynonyms'
@@ -122,6 +123,8 @@ export default buildConfig({
     Leads,
     LeadPhotos,
     TelegramMessages,
+    // Prom price queue and log (Р92, STAGE_PRICE_SYNC_1) — staff-only, not cached.
+    PricePushes,
     // «Імпорт товарів» (batch 26): service tables, the UI is /admin/product-import.
     ImportBatches,
     ImportUploads,

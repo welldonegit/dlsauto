@@ -84,6 +84,7 @@ export interface Config {
     leads: Lead;
     'lead-photos': LeadPhoto;
     'telegram-messages': TelegramMessage;
+    'price-pushes': PricePush;
     'import-batches': ImportBatch;
     'import-uploads': ImportUpload;
     'import-rows': ImportRow;
@@ -117,6 +118,7 @@ export interface Config {
     leads: LeadsSelect<false> | LeadsSelect<true>;
     'lead-photos': LeadPhotosSelect<false> | LeadPhotosSelect<true>;
     'telegram-messages': TelegramMessagesSelect<false> | TelegramMessagesSelect<true>;
+    'price-pushes': PricePushesSelect<false> | PricePushesSelect<true>;
     'import-batches': ImportBatchesSelect<false> | ImportBatchesSelect<true>;
     'import-uploads': ImportUploadsSelect<false> | ImportUploadsSelect<true>;
     'import-rows': ImportRowsSelect<false> | ImportRowsSelect<true>;
@@ -1304,6 +1306,24 @@ export interface TelegramMessage {
   createdAt: string;
 }
 /**
+ * Передача ціни товару на Prom. Невдалі — фільтр «Статус = Не надіслано»; причина — в «Остання помилка».
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-pushes".
+ */
+export interface PricePush {
+  id: number;
+  product: number | Product;
+  status: 'pending' | 'sent' | 'failed';
+  attempts?: number | null;
+  nextAttemptAt?: string | null;
+  sentPrice?: number | null;
+  sentAt?: string | null;
+  lastError?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "import-uploads".
  */
@@ -1622,6 +1642,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'telegram-messages';
         value: number | TelegramMessage;
+      } | null)
+    | ({
+        relationTo: 'price-pushes';
+        value: number | PricePush;
       } | null)
     | ({
         relationTo: 'import-batches';
@@ -2482,6 +2506,21 @@ export interface TelegramMessagesSelect<T extends boolean = true> {
   nextAttemptAt?: T;
   sentAt?: T;
   failedAt?: T;
+  lastError?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-pushes_select".
+ */
+export interface PricePushesSelect<T extends boolean = true> {
+  product?: T;
+  status?: T;
+  attempts?: T;
+  nextAttemptAt?: T;
+  sentPrice?: T;
+  sentAt?: T;
   lastError?: T;
   updatedAt?: T;
   createdAt?: T;
