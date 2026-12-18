@@ -7,7 +7,9 @@ import { runLeadPhotoCleanup } from '@/worker/lead-photos'
 import { runKeycrmNewProducts, runKeycrmOrderSync, runKeycrmReconcile } from '@/worker/keycrm'
 import { requeueStaleChecks, runKeycrmChecks } from '@/worker/keycrm-checks'
 import { PRICE_PAGE_MS, runKeycrmPricePage } from '@/worker/keycrm-prices'
-import { isPriceFromKeycrm } from '@/lib/prices/config'
+import { PRICE_SYNC_MS, runPricePush } from '@/worker/price-sync'
+import { isPriceFromKeycrm, isPromPricePush } from '@/lib/prices/config'
+import { promApiConfig } from '@/integrations/prom/api'
 import { runMonopayReconcile } from '@/worker/monopay-reconcile'
 import {
   runProductImportCleanup,
@@ -92,6 +94,9 @@ const tickNewProducts = guarded('new products', () => runKeycrmNewProducts())
 // Prices from KeyCRM (Р92, STAGE_PRICE_SYNC_1): one `/offers` page every 20 s,
 // a round ≈ 10 min; off unless PRICE_FROM_KEYCRM=true (and KeyCRM on).
 const tickPrices = guarded('prices', () => runKeycrmPricePage())
+// Prices to Prom (Р92): the `price-pushes` queue every 10 s; off unless
+// PROM_PRICE_PUSH=true and PROM_API_TOKEN is set.
+const tickPricePush = guarded('price push', () => runPricePush(), 'prom-prices')
 const tickStock = guarded('stock reconcile', () => {
   const k = kyivNow()
   const full = k.hour === 3 && lastFullReconcile !== k.date
@@ -147,6 +152,8 @@ function startScheduler(): void {
   setInterval(tickStock, KEYCRM_RECONCILE_MS)
   setTimeout(tickPrices, 60_000)
   setInterval(tickPrices, PRICE_PAGE_MS)
+  setTimeout(tickPricePush, 25_000)
+  setInterval(tickPricePush, PRICE_SYNC_MS)
   setTimeout(tickLeadPhotoCleanup, 150_000)
   setInterval(tickLeadPhotoCleanup, LEAD_PHOTO_CLEANUP_MS)
   setTimeout(tickTelegram, 20_000)
@@ -166,6 +173,9 @@ function startScheduler(): void {
   else logTelegramDisabledOnce()
   console.log(
     `[worker] prices from KeyCRM ${isPriceFromKeycrm() && isKeycrmEnabled() ? 'ON: one page every 20 s' : 'off (PRICE_FROM_KEYCRM≠true or KeyCRM off)'}`,
+  )
+  console.log(
+    `[worker] prices to Prom ${isPromPricePush() && promApiConfig() ? 'ON: queue every 10 s' : 'off (PROM_PRICE_PUSH≠true or no PROM_API_TOKEN)'}`,
   )
   console.log(
     `[worker] keycrm jobs ${isKeycrmEnabled() ? 'ON' : 'off (KEYCRM_ENABLED≠true)'}: orders 1 min, new products 10 min, stock 30 min + nightly full`,
