@@ -142,6 +142,7 @@ export function toProductCardData(
     price: p.price,
     discountPercent: p.discountPercent ?? null,
     model: model ? modelShort(model) : '',
+    category: p.category && typeof p.category === 'object' ? p.category.name : null,
     warrantyDays: p.warrantyDays ?? 0,
     compat,
     brandLogo: brand ? brandLogo(brand.id) : null,

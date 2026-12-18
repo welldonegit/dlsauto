@@ -30,6 +30,8 @@ export type CartItem = {
   name: string
   /** Donor/model label ("Ford Ranger 2006–2012"). */
   donor: string
+  /** Category name — GA4 `item_category` (polish 2; absent in older carts). */
+  category?: string | null
   /** First OEM, or null (then the SKU is shown). */
   oem: string | null
   /** Unit price snapshot; refreshed to the server value on re-check. */

@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/fields'
 import { getDictionary } from '@/i18n/dictionaries'
 import { submitLead } from '@/lib/leads/actions'
+import { trackGenerateLead } from '@/lib/analytics'
 import { LEAD_PHOTO_MAX, LEAD_PHOTO_MAX_BYTES, sniffImageType } from '@/lib/leads/photos'
 
 /**
@@ -182,6 +183,7 @@ export function ContactForm({
         setFailed(true)
         return
       }
+      if (res.counted !== false) trackGenerateLead(form)
     } catch {
       setFailed(true)
       return

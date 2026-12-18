@@ -1,12 +1,14 @@
 import type { GlobalConfig } from 'payload'
 
+import { normalizeGtmId, validateGtmId } from '@/lib/gtm/id'
+
 import { anyone, isAdmin } from '../access'
 
 /**
  * Site settings (DEV_CONTEXT §4): phones, email, messengers, socials, Prom
  * rating, marketplace links, minimum order, dispatch cutoff, the `delivery`
  * group (product-page «Доставка»/«Приймаємо» copy, incl. payment terms), ФОП
- * details, season, KeyCRM base URL. Text conditions are localized; the header,
+ * details, GTM container ID (polish 2), season, KeyCRM base URL. Text conditions are localized; the header,
  * footer and "Контакти" read from here.
  */
 export const Settings: GlobalConfig = {
@@ -309,6 +311,27 @@ export const Settings: GlobalConfig = {
                 { name: 'edrpou', type: 'text', label: 'ЄДРПОУ / ІПН' },
                 { name: 'address', type: 'text', label: 'Адреса' },
               ],
+            },
+          ],
+        },
+        {
+          // GTM only (owner 18.12): GA4 and the Meta pixel are set up inside the
+          // container — no separate IDs here (double counting). Empty → nothing loads.
+          label: 'Аналітика',
+          fields: [
+            {
+              name: 'gtmId',
+              type: 'text',
+              label: 'ID контейнера GTM',
+              admin: {
+                placeholder: 'GTM-XXXXXXX',
+                description:
+                  'Google Tag Manager. GA4 і піксель Meta налаштовуються лише всередині контейнера. Порожньо — на сайт нічого не завантажується.',
+              },
+              validate: (value: unknown) => validateGtmId(value),
+              hooks: {
+                beforeChange: [({ value }) => normalizeGtmId(value) ?? ''],
+              },
             },
           ],
         },

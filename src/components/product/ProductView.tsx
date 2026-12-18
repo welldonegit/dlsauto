@@ -299,6 +299,7 @@ export function ProductView({
     price: product.price,
     discountPercent: product.discountPercent ?? null,
     model: model ? modelShort(model) : '',
+    category: category?.name ?? null,
     compat: compatModels,
     warrantyDays: product.warrantyDays,
     brandLogo,

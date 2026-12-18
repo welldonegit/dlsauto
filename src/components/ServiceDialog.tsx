@@ -16,6 +16,7 @@ import {
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { submitLead } from '@/lib/leads/actions'
+import { trackGenerateLead } from '@/lib/analytics'
 import type { ServiceVariant } from '@/lib/service-dialog'
 
 /**
@@ -203,8 +204,10 @@ export function ServiceDialog({
         page: window.location.pathname + window.location.search,
         website: trap,
       })
-      if (res.ok) setSent(true)
-      else setFailed(true)
+      if (res.ok) {
+        if (res.counted !== false) trackGenerateLead(variant)
+        setSent(true)
+      } else setFailed(true)
     } catch {
       setFailed(true)
     } finally {

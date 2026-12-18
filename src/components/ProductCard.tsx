@@ -49,6 +49,8 @@ export type ProductCardData = {
   discountPercent?: number | null
   /** Donor/model label shown in the pill (e.g. "Ranger 2006–2012"). */
   model: string
+  /** Category name — GA4 `item_category` in dataLayer events (polish 2). */
+  category?: string | null
   /** All compatible models (own model + alsoFits) for the «Сумісність» line (Р53). */
   compat?: string[]
   brandLogo?: string | null

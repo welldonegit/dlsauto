@@ -311,6 +311,8 @@ const toEvent = (it: CartItem): CartEventItem => ({
   name: it.name,
   price: it.price,
   qty: it.qty,
+  category: it.category,
+  model: it.donor,
 })
 
 function CloseGlyph({ small = false }: { small?: boolean }) {

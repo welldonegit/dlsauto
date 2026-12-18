@@ -92,7 +92,7 @@ describe('acceptLead', () => {
   it('bot trap: answers success, creates nothing, sends nothing', async () => {
     const h = harness()
     const res = await acceptLead({ form: 'footer', phone: PHONE, website: 'spam' }, h.deps)
-    expect(res).toEqual({ ok: true })
+    expect(res).toEqual({ ok: true, counted: false })
     expect(h.rows).toHaveLength(0)
     expect(h.deps.notify).not.toHaveBeenCalled()
   })
@@ -112,7 +112,7 @@ describe('acceptLead', () => {
     h.tick(60_000)
     // header dialog is also a callback — same phone+type is the same lead
     expect(await acceptLead({ form: 'header', phone: '0671234567', name: 'Іван' }, h.deps)).toEqual(
-      { ok: true },
+      { ok: true, counted: false },
     )
     expect(h.rows).toHaveLength(1)
     expect(h.deps.notify).toHaveBeenCalledTimes(1)
@@ -149,6 +149,7 @@ describe('acceptLead', () => {
     // a repeat is answered from the dedupe check, before the limiter
     expect(await acceptLead({ form: 'footer', phone: '+380671234560' }, h.deps)).toEqual({
       ok: true,
+      counted: false,
     })
     expect(await acceptLead({ form: 'footer', phone: '+380501112233' }, h.deps)).toEqual({
       ok: false,
@@ -212,7 +213,7 @@ describe('acceptLead', () => {
     for (const form of ['sto', 'fuel', 'buyout', 'car-order']) {
       expect(
         await acceptLead({ form, phone: PHONE, car: 'Ford Ranger', website: 'spam' }, h.deps),
-      ).toEqual({ ok: true })
+      ).toEqual({ ok: true, counted: false })
     }
     expect(h.rows).toHaveLength(0)
     expect(h.deps.notify).not.toHaveBeenCalled()
@@ -223,7 +224,10 @@ describe('acceptLead', () => {
     await acceptLead({ form: 'sto', phone: PHONE }, h.deps)
     h.tick(60_000)
     // fuel is an sto lead too — same phone+type, no second record
-    expect(await acceptLead({ form: 'fuel', phone: '0671234567' }, h.deps)).toEqual({ ok: true })
+    expect(await acceptLead({ form: 'fuel', phone: '0671234567' }, h.deps)).toEqual({
+      ok: true,
+      counted: false,
+    })
     await acceptLead({ form: 'buyout', phone: PHONE, car: 'Ford Ranger' }, h.deps)
     await acceptLead({ form: 'buyout', phone: PHONE, car: 'Ford Ranger' }, h.deps)
     await acceptLead({ form: 'car-order', phone: PHONE, car: 'L200' }, h.deps)
@@ -276,7 +280,7 @@ describe('vacancy reply (STAGE_VACANCIES)', () => {
   it('a filled bot trap is answered with success and creates nothing', async () => {
     const h = harness()
     const res = await acceptLead({ ...reply, website: 'http://spam' }, h.deps)
-    expect(res).toEqual({ ok: true })
+    expect(res).toEqual({ ok: true, counted: false })
     expect(h.rows).toHaveLength(0)
     expect(h.deps.notify).not.toHaveBeenCalled()
   })
@@ -286,7 +290,7 @@ describe('vacancy reply (STAGE_VACANCIES)', () => {
     await acceptLead(reply, h.deps)
     h.tick(LEAD_DEDUPE_WINDOW_MS - 1000)
     const again = await acceptLead(reply, h.deps)
-    expect(again).toEqual({ ok: true })
+    expect(again).toEqual({ ok: true, counted: false })
     expect(h.rows).toHaveLength(1)
   })
 

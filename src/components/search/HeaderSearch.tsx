@@ -25,6 +25,7 @@ type Suggestion = {
   href: string
   photo?: string | null
   price?: number
+  sku?: string
 }
 
 const DEBOUNCE_MS = 150
@@ -97,7 +98,7 @@ export function HeaderSearch({ locale = 'uk' }: { locale?: Locale }) {
   const pickItem = useCallback(
     (it: Suggestion) => {
       if (it.type === 'product')
-        trackSelectSuggestion({ id: it.label, name: it.label, price: it.price })
+        trackSelectSuggestion({ sku: it.sku ?? it.label, name: it.label, price: it.price })
       else trackSearch(value.trim())
       closeList()
       router.push(it.href)

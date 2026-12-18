@@ -14,6 +14,8 @@ import { UtmCapture } from '@/components/UtmCapture'
 import { isLocale, locales, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getPickupPoints, getSettings } from '@/lib/data'
+import { normalizeGtmId } from '@/lib/gtm/id'
+import { GoogleTagManager } from '@/components/GoogleTagManager'
 import { formatScheduleLabel } from '@/lib/schedule'
 import { getSiteUrl } from '@/lib/env'
 
@@ -97,6 +99,8 @@ export default async function LocaleLayout({
   return (
     <html lang={locale} className={`${golos.variable} ${jetbrains.variable}`}>
       <body>
+        {/* GTM — only when settings.gtmId is set (polish 2). */}
+        <GoogleTagManager id={normalizeGtmId(settings.gtmId)} />
         {/* Seasonal mode: snow and stickers (DEV_CONTEXT §5) — only the season
             group goes to the client, resolved there by date. */}
         <SeasonProvider config={settings.season}>{children}</SeasonProvider>

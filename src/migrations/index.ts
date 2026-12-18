@@ -50,6 +50,7 @@ import * as migration_20261216_154824_pickup_schedule_rows from './20261216_1548
 import * as migration_20261218_115756_price_sync_telegram_kind from './20261218_115756_price_sync_telegram_kind';
 import * as migration_20261218_120046_price_sync_pause from './20261218_120046_price_sync_pause';
 import * as migration_20261218_120414_price_sync_pushes from './20261218_120414_price_sync_pushes';
+import * as migration_20261218_163111_settings_gtm_id from './20261218_163111_settings_gtm_id';
 
 export const migrations = [
   {
@@ -310,6 +311,11 @@ export const migrations = [
   {
     up: migration_20261218_120414_price_sync_pushes.up,
     down: migration_20261218_120414_price_sync_pushes.down,
-    name: '20261218_120414_price_sync_pushes'
+    name: '20261218_120414_price_sync_pushes',
+  },
+  {
+    up: migration_20261218_163111_settings_gtm_id.up,
+    down: migration_20261218_163111_settings_gtm_id.down,
+    name: '20261218_163111_settings_gtm_id'
   },
 ];

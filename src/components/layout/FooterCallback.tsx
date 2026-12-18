@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/fields'
 import { getDictionary } from '@/i18n/dictionaries'
 import { submitLead } from '@/lib/leads/actions'
+import { trackGenerateLead } from '@/lib/analytics'
 
 /**
  * Footer "Замовити дзвінок" — the same call-back action as in the header.
@@ -68,8 +69,10 @@ export function FooterCallback() {
             page: window.location.pathname,
             website: trap,
           })
-          if (res.ok) setSent(true)
-          else setFailed(true)
+          if (res.ok) {
+            if (res.counted !== false) trackGenerateLead('footer')
+            setSent(true)
+          } else setFailed(true)
         } catch {
           setFailed(true)
         } finally {

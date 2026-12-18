@@ -23,13 +23,21 @@ export function addProductToCart(data: ProductCardData): void {
     sku: data.sku,
     name: data.name,
     donor: data.model,
+    category: data.category ?? null,
     oem: data.oem,
     price: data.price,
     photo: data.photos[0] || null,
     city: data.city,
     maxQty: 1,
   })
-  trackAddToCart({ sku: data.sku, name: data.name, price: data.price, qty: 1 })
+  trackAddToCart({
+    sku: data.sku,
+    name: data.name,
+    price: data.price,
+    qty: 1,
+    category: data.category,
+    model: data.model,
+  })
   showToast({ title: dict.cart.added, description: data.name, status: 'success' })
 }
 
@@ -45,6 +53,7 @@ export function addProductsToCart(cards: ProductCardData[]): void {
       sku: data.sku,
       name: data.name,
       donor: data.model,
+      category: data.category ?? null,
       oem: data.oem,
       price: data.price,
       photo: data.photos[0] || null,
@@ -52,7 +61,14 @@ export function addProductsToCart(cards: ProductCardData[]): void {
       maxQty: 1,
     })
     if (ok) {
-      trackAddToCart({ sku: data.sku, name: data.name, price: data.price, qty: 1 })
+      trackAddToCart({
+        sku: data.sku,
+        name: data.name,
+        price: data.price,
+        qty: 1,
+        category: data.category,
+        model: data.model,
+      })
       added += 1
     }
   }

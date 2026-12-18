@@ -405,6 +405,8 @@ export type Suggestion = {
   href: string
   photo?: string | null
   price?: number
+  /** Product article — GA4 `item_id` when a product suggestion is chosen. */
+  sku?: string
 }
 
 const SUGGEST_MAX = 8
@@ -493,6 +495,7 @@ export const getSuggestions = cachedRead(
             href: `${prefix}/product/${d.slug ?? d.id}-${d.sku}`,
             price: d.price ?? undefined,
             photo: firstPhoto?.url ?? null,
+            sku: d.sku,
           }
         })
     }

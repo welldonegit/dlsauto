@@ -6,18 +6,29 @@ import type { NextConfig } from 'next'
 const domain = process.env.DOMAIN || 'localhost'
 const isProd = process.env.NODE_ENV === 'production'
 
-// CSP is Report-Only in stage 0; enforcement and tightening happen in stage 10.
+// CSP is Report-Only in stage 0; enforcement and tightening happen in stage 10
+// (owner 18.12: 'unsafe-eval' and Report-Only are decided in session 3).
+// Third parties (polish 2): GTM + GTM preview, GA4 without ad features, Meta
+// pixel — per Google's «Use Tag Manager with a CSP» guide; Meta documents no CSP
+// list, so its hosts are those of the pixel base code (connect.facebook.net
+// script, www.facebook.com/tr hits). Any other vendor added in GTM needs its
+// hosts here first.
+const GTM = 'https://www.googletagmanager.com'
+const GTM_PREVIEW = 'https://tagmanager.google.com'
+const GA = 'https://*.google-analytics.com'
+const META_SCRIPT = 'https://connect.facebook.net'
+const META = 'https://www.facebook.com'
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
   "img-src 'self' data: blob: https:",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "font-src 'self' data:",
-  `connect-src 'self' https://${domain} https://*.${domain}`,
-  // Google Maps embed on «Контакти» (batch 14) — the only third-party frame source.
-  "frame-src 'self' https://www.google.com",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' ${GTM} ${GTM_PREVIEW} ${META_SCRIPT}`,
+  `style-src 'self' 'unsafe-inline' ${GTM} ${GTM_PREVIEW} https://fonts.googleapis.com`,
+  "font-src 'self' data: https://fonts.gstatic.com",
+  `connect-src 'self' https://${domain} https://*.${domain} ${GTM} ${GA} https://*.google.com ${META}`,
+  // Google Maps embed on «Контакти» (batch 14); GTM's <noscript> iframe.
+  `frame-src 'self' https://www.google.com ${GTM}`,
   "frame-ancestors 'self'",
   "form-action 'self'",
 ].join('; ')

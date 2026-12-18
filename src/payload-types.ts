@@ -2846,6 +2846,10 @@ export interface Setting {
     edrpou?: string | null;
     address?: string | null;
   };
+  /**
+   * Google Tag Manager. GA4 і піксель Meta налаштовуються лише всередині контейнера. Порожньо — на сайт нічого не завантажується.
+   */
+  gtmId?: string | null;
   season?: {
     current?: ('none' | 'halloween' | 'new_year' | 'easter') | null;
     manualOverride?: boolean | null;
@@ -3098,6 +3102,7 @@ export interface SettingsSelect<T extends boolean = true> {
         edrpou?: T;
         address?: T;
       };
+  gtmId?: T;
   season?:
     | T
     | {

@@ -110,6 +110,8 @@ export function Checkout({
     name: it.name,
     price: it.price,
     qty: it.qty,
+    category: it.category,
+    model: it.donor,
   })
   useEffect(() => {
     const skus = items.map((i) => i.sku)

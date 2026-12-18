@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/fields'
 import { getDictionary } from '@/i18n/dictionaries'
 import { submitLead } from '@/lib/leads/actions'
+import { trackGenerateLead } from '@/lib/analytics'
 
 /**
  * «Замовити дзвінок» dialog — DLSHeaderHero export (`cb*`): title, lead text,
@@ -152,8 +153,10 @@ export function CallbackDialog({
         page: window.location.pathname + window.location.search,
         website: trap,
       })
-      if (res.ok) setSent(true)
-      else setFailed(true)
+      if (res.ok) {
+        if (res.counted !== false) trackGenerateLead('header')
+        setSent(true)
+      } else setFailed(true)
     } catch {
       setFailed(true)
     } finally {

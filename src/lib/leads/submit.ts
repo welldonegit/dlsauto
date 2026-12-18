@@ -26,7 +26,13 @@ import {
   vacancyLine,
 } from './validate'
 
-export type LeadResult = { ok: true } | { ok: false; error: 'invalid' | 'rate_limited' | 'server' }
+/**
+ * `counted: false` — accepted for the visitor (the form says «дякуємо») but no
+ * new lead: the bot trap or a repeat inside the dedupe window. The client then
+ * sends no `generate_lead` (polish 2). A new lead answers plain `{ ok: true }`.
+ */
+export type LeadResult =
+  { ok: true; counted?: false } | { ok: false; error: 'invalid' | 'rate_limited' | 'server' }
 
 export type LeadRecord = {
   type: LeadType
@@ -85,7 +91,7 @@ export async function acceptLead(input: unknown, deps: LeadDeps): Promise<LeadRe
 
   if (input && typeof input === 'object' && isHoneypotFilled(input as { website?: unknown })) {
     deps.log('warn', `lead trap filled (form=${formTag}) — dropped`)
-    return { ok: true }
+    return { ok: true, counted: false }
   }
 
   const v = validateLead(input)
@@ -120,7 +126,7 @@ async function accept(lead: ValidLead, deps: LeadDeps): Promise<LeadResult> {
     const since = new Date(now - LEAD_DEDUPE_WINDOW_MS)
     if (await deps.hasRecent(lead.phone, lead.type, since, topic)) {
       deps.log('info', `lead repeat (form=${lead.form}) — no second record`)
-      return { ok: true }
+      return { ok: true, counted: false }
     }
   } catch {
     deps.log('error', `lead repeat check failed (form=${lead.form})`)
