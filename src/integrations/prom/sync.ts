@@ -3,7 +3,8 @@
  * Prom export, by promId. Pure planning — the script reads the DB and the file,
  * these functions decide, the script writes.
  *
- * Existing product (step 2): price from Prom; status and quantity by the import
+ * Existing product (step 2): price from Prom (not with PRICE_FROM_KEYCRM, Р92 —
+ * then a difference is only shown); status and quantity by the import
  * rules (Р57, Р58). Nothing else is touched (name, description, model, type,
  * photos, article, review reasons). A hidden product stays hidden. Linked with
  * KeyCRM (`keycrmOfferId`, step 3) — KeyCRM owns quantity and status, only the
@@ -63,7 +64,12 @@ export type KeepNote =
   | 'price_zero' // Prom price empty / 0
   | 'on_order' // Prom availability is a number (under order) — in stock, no reason added
 
-export type ProductPlan = { change: ProductChange | null; notes: KeepNote[] }
+export type ProductPlan = {
+  change: ProductChange | null
+  notes: KeepNote[]
+  /** Prices from KeyCRM (Р92): Prom's price differs — shown, never taken. */
+  priceDrift?: { prom: number; site: number }
+}
 
 /** The Prom price the site takes, or the reason it is not taken. */
 export function promPrice(ex: Pick<ExportRow, 'price' | 'priceFrom' | 'currency'>): {
@@ -81,17 +87,26 @@ function finish(change: ProductChange, notes: KeepNote[]): ProductPlan {
   return { change: changed ? change : null, notes }
 }
 
-/** Step 2–3: an existing product against its export row. */
+/**
+ * Step 2–3: an existing product against its export row. `priceFromKeycrm`
+ * (PRICE_FROM_KEYCRM, Р92): the price is KeyCRM's — Prom's is not taken, a
+ * difference is only reported (`priceDrift`).
+ */
 export function planExisting(
   site: SiteProduct,
   ex: Pick<ExportRow, 'price' | 'priceFrom' | 'currency' | 'avail' | 'qty'>,
+  opts: { priceFromKeycrm?: boolean } = {},
 ): ProductPlan {
   const change: ProductChange = { id: site.id, sku: site.sku, promId: site.promId }
   const notes: KeepNote[] = []
+  let priceDrift: ProductPlan['priceDrift']
 
   const p = promPrice(ex)
   if (p.price != null) {
-    if (p.price !== site.price) change.price = { from: site.price, to: p.price }
+    if (p.price !== site.price) {
+      if (opts.priceFromKeycrm) priceDrift = { prom: p.price, site: site.price }
+      else change.price = { from: site.price, to: p.price }
+    }
   } else if (p.note && ex.price !== site.price) notes.push(p.note)
 
   const avail = resolveAvailability(ex.avail, ex.qty)
@@ -117,11 +132,11 @@ export function planExisting(
     site.keycrmOfferId != null ? 'keycrm' : site.inReserve > 0 ? 'reserve' : null
   if (blocked) {
     if (status || quantity) notes.push(blocked)
-    return finish(change, notes)
+    return { ...finish(change, notes), ...(priceDrift ? { priceDrift } : {}) }
   }
   if (status) change.status = status
   if (quantity) change.quantity = quantity
-  return finish(change, notes)
+  return { ...finish(change, notes), ...(priceDrift ? { priceDrift } : {}) }
 }
 
 /** Step 4: a product whose listing is no longer in the export. */

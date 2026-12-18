@@ -50,6 +50,13 @@ describe('prom:sync — existing product (step 2)', () => {
     })
   })
 
+  it('with prices from KeyCRM the Prom price is only reported (Р92)', () => {
+    const plan = planExisting(site(), row({ price: 1200 }), { priceFromKeycrm: true })
+    expect(plan.change).toBeNull()
+    expect(plan.priceDrift).toEqual({ prom: 1200, site: 1000 })
+    expect(planExisting(site(), row(), { priceFromKeycrm: true }).priceDrift).toBeUndefined()
+  })
+
   it('price «від», non-UAH or empty is not taken', () => {
     expect(planExisting(site(), row({ price: 1200, priceFrom: true }))).toEqual({
       change: null,

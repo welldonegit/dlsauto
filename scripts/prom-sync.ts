@@ -10,6 +10,7 @@ import { MODELS } from './seed/catalog-reference'
 
 import config from '../src/payload.config'
 import { hidesUntilReview } from '../src/lib/rules'
+import { isPriceFromKeycrm } from '../src/lib/prices/config'
 import type { PositionRule } from '../src/lib/rules/position'
 import {
   buildTypeDictionary,
@@ -40,7 +41,8 @@ import { readWorkbook } from '../src/integrations/prom/xlsx'
  * `pnpm prom:sync --file=<export.xlsx> [--write] [--force]`
  * (docs/stages/STAGE_PROM_SYNC_1712_PROMPT.md). Brings the catalog in line with
  * a fresh Prom export, by promId; rules — `src/integrations/prom/sync.ts`:
- *  - existing product: price; status and quantity by the import rules (Р57/Р58);
+ *  - existing product: price (with PRICE_FROM_KEYCRM=true — not taken, a
+ *    difference is a line of the plan, Р92); status and quantity by the import rules (Р57/Р58);
  *    hidden stays hidden; KeyCRM-linked or reserved by a site order — price only;
  *  - on the site, gone from the export → «Продано»;
  *  - new in the export → matched with products without promId by Prom picture
@@ -89,6 +91,9 @@ async function run(): Promise<void> {
     ? readWorkbook(readFileSync(path.resolve(markupPath)))[0].rows
     : []
   const exports = exportRowsById(exportRows)
+  // Р92: with prices from KeyCRM the site's price is KeyCRM's — Prom's is shown only.
+  const priceFromKeycrm = isPriceFromKeycrm()
+  const drifts: { sku: string; promId: string; prom: number; site: number }[] = []
 
   const payload = await getPayload({ config })
   const log = (m: string) => console.log(`[prom:sync] ${m}`)
@@ -132,7 +137,8 @@ async function run(): Promise<void> {
   const gone: SiteProduct[] = []
   for (const s of site) {
     const ex = exports.get(s.promId.trim())
-    const plan = ex ? planExisting(s, ex) : planMissing(s)
+    const plan = ex ? planExisting(s, ex, { priceFromKeycrm }) : planMissing(s)
+    if (plan.priceDrift) drifts.push({ sku: s.sku, promId: s.promId, ...plan.priceDrift })
     if (ex) compared += 1
     else gone.push(s)
     note(plan.notes)
@@ -187,7 +193,8 @@ async function run(): Promise<void> {
   for (const [promId, m] of matches) {
     if (m.kind !== 'link') continue
     const d = all.docs.find((x) => x.id === m.productId)!
-    const plan = planExisting({ ...toSite(d), promId }, exports.get(promId)!)
+    const plan = planExisting({ ...toSite(d), promId }, exports.get(promId)!, { priceFromKeycrm })
+    if (plan.priceDrift) drifts.push({ sku: String(d.sku ?? ''), promId, ...plan.priceDrift })
     note(plan.notes)
     links.push({ productId: m.productId, promId, change: plan.change })
   }
@@ -253,6 +260,15 @@ async function run(): Promise<void> {
   if (notes.size) {
     out.push('\nне змінено за правилом (Prom відрізняється або товар прихований):')
     for (const [k, n] of notes) out.push(`  ${String(n).padStart(4)}  ${NOTE_LABEL[k]}`)
+  }
+  if (priceFromKeycrm) {
+    out.push(
+      `\nціну веде KeyCRM (PRICE_FROM_KEYCRM) — ціну з Prom не беремо; розбіжностей: ${drifts.length}`,
+    )
+    for (const d of drifts)
+      out.push(
+        `  ${d.sku.padEnd(12)} promId ${d.promId.padEnd(11)} на Prom ${d.prom}, на сайті ${d.site}`,
+      )
   }
   if (changes.length) {
     out.push('\nзміни товарів:')
