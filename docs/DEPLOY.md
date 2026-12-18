@@ -1386,13 +1386,13 @@ SSH с тем же Deploy key (§6.1), ветка **`main`**, Compose Path
 **сервер:**
 
 ```sh
-sudo mkdir -p /data/prod/media /data/prod/imports
-sudo chown 1000:1000 /data/prod/media /data/prod/imports
-ls -ld /data/prod/media /data/prod/imports
+sudo mkdir -p /data/prod/media /data/prod/imports /data/prod/image-cache
+sudo chown 1000:1000 /data/prod/media /data/prod/imports /data/prod/image-cache
+ls -ld /data/prod/media /data/prod/imports /data/prod/image-cache
 df -h /data
 ```
 
-Получится: оба каталога, владелец `1000` (у `ls -ld` может показываться
+Получится: три каталога (`image-cache` — кэш картинок, §20.20), владелец `1000` (у `ls -ld` может показываться
 `deploy` — это тот же uid 1000). Свободно ≥ 10 ГБ (фото ~2,7 ГБ, §14, плюс запас
 импорта §19). Каталог не создан до Deploy — Docker создаст его от root, и загрузка
 фото/импорт упадут «нет доступа».
@@ -1745,6 +1745,67 @@ docker logs --since 30m "$WK_PROD" 2>&1 | grep -E "prom-prices|keycrm-prices" | 
 админке снова правится). Цены, ушедшие на Prom, — прежние значения в выгрузке Prom
 шага 1. Невыданное за 5 попыток — «Ціни на Prom», фильтр «Статус = Не надіслано»,
 причина в «Остання помилка», плюс сообщение в Telegram.
+
+### 20.20. Кэш картинок на диске сервера (`/_next/image`)
+
+Готовые картинки оптимизатора Next (`/_next/image`) лежат в `<distDir>/cache/images`
+контейнера web (`/app/.next/cache/images`) и до 18.12 пропадали при каждом Deploy —
+первый показ каждой картинки после выкладки пересчитывался. Теперь этот каталог —
+bind-mount с хоста: `/data/prod/image-cache` (stage — `/data/stage/image-cache`).
+Остальной `.next/cache` (в т. ч. `fetch-cache` — кэш данных) остаётся в контейнере и
+по-прежнему сбрасывается Deploy'ем.
+
+Объём: Next ограничивает кэш сам — `images.maximumDiskCacheSize`, у нас не задан, значит
+**50 % свободного места диска** на момент старта web; сверх лимита удаляет давно не
+запрошенные картинки (LRU). Срок свежести — `minimumCacheTTL` (по умолчанию 4 ч):
+старше — отдаётся `STALE` и пересчитывается в фоне. Фото товаров с `?v=<updatedAt>`
+после правки получают новый адрес — старая копия не показывается.
+
+**1. До Deploy с этой версией — каталог на хосте (сервер):**
+
+```sh
+sudo mkdir -p /data/prod/image-cache
+sudo chown 1000:1000 /data/prod/image-cache
+ls -ld /data/prod/image-cache        # владелец 1000 (или deploy — тот же uid)
+```
+
+Stage — то же для `/data/stage/image-cache` перед следующим запуском набора stage.
+Не создан — Docker создаст его от root, и web не сможет писать кэш картинок (каждая
+картинка — `MISS`, в логе web `EACCES`).
+
+**2. Deploy** (20.17). Затем — запись в кэш данных не сломалась (сервер):
+
+```sh
+WEB_PROD=$(docker ps --format '{{.Names}}' | grep 'dlsauto-prod-.*-web' | head -1); echo "$WEB_PROD"
+docker exec "$WEB_PROD" ls -ld /app/.next/cache /app/.next/cache/images
+# ждём: оба — владелец node
+docker logs --since 10m "$WEB_PROD" 2>&1 | grep -iE "EACCES|permission denied" | head
+# ждём: пусто
+```
+
+**3. HIT после Deploy (Mac).** Адрес картинки — из любой страницы товара (DevTools →
+Network → `_next/image?...`, «Copy link address»):
+
+```sh
+U='https://dlsautorozborka.com/_next/image?url=…&w=828&q=75'
+curl -s -o /dev/null -D - -H 'Accept: image/avif,image/webp,*/*' "$U" | grep -i x-nextjs-cache
+curl -s -o /dev/null -D - -H 'Accept: image/avif,image/webp,*/*' "$U" | grep -i x-nextjs-cache
+# первый — MISS (или HIT, если уже открывали), второй — HIT
+```
+
+После **следующего** Deploy тот же `curl` с первого раза — `HIT` (кэш пережил Deploy).
+Заголовок `Accept` важен: формат (avif/webp) — часть ключа кэша.
+
+**4. Через сутки — размер (сервер):**
+
+```sh
+sudo du -sh /data/prod/image-cache; df -h /data
+```
+
+Ожидаемо — сотни МБ; лимит LRU — половина свободного места. Если папка растёт к
+гигабайтам и диска мало — к разработчику (задать `images.maximumDiskCacheSize`).
+Очистить кэш при необходимости: `sudo find /data/prod/image-cache -mindepth 1 -delete`
+(безопасно, картинки пересчитаются).
 
 ## 21. Открытие индексации (по отдельной команде владельца)
 

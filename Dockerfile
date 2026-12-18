@@ -70,6 +70,11 @@ USER node
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
+# Mount point of the image-optimizer cache (compose bind-mounts a host dir onto
+# .next/cache/images, STAGE_POLISH_1). It must exist in the image, owned by node:
+# Docker creates a missing mount target and its parents as root, and a root-owned
+# .next/cache would stop Next writing its data cache (fetch-cache) — EACCES.
+RUN mkdir -p .next/cache/images
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"

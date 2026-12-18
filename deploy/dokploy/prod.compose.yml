@@ -152,6 +152,12 @@ services:
       # Файлы «Імпорт товарів» (партия 26): каталог хоста создаётся владельцем
       # uid 1000 до деплоя (DEPLOY, партия 26.4), иначе Docker создаст его от root.
       - /data/prod/imports:/data/imports
+      # Кэш оптимизатора картинок /_next/image (<distDir>/cache/images, Next 16;
+      # STAGE_POLISH_1 шаг 3) — на хосте, чтобы готовые картинки переживали Deploy.
+      # ТОЛЬКО images: остальной .next/cache (fetch-cache — кэш данных) обязан
+      # сбрасываться при Deploy (CLAUDE.md). Каталог хоста — uid 1000 до Deploy
+      # (DEPLOY §20.5); точку монтирования образ создаёт сам (Dockerfile, web).
+      - /data/prod/image-cache:/app/.next/cache/images
     expose:
       - '3000'
     healthcheck:
