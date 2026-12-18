@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { pageBlocks, pageBlocksFilter, SITE_BLOCK_SLUGS } from './index'
 
-type Args = Parameters<typeof pageBlocksFilter>[0]
-const run = (layout: unknown) =>
-  (pageBlocksFilter as (a: Args) => string[])({ siblingData: { layout } } as unknown as Args)
+const run = (layout: unknown) => pageBlocksFilter({ siblingData: { layout } })
 
 describe('pageBlocksFilter («Додати Блок»)', () => {
   it('offers only blocks the site renders on a new page', () => {

@@ -1,4 +1,4 @@
-import type { Block, BlocksField, Field } from 'payload'
+import type { Block, Field } from 'payload'
 
 /**
  * Page blocks (DEV_CONTEXT §3, PROJECT_CONTEXT §4–5). One block type per block
@@ -628,7 +628,7 @@ export type SiteBlockSlug = (typeof SITE_BLOCK_SLUGS)[number]
  * filtered-out block, and legal pages (one text block) and the seeded «Контакти»
  * page must keep saving.
  */
-export const pageBlocksFilter: NonNullable<BlocksField['filterOptions']> = ({ siblingData }) => {
+export const pageBlocksFilter = ({ siblingData }: { siblingData?: unknown }): string[] => {
   const layout = (siblingData as { layout?: unknown } | undefined)?.layout
   const present = Array.isArray(layout)
     ? layout
