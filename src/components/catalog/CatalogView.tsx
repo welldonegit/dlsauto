@@ -201,6 +201,7 @@ export async function CatalogView({
   // with the filter (owner 02.12; the cookie car no longer narrows, 07.12).
   // On the plain, un-narrowed catalog the rail keeps the global tree totals.
   // Both the rail and the filter read the same scoped `categoryFacets` here.
+  const showRail = !category && !scope
   const railScoped = railIsScoped({ hasScope: !!scope, brand: effBrand, model: effModel })
   const railCounts = facetCountBySlug(categoryFacets)
 
@@ -284,10 +285,11 @@ export async function CatalogView({
         <PageHeading className="dls-cat-page__h1">{h1}</PageHeading>
       </Container>
 
-      {/* category rail — not on a category page (owner 06.12, deviation from the
-          export): there the category is already chosen; switching goes through
-          the filter and «Каталог». Root /catalog, brand and model keep it. */}
-      {category ? null : (
+      {/* category rail — root /catalog only (deviation from the export DLSCatalog).
+          Not on a category page (owner 06.12): the category is already chosen.
+          Not on brand / model / part-type+model pages (owner 18.12): the card
+          counted the brand's parts, its link opened the whole category. */}
+      {!showRail ? null : (
         <Container>
           <div className="dls-cat-page__rail">
             {tree.map((c) => (
@@ -320,7 +322,7 @@ export async function CatalogView({
       )}
 
       <Container>
-        <div className="dls-cat-page__body" data-rail={category ? 'false' : 'true'}>
+        <div className="dls-cat-page__body" data-rail={showRail ? 'true' : 'false'}>
           <CatalogFilters
             brands={brands}
             modelsByBrand={modelsByBrand}

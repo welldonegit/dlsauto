@@ -644,7 +644,7 @@
       padding-top: var(--space-96);
     }
   }
-  /* No rail (category page, 06.12): the body starts where the rail did —
+  /* No rail (category page 06.12; brand / model pages 18.12): the body starts where the rail did —
      the rail's own top margin after the H1 — instead of a gap sized for it. */
   .dls-cat-page__body[data-rail='false'] {
     padding-top: var(--space-32);
