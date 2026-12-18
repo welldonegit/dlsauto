@@ -79,6 +79,32 @@ describe('mapOrder', () => {
     })
   })
 
+  // Polish 2, step 3: the Delivery branch reaches KeyCRM as text — service,
+  // city, branch («name, address» from the Delivery list, as the checkout
+  // stores it). The Delivery id stays out: `warehouse_ref` is a Nova Poshta
+  // warehouse UUID and needs the NP service id (api.yaml).
+  it('delivery: service, city and branch text; the Delivery id is not sent', () => {
+    const b = mapOrder(
+      {
+        ...base,
+        delivery: {
+          type: 'delivery',
+          address: 'Запоріжжя',
+          warehouse: 'ЗАПОРІЖЖЯ-2, вул Космічна, 119',
+          warehouseRef: '24c7dc46-a36b-e211-81e9-00155d012a15',
+        },
+      },
+      ctx,
+    )
+    expect(b.shipping).toEqual({
+      shipping_service: 'Delivery',
+      shipping_address_city: 'Запоріжжя',
+      shipping_receive_point: 'ЗАПОРІЖЖЯ-2, вул Космічна, 119',
+    })
+    expect(b.shipping).not.toHaveProperty('delivery_service_id')
+    expect(b.shipping).not.toHaveProperty('warehouse_ref')
+  })
+
   it('pickup → receive point = pickup point name', () => {
     const b = mapOrder({ ...base, delivery: { type: 'pickup', pointName: 'Запоріжжя' } }, ctx)
     expect(b.shipping).toEqual({
