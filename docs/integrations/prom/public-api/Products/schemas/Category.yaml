@@ -1,0 +1,22 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: Category ID.
+    x-description-i18n:
+      uk: Ідентифікатор категорії.
+      en: Category ID.
+      ru: Идентификатор категории.
+    example: 35402
+  caption:
+    type: string
+    description: Catagory name.
+    x-description-i18n:
+      uk: Назва категорії.
+      en: Catagory name.
+      ru: Название категории.
+    example: Women's dresses
+    x-example-i18n:
+      uk: Сукні жіночі
+      en: Women's dresses
+      ru: Платья женские

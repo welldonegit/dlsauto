@@ -1,0 +1,54 @@
+# path: `/products/{id}`
+get:
+  operationId: getProduct
+  tags:
+    - Products
+  summary: Product information
+  x-summary-i18n:
+    uk: Інформація про товар
+    en: Product information
+    ru: Информация о товаре
+  description: Information about the product with the specified ID.
+  x-description-i18n:
+    uk: Інформація про товар з вказаним ідентифікатором.
+    en: Information about the product with the specified ID.
+    ru: Информация о товаре с указанным идентификатором.
+  parameters:
+    - name: X-LANGUAGE
+      in: header
+      description: Locale of the request response.
+      x-description-i18n:
+        uk: Локаль відповіді на запит.
+        en: Locale of the request response.
+        ru: Локаль ответа на запрос.
+      required: false
+      schema:
+        $ref: ../../common/schemas/Language.yaml
+    - name: id
+      in: path
+      description: The unique identifier of the product.
+      x-description-i18n:
+        uk: Унікальний ідентифікатор товару.
+        en: The unique identifier of the product.
+        ru: Уникальный идентификатор товара.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: integer
+  responses:
+    '200':
+      description: Product information.
+      x-description-i18n:
+        uk: Інформація про товар.
+        en: Product information.
+        ru: Информация о товаре.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              product:
+                $ref: ../schemas/Product.yaml
+    default:
+      $ref: ../../common/responses/Error.yaml

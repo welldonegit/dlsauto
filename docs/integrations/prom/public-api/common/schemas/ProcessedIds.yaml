@@ -1,0 +1,7 @@
+type: object
+properties:
+  processed_ids:
+    type: array
+    items:
+      type: integer
+      format: int64

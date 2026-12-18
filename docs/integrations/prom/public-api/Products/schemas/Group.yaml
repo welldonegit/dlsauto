@@ -1,0 +1,24 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: Product group ID.
+    x-description-i18n:
+      uk: Ідентифікатор товарної групи.
+      en: Product group ID.
+      ru: Идентификатор товарной группы.
+    example: 2366571
+  name:
+    type: string
+    description: Product group name.
+    x-description-i18n:
+      uk: Назва товарної групи.
+      en: Product group name.
+      ru: Название товарной группы.
+    example: Root group
+    x-example-i18n:
+      uk: Коренева група
+      en: Root group
+      ru: Корневая группа
+  name_multilang:
+    $ref: ../../common/schemas/GroupNameMultilang.yaml

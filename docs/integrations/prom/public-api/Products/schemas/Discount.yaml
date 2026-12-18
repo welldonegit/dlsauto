@@ -1,0 +1,42 @@
+type: object
+description: Discount.
+x-description-i18n:
+  uk: Знижка.
+  en: Discount.
+  ru: Скидка.
+properties:
+  value:
+    type: number
+    description: Set discount value.
+    x-description-i18n:
+      uk: Встановлене значення знижки.
+      en: Set discount value.
+      ru: Установленное значение скидки.
+    example: 15
+  type:
+    type: string
+    description: Discount type (absolute value/percentage).
+    x-description-i18n:
+      uk: Тип знижки (абсолютне значення/відсоток).
+      en: Discount type (absolute value/percentage).
+      ru: Тип скидки (абсолютное значение/процент).
+    example: percent
+    enum:
+      - amount
+      - percent
+  date_start:
+    type: string
+    description: Discount period start date.
+    x-description-i18n:
+      uk: Дата початку періоду знижок.
+      en: Discount period start date.
+      ru: Дата начала периода скидок.
+    example: 22.03.2018
+  date_end:
+    type: string
+    description: End date of the discount period.
+    x-description-i18n:
+      uk: Дата закінчення періоду знижок.
+      en: End date of the discount period.
+      ru: Дата окончания периода скидок.
+    example: 22.04.2018

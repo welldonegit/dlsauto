@@ -1,0 +1,14 @@
+description: Validation error.
+x-description-i18n:
+  uk: Помилка валідації.
+  en: Validation error.
+  ru: Ошибка валидации.
+content:
+  application/json:
+    schema:
+      type: object
+      properties:
+        status:
+          type: string
+        message:
+          type: string

@@ -1,0 +1,239 @@
+type: object
+properties:
+  id:
+    type: integer
+    description: The unique identifier of the product.
+    x-description-i18n:
+      uk: Унікаьний ідентифікатор товару.
+      en: The unique identifier of the product.
+      ru: Уникальный идентификатор товара.
+    format: int64
+    example: 660913934
+  external_id:
+    type: string
+    description: The unique (external system) identifier of the product.
+    x-description-i18n:
+      uk: Унікальний ідентифікатор (зовнішньої системи) товару.
+      en: The unique (external system) identifier of the product.
+      ru: Уникальный идентификатор (внешней системы) товара.
+  name:
+    type: string
+    description: Product name.
+    x-description-i18n:
+      uk: Назва товару.
+      en: Product name.
+      ru: Название товара.
+    example: Evening dress
+    x-example-i18n:
+      uk: Вечірня сукня
+      en: Evening dress
+      ru: Вечернее платье
+  name_multilang:
+    $ref: ../../common/schemas/ProductNameMultilang.yaml
+  sku:
+    type: string
+    description: Item number.
+    x-description-i18n:
+      uk: Артикул товару.
+      en: Item number.
+      ru: Артикул товара.
+    example: AA7775
+  keywords:
+    type: string
+    description: Product keywords.
+    x-description-i18n:
+      uk: Ключові слова товару.
+      en: Product keywords.
+      ru: Ключевые слова товара.
+    example: Dress, cocktail dress
+    x-example-i18n:
+      uk: Сукня, коктейльна сукня
+      en: Dress, cocktail dress
+      ru: Платье, коктейльное платье
+  description:
+    type: string
+    description: Product description.
+    x-description-i18n:
+      uk: Опис товару.
+      en: Product description.
+      ru: Описание товара.
+    example: |
+      Cocktail dress or cocktail dress - a cropped women's dress
+      for solemn occasions without a collar and sleeves.
+    x-example-i18n:
+      uk: |
+        Коктейльна сукня або сукня-коктейль - укорочена жіноча сукня
+        для урочистих випадків без коміра та рукавів.
+      en: |
+        Cocktail dress or cocktail dress - a cropped women's dress
+        for solemn occasions without a collar and sleeves.
+      ru: |
+        Коктейльное платье или платье-коктейль — укороченное женское платье
+        для торжественных случаев без воротника и рукавов.
+  description_multilang:
+    $ref: ../../common/schemas/ProductDescriptionMultilang.yaml
+  selling_type:
+    type: string
+    description: Product type.
+    x-description-i18n:
+      uk: Тип товару.
+      en: Product type.
+      ru: Тип товара.
+    example: universal
+    enum:
+      - retail
+      - wholesale
+      - universal
+      - service
+  presence:
+    type: string
+    description: Product availability.
+    x-description-i18n:
+      uk: Наявність товару.
+      en: Product availability.
+      ru: Наличие товара.
+    example: available
+    enum:
+      - available
+      - not_available
+      - order
+      - service
+  in_stock:
+    type: boolean
+    description: Status «In stock».
+    x-description-i18n:
+      uk: Статус «На складі».
+      en: Status «In stock».
+      ru: Статус «На складе».
+    enum:
+      - false
+      - true
+  regions:
+    type: array
+    description: Where product is.
+    x-description-i18n:
+      uk: Де знаходиться товар.
+      en: Where product is.
+      ru: Где находится товар.
+    items:
+      $ref: Region.yaml
+  price:
+    type: number
+    description: The price of the product.
+    x-description-i18n:
+      uk: Вартість товару.
+      en: The price of the product.
+      ru: Цена товара.
+    format: float
+    example: 150
+  minimum_order_quantity:
+    type: number
+    description: The minimum number of items in an order.
+    x-description-i18n:
+      uk: Мінімальна кількість товарів в замовленні.
+      en: The minimum number of items in an order.
+      ru: Минимальное количество товаров в заказе.
+    format: float
+  discount:
+    $ref: Discount.yaml
+  currency:
+    type: string
+    description: Product currency.
+    x-description-i18n:
+      uk: Валюта товару.
+      en: Product currency.
+      ru: Валюта товара.
+    example: USD
+  group:
+    $ref: Group.yaml
+  category:
+    $ref: Category.yaml
+  prices:
+    type: array
+    description: Wholesale price grid.
+    x-description-i18n:
+      uk: Сітка гуртових цін.
+      en: Wholesale price grid.
+      ru: Сетка оптовых цен.
+    items:
+      $ref: Price.yaml
+  main_image:
+    type: string
+    description: Link to the main product image.
+    x-description-i18n:
+      uk: Посилання на головне зображення товару.
+      en: Link to the main product image.
+      ru: Ссылка на главное изображение товара.
+    example: https://my.example.com/media/images/1075345153_w200_h200_dress.jpg
+  images:
+    type: array
+    description: Additional product images.
+    x-description-i18n:
+      uk: Додаткові зображення товару.
+      en: Additional product images.
+      ru: Дополнительные изображения товара.
+    items:
+      $ref: Image.yaml
+  status:
+    type: string
+    description: Product status.
+    x-description-i18n:
+      uk: Статус товару.
+      en: Product status.
+      ru: Статус товара.
+    example: on_display
+    enum:
+      - on_display
+      - draft
+      - deleted
+      - not_on_display
+      - editing_required
+      - approval_pending
+      - deleted_by_moderator
+  quantity_in_stock:
+    type: integer
+    description: Remaining product in stock.
+    x-description-i18n:
+      uk: Залишок продукту на складі.
+      en: Remaining product in stock.
+      ru: Остаток продукта на складе.
+    format: int64
+    example: 123
+  measure_unit:
+    type: string
+    description: Unit of measurement.
+    x-description-i18n:
+      uk: Одиниця вимірювання.
+      en: Unit of measurement.
+      ru: Единица измерения.
+    example: PCS.
+    x-example-i18n:
+      uk: шт.
+      en: PCS.
+      ru: шт.
+  is_variation:
+    type: boolean
+    description: Whether the product is a variety.
+    x-description-i18n:
+      uk: Чи є товар різновидом.
+      en: Whether the product is a variety.
+      ru: Является ли товар разновидностью.
+    example: false
+  variation_base_id:
+    type: integer
+    description: Base product ID.
+    x-description-i18n:
+      uk: Ідентифікатор базового товару.
+      en: Base product ID.
+      ru: Идентификатор базового товара.
+    nullable: true
+    example: 123123123
+  variation_group_id:
+    type: integer
+    description: Varieties group identifier.
+    x-description-i18n:
+      uk: Ідентифікатор групи різновидів.
+      en: Varieties group identifier.
+      ru: Идентификатор группы разновидностей.
+    nullable: true
+    example: 321321

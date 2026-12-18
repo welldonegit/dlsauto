@@ -1,0 +1,16 @@
+type: object
+description: Product description translations.
+x-description-i18n:
+  uk: Переклади опису товару.
+  en: Product description translations.
+  ru: Переводы описания товара.
+properties:
+  ru:
+    type: string
+    example: Описание товара на русском языке
+  uk:
+    type: string
+    example: Опис товару українською мовою
+  kk:
+    type: string
+    example: Описание товара на казахском языке

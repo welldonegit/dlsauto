@@ -1,0 +1,168 @@
+type: array
+items:
+  required:
+    - id
+  type: object
+  properties:
+    id:
+      type: string
+      description: Unique product ID in your inventory system (external_id).
+      x-description-i18n:
+        uk: Унікальний ідентифікатор товару в вашій системі обліку товарів (external_id).
+        en: Unique product ID in your inventory system (external_id).
+        ru: Уникальный идентификатор товара в вашей системе учёта товаров (external_id).
+    presence:
+      type: string
+      description: Product availability.
+      x-description-i18n:
+        uk: Наявність товару.
+        en: Product availability.
+        ru: Наличие товара.
+      enum:
+        - available
+        - not_available
+        - order
+    price:
+      minimum: 0.000010
+      type: number
+      description: The price of the product.
+      x-description-i18n:
+        uk: Ціна товару.
+        en: The price of the product.
+        ru: Цена товара.
+      format: float
+    status:
+      type: string
+      description: Message status.
+      x-description-i18n:
+        uk: Статус повідомлення.
+        en: Message status.
+        ru: Статус сообщения.
+      enum:
+        - on_display
+        - draft
+        - deleted
+        - not_on_display
+    prices:
+      type: array
+      description: Wholesale price grid.
+      x-description-i18n:
+        uk: Сітка гуртових цін.
+        en: Wholesale price grid.
+        ru: Сетка оптовых цен.
+      items:
+        type: object
+        properties:
+          price:
+            type: number
+            format: float
+          minimum_order_quantity:
+            type: number
+            format: float
+    discount:
+      type: object
+      nullable: true
+      description: |
+        Discount. Pass `null` to delete the discount.
+      x-description-i18n:
+        uk: Знижка. Передайте `null` щоб видалити знижку.
+        en: Discount. Pass `null` to delete the discount.
+        ru: Скидка. Передайте `null` чтобы удалить скидку.
+      properties:
+        value:
+          type: number
+          description: Set discount value.
+          x-description-i18n:
+            uk: Встановлене значення знижки.
+            en: Set discount value.
+            ru: Установленное значение скидки.
+        type:
+          type: string
+          description: Discount type (absolute value/percentage).
+          x-description-i18n:
+            uk: Тип знижки (абсолютне значення/відсоток).
+            en: Discount type (absolute value/percentage).
+            ru: Тип скидки (абсолютное значение/процент).
+          enum:
+            - amount
+            - percent
+        date_start:
+          type: string
+          description: Start date of the discount period in the format DD.MM.YYYY .
+          x-description-i18n:
+            uk: Дата початку періоду знижок в форматі ДД.ММ.РРРР .
+            en: Start date of the discount period in the format DD.MM.YYYY .
+            ru: Дата начала периода скидок в формате ДД.ММ.ГГГГ .
+        date_end:
+          type: string
+          description: End date of the discount period DD.MM.YYYY .
+          x-description-i18n:
+            uk: Дата закінчення періоду знижок в форматі ДД.ММ.РРРР .
+            en: End date of the discount period DD.MM.YYYY .
+            ru: Дата окончания периода скидок ДД.ММ.ГГГГ .
+    name:
+      maxLength: 110
+      type: string
+      description: Product name.
+      x-description-i18n:
+        uk: Назва товару.
+        en: Product name.
+        ru: Название товара.
+    keywords:
+      maxLength: 1024
+      type: string
+      description: String of keywords (separated by comma space `, `).
+      x-description-i18n:
+        uk: Рядок ключових слів (розділювач кома пробіл `, `).
+        en: String of keywords (separated by comma space `, `).
+        ru: Строка ключевых слов (разделитель запятая пробел `, `).
+    description:
+      maxLength: 50000
+      type: string
+      description: Product description (may contain HTML tags).
+      x-description-i18n:
+        uk: Опис товару (може містити HTML теги).
+        en: Product description (may contain HTML tags).
+        ru: Описание товара (может содержать HTML теги).
+    quantity_in_stock:
+      type: integer
+      description: |
+        Remaining products in stock (Disabled for varieties that
+        inherit stock).
+      x-description-i18n:
+        uk: |
+          Залишок продукції на складі (Відключений для різновидів, які 
+          успадковують наявність).
+        en: |
+          Remaining products in stock (Disabled for varieties that
+          inherit stock).
+        ru: |
+          Остаток продукции на складе (Отключен для разновидностей, которые
+          наследуют наличие).
+      format: int64
+    oldprice:
+      type: number
+      description: |
+        The old price of the product. Requires "price" to be provided, 
+        because discount is the difference of "oldprice" and the "price".
+        The discount will be available for 30 days starting today.
+        The existing discount will be removed when "oldprice" and "price" have the same value.
+        You can not use both fields "discount" and "oldprice".
+      x-description-i18n:
+        uk: |
+          Стара ціна товару. Вимагає надання "price", тому що знижка це різниця "oldprice" та "price".
+          Знижка буде діяти протягом 30 днів, починаючи з сьогоднішнього дня. 
+          Існуючу знижку буде видалено, якщо значення "oldprice" і "price" збігаються.
+          Ви не можете використовувати обидва поля "discount" і "oldprice".
+        en: |
+          The old price of the product. Requires "price" to be provided, 
+          because discount is the difference of "oldprice" and the "price".
+          The discount will be available for 30 days starting today.
+          The existing discount will be removed when "oldprice" and "price" have the same value.
+          You can not use both fields "discount" and "oldprice".
+        ru: |
+          Старая цена продукта. Требует предоставления "price", потому что скидка это разница "oldprice" и "price".
+          Скидка будет доступна в течение 30 дней, начиная с сегодняшнего дня. 
+          Существующая скидка будет удалена, когда "oldprice" и "price" будут иметь одинаковое значение.
+          Вы не можете использовать оба поля "discount" и "oldprice".
+      format: float

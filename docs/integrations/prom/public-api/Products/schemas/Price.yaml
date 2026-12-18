@@ -1,0 +1,20 @@
+type: object
+properties:
+  price:
+    type: number
+    description: The price for the products when buying more than the specified quantity.
+    x-description-i18n:
+      uk: Ціна за товар при купівлі понад кількість, що вказана.
+      en: The price for the products when buying more than the specified quantity.
+      ru: Цена за товар при покупке свыше указанного количества.
+    format: float
+    example: 100.75
+  minimum_order_quantity:
+    type: number
+    description: The minimum number of units for the specified price.
+    x-description-i18n:
+      uk: Мінімальна кількість одиниць товару для вказаної вартості.
+      en: The minimum number of units for the specified price.
+      ru: Минимальное количество единиц товара для указанной цены.
+    format: float
+    example: 10

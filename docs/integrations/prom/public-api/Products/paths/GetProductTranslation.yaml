@@ -1,0 +1,63 @@
+# path: `/products/translation/{id}`
+get:
+  operationId: getProductTranslation
+  tags:
+    - Products
+  summary: Product translation
+  x-summary-i18n:
+    uk: Переклад товару
+    en: Product translation
+    ru: Перевод товара
+  description: Информация о переводе товара.
+  x-description-i18n:
+    uk:
+    en:
+    ru:
+  parameters:
+    - name: X-LANGUAGE
+      in: header
+      description: Locale of the request response.
+      x-description-i18n:
+        uk: Локаль відповіді на запит.
+        en: Locale of the request response.
+        ru: Локаль ответа на запрос.
+      required: false
+      schema:
+        $ref: ../../common/schemas/Language.yaml
+    - name: id
+      in: path
+      description: The unique identifier of the product.
+      x-description-i18n:
+        uk: Унікальний ідентифікатор товару.
+        en: The unique identifier of the product.
+        ru: Уникальный идентификатор товара.
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+    - name: lang
+      in: query
+      description: Translation language.
+      x-description-i18n:
+        uk: Мова перекладу.
+        en: Translation language.
+        ru: Язык перевода.
+      required: true
+      style: form
+      explode: true
+      schema:
+        type: string
+  responses:
+    '200':
+      description: Product translation.
+      x-description-i18n:
+        uk: Переклад товару.
+        en: Product translation.
+        ru: Перевод товара.
+      content:
+        application/json:
+          schema:
+            $ref: ../schemas/Translation.yaml
+    default:
+      $ref: ../../common/responses/Error.yaml

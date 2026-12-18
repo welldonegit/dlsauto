@@ -1,0 +1,11 @@
+type: object
+properties:
+  url:
+    type: string
+    example: https://my.example.com/media/images/1075345152_w200_h200_dress_front.png
+  thumbnail_url:
+    type: string
+    example: https://my.example.com/media/images/1075345152_w100_h100_dress_front.png
+  id:
+    type: integer
+    example: 1075345152

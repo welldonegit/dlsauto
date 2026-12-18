@@ -1,0 +1,128 @@
+type: object
+properties:
+  status:
+    type: string
+    description: Import status.
+    x-description-i18n:
+      uk: Статус імпорту.
+      en: Import status.
+      ru: Статус импорта.
+    enum:
+      - SUCCESS
+      - PARTIAL
+      - FATAL
+  not_changed:
+    type: integer
+    description: Number of positions left unchanged.
+    x-description-i18n:
+      uk: Кількість позицій, що залишились без змін.
+      en: Number of positions left unchanged.
+      ru: Количество позиций, оставшихся без изменения.
+  updated:
+    type: integer
+    description: The number of updated positions.
+    x-description-i18n:
+      uk: Кількість оновлених позицій.
+      en: The number of updated positions.
+      ru: Количество обновленных позиций.
+  not_in_fle:
+    type: integer
+    description: The number of positions that are not in the import file.
+    x-description-i18n:
+      uk: Кількість позицій, яких немає в файлі імпорту.
+      en: The number of positions that are not in the import file.
+      ru: Количество позиций, которых нет в файле импорта.
+  imported:
+    type: integer
+    description: Number of imported items.
+    x-description-i18n:
+      uk: Кількість імпортованих позицій.
+      en: Number of imported items.
+      ru: Количество импортированных позиций.
+  created:
+    type: integer
+    description: The number of created positions.
+    x-description-i18n:
+      uk: Кількість створених позицій.
+      en: The number of created positions.
+      ru: Количество созданных позиций.
+  actualized:
+    type: integer
+    description: The number of updated positions.
+    x-description-i18n:
+      uk: Кількість актуалізованих позицій.
+      en: The number of updated positions.
+      ru: Количество актуализированных позиций.
+  created_active:
+    type: integer
+    description: Active positions created.
+    x-description-i18n:
+      uk: Створено активних позицій.
+      en: Active positions created.
+      ru: Создано активных позиций.
+  created_hidden:
+    type: integer
+    description: Created hidden positions.
+    x-description-i18n:
+      uk: Створено прихованих позицій.
+      en: Created hidden positions.
+      ru: Создано скрытых позиций.
+  total:
+    type: integer
+    description: Total positions loaded.
+    x-description-i18n:
+      uk: Встого завантажено позицій.
+      en: Total positions loaded.
+      ru: Всего загружено позиций.
+  with_errors_count:
+    type: integer
+    description: Total positions with errors.
+    x-description-i18n:
+      uk: Всього позицій з помилками.
+      en: Total positions with errors.
+      ru: Всего позиций с ошибками.
+  errors:
+    type: array
+    description: List of errors.
+    x-description-i18n:
+      uk: Список помилок.
+      en: List of errors.
+      ru: Список ошибок.
+    items:
+      type: object
+      properties:
+        download:
+          type: object
+          description: Errors during file upload.
+          x-description-i18n:
+            uk: Помилки на етапі завантаження файлу.
+            en: Errors during file upload.
+            ru: Ошибки на этапе загрузки файла.
+        store_file:
+          type: object
+          description: Errors during file saving.
+          x-description-i18n:
+            uk: Помилки на етапі збереження файлу.
+            en: Errors during file saving.
+            ru: Ошибки на этапе сохранения файла.
+        validation:
+          type: object
+          description: Errors during file items validation.
+          x-description-i18n:
+            uk: Помилки на етапі валідації позицій файлу.
+            en: Errors during file items validation.
+            ru: Ошибки на этапе валидации позиций файла.
+        import:
+          type: object
+          description: Errors during file items importing.
+          x-description-i18n:
+            uk: Помилки на етапі імпорту позицій.
+            en: Errors during file items importing.
+            ru: Ошибки на этапе импорта позиций.
+        download_images:
+          type: object
+          description: Errors during images downloading.
+          x-description-i18n:
+            uk: Помилки на етапі завантаження зображень.
+            en: Errors during images downloading.
+            ru: Ошибки на этапе загрузки изображений.

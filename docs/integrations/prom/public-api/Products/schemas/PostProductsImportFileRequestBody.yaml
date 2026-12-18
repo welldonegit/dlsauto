@@ -1,0 +1,88 @@
+type: object
+properties:
+  file:
+    type: string
+    description: xls, csv, xlsx, xml document.
+    x-description-i18n:
+      uk: xls, csv, xlsx, xml документ.
+      en: xls, csv, xlsx, xml document.
+      ru: xls, csv, xlsx, xml документ.
+    format: binary
+  data:
+    type: object
+    description: Settings for import (JSON format).
+    x-description-i18n:
+      uk: Налаштування для імпорту (JSON формат).
+      en: Settings for import (JSON format).
+      ru: Настройки для импорта (JSON формат).
+    properties:
+      force_update:
+        type: boolean
+        description: Force update.
+        x-description-i18n:
+          uk: Оновити примусово.
+          en: Force update.
+          ru: Обновить принудительно.
+        default: false
+      only_available:
+        type: boolean
+        description: Import only products in the status «In stock» and «On order».
+        x-description-i18n:
+          uk: Імпорт тільки товарів в статусах «В наявності» та «Під замовлення».
+          en: Import only products in the status «In stock» and «On order».
+          ru: Импорт только товаров в статусах «В наличии» и «Под заказ».
+        default: false
+      only_update:
+        type: boolean
+        description: Import updates price and presence fields for existing products
+        x-description-i18n:
+          uk: Імпорт оновлює поля ціни та наявності для існуючих продуктів.
+          en: Import updates price and presence fields for existing products.
+          ru: Импорт обновляет поля цены и наличия для существующих продуктов.
+        default: false
+      mark_missing_product_as:
+        type: string
+        description: Mark missing products with next status.
+        x-description-i18n:
+          uk: Помічати продукти, що відсутні, наступним статусом.
+          en: Mark missing products with next status.
+          ru: Помечать отсутствующие продукты следующим статусом.
+        enum:
+          - none
+          - not_available
+          - not_on_display
+          - deleted
+        default: none
+      updated_fields:
+        type: array
+        example:
+          - price
+          - presence
+        items:
+          type: string
+          description: List of fields to be updated.
+          x-description-i18n:
+            uk: Список полів, які необхідно оновити.
+            en: List of fields to be updated.
+            ru: Список полей, которые необходимо обновить.
+          enum:
+            - name
+            - sku
+            - price
+            - images_urls
+            - presence
+            - quantity_in_stock
+            - description
+            - group
+            - keywords
+            - attributes
+            - discount
+            - labels
+            - gtin
+            - mpn
+            - name_ua
+            - keywords_ua
+            - description_ua
+        default:
+          - price
+          - presence

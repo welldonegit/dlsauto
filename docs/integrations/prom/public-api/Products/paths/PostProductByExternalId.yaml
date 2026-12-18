@@ -1,0 +1,42 @@
+# path: `/products/edit_by_external_id`
+post:
+  operationId: postProductEditByExternalId
+  tags:
+    - Products
+  summary: Editing products (by external identifier).
+  x-summary-i18n:
+    uk: Редагування товарів (по зовнішньому ідентифікатору)
+    en: Editing products (by external identifier)
+    ru: Редактирование товаров (по внешнему идентификатору)
+  description: Editing product list (by external identifier).
+  x-description-i18n:
+    uk: Редагування списку товарів (по зовнішньому ідентифікатору).
+    en: Editing product list (by external identifier).
+    ru: Редактирование списка товаров (по внешнему идентификатору).
+  parameters:
+    - name: X-LANGUAGE
+      in: header
+      description: Locale of the request response.
+      x-description-i18n:
+        uk: Локаль відповіді на запит.
+        en: Locale of the request response.
+        ru: Локаль ответа на запрос.
+      required: false
+      schema:
+        $ref: ../../common/schemas/Language.yaml
+  requestBody:
+    description: Query parameters.
+    x-description-i18n:
+      uk: Параметри запиту.
+      en: Query parameters.
+      ru: Параметры запроса.
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/PostProductByExternalIdRequestBody.yaml
+    required: true
+  responses:
+    '200':
+      $ref: ../responses/PostProductResponse.yaml
+    default:
+      $ref: ../responses/PostProductResponse.yaml

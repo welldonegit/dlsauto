@@ -1,0 +1,40 @@
+type: object
+required:
+  - lang
+  - product_id
+properties:
+  product_id:
+    type: string
+    description: The unique identifier of the product.
+    x-description-i18n:
+      uk: Унікальний ідентифікатор товару.
+      en: The unique identifier of the product.
+      ru: Уникальный идентификатор товара.
+  lang:
+    type: string
+    description: Translation language.
+    x-description-i18n:
+      uk: Мова перекладу.
+      en: Translation language.
+      ru: Язык перевода.
+  name:
+    type: string
+    description: Title translation.
+    x-description-i18n:
+      uk: Переклад назви.
+      en: Title translation.
+      ru: Перевод названия.
+  keywords:
+    type: string
+    description: Translation of keywords.
+    x-description-i18n:
+      uk: Переклад ключових слів.
+      en: Translation of keywords.
+      ru: Перевод ключевых слов.
+  description:
+    type: string
+    description: Description translation.
+    x-description-i18n:
+      uk: Переклад опису.
+      en: Description translation.
+      ru: Перевод описания.

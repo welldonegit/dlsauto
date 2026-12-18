@@ -1,0 +1,14 @@
+type: object
+properties:
+  id:
+    type: integer
+    example: 194014000
+  uk:
+    type: string
+    example: Назва регіону українською мовою
+  ru:
+    type: string
+    example: Наименование региона на русском языке
+  kk:
+    type: string
+    example: Наименование региона на казахском языке

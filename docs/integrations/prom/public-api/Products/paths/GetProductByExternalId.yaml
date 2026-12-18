@@ -1,0 +1,66 @@
+# path: `/products/by_external_id/{id}`
+get:
+  operationId: getProductByExternalId
+  tags:
+    - Products
+  summary: Product information
+  x-summary-i18n:
+    uk: Інформація про товар
+    en: Product information
+    ru: Информация о товаре
+  description: |
+    Information about the product with the specified identifier in your accounting system
+    (external_id). We recommend using URL-encoding when specifying
+    identifier.
+  x-description-i18n:
+    uk: |
+      Інформація про товар зі вказаним ідентифікатором в вашій системі обліку
+      (external_id). Рекомендуємо використовувати URL-encoding, коли вказуєте 
+      ідентифікатор.
+    en: |
+      Information about the product with the specified identifier in your accounting system
+      (external_id). We recommend using URL-encoding when specifying
+      identifier.
+    ru: |
+      Информация о товаре с указанным идентификатором в вашей системе учёта
+      (external_id). Рекомендуем использовать URL-encoding при указании
+      идентификатора.
+  parameters:
+    - name: X-LANGUAGE
+      in: header
+      description: Locale of the request response.
+      x-description-i18n:
+        uk: Локаль відповіді на запит.
+        en: Locale of the request response.
+        ru: Локаль ответа на запрос.
+      required: false
+      schema:
+        $ref: ../../common/schemas/Language.yaml
+    - name: id
+      in: path
+      description: The unique identifier of the item in your accounting system (external_id).
+      x-description-i18n:
+        uk: Унікальний ідентифікатор товару в вашій системі обліку (external_id).
+        en: The unique identifier of the item in your accounting system (external_id).
+        ru: Уникальный идентификатор товара в вашей системе учёта (external_id).
+      required: true
+      style: simple
+      explode: false
+      schema:
+        type: string
+  responses:
+    '200':
+      description: Product information.
+      x-description-i18n:
+        uk: Інформація про товар.
+        en: Product information.
+        ru: Информация о товаре.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              product:
+                $ref: ../schemas/Product.yaml
+    default:
+      $ref: ../../common/responses/Error.yaml

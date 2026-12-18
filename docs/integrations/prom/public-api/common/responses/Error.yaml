@@ -1,0 +1,17 @@
+description: Unexpected error.
+x-description-i18n:
+  uk: Непередбачувана помилка.
+  en: Unexpected error.
+  ru: Непредвиденная ошибка.
+content:
+  application/json:
+    schema:
+      type: object
+      properties:
+        error:
+          type: string
+          description: An error occurred while executing the request.
+          x-description-i18n:
+            uk: Помилка при виконанні запиту.
+            en: An error occurred while executing the request.
+            ru: Ошибка при выполнении запроса.

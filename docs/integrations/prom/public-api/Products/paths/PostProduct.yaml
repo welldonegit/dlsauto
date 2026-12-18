@@ -1,0 +1,42 @@
+# path: `/products/edit`
+post:
+  operationId: postProductEdit
+  tags:
+    - Products
+  summary: Product editing
+  x-summary-i18n:
+    uk: Редагування товарів
+    en: Product editing
+    ru: Редактирование товаров
+  description: Product list editing.
+  x-description-i18n:
+    uk: Редагування списку товарів.
+    en: Product list editing.
+    ru: Редактирование списка товаров.
+  parameters:
+    - name: X-LANGUAGE
+      in: header
+      description: Locale of the request response.
+      x-description-i18n:
+        uk: Локаль відповіді на запит.
+        en: Locale of the request response.
+        ru: Локаль ответа на запрос.
+      required: false
+      schema:
+        $ref: ../../common/schemas/Language.yaml
+  requestBody:
+    description: Query parameters.
+    x-description-i18n:
+      uk: Параметри запиту.
+      en: Query parameters.
+      ru: Параметры запроса.
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/PostProductRequestBody.yaml
+    required: true
+  responses:
+    '200':
+      $ref: ../responses/PostProductResponse.yaml
+    default:
+      $ref: ../responses/PostProductResponse.yaml

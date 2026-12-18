@@ -1,0 +1,16 @@
+type: object
+description: Product name translations.
+x-description-i18n:
+  uk: Переклади назви группы.
+  en: Group name translations.
+  ru: Переводы названия групи.
+properties:
+  ru:
+    type: string
+    example: Название группы на русском языке
+  uk:
+    type: string
+    example: Назва групи українською мовою
+  kk:
+    type: string
+    example: Название группы на казахском языке

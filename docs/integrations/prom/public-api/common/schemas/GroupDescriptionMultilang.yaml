@@ -1,0 +1,16 @@
+type: object
+description: Product description translations.
+x-description-i18n:
+  uk: Переклади опису групи.
+  en: Group description translations.
+  ru: Переводы описания группы.
+properties:
+  ru:
+    type: string
+    example: Описание группы на русском языке
+  uk:
+    type: string
+    example: Опис групи українською мовою
+  kk:
+      type: string
+      example: Топтың қазақша сипаттамасы

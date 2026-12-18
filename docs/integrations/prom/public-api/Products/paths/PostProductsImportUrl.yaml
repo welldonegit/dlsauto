@@ -1,0 +1,42 @@
+# path: `/products/import_url`
+post:
+  operationId: postProductsImportURL
+  tags:
+    - Products
+  summary: Import of products
+  x-summary-i18n:
+    uk: Імпорт товарів
+    en: Import of products
+    ru: Импорт товаров
+  description: Import of products using a link to xls, csv, xlsx, xml file.
+  x-description-i18n:
+    uk: Імпорт товарів за допомогою посилання на xls, csv, xlsx, xml файл.
+    en: Import of products using a link to xls, csv, xlsx, xml file.
+    ru: Импорт товаров с помощью ссылки на xls, csv, xlsx, xml файл.
+  parameters:
+    - name: X-LANGUAGE
+      in: header
+      description: Locale of the request response.
+      x-description-i18n:
+        uk: Локаль відповіді на запит.
+        en: Locale of the request response.
+        ru: Локаль ответа на запрос.
+      required: false
+      schema:
+        $ref: ../../common/schemas/Language.yaml
+  requestBody:
+    description: Query parameters.
+    x-description-i18n:
+      uk: Параметри запиту.
+      en: Query parameters.
+      ru: Параметры запроса.
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/PostProductsImportUrlRequestBody.yaml
+    required: true
+  responses:
+    '200':
+      $ref: ../responses/PostProductsImportResponse.yaml
+    default:
+      $ref: ../responses/PostProductsImportError.yaml

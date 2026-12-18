@@ -1,0 +1,22 @@
+description: Process ID that allows you to see the status of the import at different stages.
+x-description-i18n:
+  uk: Ідентифікатор процесу, який дозволяє побачити стан імпорту на різних етапах.
+  en: Process ID that allows you to see the status of the import at different stages.
+  ru: Идентификатор процесса, позволяющий увидеть состояние импорта на разных этапах.
+content:
+  application/json:
+    schema:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          description: Import status at the input parameters validation stage.
+          x-description-i18n:
+            uk: Статус імпорту на етапі валідації вхідних параметрів.
+            en: Import status at the input parameters validation stage.
+            ru: Статус импорта на этапе валидации входных параметров.
+          enum:
+            - success
+            - error

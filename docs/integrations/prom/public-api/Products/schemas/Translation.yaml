@@ -1,0 +1,23 @@
+type: object
+properties:
+  name:
+    type: string
+    description: Translation of the product name.
+    x-description-i18n:
+      uk: Переклад назви товару.
+      en: Translation of the product name.
+      ru: Перевод названия товара.
+  keywords:
+    type: string
+    description: Translation of keywords.
+    x-description-i18n:
+      uk: Переклад ключових слів.
+      en: Translation of keywords.
+      ru: Перевод ключевых слов.
+  description:
+    type: string
+    description: Product description translation.
+    x-description-i18n:
+      uk: Переклад опису товару.
+      en: Product description translation.
+      ru: Перевод описания товара.

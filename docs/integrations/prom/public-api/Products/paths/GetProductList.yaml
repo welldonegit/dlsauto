@@ -1,0 +1,127 @@
+# path: `/products/list`
+get:
+  operationId: getProductList
+  tags:
+    - Products
+  summary: List of company products
+  x-summary-i18n:
+    uk: Список товарів компанії
+    en: List of company products
+    ru: Список товаров компании
+  description: A list of company products that are in a specific group.
+  x-description-i18n:
+    uk: Список товарів компанії, які знаходяться в певній групі.
+    en: A list of company products that are in a specific group.
+    ru: Список товаров компании, находящихся в определенной группе.
+  parameters:
+    - name: X-LANGUAGE
+      in: header
+      description: Locale of the request response.
+      x-description-i18n:
+        uk: Локаль відповіді на запит.
+        en: Locale of the request response.
+        ru: Локаль ответа на запрос.
+      required: false
+      schema:
+        $ref: ../../common/schemas/Language.yaml
+    - name: last_modified_from
+      in: query
+      description: |
+        Request for items modified after the specified date.
+        Example - `2015-04-28T12:50:34`.
+      x-description-i18n:
+        uk: |
+          Запит товарів, змінених після вказаної дати.
+          Приклад - `2015-04-28T12:50:34`.
+        en: |
+          Request for items modified after the specified date.
+          Example - `2015-04-28T12:50:34`.
+        ru: |
+          Запрос товаров, измененных после указанной даты.
+          Пример - `2015-04-28T12:50:34`.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    - name: last_modified_to
+      in: query
+      description: |
+        Request for items modified before the specified date.
+        Example - `2015-04-28T12:50:34`.
+      x-description-i18n:
+        uk: |
+          Запит товарів, змінених до вказаної дати.
+          Приклад - `2015-04-28T12:50:34`.
+        en: |
+          Request for items modified before the specified date.
+          Example - `2015-04-28T12:50:34`.
+        ru: |
+          Запрос товаров, измененных до указанной даты.
+          Пример - `2015-04-28T12:50:34`.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: string
+    - name: limit
+      in: query
+      description: Limiting the number of items in the response.
+      x-description-i18n:
+        uk: Обмеження кількості товарів у відповіді.
+        en: Limiting the number of items in the response.
+        ru: Ограничение количества товаров в ответе.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+    - name: last_id
+      in: query
+      description: Limit the selection of products with identifiers no higher than the specified one.
+      x-description-i18n:
+        uk: Обмежити вибірку товарів з ідентифікаторами не вище вказаного.
+        en: Limit the selection of products with identifiers no higher than the specified one.
+        ru: Ограничить выборку товаров с идентификаторами не выше указанного.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+    - name: group_id
+      in: query
+      description: Group ID.
+      x-description-i18n:
+        uk: Ідентифікатор групи.
+        en: Group ID.
+        ru: Идентификатор группы.
+      required: false
+      style: form
+      explode: true
+      schema:
+        type: integer
+  responses:
+    '200':
+      description: Product list.
+      x-description-i18n:
+        uk: Список товарів.
+        en: Product list.
+        ru: Список товаров.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              group_id:
+                type: integer
+                description: The ID of the viewed group.
+                x-description-i18n:
+                  uk: Ідентифікатор відображеної групи.
+                  en: The ID of the viewed group.
+                  ru: Идентификатор отображенной группы.
+              products:
+                type: array
+                items:
+                  $ref: ../schemas/Product.yaml
+    default:
+      $ref: ../../common/responses/Error.yaml

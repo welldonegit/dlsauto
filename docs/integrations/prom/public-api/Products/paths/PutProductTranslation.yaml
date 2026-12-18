@@ -1,0 +1,55 @@
+# path: `/products/translation`
+put:
+  operationId: putProductTranslation
+  tags:
+    - Products
+  summary: Product translation
+  x-summary-i18n:
+    uk: Переклад товару
+    en: Product translation
+    ru: Перевод товара
+  description: Editing information about the translation of product.
+  x-description-i18n:
+    uk: Редагування інформації про переклад товару.
+    en: Editing information about the translation of product.
+    ru: Редактирование информация о переводе товара.
+  parameters:
+    - name: X-LANGUAGE
+      in: header
+      description: Locale of the request response.
+      x-description-i18n:
+        uk: Локаль відповіді на запит.
+        en: Locale of the request response.
+        ru: Локаль ответа на запрос.
+      required: false
+      schema:
+        $ref: ../../common/schemas/Language.yaml
+  requestBody:
+    description: Query parameters.
+    x-description-i18n:
+      uk: Параметри запиту.
+      en: Query parameters.
+      ru: Параметры запроса.
+    content:
+      application/json:
+        schema:
+          $ref: ../schemas/PutProductTranslationRequestBody.yaml
+    required: true
+  responses:
+    '200':
+      description: Product translation editing status.
+      x-description-i18n:
+        uk: Статус редагування перекладу товару.
+        en: Product translation editing status.
+        ru: Статус редактирования перевода товара.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: string
+                enum:
+                  - success
+    default:
+      $ref: ../../common/responses/Error.yaml

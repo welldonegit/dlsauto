@@ -1,0 +1,22 @@
+description: List of IDs of processed items and errors.
+x-description-i18n:
+  uk: Список ідентифікаторів оброблених товарів та помилок.
+  en: List of IDs of processed items and errors.
+  ru: Список идентификаторов обработанных товаров и ошибок.
+content:
+  application/json:
+    schema:
+      type: object
+      properties:
+        processed_ids:
+          type: array
+          items:
+            type: integer
+            format: int64
+        errors:
+          type: object
+          description: Errors with IDs of products for which the request could not be completed.
+          x-description-i18n:
+            uk: Помилки із зазначенням id товару, для якого не вдалося виконати запит.
+            en: Errors with IDs of products for which the request could not be completed.
+            ru: Ошибки с указанием id товара, для которого не удалось выполнить запрос.
