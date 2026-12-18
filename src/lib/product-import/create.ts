@@ -1,5 +1,6 @@
 import type { Payload, RequiredDataFromCollectionSlug } from 'payload'
 
+import { isPriceFromKeycrm } from '@/lib/prices/config'
 import type { Product } from '@/payload-types'
 import { SKIP_RECEIVED_AT } from '@/lib/rules/isNew'
 import { hidesUntilReview } from '@/lib/rules/review'
@@ -332,7 +333,14 @@ async function updateRow(payload: Payload, row: DbRow): Promise<void> {
     row.data as UpdateData,
     new Set(diff.map((x) => x.field)),
   )
-  if (!Object.keys(patch).length) return void (await set('unchanged', null))
+  // Р92: with prices from KeyCRM a linked product's price is KeyCRM's — the
+  // table does not change it; the result table says so.
+  let note: string | null = null
+  if ('price' in patch && keepsKeycrmPrice(cur)) {
+    delete patch.price
+    note = KEYCRM_PRICE_NOTE
+  }
+  if (!Object.keys(patch).length) return void (await set('unchanged', note))
   await payload.update({
     collection: 'products',
     id: row.product_id,
@@ -341,7 +349,15 @@ async function updateRow(payload: Payload, row: DbRow): Promise<void> {
     depth: 0,
     overrideAccess: true,
   })
-  await set('updated', null)
+  await set('updated', note)
+}
+
+/** Result-table note of a row whose price was left to KeyCRM (Р92). */
+export const KEYCRM_PRICE_NOTE = 'Ціну не змінено: її веде KeyCRM (змініть «Вартість» у KeyCRM).'
+
+/** A linked product while prices come from KeyCRM — its price is not the table's. */
+export function keepsKeycrmPrice(cur: Pick<Product, 'keycrmOfferId'>, env = process.env): boolean {
+  return isPriceFromKeycrm(env) && cur.keycrmOfferId != null
 }
 
 // -------------------------------------------------------------------- batch

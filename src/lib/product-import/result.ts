@@ -87,9 +87,9 @@ export function resultText(r: ResultRow): string {
         .filter(Boolean)
         .join(' ')
     case 'updated':
-      return 'Оновлено.'
+      return ['Оновлено.', r.outcome_text].filter(Boolean).join(' ')
     case 'unchanged':
-      return 'Без змін.'
+      return ['Без змін.', r.outcome_text].filter(Boolean).join(' ')
     case 'changed':
       return 'Картку змінено між переглядом і підтвердженням — перевірте ще раз.'
     case 'error':

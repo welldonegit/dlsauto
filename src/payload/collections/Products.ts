@@ -17,6 +17,7 @@ import { usedSkusBesidesCurrent } from '@/lib/product-import/issued'
 import { POSITION_OPTIONS, type PositionRule } from '@/lib/rules/position'
 import { receivedAtOnCreate } from '@/lib/rules/isNew'
 import { LIFECYCLE_WRITE } from '@/lib/rules/lifecycle'
+import { isPriceFromKeycrm } from '@/lib/prices/config'
 
 import { isAdminOrManager } from '../access'
 import { seoFields, slugField } from '../fields'
@@ -447,6 +448,24 @@ export const Products: CollectionConfig = {
           required: true,
           min: 1,
           label: 'Ціна, ₴',
+          // Р92 (STAGE_PRICE_SYNC_1): with prices from KeyCRM a linked product's
+          // price is KeyCRM's — read-only here (the worker writes it with
+          // overrideAccess), changed in the KeyCRM card.
+          access: {
+            update: ({ doc }) =>
+              !(
+                isPriceFromKeycrm() &&
+                (doc as { keycrmOfferId?: unknown } | undefined)?.keycrmOfferId != null
+              ),
+          },
+          admin: {
+            components: {
+              Description: {
+                path: '/payload/components/prices/PriceFromKeycrmHint#PriceFromKeycrmHint',
+                clientProps: { enabled: isPriceFromKeycrm() },
+              },
+            },
+          },
           validate: (value: unknown) =>
             typeof value === 'number' && value > 0 ? true : 'Ціна має бути більшою за 0.',
         },

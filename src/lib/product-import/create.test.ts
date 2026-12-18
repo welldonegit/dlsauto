@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { buildWorkbook } from '@/lib/xlsx/workbook'
 
 import { escapeCellText, RESULT_HEADER, unescapeCellText } from './columns'
-import { newProductData } from './create'
+import { KEYCRM_PRICE_NOTE, keepsKeycrmPrice, newProductData } from './create'
 import type { NewProductData } from './parse'
 import { reencodeImportPhoto } from './photos'
 import { fillResultTable, resultText, type ResultRow } from './result'
@@ -122,6 +122,23 @@ describe('result text', () => {
     expect(resultText(row({ outcome: 'created', outcome_text: 'Чернетку видалено.' }))).toBe(
       'Чернетку видалено.',
     )
+  })
+})
+
+describe('prices from KeyCRM (Р92)', () => {
+  const on = { PRICE_FROM_KEYCRM: 'true' } as unknown as NodeJS.ProcessEnv
+  it('a linked product keeps its price only while prices come from KeyCRM', () => {
+    expect(keepsKeycrmPrice({ keycrmOfferId: 795 }, on)).toBe(true)
+    expect(keepsKeycrmPrice({ keycrmOfferId: null }, on)).toBe(false)
+    expect(keepsKeycrmPrice({ keycrmOfferId: 795 }, {} as unknown as NodeJS.ProcessEnv)).toBe(false)
+  })
+  it('the result table says the price was left to KeyCRM', () => {
+    expect(
+      resultText(row({ kind: 'update', outcome: 'updated', outcome_text: KEYCRM_PRICE_NOTE })),
+    ).toBe(`Оновлено. ${KEYCRM_PRICE_NOTE}`)
+    expect(
+      resultText(row({ kind: 'update', outcome: 'unchanged', outcome_text: KEYCRM_PRICE_NOTE })),
+    ).toBe(`Без змін. ${KEYCRM_PRICE_NOTE}`)
   })
 })
 
