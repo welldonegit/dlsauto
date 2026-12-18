@@ -281,22 +281,23 @@ hreflang, sitemap и CSP.
 
 **Runtime**
 
-| Пакет                          | Причина                                                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `next`                         | фреймворк (App Router, SSR, standalone-сборка)                                                                           |
-| `react`, `react-dom`           | обязательны для Next 16                                                                                                  |
-| `payload`                      | CMS и админка внутри того же приложения                                                                                  |
-| `@payloadcms/next`             | интеграция Payload с App Router (admin + REST/GraphQL)                                                                   |
-| `@payloadcms/db-postgres`      | адаптер PostgreSQL                                                                                                       |
-| `@payloadcms/richtext-lexical` | richText-редактор (описания товаров)                                                                                     |
-| `@payloadcms/ui`               | компоненты админки (требуется Payload)                                                                                   |
-| `graphql`                      | peer-зависимость Payload (GraphQL API)                                                                                   |
-| `pg`                           | лёгкая проверка БД в `/api/health` и служебные скрипты                                                                   |
-| `sharp`                        | обработка изображений (WebP, размеры)                                                                                    |
-| `tsx`                          | запуск TS-скриптов и воркера без отдельной сборки                                                                        |
-| `cross-env`                    | кроссплатформенные env в npm-скриптах (payload CLI, NODE_OPTIONS)                                                        |
-| `fast-xml-parser`              | парсинг YML-выгрузки Prom и XML-частей `.xlsx` (импорт Prom; `.xlsx` читается своим мини-ридером на `zlib`, без SheetJS) |
-| `yauzl`                        | архивы фото в «Імпорт товарів» (партия 26, ARCH §6): потоково с диска, zip64, сырые имена, CRC                           |
+| Пакет                          | Причина                                                                                                                          |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `next`                         | фреймворк (App Router, SSR, standalone-сборка)                                                                                   |
+| `react`, `react-dom`           | обязательны для Next 16                                                                                                          |
+| `payload`                      | CMS и админка внутри того же приложения                                                                                          |
+| `@payloadcms/next`             | интеграция Payload с App Router (admin + REST/GraphQL)                                                                           |
+| `@payloadcms/db-postgres`      | адаптер PostgreSQL                                                                                                               |
+| `@payloadcms/richtext-lexical` | richText-редактор (описания товаров)                                                                                             |
+| `@payloadcms/ui`               | компоненты админки (требуется Payload)                                                                                           |
+| `@payloadcms/translations`     | украинский интерфейс админки (`i18n.supportedLanguages: { uk }`); версия строго = `payload` (владелец 18.12, STAGE_ADMIN_SIMPLE) |
+| `graphql`                      | peer-зависимость Payload (GraphQL API)                                                                                           |
+| `pg`                           | лёгкая проверка БД в `/api/health` и служебные скрипты                                                                           |
+| `sharp`                        | обработка изображений (WebP, размеры)                                                                                            |
+| `tsx`                          | запуск TS-скриптов и воркера без отдельной сборки                                                                                |
+| `cross-env`                    | кроссплатформенные env в npm-скриптах (payload CLI, NODE_OPTIONS)                                                                |
+| `fast-xml-parser`              | парсинг YML-выгрузки Prom и XML-частей `.xlsx` (импорт Prom; `.xlsx` читается своим мини-ридером на `zlib`, без SheetJS)         |
+| `yauzl`                        | архивы фото в «Імпорт товарів» (партия 26, ARCH §6): потоково с диска, zip64, сырые имена, CRC                                   |
 
 **Dev**
 

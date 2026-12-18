@@ -3,6 +3,7 @@ import { fileURLToPath } from 'url'
 
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { uk } from '@payloadcms/translations/languages/uk'
 import { buildConfig, type CollectionConfig } from 'payload'
 import sharp from 'sharp'
 
@@ -71,6 +72,8 @@ function withRevalidate(
 export default buildConfig({
   admin: {
     user: Users.slug,
+    // Ukrainian date format in lists and fields (STAGE_ADMIN_SIMPLE, owner 18.12).
+    dateFormat: 'dd.MM.yyyy HH:mm',
     importMap: {
       baseDir: path.resolve(dirname),
     },
@@ -183,8 +186,11 @@ export default buildConfig({
     defaultLocale: 'uk',
     fallback: true,
   },
-  // Admin UI language — Ukrainian, per DEV_CONTEXT §5.
+  // Admin UI language — Ukrainian, per DEV_CONTEXT §5. Only `uk` is supported:
+  // without `supportedLanguages` Payload ships English alone and `fallbackLanguage`
+  // had nothing to fall back to (STAGE_ADMIN_SIMPLE, owner 18.12).
   i18n: {
+    supportedLanguages: { uk },
     fallbackLanguage: 'uk',
   },
   editor: lexicalEditor(),
