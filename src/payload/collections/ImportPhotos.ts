@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Photo queue of an import batch (batch 26, ARCH §4.1, §9): one row per photo
@@ -17,7 +18,7 @@ export const ImportPhotos: CollectionConfig = {
     update: () => false,
     delete: () => false,
   },
-  admin: { group: 'Імпорт', hidden: true },
+  admin: { group: GROUP.service, hidden: true },
   fields: [
     {
       name: 'batch',

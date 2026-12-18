@@ -5,6 +5,7 @@ import { isStaff } from '@/lib/feeds/platforms'
 import { applyPause } from '@/lib/keycrm/price-pause'
 
 import { isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * «Ціни з KeyCRM» (STAGE_PRICE_SYNC_1 step 2, owner 18.12) — a service global:
@@ -36,7 +37,7 @@ export const PricePause: GlobalConfig = {
   label: 'Ціни з KeyCRM',
   access: { read: isAdminOrManager, update: () => false },
   admin: {
-    group: 'Система',
+    group: GROUP.service,
     hideAPIURL: true,
     components: {
       views: {

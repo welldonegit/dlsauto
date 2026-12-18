@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Telegram outbox (DEV_CONTEXT §4/§6, STAGE_TELEGRAM_NOTIFY_25): one row per
@@ -19,7 +20,7 @@ export const TelegramMessages: CollectionConfig = {
     delete: isAdmin,
   },
   admin: {
-    group: 'Замовлення',
+    group: GROUP.service,
     useAsTitle: 'key',
     defaultColumns: ['key', 'status', 'attempts', 'createdAt'],
     description:

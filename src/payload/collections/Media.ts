@@ -3,6 +3,7 @@ import path from 'path'
 import type { CollectionConfig } from 'payload'
 
 import { anyone, isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Media (DEV_CONTEXT §4): sharp variants thumb 400 / card 800 / gallery 1600 as
@@ -21,7 +22,7 @@ export const Media: CollectionConfig = {
     update: isAdminOrManager,
     delete: isAdminOrManager,
   },
-  admin: { group: 'Система' },
+  admin: { group: GROUP.content },
   upload: {
     staticDir,
     mimeTypes: ['image/*', 'video/mp4'],

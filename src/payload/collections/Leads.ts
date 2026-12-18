@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Leads (DEV_CONTEXT §4): form submissions — callback, ask-about-part, sto,
@@ -24,7 +25,7 @@ export const Leads: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['type', 'name', 'phone', 'product', 'createdAt'],
-    group: 'Замовлення',
+    group: GROUP.daily,
   },
   fields: [
     {

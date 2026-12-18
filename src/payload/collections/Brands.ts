@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin, publishedOrStaff } from '../access'
 import { publishedField, slugField } from '../fields'
+import { GROUP } from '../groups'
 
 /**
  * Brands (DEV_CONTEXT §4): name, slug, logo (mono + colour), order, published.
@@ -17,7 +18,7 @@ export const Brands: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug', 'published'],
-    group: 'Каталог',
+    group: GROUP.refs,
   },
   fields: [
     { name: 'name', type: 'text', required: true, label: 'Назва' },

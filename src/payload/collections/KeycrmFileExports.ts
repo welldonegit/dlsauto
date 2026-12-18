@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Issued files «Не пов'язані з KeyCRM» (batch 26, path Б, ARCH §12, §17). One
@@ -22,7 +23,7 @@ export const KeycrmFileExports: CollectionConfig = {
     delete: () => false,
   },
   admin: {
-    group: 'Імпорт',
+    group: GROUP.service,
     hidden: true,
     useAsTitle: 'id',
     defaultColumns: ['id', 'readAt', 'author', 'count'],

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Transfer of a new product to KeyCRM (batch 26, ARCH §11.5, §17): one row per
@@ -24,7 +25,7 @@ export const KeycrmTransfers: CollectionConfig = {
     delete: () => false,
   },
   admin: {
-    group: 'Імпорт',
+    group: GROUP.service,
     hidden: true,
     useAsTitle: 'id',
     defaultColumns: ['id', 'product', 'path', 'stage', 'stageAt'],

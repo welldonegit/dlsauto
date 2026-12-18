@@ -20,6 +20,7 @@ import { loadSiteProductRefs } from '@/lib/feeds/site-products'
 import type { Feed } from '@/payload-types'
 
 import { isAdminField, isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * «Фіди» (STAGE_FEEDS_1, owner 03.12, DEV_CONTEXT §4). Per platform: the secret
@@ -296,7 +297,7 @@ export const Feeds: GlobalConfig = {
   label: 'Фіди',
   access: { read: isAdminOrManager, update: isAdminOrManager },
   admin: {
-    group: 'Система',
+    group: GROUP.service,
     hideAPIURL: true,
     components: {
       views: {

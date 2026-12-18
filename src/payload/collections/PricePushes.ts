@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * «Ціни на Prom» (DEV_CONTEXT §4, Р92, STAGE_PRICE_SYNC_1): one row per product
@@ -22,7 +23,7 @@ export const PricePushes: CollectionConfig = {
     delete: isAdmin,
   },
   admin: {
-    group: 'Каталог',
+    group: GROUP.service,
     useAsTitle: 'product',
     defaultColumns: ['product', 'status', 'attempts', 'sentPrice', 'sentAt', 'lastError'],
     description:

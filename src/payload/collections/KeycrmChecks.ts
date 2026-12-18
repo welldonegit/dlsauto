@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * KeyCRM tasks of the «Фіди» page (batch 26, ARCH §14, §17): «Звірити з
@@ -25,7 +26,7 @@ export const KeycrmChecks: CollectionConfig = {
     delete: () => false,
   },
   admin: {
-    group: 'Імпорт',
+    group: GROUP.service,
     hidden: true,
     useAsTitle: 'id',
     defaultColumns: ['id', 'kind', 'state', 'author', 'createdAt'],

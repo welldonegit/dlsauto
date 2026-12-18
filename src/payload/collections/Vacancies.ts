@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager, publishedOrStaff } from '../access'
 import { publishedField, slugField } from '../fields'
+import { GROUP } from '../groups'
 
 /**
  * Vacancies (DEV_CONTEXT §4, STAGE_VACANCIES): one per open position; the list
@@ -23,7 +24,7 @@ export const Vacancies: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'direction', 'published'],
-    group: 'Контент',
+    group: GROUP.content,
   },
   fields: [
     { name: 'title', type: 'text', required: true, localized: true, label: 'Назва' },

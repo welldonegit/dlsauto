@@ -3,6 +3,7 @@ import type { GlobalConfig } from 'payload'
 import { normalizeGtmId, validateGtmId } from '@/lib/gtm/id'
 
 import { anyone, isAdmin } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Site settings (DEV_CONTEXT §4): phones, email, messengers, socials, Prom
@@ -15,7 +16,7 @@ export const Settings: GlobalConfig = {
   slug: 'settings',
   label: 'Налаштування',
   access: { read: anyone, update: isAdmin },
-  admin: { group: 'Система' },
+  admin: { group: GROUP.content },
   fields: [
     {
       type: 'tabs',

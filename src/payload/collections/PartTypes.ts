@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone, isAdmin } from '../access'
 import { slugField } from '../fields'
+import { GROUP } from '../groups'
 
 /**
  * PartTypes (DEV_CONTEXT §4, CATALOG_PLAN §7) — the 107-type reference book.
@@ -19,7 +20,7 @@ export const PartTypes: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'positionRule', 'broad'],
-    group: 'Каталог',
+    group: GROUP.refs,
     description: 'Типи деталей. Від типу залежить категорія товару.',
   },
   fields: [

@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin, publishedOrStaff } from '../access'
 import { publishedField, seoFields, slugField } from '../fields'
+import { GROUP } from '../groups'
 
 /**
  * Categories (DEV_CONTEXT §4): flat, one level. Localized: name, description,
@@ -15,7 +16,7 @@ export const Categories: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'slug', 'published'],
-    group: 'Каталог',
+    group: GROUP.refs,
   },
   fields: [
     { name: 'name', type: 'text', required: true, localized: true, label: 'Назва' },

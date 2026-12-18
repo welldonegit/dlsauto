@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminOrManager, isAdminOrManagerField } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Reviews (DEV_CONTEXT §4): author, rating 1–5, text, photo (opt), product
@@ -23,7 +24,7 @@ export const Reviews: CollectionConfig = {
   admin: {
     useAsTitle: 'author',
     defaultColumns: ['author', 'rating', 'product', 'published', 'createdAt'],
-    group: 'Контент',
+    group: GROUP.daily,
   },
   fields: [
     {

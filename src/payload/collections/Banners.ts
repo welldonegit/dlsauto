@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager, publishedOrStaff } from '../access'
 import { publishedField } from '../fields'
+import { GROUP } from '../groups'
 
 /**
  * Banners (DEV_CONTEXT §4): the strip above the header. text (localized), link,
@@ -22,7 +23,7 @@ export const Banners: CollectionConfig = {
   admin: {
     useAsTitle: 'text',
     defaultColumns: ['text', 'variant', 'season', 'published'],
-    group: 'Контент',
+    group: GROUP.content,
   },
   fields: [
     { name: 'text', type: 'text', required: true, localized: true, label: 'Текст' },

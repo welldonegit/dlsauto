@@ -101,15 +101,18 @@ export default buildConfig({
       },
     },
   },
+  // Order = menu order (STAGE_ADMIN_SIMPLE): a group appears where its first
+  // collection is — daily work first, then content, reference lists, service.
   collections: [
-    withRevalidate(Brands, TAG.brands),
-    withRevalidate(Models, TAG.models),
-    withRevalidate(Categories, TAG.categories),
-    withRevalidate(PartTypes, TAG.partTypes),
-    withRevalidate(Donors, TAG.donors),
+    // Щоденне
+    Orders,
+    Leads,
     withRevalidate(Products, TAG.products, (doc) => (doc.slug ? [productTag(doc.slug)] : [])),
-    withRevalidate(SearchSynonyms, TAG.searchSynonyms),
-    withRevalidate(PickupPoints, TAG.pickupPoints),
+    withRevalidate(Reviews, TAG.reviews),
+    // Контент
+    withRevalidate(Pages, TAG.pages, (doc) => (doc.slug ? [pageTag(doc.slug)] : [])),
+    withRevalidate(Banners, TAG.banners),
+    withRevalidate(Vacancies, TAG.vacancies),
     // Edit of an existing photo → drop the caches that embed media (STAGE_SPEED_20).
     {
       ...Media,
@@ -118,16 +121,20 @@ export default buildConfig({
         afterChange: [...(Media.hooks?.afterChange ?? []), mediaRevalidate],
       },
     },
-    withRevalidate(Pages, TAG.pages, (doc) => (doc.slug ? [pageTag(doc.slug)] : [])),
-    withRevalidate(Banners, TAG.banners),
-    withRevalidate(Reviews, TAG.reviews),
-    withRevalidate(Vacancies, TAG.vacancies),
-    Orders,
-    Leads,
-    LeadPhotos,
-    TelegramMessages,
+    // Довідники
+    withRevalidate(Brands, TAG.brands),
+    withRevalidate(Models, TAG.models),
+    withRevalidate(Categories, TAG.categories),
+    withRevalidate(PartTypes, TAG.partTypes),
+    withRevalidate(Donors, TAG.donors),
+    withRevalidate(SearchSynonyms, TAG.searchSynonyms),
+    withRevalidate(PickupPoints, TAG.pickupPoints),
+    // Службове
     // Prom price queue and log (Р92, STAGE_PRICE_SYNC_1) — staff-only, not cached.
     PricePushes,
+    TelegramMessages,
+    Users,
+    LeadPhotos,
     // «Імпорт товарів» (batch 26): service tables, the UI is /admin/product-import.
     ImportBatches,
     ImportUploads,
@@ -138,7 +145,6 @@ export default buildConfig({
     KeycrmFileExports,
     KeycrmTransfers,
     ShippingCache,
-    Users,
   ],
   globals: [
     {

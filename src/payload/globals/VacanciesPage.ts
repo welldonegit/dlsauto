@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { anyone, isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * «Вакансії» page texts and photos (STAGE_VACANCIES, owner 08.12: editorial text
@@ -14,7 +15,7 @@ export const VacanciesPage: GlobalConfig = {
   slug: 'vacanciesPage',
   label: 'Сторінка «Вакансії»',
   access: { read: anyone, update: isAdminOrManager },
-  admin: { group: 'Контент' },
+  admin: { group: GROUP.content },
   fields: [
     {
       type: 'collapsible',

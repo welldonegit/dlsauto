@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * One data row of an import table (batch 26, ARCH §4.1–4.4). 26.1 stores what
@@ -16,7 +17,7 @@ export const ImportRows: CollectionConfig = {
     update: () => false,
     delete: () => false,
   },
-  admin: { group: 'Імпорт', hidden: true },
+  admin: { group: GROUP.service, hidden: true },
   defaultSort: 'rowNumber',
   fields: [
     {

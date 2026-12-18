@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { isAdmin, publishedOrStaff } from '../access'
 import { pageBlocks } from '../blocks'
 import { publishedField, seoFields, slugField } from '../fields'
+import { GROUP } from '../groups'
 
 /**
  * Pages (DEV_CONTEXT §4): block-composed content for the homepage, about,
@@ -16,7 +17,7 @@ export const Pages: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'published'],
-    group: 'Контент',
+    group: GROUP.content,
   },
   fields: [
     { name: 'title', type: 'text', required: true, localized: true, label: 'Назва сторінки' },

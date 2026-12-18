@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone, isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Donors (DEV_CONTEXT §4, CATALOG_PLAN §10) — the physical car parts were taken
@@ -22,7 +23,10 @@ export const Donors: CollectionConfig = {
   admin: {
     useAsTitle: 'label',
     defaultColumns: ['label', 'model', 'year', 'mileage'],
-    group: 'Каталог',
+    group: GROUP.refs,
+    // Owner 18.12 (STAGE_ADMIN_SIMPLE): in the menu for admins only. The «Донор»
+    // field of a product is unaffected — its picker reads the API, not this route.
+    hidden: ({ user }) => user?.role !== 'admin',
     description: 'Машини, з яких знято деталі. «№ авто» не повторюється.',
   },
   fields: [

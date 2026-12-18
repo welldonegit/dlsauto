@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { isAdmin, publishedOrStaff } from '../access'
 import { publishedField, slugField } from '../fields'
+import { GROUP } from '../groups'
 
 /**
  * Models = a generation (DEV_CONTEXT §4): brand, name, generation (opt),
@@ -17,7 +18,7 @@ export const Models: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'brand', 'yearFrom', 'yearTo', 'published'],
-    group: 'Каталог',
+    group: GROUP.refs,
   },
   fields: [
     { name: 'brand', type: 'relationship', relationTo: 'brands', required: true, label: 'Марка' },

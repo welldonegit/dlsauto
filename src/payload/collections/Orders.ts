@@ -3,6 +3,7 @@ import type { CollectionConfig } from 'payload'
 import { cancelOrder } from '@/lib/order-cancel'
 
 import { isAdmin, isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Orders (DEV_CONTEXT §4, §6): a mirror of KeyCRM. In the admin they are
@@ -17,7 +18,7 @@ export const Orders: CollectionConfig = {
   admin: {
     useAsTitle: 'number',
     defaultColumns: ['number', 'status', 'syncStatus', 'createdAt'],
-    group: 'Замовлення',
+    group: GROUP.daily,
     // Everything is a mirror — managers read, no one edits by hand.
     description: 'Замовлення з сайту. Змінюйте їх у KeyCRM — тут лише перегляд.',
   },

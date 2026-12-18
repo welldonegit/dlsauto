@@ -67,24 +67,25 @@ export interface Config {
   };
   blocks: {};
   collections: {
+    orders: Order;
+    leads: Lead;
+    products: Product;
+    reviews: Review;
+    pages: Page;
+    banners: Banner;
+    vacancies: Vacancy;
+    media: Media;
     brands: Brand;
     models: Model;
     categories: Category;
     'part-types': PartType;
     donors: Donor;
-    products: Product;
     'search-synonyms': SearchSynonym;
     'pickup-points': PickupPoint;
-    media: Media;
-    pages: Page;
-    banners: Banner;
-    reviews: Review;
-    vacancies: Vacancy;
-    orders: Order;
-    leads: Lead;
-    'lead-photos': LeadPhoto;
-    'telegram-messages': TelegramMessage;
     'price-pushes': PricePush;
+    'telegram-messages': TelegramMessage;
+    users: User;
+    'lead-photos': LeadPhoto;
     'import-batches': ImportBatch;
     'import-uploads': ImportUpload;
     'import-rows': ImportRow;
@@ -93,7 +94,6 @@ export interface Config {
     'keycrm-file-exports': KeycrmFileExport;
     'keycrm-transfers': KeycrmTransfer;
     'shipping-cache': ShippingCache;
-    users: User;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -101,24 +101,25 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    leads: LeadsSelect<false> | LeadsSelect<true>;
+    products: ProductsSelect<false> | ProductsSelect<true>;
+    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
+    banners: BannersSelect<false> | BannersSelect<true>;
+    vacancies: VacanciesSelect<false> | VacanciesSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
     brands: BrandsSelect<false> | BrandsSelect<true>;
     models: ModelsSelect<false> | ModelsSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'part-types': PartTypesSelect<false> | PartTypesSelect<true>;
     donors: DonorsSelect<false> | DonorsSelect<true>;
-    products: ProductsSelect<false> | ProductsSelect<true>;
     'search-synonyms': SearchSynonymsSelect<false> | SearchSynonymsSelect<true>;
     'pickup-points': PickupPointsSelect<false> | PickupPointsSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    pages: PagesSelect<false> | PagesSelect<true>;
-    banners: BannersSelect<false> | BannersSelect<true>;
-    reviews: ReviewsSelect<false> | ReviewsSelect<true>;
-    vacancies: VacanciesSelect<false> | VacanciesSelect<true>;
-    orders: OrdersSelect<false> | OrdersSelect<true>;
-    leads: LeadsSelect<false> | LeadsSelect<true>;
-    'lead-photos': LeadPhotosSelect<false> | LeadPhotosSelect<true>;
-    'telegram-messages': TelegramMessagesSelect<false> | TelegramMessagesSelect<true>;
     'price-pushes': PricePushesSelect<false> | PricePushesSelect<true>;
+    'telegram-messages': TelegramMessagesSelect<false> | TelegramMessagesSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
+    'lead-photos': LeadPhotosSelect<false> | LeadPhotosSelect<true>;
     'import-batches': ImportBatchesSelect<false> | ImportBatchesSelect<true>;
     'import-uploads': ImportUploadsSelect<false> | ImportUploadsSelect<true>;
     'import-rows': ImportRowsSelect<false> | ImportRowsSelect<true>;
@@ -127,7 +128,6 @@ export interface Config {
     'keycrm-file-exports': KeycrmFileExportsSelect<false> | KeycrmFileExportsSelect<true>;
     'keycrm-transfers': KeycrmTransfersSelect<false> | KeycrmTransfersSelect<true>;
     'shipping-cache': ShippingCacheSelect<false> | ShippingCacheSelect<true>;
-    users: UsersSelect<false> | UsersSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -180,254 +180,71 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * Замовлення з сайту. Змінюйте їх у KeyCRM — тут лише перегляд.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "brands".
+ * via the `definition` "orders".
  */
-export interface Brand {
+export interface Order {
   id: number;
-  _order?: string | null;
-  name: string;
-  /**
-   * Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.
-   */
-  slug?: string | null;
-  /**
-   * Одноколірний логотип: на картках товарів, у кнопках вибору марки та у великому меню.
-   */
-  logoMono?: (number | null) | Media;
-  /**
-   * Кольоровий логотип: у плитках блоку «Деталі для вашого авто».
-   */
-  logoColor?: (number | null) | Media;
-  /**
-   * Увімкніть, щоб показати на сайті.
-   */
-  published?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  /**
-   * Коротко, що на фото. Його читають Google і програми для незрячих. Обовʼязково.
-   */
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumb?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    gallery?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
+  number: string;
+  keycrmId?: string | null;
+  status?: string | null;
+  syncStatus?: ('pending' | 'synced' | 'failed') | null;
+  syncAttempts?: number | null;
+  syncedAt?: string | null;
+  keycrmStatusId?: number | null;
+  keycrmStatusChangedAt?: string | null;
+  syncError?: string | null;
+  items?:
+    | {
+        product?: (number | null) | Product;
+        price?: number | null;
+        qty?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  customer?: {
+    name?: string | null;
+    phone?: string | null;
+    email?: string | null;
   };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "models".
- */
-export interface Model {
-  id: number;
-  _order?: string | null;
-  brand: number | Brand;
+  delivery?: {
+    type?: ('np' | 'delivery' | 'pickup') | null;
+    warehouse?: string | null;
+    point?: (number | null) | PickupPoint;
+    address?: string | null;
+    cityRef?: string | null;
+    warehouseRef?: string | null;
+  };
+  payment?: {
+    type?: string | null;
+    prepaymentAmount?: number | null;
+    monopayInvoiceId?: string | null;
+    paid?: boolean | null;
+    monopayPageUrl?: string | null;
+    monopayValidUntil?: string | null;
+    monopayModifiedDate?: string | null;
+    monopayStatus?: ('created' | 'processing' | 'hold' | 'success' | 'failure' | 'reversed' | 'expired') | null;
+    monopayStatusChecks?: number | null;
+    monopayLastCheckAt?: string | null;
+  };
+  totals?: {
+    subtotal?: number | null;
+    total?: number | null;
+  };
   /**
-   * Наприклад, «L200».
+   * Реклама або сайт, з якого покупець прийшов уперше.
    */
-  name: string;
-  /**
-   * Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.
-   */
-  slug?: string | null;
-  /**
-   * Латиниця і цифри, наприклад «FR06». Нові товари цієї моделі отримують артикул FR06-0001, FR06-0002… самі.
-   */
-  skuPrefix?: string | null;
-  /**
-   * Наприклад, «IV» чи «WK». Можна не заповнювати.
-   */
-  generation?: string | null;
-  yearFrom?: number | null;
-  /**
-   * Порожньо — випускається дотепер.
-   */
-  yearTo?: number | null;
-  /**
-   * Потрібен, щоб модель потрапила в розділ «на пікапи» чи «на позашляховики». Покупцям не показується.
-   */
-  bodyType?: ('pickup' | 'suv' | 'passenger') | null;
-  /**
-   * Інша назва тієї ж машини, наприклад «Pathfinder». Можна не заповнювати.
-   */
-  twinName?: string | null;
-  /**
-   * Поки не показується на сайті — увімкнемо, коли фото буде в усіх моделей. Можна не заповнювати.
-   */
-  donorPhoto?: (number | null) | Media;
-  /**
-   * Увімкніть, щоб показати на сайті.
-   */
-  published?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories".
- */
-export interface Category {
-  id: number;
-  _order?: string | null;
-  name: string;
-  /**
-   * Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.
-   */
-  slug?: string | null;
-  /**
-   * Фото деталі на білому тлі, без фону навколо.
-   */
-  photo?: (number | null) | Media;
-  description?: string | null;
-  /**
-   * Які характеристики є в товарів цієї категорії. Значення заповнюються в картці товару, у «Характеристиках категорії».
-   */
-  specTemplate?:
-    | {
-        /**
-         * Службова назва латиницею без пробілів, наприклад engineCode. Після створення не змінюйте.
-         */
-        key: string;
-        name: string;
-        type: 'text' | 'number' | 'select';
-        /**
-         * Наприклад, «л» чи «мм». Можна не заповнювати.
-         */
-        unit?: string | null;
-        required?: boolean | null;
-        options?:
-          | {
-              value: string;
-              id?: string | null;
-            }[]
-          | null;
-        /**
-         * Порожньо — «Обовʼязкова» діє для всієї категорії. Можна не заповнювати.
-         */
-        requiredForTypes?: (number | PartType)[] | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Можна не заповнювати — заголовок складеться з назви за шаблоном.
-   */
-  seoTitle?: string | null;
-  /**
-   * Короткий текст під заголовком у пошуку. Можна не заповнювати — складеться за шаблоном.
-   */
-  seoDescription?: string | null;
-  /**
-   * Увімкніть, щоб показати на сайті.
-   */
-  published?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Типи деталей. Від типу залежить категорія товару.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "part-types".
- */
-export interface PartType {
-  id: number;
-  name: string;
-  /**
-   * Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.
-   */
-  slug?: string | null;
-  category: number | Category;
-  /**
-   * Чи треба в товарі вказувати сторону або розташування.
-   */
-  positionRule: 'lr' | 'fb' | 'any' | 'seat' | 'none';
-  /**
-   * Для широких типів, куди потрапляють дуже різні деталі. Схожі деталі підбираються лише за однаковим OEM-номером.
-   */
-  broad?: boolean | null;
-  /**
-   * Великі й важкі деталі (двигун, КПП, мости, двері, капот, бампер тощо): з такою деталлю в кошику — лише передплата або повна оплата. Для окремого товару можна змінити в полі «Габаритність».
-   */
-  bulky?: boolean | null;
-  /**
-   * Які типи деталей пропонувати в блоці «З цим купують» і з якої сторони (та сама, протилежна чи будь-яка). Можна не заповнювати.
-   */
-  relatedTypes?:
-    | {
-        type: number | PartType;
-        side: 'same' | 'opposite' | 'any';
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Слова в назві товару, за якими імпорт впізнає цей тип. Можна не заповнювати.
-   */
-  aliases?:
-    | {
-        value: string;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Машини, з яких знято деталі. «№ авто» не повторюється.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "donors".
- */
-export interface Donor {
-  id: number;
-  /**
-   * Номер, за яким розрізняють машини. Двох однакових бути не може.
-   */
-  label: string;
-  model: number | Model;
-  year?: number | null;
-  mileage?: number | null;
-  photo?: (number | null) | Media;
-  notes?: string | null;
+  utm?: {
+    source?: string | null;
+    medium?: string | null;
+    campaign?: string | null;
+    content?: string | null;
+    term?: string | null;
+  };
+  comment?: string | null;
+  idempotencyKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -639,6 +456,258 @@ export interface Product {
   createdAt: string;
 }
 /**
+ * Типи деталей. Від типу залежить категорія товару.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "part-types".
+ */
+export interface PartType {
+  id: number;
+  name: string;
+  /**
+   * Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.
+   */
+  slug?: string | null;
+  category: number | Category;
+  /**
+   * Чи треба в товарі вказувати сторону або розташування.
+   */
+  positionRule: 'lr' | 'fb' | 'any' | 'seat' | 'none';
+  /**
+   * Для широких типів, куди потрапляють дуже різні деталі. Схожі деталі підбираються лише за однаковим OEM-номером.
+   */
+  broad?: boolean | null;
+  /**
+   * Великі й важкі деталі (двигун, КПП, мости, двері, капот, бампер тощо): з такою деталлю в кошику — лише передплата або повна оплата. Для окремого товару можна змінити в полі «Габаритність».
+   */
+  bulky?: boolean | null;
+  /**
+   * Які типи деталей пропонувати в блоці «З цим купують» і з якої сторони (та сама, протилежна чи будь-яка). Можна не заповнювати.
+   */
+  relatedTypes?:
+    | {
+        type: number | PartType;
+        side: 'same' | 'opposite' | 'any';
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Слова в назві товару, за якими імпорт впізнає цей тип. Можна не заповнювати.
+   */
+  aliases?:
+    | {
+        value: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories".
+ */
+export interface Category {
+  id: number;
+  _order?: string | null;
+  name: string;
+  /**
+   * Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.
+   */
+  slug?: string | null;
+  /**
+   * Фото деталі на білому тлі, без фону навколо.
+   */
+  photo?: (number | null) | Media;
+  description?: string | null;
+  /**
+   * Які характеристики є в товарів цієї категорії. Значення заповнюються в картці товару, у «Характеристиках категорії».
+   */
+  specTemplate?:
+    | {
+        /**
+         * Службова назва латиницею без пробілів, наприклад engineCode. Після створення не змінюйте.
+         */
+        key: string;
+        name: string;
+        type: 'text' | 'number' | 'select';
+        /**
+         * Наприклад, «л» чи «мм». Можна не заповнювати.
+         */
+        unit?: string | null;
+        required?: boolean | null;
+        options?:
+          | {
+              value: string;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Порожньо — «Обовʼязкова» діє для всієї категорії. Можна не заповнювати.
+         */
+        requiredForTypes?: (number | PartType)[] | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Можна не заповнювати — заголовок складеться з назви за шаблоном.
+   */
+  seoTitle?: string | null;
+  /**
+   * Короткий текст під заголовком у пошуку. Можна не заповнювати — складеться за шаблоном.
+   */
+  seoDescription?: string | null;
+  /**
+   * Увімкніть, щоб показати на сайті.
+   */
+  published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Коротко, що на фото. Його читають Google і програми для незрячих. Обовʼязково.
+   */
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumb?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    gallery?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "models".
+ */
+export interface Model {
+  id: number;
+  _order?: string | null;
+  brand: number | Brand;
+  /**
+   * Наприклад, «L200».
+   */
+  name: string;
+  /**
+   * Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.
+   */
+  slug?: string | null;
+  /**
+   * Латиниця і цифри, наприклад «FR06». Нові товари цієї моделі отримують артикул FR06-0001, FR06-0002… самі.
+   */
+  skuPrefix?: string | null;
+  /**
+   * Наприклад, «IV» чи «WK». Можна не заповнювати.
+   */
+  generation?: string | null;
+  yearFrom?: number | null;
+  /**
+   * Порожньо — випускається дотепер.
+   */
+  yearTo?: number | null;
+  /**
+   * Потрібен, щоб модель потрапила в розділ «на пікапи» чи «на позашляховики». Покупцям не показується.
+   */
+  bodyType?: ('pickup' | 'suv' | 'passenger') | null;
+  /**
+   * Інша назва тієї ж машини, наприклад «Pathfinder». Можна не заповнювати.
+   */
+  twinName?: string | null;
+  /**
+   * Поки не показується на сайті — увімкнемо, коли фото буде в усіх моделей. Можна не заповнювати.
+   */
+  donorPhoto?: (number | null) | Media;
+  /**
+   * Увімкніть, щоб показати на сайті.
+   */
+  published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands".
+ */
+export interface Brand {
+  id: number;
+  _order?: string | null;
+  name: string;
+  /**
+   * Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.
+   */
+  slug?: string | null;
+  /**
+   * Одноколірний логотип: на картках товарів, у кнопках вибору марки та у великому меню.
+   */
+  logoMono?: (number | null) | Media;
+  /**
+   * Кольоровий логотип: у плитках блоку «Деталі для вашого авто».
+   */
+  logoColor?: (number | null) | Media;
+  /**
+   * Увімкніть, щоб показати на сайті.
+   */
+  published?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Машини, з яких знято деталі. «№ авто» не повторюється.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donors".
+ */
+export interface Donor {
+  id: number;
+  /**
+   * Номер, за яким розрізняють машини. Двох однакових бути не може.
+   */
+  label: string;
+  model: number | Model;
+  year?: number | null;
+  mileage?: number | null;
+  photo?: (number | null) | Media;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pickup-points".
  */
@@ -745,23 +814,64 @@ export interface User {
   collection: 'users';
 }
 /**
- * Якщо покупець пише слово по-своєму — сайт замінить його на правильне і тоді шукатиме.
- *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "search-synonyms".
+ * via the `definition` "leads".
  */
-export interface SearchSynonym {
+export interface Lead {
   id: number;
+  type: 'callback' | 'ask-about-part' | 'sto' | 'buyout' | 'car-order' | 'vacancy';
+  name?: string | null;
+  phone: string;
+  message?: string | null;
+  photo?: (number | LeadPhoto)[] | null;
+  product?: (number | null) | Product;
+  utm?: {
+    source?: string | null;
+    medium?: string | null;
+    campaign?: string | null;
+    content?: string | null;
+    term?: string | null;
+  };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lead-photos".
+ */
+export interface LeadPhoto {
+  id: number;
+  formToken?: string | null;
+  lead?: (number | null) | Lead;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "reviews".
+ */
+export interface Review {
+  id: number;
+  author: string;
+  rating: number;
+  text: string;
   /**
-   * Як вводять користувачі: «навара», «гур», «приборка».
+   * Фото деталі від покупця. На сайті — маленьке, збільшується по кліку. Можна не додавати.
    */
-  term: string;
+  photo?: (number | null) | Media;
+  product?: (number | null) | Product;
+  phone?: string | null;
   /**
-   * Як правильно: «Navara», «насос ГПК», «панель приладів».
-   */
-  replacement: string;
-  /**
-   * Увімкніть, щоб заміна працювала в пошуку.
+   * Відгуки з сайту приходять вимкненими. Прочитайте й увімкніть, щоб показати.
    */
   published?: boolean | null;
   updatedAt: string;
@@ -1148,28 +1258,6 @@ export interface Banner {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reviews".
- */
-export interface Review {
-  id: number;
-  author: string;
-  rating: number;
-  text: string;
-  /**
-   * Фото деталі від покупця. На сайті — маленьке, збільшується по кліку. Можна не додавати.
-   */
-  photo?: (number | null) | Media;
-  product?: (number | null) | Product;
-  phone?: string | null;
-  /**
-   * Відгуки з сайту приходять вимкненими. Прочитайте й увімкніть, щоб показати.
-   */
-  published?: boolean | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "vacancies".
  */
 export interface Vacancy {
@@ -1208,115 +1296,45 @@ export interface Vacancy {
   createdAt: string;
 }
 /**
- * Замовлення з сайту. Змінюйте їх у KeyCRM — тут лише перегляд.
+ * Якщо покупець пише слово по-своєму — сайт замінить його на правильне і тоді шукатиме.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "orders".
+ * via the `definition` "search-synonyms".
  */
-export interface Order {
+export interface SearchSynonym {
   id: number;
-  number: string;
-  keycrmId?: string | null;
-  status?: string | null;
-  syncStatus?: ('pending' | 'synced' | 'failed') | null;
-  syncAttempts?: number | null;
-  syncedAt?: string | null;
-  keycrmStatusId?: number | null;
-  keycrmStatusChangedAt?: string | null;
-  syncError?: string | null;
-  items?:
-    | {
-        product?: (number | null) | Product;
-        price?: number | null;
-        qty?: number | null;
-        id?: string | null;
-      }[]
-    | null;
-  customer?: {
-    name?: string | null;
-    phone?: string | null;
-    email?: string | null;
-  };
-  delivery?: {
-    type?: ('np' | 'delivery' | 'pickup') | null;
-    warehouse?: string | null;
-    point?: (number | null) | PickupPoint;
-    address?: string | null;
-    cityRef?: string | null;
-    warehouseRef?: string | null;
-  };
-  payment?: {
-    type?: string | null;
-    prepaymentAmount?: number | null;
-    monopayInvoiceId?: string | null;
-    paid?: boolean | null;
-    monopayPageUrl?: string | null;
-    monopayValidUntil?: string | null;
-    monopayModifiedDate?: string | null;
-    monopayStatus?: ('created' | 'processing' | 'hold' | 'success' | 'failure' | 'reversed' | 'expired') | null;
-    monopayStatusChecks?: number | null;
-    monopayLastCheckAt?: string | null;
-  };
-  totals?: {
-    subtotal?: number | null;
-    total?: number | null;
-  };
   /**
-   * Реклама або сайт, з якого покупець прийшов уперше.
+   * Як вводять користувачі: «навара», «гур», «приборка».
    */
-  utm?: {
-    source?: string | null;
-    medium?: string | null;
-    campaign?: string | null;
-    content?: string | null;
-    term?: string | null;
-  };
-  comment?: string | null;
-  idempotencyKey?: string | null;
+  term: string;
+  /**
+   * Як правильно: «Navara», «насос ГПК», «панель приладів».
+   */
+  replacement: string;
+  /**
+   * Увімкніть, щоб заміна працювала в пошуку.
+   */
+  published?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
+ * Журнал: які ціни сайт відправив на Prom. Щоб знайти невдалі — фільтр «Статус = Не надіслано», причина — в колонці «Остання помилка».
+ *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "leads".
+ * via the `definition` "price-pushes".
  */
-export interface Lead {
+export interface PricePush {
   id: number;
-  type: 'callback' | 'ask-about-part' | 'sto' | 'buyout' | 'car-order' | 'vacancy';
-  name?: string | null;
-  phone: string;
-  message?: string | null;
-  photo?: (number | LeadPhoto)[] | null;
-  product?: (number | null) | Product;
-  utm?: {
-    source?: string | null;
-    medium?: string | null;
-    campaign?: string | null;
-    content?: string | null;
-    term?: string | null;
-  };
+  product: number | Product;
+  status: 'pending' | 'sent' | 'failed';
+  attempts?: number | null;
+  nextAttemptAt?: string | null;
+  sentPrice?: number | null;
+  sentAt?: string | null;
+  lastError?: string | null;
   updatedAt: string;
   createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "lead-photos".
- */
-export interface LeadPhoto {
-  id: number;
-  formToken?: string | null;
-  lead?: (number | null) | Lead;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
 }
 /**
  * Журнал повідомлень, які сайт надсилає в Telegram-чат менеджерів. Через 30 днів записи видаляються самі.
@@ -1335,24 +1353,6 @@ export interface TelegramMessage {
   nextAttemptAt?: string | null;
   sentAt?: string | null;
   failedAt?: string | null;
-  lastError?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Журнал: які ціни сайт відправив на Prom. Щоб знайти невдалі — фільтр «Статус = Не надіслано», причина — в колонці «Остання помилка».
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "price-pushes".
- */
-export interface PricePush {
-  id: number;
-  product: number | Product;
-  status: 'pending' | 'sent' | 'failed';
-  attempts?: number | null;
-  nextAttemptAt?: string | null;
-  sentPrice?: number | null;
-  sentAt?: string | null;
   lastError?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -1610,6 +1610,38 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'leads';
+        value: number | Lead;
+      } | null)
+    | ({
+        relationTo: 'products';
+        value: number | Product;
+      } | null)
+    | ({
+        relationTo: 'reviews';
+        value: number | Review;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'banners';
+        value: number | Banner;
+      } | null)
+    | ({
+        relationTo: 'vacancies';
+        value: number | Vacancy;
+      } | null)
+    | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
         relationTo: 'brands';
         value: number | Brand;
       } | null)
@@ -1630,10 +1662,6 @@ export interface PayloadLockedDocument {
         value: number | Donor;
       } | null)
     | ({
-        relationTo: 'products';
-        value: number | Product;
-      } | null)
-    | ({
         relationTo: 'search-synonyms';
         value: number | SearchSynonym;
       } | null)
@@ -1642,44 +1670,20 @@ export interface PayloadLockedDocument {
         value: number | PickupPoint;
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
-        relationTo: 'pages';
-        value: number | Page;
-      } | null)
-    | ({
-        relationTo: 'banners';
-        value: number | Banner;
-      } | null)
-    | ({
-        relationTo: 'reviews';
-        value: number | Review;
-      } | null)
-    | ({
-        relationTo: 'vacancies';
-        value: number | Vacancy;
-      } | null)
-    | ({
-        relationTo: 'orders';
-        value: number | Order;
-      } | null)
-    | ({
-        relationTo: 'leads';
-        value: number | Lead;
-      } | null)
-    | ({
-        relationTo: 'lead-photos';
-        value: number | LeadPhoto;
+        relationTo: 'price-pushes';
+        value: number | PricePush;
       } | null)
     | ({
         relationTo: 'telegram-messages';
         value: number | TelegramMessage;
       } | null)
     | ({
-        relationTo: 'price-pushes';
-        value: number | PricePush;
+        relationTo: 'users';
+        value: number | User;
+      } | null)
+    | ({
+        relationTo: 'lead-photos';
+        value: number | LeadPhoto;
       } | null)
     | ({
         relationTo: 'import-batches';
@@ -1712,10 +1716,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'shipping-cache';
         value: number | ShippingCache;
-      } | null)
-    | ({
-        relationTo: 'users';
-        value: number | User;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1761,109 +1761,97 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "brands_select".
+ * via the `definition` "orders_select".
  */
-export interface BrandsSelect<T extends boolean = true> {
-  _order?: T;
-  name?: T;
-  slug?: T;
-  logoMono?: T;
-  logoColor?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "models_select".
- */
-export interface ModelsSelect<T extends boolean = true> {
-  _order?: T;
-  brand?: T;
-  name?: T;
-  slug?: T;
-  skuPrefix?: T;
-  generation?: T;
-  yearFrom?: T;
-  yearTo?: T;
-  bodyType?: T;
-  twinName?: T;
-  donorPhoto?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "categories_select".
- */
-export interface CategoriesSelect<T extends boolean = true> {
-  _order?: T;
-  name?: T;
-  slug?: T;
-  photo?: T;
-  description?: T;
-  specTemplate?:
+export interface OrdersSelect<T extends boolean = true> {
+  number?: T;
+  keycrmId?: T;
+  status?: T;
+  syncStatus?: T;
+  syncAttempts?: T;
+  syncedAt?: T;
+  keycrmStatusId?: T;
+  keycrmStatusChangedAt?: T;
+  syncError?: T;
+  items?:
     | T
     | {
-        key?: T;
+        product?: T;
+        price?: T;
+        qty?: T;
+        id?: T;
+      };
+  customer?:
+    | T
+    | {
         name?: T;
-        type?: T;
-        unit?: T;
-        required?: T;
-        options?:
-          | T
-          | {
-              value?: T;
-              id?: T;
-            };
-        requiredForTypes?: T;
-        id?: T;
+        phone?: T;
+        email?: T;
       };
-  seoTitle?: T;
-  seoDescription?: T;
-  published?: T;
+  delivery?:
+    | T
+    | {
+        type?: T;
+        warehouse?: T;
+        point?: T;
+        address?: T;
+        cityRef?: T;
+        warehouseRef?: T;
+      };
+  payment?:
+    | T
+    | {
+        type?: T;
+        prepaymentAmount?: T;
+        monopayInvoiceId?: T;
+        paid?: T;
+        monopayPageUrl?: T;
+        monopayValidUntil?: T;
+        monopayModifiedDate?: T;
+        monopayStatus?: T;
+        monopayStatusChecks?: T;
+        monopayLastCheckAt?: T;
+      };
+  totals?:
+    | T
+    | {
+        subtotal?: T;
+        total?: T;
+      };
+  utm?:
+    | T
+    | {
+        source?: T;
+        medium?: T;
+        campaign?: T;
+        content?: T;
+        term?: T;
+      };
+  comment?: T;
+  idempotencyKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "part-types_select".
+ * via the `definition` "leads_select".
  */
-export interface PartTypesSelect<T extends boolean = true> {
+export interface LeadsSelect<T extends boolean = true> {
+  type?: T;
   name?: T;
-  slug?: T;
-  category?: T;
-  positionRule?: T;
-  broad?: T;
-  bulky?: T;
-  relatedTypes?:
-    | T
-    | {
-        type?: T;
-        side?: T;
-        id?: T;
-      };
-  aliases?:
-    | T
-    | {
-        value?: T;
-        id?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "donors_select".
- */
-export interface DonorsSelect<T extends boolean = true> {
-  label?: T;
-  model?: T;
-  year?: T;
-  mileage?: T;
+  phone?: T;
+  message?: T;
   photo?: T;
-  notes?: T;
+  product?: T;
+  utm?:
+    | T
+    | {
+        source?: T;
+        medium?: T;
+        campaign?: T;
+        content?: T;
+        term?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1957,95 +1945,18 @@ export interface ProductsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "search-synonyms_select".
+ * via the `definition` "reviews_select".
  */
-export interface SearchSynonymsSelect<T extends boolean = true> {
-  term?: T;
-  replacement?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "pickup-points_select".
- */
-export interface PickupPointsSelect<T extends boolean = true> {
-  _order?: T;
-  name?: T;
-  address?: T;
+export interface ReviewsSelect<T extends boolean = true> {
+  author?: T;
+  rating?: T;
+  text?: T;
+  photo?: T;
+  product?: T;
   phone?: T;
-  schedule?:
-    | T
-    | {
-        days?: T;
-        opens?: T;
-        closes?: T;
-        id?: T;
-      };
-  mapCoords?:
-    | T
-    | {
-        lat?: T;
-        lng?: T;
-      };
-  mapEmbedUrl?: T;
-  isDefault?: T;
   published?: T;
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-  sizes?:
-    | T
-    | {
-        thumb?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        card?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        gallery?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2376,21 +2287,6 @@ export interface BannersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "reviews_select".
- */
-export interface ReviewsSelect<T extends boolean = true> {
-  author?: T;
-  rating?: T;
-  text?: T;
-  photo?: T;
-  product?: T;
-  phone?: T;
-  published?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "vacancies_select".
  */
 export interface VacanciesSelect<T extends boolean = true> {
@@ -2414,107 +2310,10 @@ export interface VacanciesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "orders_select".
+ * via the `definition` "media_select".
  */
-export interface OrdersSelect<T extends boolean = true> {
-  number?: T;
-  keycrmId?: T;
-  status?: T;
-  syncStatus?: T;
-  syncAttempts?: T;
-  syncedAt?: T;
-  keycrmStatusId?: T;
-  keycrmStatusChangedAt?: T;
-  syncError?: T;
-  items?:
-    | T
-    | {
-        product?: T;
-        price?: T;
-        qty?: T;
-        id?: T;
-      };
-  customer?:
-    | T
-    | {
-        name?: T;
-        phone?: T;
-        email?: T;
-      };
-  delivery?:
-    | T
-    | {
-        type?: T;
-        warehouse?: T;
-        point?: T;
-        address?: T;
-        cityRef?: T;
-        warehouseRef?: T;
-      };
-  payment?:
-    | T
-    | {
-        type?: T;
-        prepaymentAmount?: T;
-        monopayInvoiceId?: T;
-        paid?: T;
-        monopayPageUrl?: T;
-        monopayValidUntil?: T;
-        monopayModifiedDate?: T;
-        monopayStatus?: T;
-        monopayStatusChecks?: T;
-        monopayLastCheckAt?: T;
-      };
-  totals?:
-    | T
-    | {
-        subtotal?: T;
-        total?: T;
-      };
-  utm?:
-    | T
-    | {
-        source?: T;
-        medium?: T;
-        campaign?: T;
-        content?: T;
-        term?: T;
-      };
-  comment?: T;
-  idempotencyKey?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "leads_select".
- */
-export interface LeadsSelect<T extends boolean = true> {
-  type?: T;
-  name?: T;
-  phone?: T;
-  message?: T;
-  photo?: T;
-  product?: T;
-  utm?:
-    | T
-    | {
-        source?: T;
-        medium?: T;
-        campaign?: T;
-        content?: T;
-        term?: T;
-      };
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "lead-photos_select".
- */
-export interface LeadPhotosSelect<T extends boolean = true> {
-  formToken?: T;
-  lead?: T;
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -2526,6 +2325,203 @@ export interface LeadPhotosSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumb?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        gallery?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "brands_select".
+ */
+export interface BrandsSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  slug?: T;
+  logoMono?: T;
+  logoColor?: T;
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "models_select".
+ */
+export interface ModelsSelect<T extends boolean = true> {
+  _order?: T;
+  brand?: T;
+  name?: T;
+  slug?: T;
+  skuPrefix?: T;
+  generation?: T;
+  yearFrom?: T;
+  yearTo?: T;
+  bodyType?: T;
+  twinName?: T;
+  donorPhoto?: T;
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "categories_select".
+ */
+export interface CategoriesSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  slug?: T;
+  photo?: T;
+  description?: T;
+  specTemplate?:
+    | T
+    | {
+        key?: T;
+        name?: T;
+        type?: T;
+        unit?: T;
+        required?: T;
+        options?:
+          | T
+          | {
+              value?: T;
+              id?: T;
+            };
+        requiredForTypes?: T;
+        id?: T;
+      };
+  seoTitle?: T;
+  seoDescription?: T;
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "part-types_select".
+ */
+export interface PartTypesSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  category?: T;
+  positionRule?: T;
+  broad?: T;
+  bulky?: T;
+  relatedTypes?:
+    | T
+    | {
+        type?: T;
+        side?: T;
+        id?: T;
+      };
+  aliases?:
+    | T
+    | {
+        value?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "donors_select".
+ */
+export interface DonorsSelect<T extends boolean = true> {
+  label?: T;
+  model?: T;
+  year?: T;
+  mileage?: T;
+  photo?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "search-synonyms_select".
+ */
+export interface SearchSynonymsSelect<T extends boolean = true> {
+  term?: T;
+  replacement?: T;
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pickup-points_select".
+ */
+export interface PickupPointsSelect<T extends boolean = true> {
+  _order?: T;
+  name?: T;
+  address?: T;
+  phone?: T;
+  schedule?:
+    | T
+    | {
+        days?: T;
+        opens?: T;
+        closes?: T;
+        id?: T;
+      };
+  mapCoords?:
+    | T
+    | {
+        lat?: T;
+        lng?: T;
+      };
+  mapEmbedUrl?: T;
+  isDefault?: T;
+  published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-pushes_select".
+ */
+export interface PricePushesSelect<T extends boolean = true> {
+  product?: T;
+  status?: T;
+  attempts?: T;
+  nextAttemptAt?: T;
+  sentPrice?: T;
+  sentAt?: T;
+  lastError?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2547,18 +2543,47 @@ export interface TelegramMessagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "price-pushes_select".
+ * via the `definition` "users_select".
  */
-export interface PricePushesSelect<T extends boolean = true> {
-  product?: T;
-  status?: T;
-  attempts?: T;
-  nextAttemptAt?: T;
-  sentPrice?: T;
-  sentAt?: T;
-  lastError?: T;
+export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lead-photos_select".
+ */
+export interface LeadPhotosSelect<T extends boolean = true> {
+  formToken?: T;
+  lead?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2708,31 +2733,6 @@ export interface ShippingCacheSelect<T extends boolean = true> {
   fetchedAt?: T;
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
- */
-export interface UsersSelect<T extends boolean = true> {
-  name?: T;
-  role?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
-    | T
-    | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
-      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Import batch — one upload of a client table plus its photo archives
@@ -31,7 +32,7 @@ export const ImportBatches: CollectionConfig = {
     delete: () => false,
   },
   admin: {
-    group: 'Імпорт',
+    group: GROUP.service,
     hidden: true,
     useAsTitle: 'id',
     defaultColumns: ['id', 'status', 'author', 'createdAt'],

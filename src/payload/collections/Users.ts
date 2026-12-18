@@ -1,4 +1,5 @@
 import type { Access, CollectionConfig, FieldAccess } from 'payload'
+import { GROUP } from '../groups'
 
 const isAdmin: Access = ({ req: { user } }) => user?.role === 'admin'
 const isAdminField: FieldAccess = ({ req: { user } }) => user?.role === 'admin'
@@ -9,7 +10,7 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['name', 'email', 'role'],
-    group: 'Система',
+    group: GROUP.service,
   },
   auth: true,
   access: {

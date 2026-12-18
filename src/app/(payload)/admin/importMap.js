@@ -1,3 +1,4 @@
+import { CancelOrderButton as CancelOrderButton_2c08caacb69295b27eefb44a7c131371 } from '../../../payload/components/CancelOrderButton'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -25,7 +26,6 @@ import { SiteDescriptionPreview as SiteDescriptionPreview_c1b3f922122a583da534b0
 import { PriceFromKeycrmHint as PriceFromKeycrmHint_5158516986fd38ae870a55cdf339f6ce } from '../../../payload/components/prices/PriceFromKeycrmHint'
 import { OldPriceHint as OldPriceHint_83185235220bf19276ffb7b438e0811b } from '../../../payload/components/prices/OldPriceHint'
 import { PublishControls as PublishControls_2b219aa43126e366f5abc3e44bbdc0ed } from '../../../payload/components/product-import/PublishControls'
-import { CancelOrderButton as CancelOrderButton_2c08caacb69295b27eefb44a7c131371 } from '../../../payload/components/CancelOrderButton'
 import { FeedsView as FeedsView_132f941c0ae03d9af50c2aaa034fc0f9 } from '../../../payload/components/feeds/FeedsView'
 import { PricePauseView as PricePauseView_671a166504f27e73536e7325266b6e3f } from '../../../payload/components/prices/PricePauseView'
 import { default as default_58621894825842eeaa7c8de69f39ab7d } from '../../../payload/components/DashboardLinks'
@@ -38,6 +38,7 @@ import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } f
 
 /** @type import('payload').ImportMap */
 export const importMap = {
+  "/payload/components/CancelOrderButton#CancelOrderButton": CancelOrderButton_2c08caacb69295b27eefb44a7c131371,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -65,7 +66,6 @@ export const importMap = {
   "/payload/components/prices/PriceFromKeycrmHint#PriceFromKeycrmHint": PriceFromKeycrmHint_5158516986fd38ae870a55cdf339f6ce,
   "/payload/components/prices/OldPriceHint#OldPriceHint": OldPriceHint_83185235220bf19276ffb7b438e0811b,
   "/payload/components/product-import/PublishControls#PublishControls": PublishControls_2b219aa43126e366f5abc3e44bbdc0ed,
-  "/payload/components/CancelOrderButton#CancelOrderButton": CancelOrderButton_2c08caacb69295b27eefb44a7c131371,
   "/payload/components/feeds/FeedsView#FeedsView": FeedsView_132f941c0ae03d9af50c2aaa034fc0f9,
   "/payload/components/prices/PricePauseView#PricePauseView": PricePauseView_671a166504f27e73536e7325266b6e3f,
   "/payload/components/DashboardLinks#default": default_58621894825842eeaa7c8de69f39ab7d,

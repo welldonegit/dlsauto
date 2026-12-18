@@ -4,6 +4,7 @@ import { parseTime, validateScheduleRows } from '@/lib/hours'
 import { parseMapEmbed } from '@/lib/maps-embed'
 
 import { anyone, isAdmin } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Pickup points (DEV_CONTEXT §4): name, address, schedule, mapCoords, mapEmbedUrl,
@@ -31,7 +32,7 @@ export const PickupPoints: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'address', 'phone', 'isDefault'],
-    group: 'Система',
+    group: GROUP.refs,
   },
   fields: [
     { name: 'name', type: 'text', required: true, label: 'Місто / назва', localized: true },

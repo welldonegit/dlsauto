@@ -4,6 +4,7 @@ import { AUTO_DESC_DEFAULTS } from '@/lib/auto-description'
 import { SEO_DEFAULTS } from '@/lib/seo/templates'
 
 import { anyone, isAdmin } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * SEO title/description templates (Stage 8b, DEV_CONTEXT §8). One editable pair
@@ -37,7 +38,7 @@ export const Seo: GlobalConfig = {
   label: 'SEO-шаблони',
   access: { read: anyone, update: isAdmin },
   admin: {
-    group: 'Система',
+    group: GROUP.content,
     description:
       'Як складаються заголовок і опис сторінок для Google. Порожнє поле — береться типовий текст. Якщо в самому товарі чи на сторінці заповнено блок «Для Google (SEO)», діє він, а не шаблон.',
   },

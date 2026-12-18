@@ -23,6 +23,7 @@ import { onSaleForWrite, validateOldPrice } from '@/lib/rules/discount'
 
 import { isAdminOrManager } from '../access'
 import { seoFields, slugField } from '../fields'
+import { GROUP } from '../groups'
 
 /**
  * Products (DEV_CONTEXT §4, §5) — the core catalog item. Every part is unique:
@@ -48,7 +49,7 @@ export const Products: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['sku', 'name', 'partType', 'model', 'price', 'status', 'needsReview'],
-    group: 'Каталог',
+    group: GROUP.daily,
     listSearchableFields: ['sku', 'name', 'oemNormalized', 'crossNormalized'],
   },
   hooks: {

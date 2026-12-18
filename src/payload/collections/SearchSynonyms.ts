@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager, publishedOrStaff } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Search synonyms (DEV_CONTEXT §4, §7; CATALOG_PLAN Р15). A flat admin dictionary
@@ -26,7 +27,7 @@ export const SearchSynonyms: CollectionConfig = {
   admin: {
     useAsTitle: 'term',
     defaultColumns: ['term', 'replacement', 'published'],
-    group: 'Каталог',
+    group: GROUP.refs,
     // Р15: the term in a query is replaced before search.
     description:
       'Якщо покупець пише слово по-своєму — сайт замінить його на правильне і тоді шукатиме.',

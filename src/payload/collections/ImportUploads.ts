@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * One file of an import batch — the table or a photo archive (batch 26, ARCH
@@ -28,7 +29,7 @@ export const ImportUploads: CollectionConfig = {
     update: () => false,
     delete: () => false,
   },
-  admin: { group: 'Імпорт', hidden: true, useAsTitle: 'fileName' },
+  admin: { group: GROUP.service, hidden: true, useAsTitle: 'fileName' },
   fields: [
     {
       name: 'batch',

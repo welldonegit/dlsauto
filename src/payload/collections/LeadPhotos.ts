@@ -3,6 +3,7 @@ import path from 'path'
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Lead photos (DEV_CONTEXT §4, STAGE_FORMS_24B): photos attached to «Запитати
@@ -31,7 +32,7 @@ export const LeadPhotos: CollectionConfig = {
     update: isAdminOrManager,
     delete: isAdmin,
   },
-  admin: { group: 'Замовлення', hidden: true },
+  admin: { group: GROUP.service, hidden: true },
   upload: {
     staticDir,
     mimeTypes: ['image/jpeg'],

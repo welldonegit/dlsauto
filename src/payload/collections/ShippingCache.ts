@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { isAdmin, isAdminOrManager } from '../access'
+import { GROUP } from '../groups'
 
 /**
  * Shipping dictionary cache (DEV_CONTEXT §4, §6; prompt §Б). Nova Poshta /
@@ -21,7 +22,7 @@ export const ShippingCache: CollectionConfig = {
   admin: {
     useAsTitle: 'key',
     defaultColumns: ['key', 'provider', 'kind', 'fetchedAt'],
-    group: 'Система',
+    group: GROUP.service,
     description: 'Збережені списки міст і відділень перевізників. Оновлюються самі.',
     hidden: true,
   },
