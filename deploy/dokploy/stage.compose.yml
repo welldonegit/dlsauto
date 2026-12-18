@@ -61,6 +61,9 @@ services:
       # Optional tuning (defaults in src/payload/migrate.ts).
       MIGRATE_DB_WAIT_RETRIES: ${MIGRATE_DB_WAIT_RETRIES:-}
       MIGRATE_DB_WAIT_INTERVAL_MS: ${MIGRATE_DB_WAIT_INTERVAL_MS:-}
+      # Read while loading payload.config (Products price field / hooks) — same as web.
+      PRICE_FROM_KEYCRM: ${PRICE_FROM_KEYCRM:-false}
+      PROM_PRICE_PUSH: ${PROM_PRICE_PUSH:-false}
     networks:
       - internal
 
@@ -126,6 +129,10 @@ services:
       KEYCRM_STOCK_WEBHOOK_SECRET: ${KEYCRM_STOCK_WEBHOOK_SECRET:-}
       KEYCRM_ORDER_WEBHOOK_SECRET: ${KEYCRM_ORDER_WEBHOOK_SECRET:-}
       KEYCRM_MIN_INTERVAL_MS: ${KEYCRM_MIN_INTERVAL_MS:-}
+      # Prices (Р92, STAGE_PRICE_SYNC_1): web shows a linked product's price
+      # read-only and queues price changes for Prom (Products hooks). Off unless true.
+      PRICE_FROM_KEYCRM: ${PRICE_FROM_KEYCRM:-false}
+      PROM_PRICE_PUSH: ${PROM_PRICE_PUSH:-false}
       # Telegram (STAGE_TELEGRAM_NOTIFY_25): web queues the message after an
       # order / lead / review; both empty → nothing is queued.
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
@@ -209,6 +216,13 @@ services:
       KEYCRM_STOCK_WEBHOOK_SECRET: ${KEYCRM_STOCK_WEBHOOK_SECRET:-}
       KEYCRM_ORDER_WEBHOOK_SECRET: ${KEYCRM_ORDER_WEBHOOK_SECRET:-}
       KEYCRM_MIN_INTERVAL_MS: ${KEYCRM_MIN_INTERVAL_MS:-}
+      # Prices (Р92, STAGE_PRICE_SYNC_1): KeyCRM prices → site (PRICE_FROM_KEYCRM),
+      # the queue → Prom API (PROM_PRICE_PUSH + PROM_API_TOKEN; PROM_API_URL —
+      # only for a local stub). Off unless true.
+      PRICE_FROM_KEYCRM: ${PRICE_FROM_KEYCRM:-false}
+      PROM_PRICE_PUSH: ${PROM_PRICE_PUSH:-false}
+      PROM_API_TOKEN: ${PROM_API_TOKEN:-}
+      PROM_API_URL: ${PROM_API_URL:-}
       # Telegram outbox sender + `pnpm telegram:test` (STAGE_TELEGRAM_NOTIFY_25).
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}

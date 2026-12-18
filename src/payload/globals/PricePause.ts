@@ -1,7 +1,7 @@
 import type { Endpoint, GlobalConfig } from 'payload'
+import type { Pool } from 'pg'
 
 import { isStaff } from '@/lib/feeds/platforms'
-import { pgPool } from '@/lib/keycrm/db'
 import { applyPause } from '@/lib/keycrm/price-pause'
 
 import { isAdminOrManager } from '../access'
@@ -20,7 +20,10 @@ const apply: Endpoint = {
     if (!isStaff(req.user)) return Response.json({ error: 'forbidden' }, { status: 403 })
     // Product writes run their own hooks here (web process): cache dropped, the
     // Prom queue filled.
-    const r = await applyPause({ payload: req.payload, pool: pgPool(req.payload) })
+    // The pool directly (not lib/keycrm/db): the config graph stays free of the
+    // KeyCRM client, which the migrate image does not configure.
+    const pool = (req.payload.db as unknown as { pool: Pool }).pool
+    const r = await applyPause({ payload: req.payload, pool })
     return Response.json(
       { applied: r.applied.length, skipped: r.skipped },
       { headers: { 'Cache-Control': 'no-store' } },
