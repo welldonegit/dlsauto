@@ -351,16 +351,20 @@ describe('Prom feed — values', () => {
       promId: null,
       partType: { id: 11, name: 'Двигун у зборі', slug: 'dvyhun-u-zbori' },
     } as Partial<Product>)
-    const { xml, count } = promFeed(
-      [a, b, c, engine],
+    const hiddenNoGroup = product({
+      promId: null,
+      status: 'hidden',
+      model: { id: 97, name: 'Y', slug: 'unknown-model' },
+    } as Partial<Product>)
+    const { xml, count, noGroup } = promFeed(
+      [a, b, c, engine, hiddenNoGroup],
       new Map(),
       { uk: ctx, ru: ctx },
-      {
-        newSince: null,
-      },
+      { newSince: null },
     )
     valid(xml)
     expect(count).toBe(3) // b has no group — out of the file
+    expect(noGroup).toEqual([b.sku]) // listed on «Фіди»; hidden is out for its own reason
     expect(xml).toContain('<name_ua>A &amp; &lt;B&gt;</name_ua>')
     expect(xml).not.toContain(b.sku)
     const cats = parser.parse(xml).yml_catalog.shop.categories.category

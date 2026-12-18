@@ -92,7 +92,9 @@ export async function getGoogleFeed(): Promise<{ xml: string; count: number }> {
  * Prom document. DB pre-filter: no `promId`, not hidden, created on/after «нові
  * з»; the exact rule is `inPromFeed`. Each product is read in uk and ru.
  */
-export async function getPromFeed(newSince: Date | null): Promise<{ xml: string; count: number }> {
+export async function getPromFeed(
+  newSince: Date | null,
+): Promise<{ xml: string; count: number; noGroup: string[] }> {
   const where: Where = {
     and: [
       { or: [{ promId: { exists: false } }, { promId: { equals: '' } }] },
@@ -113,6 +115,6 @@ export async function getPromFeed(newSince: Date | null): Promise<{ xml: string;
 export async function getFeedDocument(
   platform: Extract<FeedPlatform, 'prom' | 'google'>,
   settings: FeedLinkSettings,
-): Promise<{ xml: string; count: number }> {
+): Promise<{ xml: string; count: number; noGroup?: string[] }> {
   return platform === 'prom' ? getPromFeed(settings.newSince) : getGoogleFeed()
 }

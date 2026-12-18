@@ -31,10 +31,14 @@ import { xmlEscape } from './xml'
  * carries a new part's availability until KeyCRM links the listing).
  */
 export function inPromFeed(p: Product, newSince: Date | null, siteUrl: string): boolean {
+  return promFeedCandidate(p, newSince, siteUrl) && promGroupOf(p) !== null
+}
+
+/** Every rule of {@link inPromFeed} except the group — what «немає групи на Prom» counts. */
+function promFeedCandidate(p: Product, newSince: Date | null, siteUrl: string): boolean {
   if ((p.promId ?? '').trim() !== '') return false
   if (productAvailability(p) === 'hidden') return false
   if (newSince && new Date(p.createdAt).getTime() < newSince.getTime()) return false
-  if (!promGroupOf(p)) return false
   return feedImages(p, siteUrl).length > 0
 }
 
@@ -124,17 +128,19 @@ export function toPromOffer(
 
 /**
  * Selection + document. `uk` — products in uk (depth 2); `ruById` — the same
- * products in ru. Categories: only the groups the offers use.
+ * products in ru. Categories: only the groups the offers use. `noGroup` — skus
+ * that pass every rule but have no Prom group, so are not in the file.
  */
 export function promFeed(
   uk: Product[],
   ruById: Map<number, Product>,
   ctx: { uk: FeedContext; ru: FeedContext },
   opts: { newSince: Date | null; now?: Date },
-): { xml: string; count: number } {
+): { xml: string; count: number; noGroup: string[] } {
   const used = new Map<string, PromCategory>()
-  const offers = uk
-    .filter((p) => inPromFeed(p, opts.newSince, ctx.uk.siteUrl))
+  const candidates = uk.filter((p) => promFeedCandidate(p, opts.newSince, ctx.uk.siteUrl))
+  const offers = candidates
+    .filter((p) => promGroupOf(p) !== null)
     .map((p) => {
       const group = promGroupOf(p)
       if (group && !used.has(group.id)) used.set(group.id, group)
@@ -143,5 +149,7 @@ export function promFeed(
   return {
     xml: buildPromYml(offers, [...used.values()], opts.now ?? new Date()),
     count: offers.length,
+    // Left out for want of a Prom group (owner 18.12: listed on the «Фіди» page).
+    noGroup: candidates.filter((p) => promGroupOf(p) === null).map((p) => p.sku),
   }
 }

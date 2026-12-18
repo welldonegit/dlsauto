@@ -155,6 +155,8 @@ function LinkBox({
   const [path, setPath] = useState(state.path)
   const [date, setDate] = useState(state.newSince ? state.newSince.slice(0, 10) : '')
   const [count, setCount] = useState<number | null>(null)
+  // Prom: skus that pass every rule but have no group on Prom (owner 18.12).
+  const [noGroup, setNoGroup] = useState<string[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const url = path ? siteUrl.replace(/\/+$/, '') + path : null
@@ -164,9 +166,12 @@ function LinkBox({
   useEffect(() => {
     let live = true
     fetch(`/api/globals/feeds/link-count?platform=${platform}`, { credentials: 'include' })
-      .then((res) => (res.ok ? (res.json() as Promise<{ count?: number }>) : null))
+      .then((res) =>
+        res.ok ? (res.json() as Promise<{ count?: number; noGroup?: string[] }>) : null,
+      )
       .then((body) => {
         if (live && typeof body?.count === 'number') setCount(body.count)
+        if (live && Array.isArray(body?.noGroup)) setNoGroup(body.noGroup)
       })
       .catch(() => {
         // The count is informative only.
@@ -210,6 +215,7 @@ function LinkBox({
     setNote(res ? 'Дату збережено.' : 'Не вдалося зберегти дату.')
     if (res) {
       setCount(null)
+      setNoGroup(null)
       setCountRun((n) => n + 1)
     }
   }
@@ -244,6 +250,12 @@ function LinkBox({
           </Button>
           <span style={mutedStyle}>Товарів у фіді: {count === null ? '…' : count}</span>
         </div>
+        {noGroup !== null && (
+          <p style={mutedStyle}>
+            Не потрапили у файл: немає групи на Prom — {noGroup.length}
+            {noGroup.length > 0 && `: ${noGroup.join(', ')}`}
+          </p>
+        )}
       </>
     )
   } else {

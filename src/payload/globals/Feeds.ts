@@ -118,7 +118,8 @@ const rotateKey: Endpoint = {
 
 /**
  * Number of products in a link feed right now (STAGE_FEEDS_2 §1) — the same
- * document the link serves, built and counted.
+ * document the link serves, built and counted; for Prom also the skus left out
+ * for want of a Prom group.
  */
 const linkCount: Endpoint = {
   path: '/link-count',
@@ -131,8 +132,12 @@ const linkCount: Endpoint = {
     // Lazy: the data layer imports the Payload config, which imports this global.
     const { getFeedDocument, getFeedLinkSettings } = await import('@/lib/data/feeds')
     const settings = await getFeedLinkSettings(platform)
-    const { count } = await getFeedDocument(platform, settings)
-    return Response.json({ count }, { headers: { 'Cache-Control': 'no-store' } })
+    const { count, noGroup } = await getFeedDocument(platform, settings)
+    // Prom: skus left out for want of a group on Prom (owner 18.12).
+    return Response.json(
+      { count, ...(noGroup ? { noGroup } : {}) },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
   },
 }
 
