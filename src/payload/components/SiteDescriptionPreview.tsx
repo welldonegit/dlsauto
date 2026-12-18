@@ -61,7 +61,7 @@ export function SiteDescriptionPreview() {
       </div>
       <div className="field-description" style={{ marginTop: '0.4rem' }}>
         Текст збирається автоматично з даних товару та спільного шаблону (Налаштування → SEO-шаблони
-        → «Опис товару (авто)»). Тут лише для перегляду, uk.
+        → «Опис товару (авто)»). Тут лише для перегляду, українською.
       </div>
     </div>
   )

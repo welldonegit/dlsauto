@@ -26,7 +26,12 @@ export const Banners: CollectionConfig = {
   },
   fields: [
     { name: 'text', type: 'text', required: true, localized: true, label: 'Текст' },
-    { name: 'link', type: 'text', label: 'Посилання (необовʼязково)' },
+    {
+      name: 'link',
+      type: 'text',
+      label: 'Посилання (необовʼязково)',
+      admin: { description: 'Куди веде банер по кліку. Можна не заповнювати.' },
+    },
     {
       name: 'variant',
       type: 'select',
@@ -36,7 +41,7 @@ export const Banners: CollectionConfig = {
       options: [
         { label: 'Темний', value: 'dark' },
         { label: 'Світлий', value: 'light' },
-        { label: 'Primary-відтінок', value: 'primary-tint' },
+        { label: 'Фірмовий відтінок', value: 'primary-tint' },
       ],
     },
     {

@@ -28,16 +28,22 @@ export const Users: CollectionConfig = {
     {
       name: 'name',
       type: 'text',
+      label: 'Імʼя',
     },
     {
       name: 'role',
       type: 'select',
       required: true,
       defaultValue: 'manager',
+      label: 'Роль',
       options: [
-        { label: 'Administrator', value: 'admin' },
-        { label: 'Manager', value: 'manager' },
+        { label: 'Адміністратор', value: 'admin' },
+        { label: 'Менеджер', value: 'manager' },
       ],
+      admin: {
+        description:
+          'Адміністратор може все, зокрема налаштування й користувачів. Менеджер — товари, замовлення, заявки, відгуки, банери.',
+      },
       access: {
         // Only admins may grant or change roles.
         create: isAdminField,

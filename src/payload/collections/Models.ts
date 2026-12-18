@@ -26,7 +26,7 @@ export const Models: CollectionConfig = {
       type: 'text',
       required: true,
       label: 'Модель',
-      admin: { description: 'Напр. «L200».' },
+      admin: { description: 'Наприклад, «L200».' },
     },
     slugField('name'),
     {
@@ -36,15 +36,16 @@ export const Models: CollectionConfig = {
       label: 'Префікс артикула',
       admin: {
         description:
-          'Латиниця/цифри, напр. «FR06». Нові товари цієї моделі отримують артикул ' +
-          '<префікс>-NNNN автоматично (docs/products/SKU_PREFIXES.md).',
+          // Prefix rules: docs/products/SKU_PREFIXES.md.
+          'Латиниця і цифри, наприклад «FR06». Нові товари цієї моделі отримують артикул ' +
+          'FR06-0001, FR06-0002… самі.',
       },
     },
     {
       name: 'generation',
       type: 'text',
       label: 'Покоління',
-      admin: { description: 'Напр. «IV», «WK». Необовʼязково.' },
+      admin: { description: 'Наприклад, «IV» чи «WK». Можна не заповнювати.' },
     },
     {
       type: 'row',
@@ -54,7 +55,7 @@ export const Models: CollectionConfig = {
           name: 'yearTo',
           type: 'number',
           label: 'Рік до',
-          admin: { description: 'Порожньо = дотепер.' },
+          admin: { description: 'Порожньо — випускається дотепер.' },
         },
       ],
     },
@@ -64,7 +65,7 @@ export const Models: CollectionConfig = {
       label: 'Тип кузова',
       admin: {
         description:
-          'Лише для секцій «на пікапи» / «на позашляховики». В інтерфейсі не показується.',
+          'Потрібен, щоб модель потрапила в розділ «на пікапи» чи «на позашляховики». Покупцям не показується.',
       },
       options: [
         { label: 'Пікап', value: 'pickup' },
@@ -76,14 +77,19 @@ export const Models: CollectionConfig = {
       name: 'twinName',
       type: 'text',
       label: 'Назва-близнюк',
-      admin: { description: 'Напр. «Pathfinder». Необовʼязково.' },
+      admin: {
+        description: 'Інша назва тієї ж машини, наприклад «Pathfinder». Можна не заповнювати.',
+      },
     },
     {
       name: 'donorPhoto',
       type: 'upload',
       relationTo: 'media',
       label: 'Фото донора',
-      admin: { description: 'Поки не показується (увімкнеться, коли буде у всіх).' },
+      admin: {
+        description:
+          'Поки не показується на сайті — увімкнемо, коли фото буде в усіх моделей. Можна не заповнювати.',
+      },
     },
     publishedField,
   ],

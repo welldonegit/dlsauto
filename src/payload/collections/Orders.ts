@@ -19,14 +19,14 @@ export const Orders: CollectionConfig = {
     defaultColumns: ['number', 'status', 'syncStatus', 'createdAt'],
     group: 'Замовлення',
     // Everything is a mirror — managers read, no one edits by hand.
-    description: 'Дзеркало KeyCRM. Редагується у KeyCRM, тут — лише перегляд.',
+    description: 'Замовлення з сайту. Змінюйте їх у KeyCRM — тут лише перегляд.',
   },
   fields: [
     {
       type: 'row',
       fields: [
         { name: 'number', type: 'text', required: true, label: 'Номер' },
-        { name: 'keycrmId', type: 'text', label: 'KeyCRM ID' },
+        { name: 'keycrmId', type: 'text', label: 'Номер у KeyCRM' },
       ],
     },
     {
@@ -35,16 +35,16 @@ export const Orders: CollectionConfig = {
         {
           name: 'status',
           type: 'text',
-          label: 'Статус (дзеркало KeyCRM)',
+          label: 'Статус (з KeyCRM)',
         },
         {
           name: 'syncStatus',
           type: 'select',
           defaultValue: 'pending',
-          label: 'Синхронізація',
+          label: 'Передано в KeyCRM',
           options: [
             { label: 'Очікує', value: 'pending' },
-            { label: 'Синхронізовано', value: 'synced' },
+            { label: 'Передано', value: 'synced' },
             { label: 'Помилка', value: 'failed' },
           ],
         },
@@ -57,9 +57,9 @@ export const Orders: CollectionConfig = {
       // webhook — an older retry is ignored (Р87).
       type: 'row',
       fields: [
-        { name: 'syncAttempts', type: 'number', defaultValue: 0, label: 'Спроб синхронізації' },
-        { name: 'syncedAt', type: 'date', label: 'Синхронізовано (дата)' },
-        { name: 'keycrmStatusId', type: 'number', label: 'KeyCRM status ID' },
+        { name: 'syncAttempts', type: 'number', defaultValue: 0, label: 'Спроб передати в KeyCRM' },
+        { name: 'syncedAt', type: 'date', label: 'Передано в KeyCRM (дата)' },
+        { name: 'keycrmStatusId', type: 'number', label: 'Код статусу в KeyCRM' },
         {
           name: 'keycrmStatusChangedAt',
           type: 'date',
@@ -68,7 +68,7 @@ export const Orders: CollectionConfig = {
         },
       ],
     },
-    { name: 'syncError', type: 'text', label: 'Помилка синхронізації' },
+    { name: 'syncError', type: 'text', label: 'Помилка передачі в KeyCRM' },
     {
       name: 'items',
       type: 'array',
@@ -86,7 +86,7 @@ export const Orders: CollectionConfig = {
       fields: [
         { name: 'name', type: 'text', label: 'Імʼя' },
         { name: 'phone', type: 'text', label: 'Телефон' },
-        { name: 'email', type: 'email', label: 'Email' },
+        { name: 'email', type: 'email', label: 'Електронна пошта' },
       ],
     },
     {
@@ -114,8 +114,8 @@ export const Orders: CollectionConfig = {
         { name: 'address', type: 'text', label: 'Адреса' },
         // Carrier refs from the checkout autocomplete (stage 6, KEYCRM_PLAN §3.4 п. 2):
         // a Nova Poshta warehouse ref goes to KeyCRM as `shipping.warehouse_ref`.
-        { name: 'cityRef', type: 'text', label: 'Ref міста перевізника' },
-        { name: 'warehouseRef', type: 'text', label: 'Ref відділення перевізника' },
+        { name: 'cityRef', type: 'text', label: 'Код міста у перевізника' },
+        { name: 'warehouseRef', type: 'text', label: 'Код відділення у перевізника' },
       ],
     },
     {
@@ -125,7 +125,7 @@ export const Orders: CollectionConfig = {
       fields: [
         { name: 'type', type: 'text', label: 'Тип' },
         { name: 'prepaymentAmount', type: 'number', label: 'Сума передоплати, ₴' },
-        { name: 'monopayInvoiceId', type: 'text', label: 'monoPay invoice ID' },
+        { name: 'monopayInvoiceId', type: 'text', label: 'Номер рахунку monoPay' },
         { name: 'paid', type: 'checkbox', defaultValue: false, label: 'Оплачено' },
         // monoPay invoice lifecycle (STAGE_MONOPAY). One invoice per order: the URL
         // and validity are stored so a repeat click / reload / back returns the same
@@ -134,13 +134,13 @@ export const Orders: CollectionConfig = {
         // one on record (out-of-order protection; a refund/cancel may arrive after
         // «success»). `monopayStatusChecks`/`monopayLastCheckAt` drive the worker's
         // safety status check (at most a few tries, growing pause) when no webhook came.
-        { name: 'monopayPageUrl', type: 'text', label: 'monoPay сторінка оплати' },
+        { name: 'monopayPageUrl', type: 'text', label: 'Посилання на оплату monoPay' },
         { name: 'monopayValidUntil', type: 'date', label: 'Рахунок дійсний до' },
-        { name: 'monopayModifiedDate', type: 'date', label: 'monoPay — дата останньої події' },
+        { name: 'monopayModifiedDate', type: 'date', label: 'monoPay: остання зміна' },
         {
           name: 'monopayStatus',
           type: 'select',
-          label: 'monoPay статус',
+          label: 'Статус оплати monoPay',
           options: [
             { label: 'Створено', value: 'created' },
             { label: 'Обробка', value: 'processing' },
@@ -155,12 +155,12 @@ export const Orders: CollectionConfig = {
           name: 'monopayStatusChecks',
           type: 'number',
           defaultValue: 0,
-          label: 'К-ть страхувальних перевірок статусу',
+          label: 'Скільки разів сайт перепитав статус оплати',
         },
         {
           name: 'monopayLastCheckAt',
           type: 'date',
-          label: 'Остання страхувальна перевірка статусу',
+          label: 'Коли сайт востаннє перепитав статус оплати',
         },
       ],
     },
@@ -176,14 +176,14 @@ export const Orders: CollectionConfig = {
     {
       name: 'utm',
       type: 'group',
-      label: 'UTM',
-      admin: { description: 'Джерело переходу (first-touch).' },
+      label: 'Звідки прийшов покупець (UTM)',
+      admin: { description: 'Реклама або сайт, з якого покупець прийшов уперше.' },
       fields: [
-        { name: 'source', type: 'text', label: 'source' },
-        { name: 'medium', type: 'text', label: 'medium' },
-        { name: 'campaign', type: 'text', label: 'campaign' },
-        { name: 'content', type: 'text', label: 'content' },
-        { name: 'term', type: 'text', label: 'term' },
+        { name: 'source', type: 'text', label: 'Джерело' },
+        { name: 'medium', type: 'text', label: 'Канал' },
+        { name: 'campaign', type: 'text', label: 'Кампанія' },
+        { name: 'content', type: 'text', label: 'Оголошення' },
+        { name: 'term', type: 'text', label: 'Ключове слово' },
       ],
     },
     { name: 'comment', type: 'textarea', label: 'Коментар' },

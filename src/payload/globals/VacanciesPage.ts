@@ -20,7 +20,7 @@ export const VacanciesPage: GlobalConfig = {
       type: 'collapsible',
       label: 'Перший екран',
       fields: [
-        { name: 'heading', type: 'text', localized: true, label: 'Заголовок (H1)' },
+        { name: 'heading', type: 'text', localized: true, label: 'Головний заголовок сторінки' },
         { name: 'intro', type: 'textarea', localized: true, label: 'Текст' },
         { name: 'heroImage', type: 'upload', relationTo: 'media', label: 'Фото' },
       ],

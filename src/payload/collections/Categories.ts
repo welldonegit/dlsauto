@@ -25,7 +25,7 @@ export const Categories: CollectionConfig = {
       type: 'upload',
       relationTo: 'media',
       label: 'Фото',
-      admin: { description: 'Обтравлене фото деталі на білому.' },
+      admin: { description: 'Фото деталі на білому тлі, без фону навколо.' },
     },
     { name: 'description', type: 'textarea', localized: true, label: 'Опис' },
     {
@@ -34,8 +34,9 @@ export const Categories: CollectionConfig = {
       label: 'Шаблон характеристик',
       labels: { singular: 'Характеристика', plural: 'Характеристики' },
       admin: {
+        // DEV_CONTEXT §4, Р6: values are filled in the product (specValues).
         description:
-          'Характеристики категорії (DEV_CONTEXT §4, Р6). Значення заповнюються у товарі (specValues).',
+          'Які характеристики є в товарів цієї категорії. Значення заповнюються в картці товару, у «Характеристиках категорії».',
       },
       fields: [
         {
@@ -46,7 +47,10 @@ export const Categories: CollectionConfig = {
               type: 'text',
               required: true,
               label: 'Ключ',
-              admin: { description: 'Стабільний ідентифікатор (латиницею), напр. engineCode.' },
+              admin: {
+                description:
+                  'Службова назва латиницею без пробілів, наприклад engineCode. Після створення не змінюйте.',
+              },
             },
             { name: 'name', type: 'text', required: true, localized: true, label: 'Назва' },
           ],
@@ -70,7 +74,7 @@ export const Categories: CollectionConfig = {
               name: 'unit',
               type: 'text',
               label: 'Одиниця',
-              admin: { description: 'Напр. «л», «мм».' },
+              admin: { description: 'Наприклад, «л» чи «мм». Можна не заповнювати.' },
             },
             {
               name: 'required',
@@ -96,7 +100,9 @@ export const Categories: CollectionConfig = {
           relationTo: 'part-types',
           hasMany: true,
           label: 'Обовʼязкова для типів',
-          admin: { description: 'Якщо порожньо — правило «Обовʼязкова» діє на всю категорію.' },
+          admin: {
+            description: 'Порожньо — «Обовʼязкова» діє для всієї категорії. Можна не заповнювати.',
+          },
         },
       ],
     },

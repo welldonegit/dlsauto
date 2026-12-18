@@ -209,14 +209,17 @@ export const Products: CollectionConfig = {
           required: true,
           unique: true,
           index: true,
-          label: 'Артикул (SKU)',
-          admin: { description: 'Унікальний артикул KeyCRM. Обовʼязковий для синхронізації.' },
+          label: 'Артикул',
+          admin: {
+            description:
+              'Такий самий, як у картці KeyCRM, — за ним сайт і KeyCRM знаходять товар. Для нового товару можна не заповнювати — сайт видасть артикул сам.',
+          },
         },
         {
           name: 'promId',
           type: 'text',
-          label: 'Prom ID',
-          admin: { description: 'Необовʼязково.' },
+          label: 'Номер оголошення на Prom',
+          admin: { description: 'Можна не заповнювати, якщо товару немає на Prom.' },
         },
       ],
     },
@@ -228,13 +231,13 @@ export const Products: CollectionConfig = {
       type: 'number',
       index: true,
       admin: { hidden: true, readOnly: true },
-      label: 'KeyCRM offer ID',
+      label: 'Номер пропозиції в KeyCRM',
     },
     {
       name: 'keycrmProductId',
       type: 'number',
       admin: { hidden: true, readOnly: true },
-      label: 'KeyCRM product ID',
+      label: 'Номер товару в KeyCRM',
     },
     {
       name: 'oem',
@@ -256,8 +259,9 @@ export const Products: CollectionConfig = {
       label: 'Крос-номери / замінники',
       labels: { singular: 'Крос-номер', plural: 'Крос-номери' },
       admin: {
+        // Р52: cross numbers take part in search and in alternatives matching, as OEM (within the type).
         description:
-          'Номери-замінники (Р52). Беруть участь у пошуку та підборі альтернатив нарівні з OEM (у межах типу).',
+          'Номери деталей-замінників. Сайт шукає за ними так само, як за OEM, і підбирає схожі деталі того ж типу. Можна не заповнювати.',
       },
       fields: [{ name: 'number', type: 'text', required: true, label: 'Номер' }],
     },
@@ -293,14 +297,17 @@ export const Products: CollectionConfig = {
           relationTo: 'part-types',
           required: true,
           label: 'Тип деталі',
-          admin: { description: 'Визначає категорію.' },
+          admin: { description: 'Від типу залежить категорія товару на сайті.' },
         },
         {
           name: 'position',
           type: 'select',
           label: 'Розташування',
           options: POSITION_OPTIONS,
-          admin: { description: 'Обовʼязкове за правилом типу (ліва/права, передня/задня тощо).' },
+          admin: {
+            description:
+              'Для деяких типів обовʼязкове (ліва/права, передня/задня) — інакше товар не збережеться.',
+          },
         },
       ],
     },
@@ -313,7 +320,7 @@ export const Products: CollectionConfig = {
           relationTo: 'categories',
           required: true,
           label: 'Категорія',
-          admin: { readOnly: true, description: 'Визначається типом деталі автоматично.' },
+          admin: { readOnly: true, description: 'Ставиться сама за типом деталі.' },
         },
         { name: 'model', type: 'relationship', relationTo: 'models', label: 'Модель (покоління)' },
       ],
@@ -349,7 +356,7 @@ export const Products: CollectionConfig = {
       label: 'Показувати ручний опис на сайті',
       admin: {
         description:
-          'Автоматичний абзац будується з даних товару завжди. Увімкніть, щоб під ним показати ще й цей ручний опис.',
+          'Сайт завжди пише опис сам із даних товару. Увімкніть, щоб під ним показати ще й текст із поля «Опис».',
       },
     },
     {
@@ -398,7 +405,8 @@ export const Products: CollectionConfig = {
       required: true,
       localized: true,
       label: 'Опис стану',
-      admin: { description: 'Обовʼязково. Може бути «Без зауважень» (Р34).' },
+      // Р34: condition text is required, «Без зауважень» is fine.
+      admin: { description: 'Обовʼязково. Якщо зауважень немає — напишіть «Без зауважень».' },
     },
     {
       name: 'defectPhotos',
@@ -414,7 +422,9 @@ export const Products: CollectionConfig = {
       type: 'array',
       label: 'Характеристики категорії',
       labels: { singular: 'Характеристика', plural: 'Характеристики' },
-      admin: { description: 'Значення за шаблоном категорії (specTemplate).' },
+      admin: {
+        description: 'Характеристики, які задані для категорії товару (наприклад, обʼєм двигуна).',
+      },
       fields: [
         {
           type: 'row',
@@ -431,7 +441,11 @@ export const Products: CollectionConfig = {
       type: 'array',
       label: 'Додатково',
       labels: { singular: 'Характеристика', plural: 'Характеристики' },
-      admin: { description: 'Несопоставлені характеристики імпорту Prom (Р6).' },
+      // Р6: Prom import specs that matched no category template.
+      admin: {
+        description:
+          'Інші характеристики, які не входять у шаблон категорії (переважно прийшли з Prom). Можна не заповнювати.',
+      },
       fields: [
         {
           type: 'row',
@@ -449,7 +463,8 @@ export const Products: CollectionConfig = {
       hasMany: true,
       label: 'Фото та відео',
       admin: {
-        description: 'Порядок перетягуванням, перше — головне, відео (mp4) — останнім.',
+        description:
+          'Порядок змінюйте перетягуванням. Перше фото — головне. Відео (файл mp4) ставте останнім.',
       },
     },
     // ---------------------------------------------------------- commerce
@@ -517,7 +532,7 @@ export const Products: CollectionConfig = {
           min: 0,
           defaultValue: 14,
           label: 'Гарантія, днів',
-          admin: { description: '0 — без гарантії (плашка не показується).' },
+          admin: { description: 'Поставте 0, якщо гарантії немає, — тоді на сайті її не видно.' },
         },
         {
           name: 'quantity',
@@ -526,7 +541,11 @@ export const Products: CollectionConfig = {
           min: 0,
           defaultValue: 1,
           label: 'Доступно, шт',
-          admin: { description: 'Доступне з KeyCRM (in_stock − in_reserve, Р19).' },
+          // Р19: available = KeyCRM in_stock − in_reserve.
+          admin: {
+            description:
+              'Скільки можна купити. Для товару, повʼязаного з KeyCRM, число приходить з KeyCRM само.',
+          },
         },
       ],
     },
@@ -539,7 +558,8 @@ export const Products: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description:
-          'З KeyCRM (in_reserve). Доступно 0 + резерв > 0 → «Заброньовано»; доступно 0 + резерв 0 → «Продано» (Р39).',
+          // Р39: available 0 + reserve > 0 → «Заброньовано»; available 0 + reserve 0 → «Продано».
+          'Приходить з KeyCRM. Якщо доступно 0, а в резерві є — на сайті «Заброньовано»; якщо і там 0 — «Продано».',
       },
     },
     {
@@ -572,14 +592,19 @@ export const Products: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description:
-          'Новинки рахуються від цієї дати (Р9): «Нове» — 30 днів. Ставиться автоматично при створенні товару; імпорт Prom лишає порожнім. Порожньо = не новинка.',
+          // Р9: «Нове» = 30 days from this date; the Prom import leaves it empty.
+          'Від цієї дати товар 30 днів показується як «Нове». Ставиться сама при створенні товару. Порожньо — не новинка.',
       },
     },
     {
       name: 'soldAt',
       type: 'date',
       label: 'Продано (дата)',
-      admin: { readOnly: true, position: 'sidebar', description: 'Проставляється автоматично.' },
+      admin: {
+        readOnly: true,
+        position: 'sidebar',
+        description: 'Ставиться сама, коли товар продано.',
+      },
     },
     // ---------------------------------------------------------- flags
     {
@@ -587,7 +612,10 @@ export const Products: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       label: 'Акційна (бігуча рамка)',
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        description: 'Виділяє картку товару на сайті рамкою, що рухається.',
+      },
     },
     {
       name: 'pinnedNew',
@@ -625,7 +653,10 @@ export const Products: CollectionConfig = {
       relationTo: 'products',
       hasMany: true,
       label: 'З цим купують (закріплення)',
-      admin: { description: 'Ручне закріплення поверх автопідбору.' },
+      admin: {
+        description:
+          'Сайт підбирає такі товари сам. Тут можна додати свої — вони стануть першими. Можна не заповнювати.',
+      },
     },
     {
       name: 'alternatives',
@@ -633,7 +664,10 @@ export const Products: CollectionConfig = {
       relationTo: 'products',
       hasMany: true,
       label: 'Альтернативи (закріплення)',
-      admin: { description: 'Ручне закріплення поверх автопідбору.' },
+      admin: {
+        description:
+          'Сайт підбирає схожі деталі сам. Тут можна додати свої — вони стануть першими. Можна не заповнювати.',
+      },
     },
     // ---------------------------------------------------------- seo + import
     {
@@ -643,7 +677,8 @@ export const Products: CollectionConfig = {
       label: 'Пошукові запити (приховано)',
       admin: {
         hidden: true,
-        description: 'З Prom «Пошукові_запити». Бере участь у пошуку (етап 4).',
+        // From Prom «Пошукові_запити»; used by search (stage 4).
+        description: 'Слова з Prom, за якими товар знаходиться в пошуку.',
       },
     },
     seoFields(),
@@ -654,7 +689,7 @@ export const Products: CollectionConfig = {
       label: 'Потребує перекладу (імпорт)',
       admin: {
         position: 'sidebar',
-        description: 'Проставляється імпортом з Prom, коли є лише російський текст.',
+        description: 'Ставиться сама, коли з Prom прийшов лише російський текст.',
       },
     },
     // Import review queue (Prom import). `needsReview` is the filterable flag
@@ -668,7 +703,8 @@ export const Products: CollectionConfig = {
       label: 'На перевірці (імпорт)',
       admin: {
         position: 'sidebar',
-        description: 'Імпортований зі спірними даними — створено прихованим до перевірки.',
+        description:
+          'Під час імпорту з даними щось не так. Перевірте товар (причини — нижче) і зніміть позначку.',
       },
     },
     {
@@ -680,7 +716,7 @@ export const Products: CollectionConfig = {
       admin: {
         position: 'sidebar',
         condition: (data) => Boolean(data?.needsReview),
-        description: 'Чому товар на перевірці (проставляє імпорт Prom).',
+        description: 'Чому товар на перевірці. Ставиться під час імпорту.',
       },
     },
     {
@@ -692,7 +728,11 @@ export const Products: CollectionConfig = {
       relationTo: 'import-batches',
       index: true,
       label: 'Партія імпорту',
-      admin: { position: 'sidebar', readOnly: true },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Імпорт, яким створено товар. Порожньо — товар створено інакше.',
+      },
     },
     {
       // Life cycle of a product created after batch 26 (ARCH §2.2, §3): `legacy`
@@ -708,13 +748,19 @@ export const Products: CollectionConfig = {
       defaultValue: 'legacy',
       index: true,
       label: 'Публікація нового товару',
+      // Shown read-only; changed by «Опублікувати», the import and the KeyCRM link.
       options: [
-        { label: 'Як раніше (до імпорту в адмінці)', value: 'legacy' },
+        { label: 'Старий товар', value: 'legacy' },
         { label: 'Чернетка', value: 'draft' },
         { label: 'Очікує KeyCRM', value: 'awaiting_keycrm' },
         { label: 'Відкрито', value: 'open' },
       ],
-      admin: { position: 'sidebar', readOnly: true },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description:
+          'Новий товар зʼявляється на сайті після публікації і коли в KeyCRM є залишок. «Старий товар» — показується як завжди.',
+      },
     },
     {
       // First «Опублікувати» (26.3). Empty — never published: only such drafts
@@ -734,7 +780,12 @@ export const Products: CollectionConfig = {
       index: true,
       label: 'Не передано в KeyCRM',
       options: KEYCRM_ISSUE_OPTIONS,
-      admin: { position: 'sidebar', readOnly: true },
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description:
+          'Чому опублікований товар ще не зʼявився на сайті. Зникає само, коли причину усунуто.',
+      },
     },
     {
       name: 'keycrmIssueText',

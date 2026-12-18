@@ -23,7 +23,7 @@ export const Donors: CollectionConfig = {
     useAsTitle: 'label',
     defaultColumns: ['label', 'model', 'year', 'mileage'],
     group: 'Каталог',
-    description: 'Машина-донор. Мітка «№ авто» унікальна по всій розборці.',
+    description: 'Машини, з яких знято деталі. «№ авто» не повторюється.',
   },
   fields: [
     {
@@ -33,7 +33,7 @@ export const Donors: CollectionConfig = {
       unique: true,
       index: true,
       label: '№ авто',
-      admin: { description: 'Мітка, якою розрізняють машини. Унікальна по всій розборці.' },
+      admin: { description: 'Номер, за яким розрізняють машини. Двох однакових бути не може.' },
     },
     { name: 'model', type: 'relationship', relationTo: 'models', required: true, label: 'Модель' },
     {

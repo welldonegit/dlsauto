@@ -20,7 +20,7 @@ const title = (name: keyof typeof SEO_DEFAULTS, label: string, tokens: string): 
   localized: true,
   defaultValue: SEO_DEFAULTS[name],
   label,
-  admin: { description: `Заголовок (~60 знаків). Токени: ${tokens}` },
+  admin: { description: `Заголовок, до 60 знаків. Можна вставляти: ${tokens}` },
 })
 
 const desc = (name: keyof typeof SEO_DEFAULTS, label: string, tokens: string): Field => ({
@@ -29,7 +29,7 @@ const desc = (name: keyof typeof SEO_DEFAULTS, label: string, tokens: string): F
   localized: true,
   defaultValue: SEO_DEFAULTS[name],
   label,
-  admin: { description: `Опис (~155 знаків). Токени: ${tokens}` },
+  admin: { description: `Опис, до 155 знаків. Можна вставляти: ${tokens}` },
 })
 
 export const Seo: GlobalConfig = {
@@ -39,15 +39,15 @@ export const Seo: GlobalConfig = {
   admin: {
     group: 'Система',
     description:
-      'Шаблони title і description для типів сторінок. Порожнє поле — застосовується типовий текст. Ручний SEO на самій сторінці/товарі важливіший за шаблон.',
+      'Як складаються заголовок і опис сторінок для Google. Порожнє поле — береться типовий текст. Якщо в самому товарі чи на сторінці заповнено блок «Для Google (SEO)», діє він, а не шаблон.',
   },
   fields: [
     {
       type: 'collapsible',
       label: 'Головна',
       fields: [
-        title('homeTitle', 'Головна — title', '—'),
-        desc('homeDescription', 'Головна — description', '—'),
+        title('homeTitle', 'Головна — заголовок', '—'),
+        desc('homeDescription', 'Головна — опис', '—'),
       ],
     },
     {
@@ -55,8 +55,8 @@ export const Seo: GlobalConfig = {
       label: 'Категорія',
       admin: { initCollapsed: true },
       fields: [
-        title('categoryTitle', 'Категорія — title', '{category} {count}'),
-        desc('categoryDescription', 'Категорія — description', '{category} {count}'),
+        title('categoryTitle', 'Категорія — заголовок', '{category} {count}'),
+        desc('categoryDescription', 'Категорія — опис', '{category} {count}'),
       ],
     },
     {
@@ -64,8 +64,8 @@ export const Seo: GlobalConfig = {
       label: 'Марка',
       admin: { initCollapsed: true },
       fields: [
-        title('brandTitle', 'Марка — title', '{brand} {count}'),
-        desc('brandDescription', 'Марка — description', '{brand} {count}'),
+        title('brandTitle', 'Марка — заголовок', '{brand} {count}'),
+        desc('brandDescription', 'Марка — опис', '{brand} {count}'),
       ],
     },
     {
@@ -73,8 +73,8 @@ export const Seo: GlobalConfig = {
       label: 'Модель',
       admin: { initCollapsed: true },
       fields: [
-        title('modelTitle', 'Модель — title', '{brand} {model} {years} {count}'),
-        desc('modelDescription', 'Модель — description', '{brand} {model} {years} {count}'),
+        title('modelTitle', 'Модель — заголовок', '{brand} {model} {years} {count}'),
+        desc('modelDescription', 'Модель — опис', '{brand} {model} {years} {count}'),
       ],
     },
     {
@@ -84,12 +84,12 @@ export const Seo: GlobalConfig = {
       fields: [
         title(
           'partTypeModelTitle',
-          'Тип + модель — title',
+          'Тип + модель — заголовок',
           '{partType} {brand} {model} {years} {count}',
         ),
         desc(
           'partTypeModelDescription',
-          'Тип + модель — description',
+          'Тип + модель — опис',
           '{partType} {brand} {model} {years} {count}',
         ),
       ],
@@ -101,13 +101,13 @@ export const Seo: GlobalConfig = {
       fields: [
         title(
           'productTitle',
-          'Товар — title',
-          '{name} {sku} {partType} {position} {brand} {model} {years} (прибрати {sku} = ризик дублів title)',
+          'Товар — заголовок',
+          '{name} {sku} {partType} {position} {brand} {model} {years}. Без {sku} у різних товарів можуть збігтися заголовки',
         ),
         desc(
           'productDescription',
-          'Товар — description',
-          '{partType} {position} {brand} {model} {years} {car} {condition} {oem} {price} {city} {name} {sku}. « | » — запасний варіант речення: береться перший, де всі токени заповнені ({car} порожній — товар без моделі). Артикул тримати в першому реченні: хвіст обрізається',
+          'Товар — опис',
+          '{partType} {position} {brand} {model} {years} {car} {condition} {oem} {price} {city} {name} {sku}. « | » розділяє запасні варіанти речення: береться перший, у якому все заповнено ({car} порожній, якщо в товару немає моделі). Артикул пишіть у першому реченні — кінець довгого опису обрізається',
         ),
       ],
     },
@@ -116,11 +116,11 @@ export const Seo: GlobalConfig = {
       label: 'Проданий товар',
       admin: { initCollapsed: true },
       fields: [
-        title('productSoldTitle', 'Продано — title', '{name} {sku} {partType} {brand} {model}'),
+        title('productSoldTitle', 'Продано — заголовок', '{name} {sku} {partType} {brand} {model}'),
         desc(
           'productSoldDescription',
-          'Продано — description',
-          '{name} {sku} {brand} {model} (прибрати {sku} = ризик дублів description)',
+          'Продано — опис',
+          '{name} {sku} {brand} {model}. Без {sku} у різних товарів можуть збігтися описи',
         ),
       ],
     },
@@ -143,7 +143,7 @@ export const Seo: GlobalConfig = {
           label: 'Опис товару (в наявності)',
           admin: {
             description:
-              'По реченню в рядку; рядок із порожньою підстановкою зникає; « | » — запасний варіант рядка. Токени: {partType} {name} {car} {position} {alsoFits} {specs} {condition} {donorYear} {donorMileage} {oem} {sku} {warranty} {city} {shipTime}',
+              'Одне речення — один рядок. Якщо підстановка в рядку порожня, рядок не показується. « | » розділяє запасні варіанти рядка. Можна вставляти: {partType} {name} {car} {position} {alsoFits} {specs} {condition} {donorYear} {donorMileage} {oem} {sku} {warranty} {city} {shipTime}',
           },
         },
         {
@@ -153,7 +153,8 @@ export const Seo: GlobalConfig = {
           defaultValue: AUTO_DESC_DEFAULTS.productAutoDescriptionSold,
           label: 'Опис товару (продано)',
           admin: {
-            description: 'Ті самі рядки без гарантії, складу й відправки. Токени — як вище.',
+            description:
+              'Ті самі рядки, але без гарантії, складу й відправки. Підстановки — як вище.',
           },
         },
       ],
@@ -163,8 +164,8 @@ export const Seo: GlobalConfig = {
       label: 'Статична сторінка',
       admin: { initCollapsed: true },
       fields: [
-        title('pageTitle', 'Сторінка — title', '{title}'),
-        desc('pageDescription', 'Сторінка — description', '{title}'),
+        title('pageTitle', 'Сторінка — заголовок', '{title}'),
+        desc('pageDescription', 'Сторінка — опис', '{title}'),
       ],
     },
   ],

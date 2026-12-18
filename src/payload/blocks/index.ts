@@ -90,7 +90,7 @@ export const heroBlock: Block = {
       type: 'array',
       label: 'Плитки довіри (варіант B)',
       maxRows: 4,
-      admin: { description: 'Чотири плитки під лідом у варіанті B.' },
+      admin: { description: 'Чотири плитки під текстом першого екрана. Лише для варіанта B.' },
       fields: [
         text('value', 'Значення (напр. «1 200+»)'),
         text('caption', 'Підпис (напр. «деталей»)'),
@@ -143,7 +143,7 @@ export const categoriesBlock: Block = {
       label: 'Варіант',
       options: [
         { label: 'A — чисті картки', value: 'a' },
-        { label: 'B — великі обтравлені фото', value: 'b' },
+        { label: 'B — великі фото деталей без фону', value: 'b' },
       ],
     },
     {
@@ -157,8 +157,8 @@ export const categoriesBlock: Block = {
     {
       name: 'searchChips',
       type: 'array',
-      label: 'Чипи «Часто шукають» (тёмна панель)',
-      admin: { description: 'Популярні запити у промо-панелі «Усі категорії».' },
+      label: 'Кнопки «Часто шукають» (темна панель)',
+      admin: { description: 'Популярні запити в темній панелі «Усі категорії».' },
       fields: [text('label', 'Запит')],
     },
   ],
@@ -340,12 +340,12 @@ export const benefitsBlock: Block = {
       maxRows: 3,
       fields: [
         text('label', 'Напис зверху (напр. «Відправка»)'),
-        text('badge', 'Бейдж (напр. «замовлення до 15:00»)'),
+        text('badge', 'Позначка (напр. «замовлення до 15:00»)'),
         {
           name: 'shipDay',
           type: 'checkbox',
           defaultValue: false,
-          label: 'Велике значення = живий день відправки',
+          label: 'Велике значення — день відправки (сайт рахує сам)',
         },
         text('value', 'Велике значення (якщо не день відправки)'),
         {
@@ -359,13 +359,13 @@ export const benefitsBlock: Block = {
             { label: 'Ключ', value: 'wrench' },
           ],
         },
-        text('note', 'Примітка (тёмна плашка)'),
+        text('note', 'Примітка (темна плашка)'),
         text('tag', 'Тег (зелений)'),
         {
           name: 'pairs',
           type: 'array',
-          label: 'Пари ключ/значення',
-          fields: [text('k', 'Ключ'), text('v', 'Значення')],
+          label: 'Рядки «назва — значення»',
+          fields: [text('k', 'Назва'), text('v', 'Значення')],
         },
       ],
     },
@@ -522,7 +522,7 @@ export const teamBlock: Block = {
 
 export const ctaTextBlock: Block = {
   slug: 'ctaText',
-  labels: { singular: 'Текстовий заклик (CTA)', plural: 'Текстові заклики' },
+  labels: { singular: 'Текстовий заклик', plural: 'Текстові заклики' },
   fields: [
     heading,
     area('text', 'Текст'),

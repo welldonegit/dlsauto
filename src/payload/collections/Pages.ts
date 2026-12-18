@@ -26,7 +26,9 @@ export const Pages: CollectionConfig = {
       type: 'blocks',
       label: 'Блоки',
       blocks: pageBlocks,
-      admin: { description: 'Перетягуванням змінюйте порядок. Порожній блок не показується.' },
+      admin: {
+        description: 'Порядок змінюйте перетягуванням. Порожній блок на сайті не показується.',
+      },
     },
     seoFields(),
     publishedField,

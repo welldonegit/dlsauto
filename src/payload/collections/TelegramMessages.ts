@@ -23,7 +23,7 @@ export const TelegramMessages: CollectionConfig = {
     useAsTitle: 'key',
     defaultColumns: ['key', 'status', 'attempts', 'createdAt'],
     description:
-      'Черга сповіщень у чат менеджерів. Надіслані й невдалі записи видаляються через 30 днів.',
+      'Журнал повідомлень, які сайт надсилає в Telegram-чат менеджерів. Через 30 днів записи видаляються самі.',
   },
   defaultSort: '-createdAt',
   fields: [
@@ -61,7 +61,7 @@ export const TelegramMessages: CollectionConfig = {
           name: 'refId',
           type: 'text',
           required: true,
-          label: 'ID запису',
+          label: 'Номер запису',
           admin: { readOnly: true },
         },
       ],
@@ -70,7 +70,7 @@ export const TelegramMessages: CollectionConfig = {
       name: 'text',
       type: 'textarea',
       required: true,
-      label: 'Текст (HTML)',
+      label: 'Текст повідомлення',
       admin: { readOnly: true },
     },
     {

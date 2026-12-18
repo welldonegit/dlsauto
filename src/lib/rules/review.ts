@@ -5,11 +5,11 @@
  * Products collection (select options, card) and the import script.
  */
 export const REVIEW_REASONS = [
-  { value: 'markup', label: 'Розмітка: на перевірку (тип / сторона)' },
+  { value: 'markup', label: 'Перевірити тип або сторону' },
   { value: 'no_photo', label: 'Немає фото' },
   { value: 'price_from', label: 'Ціна «від»' },
-  { value: 'currency', label: 'Валюта не UAH' },
-  { value: 'on_order', label: 'Під замовлення (кількість-статус)' },
+  { value: 'currency', label: 'Ціна не в гривнях' },
+  { value: 'on_order', label: 'На Prom — «під замовлення»' },
   { value: 'model', label: 'Модель / покоління не визначено' },
   { value: 'model_unknown_gen', label: 'Покоління немає в довіднику' },
 ] as const

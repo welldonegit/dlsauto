@@ -12,9 +12,10 @@ export const slugField = (from = 'name', opts: { unique?: boolean } = {}): Field
   type: 'text',
   index: true,
   unique: opts.unique ?? true,
+  label: 'Адреса сторінки',
   admin: {
     position: 'sidebar',
-    description: 'URL-адреса. Генерується з назви, можна змінити вручну.',
+    description: 'Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.',
   },
   hooks: {
     beforeValidate: [
@@ -30,21 +31,25 @@ export const slugField = (from = 'name', opts: { unique?: boolean } = {}): Field
 /** Localized SEO fields (seoTitle / seoDescription) in a collapsible block. */
 export const seoFields = (): Field => ({
   type: 'collapsible',
-  label: 'SEO',
+  label: 'Для Google (SEO)',
   admin: { initCollapsed: true },
   fields: [
     {
       name: 'seoTitle',
       type: 'text',
       localized: true,
-      label: 'SEO-заголовок (title)',
-      admin: { description: 'Якщо порожньо — підставиться назва за шаблоном.' },
+      label: 'Заголовок для Google',
+      admin: { description: 'Можна не заповнювати — заголовок складеться з назви за шаблоном.' },
     },
     {
       name: 'seoDescription',
       type: 'textarea',
       localized: true,
-      label: 'SEO-опис (meta description)',
+      label: 'Опис для Google',
+      admin: {
+        description:
+          'Короткий текст під заголовком у пошуку. Можна не заповнювати — складеться за шаблоном.',
+      },
     },
   ],
 })
@@ -55,5 +60,5 @@ export const publishedField: Field = {
   type: 'checkbox',
   defaultValue: false,
   label: 'Опубліковано',
-  admin: { position: 'sidebar', description: 'Показувати на сайті.' },
+  admin: { position: 'sidebar', description: 'Увімкніть, щоб показати на сайті.' },
 }

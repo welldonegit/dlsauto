@@ -20,7 +20,7 @@ export const PartTypes: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'category', 'positionRule', 'broad'],
     group: 'Каталог',
-    description: 'Довідник типів деталей. Категорія товару визначається типом.',
+    description: 'Типи деталей. Від типу залежить категорія товару.',
   },
   fields: [
     { name: 'name', type: 'text', required: true, label: 'Тип деталі' },
@@ -43,12 +43,13 @@ export const PartTypes: CollectionConfig = {
           required: true,
           defaultValue: 'none',
           label: 'Правило сторони',
+          admin: { description: 'Чи треба в товарі вказувати сторону або розташування.' },
           options: [
-            { label: 'lr — обовʼязково ліва / права', value: 'lr' },
-            { label: 'fb — обовʼязково передня / задня', value: 'fb' },
-            { label: 'any — бажано, не обовʼязково', value: 'any' },
-            { label: 'seat — водійська / пасажирська', value: 'seat' },
-            { label: '— не потрібно', value: 'none' },
+            { label: 'Обовʼязково ліва / права', value: 'lr' },
+            { label: 'Обовʼязково передня / задня', value: 'fb' },
+            { label: 'Бажано вказати, не обовʼязково', value: 'any' },
+            { label: 'Обовʼязково водійська / пасажирська', value: 'seat' },
+            { label: 'Не потрібно', value: 'none' },
           ],
         },
       ],
@@ -60,7 +61,9 @@ export const PartTypes: CollectionConfig = {
       label: 'Широкий тип (альтернативи лише за OEM)',
       admin: {
         position: 'sidebar',
-        description: 'Р35: катч-олл тип — альтернативи шукаються тільки за OEM того ж типу.',
+        // Р35: a catch-all type — alternatives only by OEM of the same type.
+        description:
+          'Для широких типів, куди потрапляють дуже різні деталі. Схожі деталі підбираються лише за однаковим OEM-номером.',
       },
     },
     {
@@ -71,7 +74,8 @@ export const PartTypes: CollectionConfig = {
       admin: {
         position: 'sidebar',
         description:
-          'Великі/важкі деталі (двигун, КПП, мости, двері, капот, бампер тощо): у кошику з такою деталлю доступна лише передплата або повна оплата (DEV_CONTEXT §5). Поправка на товарі — поле «Габаритність».',
+          // DEV_CONTEXT §5: a bulky part allows only prepayment or full payment.
+          'Великі й важкі деталі (двигун, КПП, мости, двері, капот, бампер тощо): з такою деталлю в кошику — лише передплата або повна оплата. Для окремого товару можна змінити в полі «Габаритність».',
       },
     },
     {
@@ -80,7 +84,9 @@ export const PartTypes: CollectionConfig = {
       label: 'Звʼязки «З цим купують»',
       labels: { singular: 'Звʼязок', plural: 'Звʼязки' },
       admin: {
-        description: 'Р37/Р45: тип-кандидат та умова сторони (та сама / протилежна / будь-яка).',
+        // Р37/Р45: candidate type + side condition.
+        description:
+          'Які типи деталей пропонувати в блоці «З цим купують» і з якої сторони (та сама, протилежна чи будь-яка). Можна не заповнювати.',
       },
       fields: [
         {
@@ -114,7 +120,9 @@ export const PartTypes: CollectionConfig = {
       type: 'array',
       label: 'Синоніми назви (підказка імпорту)',
       labels: { singular: 'Синонім', plural: 'Синоніми' },
-      admin: { description: 'Слова в назві Prom, що підказують цей тип.' },
+      admin: {
+        description: 'Слова в назві товару, за якими імпорт впізнає цей тип. Можна не заповнювати.',
+      },
       fields: [{ name: 'value', type: 'text', required: true, label: 'Слово' }],
     },
   ],

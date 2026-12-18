@@ -29,7 +29,7 @@ export const Settings: GlobalConfig = {
               label: 'Телефони',
               fields: [{ name: 'number', type: 'text', required: true, label: 'Номер' }],
             },
-            { name: 'email', type: 'email', label: 'Email' },
+            { name: 'email', type: 'email', label: 'Електронна пошта' },
             {
               name: 'messengers',
               type: 'group',
@@ -60,7 +60,7 @@ export const Settings: GlobalConfig = {
               label: 'Напис у шапці (тонка смуга)',
               admin: {
                 description:
-                  'Текст у темній смузі шапки, напр. «Відправляємо в день замовлення». Порожньо — підставиться типовий (uk).',
+                  'Текст у темній смузі вгорі сайту, наприклад «Відправляємо в день замовлення». Порожньо — підставиться типовий.',
               },
             },
             {
@@ -75,7 +75,7 @@ export const Settings: GlobalConfig = {
               label: 'Показувати перемикач мови',
               admin: {
                 description:
-                  'Перемикач UA/RU у шапці та мобільному меню. Вимкнено — перемикача немає, а російська версія закрита від індексації: сторінки /ru відкриваються, але з noindex, без hreflang і без /ru у карті сайту. Увімкнено — /ru індексується.',
+                  'Перемикач української та російської мови вгорі сайту і в мобільному меню. Вимкнено — перемикача немає, а російська версія прихована від Google: сторінки відкриваються, але в пошук не потрапляють. Увімкніть, коли російська версія готова.',
               },
             },
             {
@@ -184,10 +184,10 @@ export const Settings: GlobalConfig = {
                   name: 'acceptWarrantyTemplate',
                   type: 'text',
                   localized: true,
-                  label: 'Приймаємо — плашка «гарантія» (шаблон, {days} = дні гарантії товару)',
+                  label: 'Приймаємо — плашка «гарантія»',
                   admin: {
                     description:
-                      'Напр. «Гарантія {days} днів». Текст після {days} виділяється жирним, як в експорті. Плашка ховається, якщо у товара warrantyDays = 0.',
+                      'Напишіть {days} там, де має стояти кількість днів гарантії, наприклад «Гарантія {days} днів». Текст після {days} буде жирним. Якщо в товару гарантія 0 днів — плашки немає.',
                   },
                 },
                 {
@@ -196,7 +196,7 @@ export const Settings: GlobalConfig = {
                   localized: true,
                   label: 'Приймаємо — плашка «обмін/повернення»',
                   admin: {
-                    description: 'Частина до першої коми виділяється жирним, як в експорті.',
+                    description: 'Текст до першої коми буде жирним.',
                   },
                 },
               ],
@@ -204,8 +204,11 @@ export const Settings: GlobalConfig = {
             {
               name: 'payment',
               type: 'group',
-              label: 'Оплата (чекаут)',
-              admin: { description: 'Які способи оплати пропонувати в чекауті (prompt §Б).' },
+              label: 'Оплата (оформлення замовлення)',
+              admin: {
+                description:
+                  'Які способи оплати пропонувати покупцю під час оформлення замовлення.',
+              },
               fields: [
                 {
                   type: 'row',
@@ -232,7 +235,8 @@ export const Settings: GlobalConfig = {
                   label: 'Термін дії рахунку monoPay, годин',
                   admin: {
                     description:
-                      'Скільки діє посилання на оплату (STAGE_MONOPAY, рішення власника — 3 год). Після закінчення: резерв знімається, деталь повертається в продаж, замовлення отримує статус «не оплачено», менеджеру йде лист.',
+                      // STAGE_MONOPAY, owner decision: 3 hours.
+                      'Скільки годин діє посилання на оплату. Якщо покупець не оплатив вчасно: бронь знімається, деталь повертається в продаж, замовлення отримує статус «не оплачено», менеджеру йде лист.',
                   },
                 },
                 {
@@ -241,7 +245,8 @@ export const Settings: GlobalConfig = {
                   label: 'Передплата (габаритні)',
                   admin: {
                     description:
-                      'Лише показ умови — логіка розрахунку не вводиться (DEV_CONTEXT §5, питання клієнту №1).',
+                      // DEV_CONTEXT §5, client question №1: the condition is shown only.
+                      'Сайт лише показує покупцю цю умову — суму передплати він не рахує й не списує.',
                   },
                   fields: [
                     {
@@ -254,7 +259,7 @@ export const Settings: GlobalConfig = {
                       name: 'amount',
                       type: 'number',
                       label: 'Сума передплати, ₴',
-                      admin: { description: 'Орієнтир 200 ₴. Показується, логіка не рахується.' },
+                      admin: { description: 'Наприклад, 200 ₴. Лише показується покупцю.' },
                     },
                     {
                       name: 'conditionText',
@@ -263,7 +268,8 @@ export const Settings: GlobalConfig = {
                       label: 'Текст умови передплати',
                       admin: {
                         description:
-                          'Нейтральне формулювання (PROJECT_CONTEXT §1): «Для габаритних — передплата після підтвердження».',
+                          // PROJECT_CONTEXT §1: neutral wording.
+                          'Наприклад: «Для габаритних — передплата після підтвердження».',
                       },
                     },
                   ],
@@ -273,27 +279,29 @@ export const Settings: GlobalConfig = {
             {
               name: 'notifyEmail',
               type: 'email',
-              label: 'Email для сповіщень про нові замовлення і заявки',
+              label: 'Пошта для листів про нові замовлення і заявки',
               admin: {
                 description:
-                  'Куди надсилати листи менеджеру: про нові замовлення і нові заявки з форм. Порожньо — листи пишуться в лог.',
+                  'Куди надсилати листи менеджеру про нові замовлення і заявки з форм сайту. Порожньо — листи не надсилаються.',
               },
             },
             {
               name: 'keycrmBaseUrl',
               type: 'text',
-              label: 'KeyCRM base URL (для посилань на замовлення)',
+              label: 'Адреса вашого KeyCRM (для посилань на замовлення)',
+              admin: { description: 'Можна не заповнювати.' },
             },
             {
               name: 'quickView',
               type: 'group',
-              label: 'Швидкий перегляд (модалка товару)',
+              label: 'Швидкий перегляд (вікно товару в каталозі)',
               fields: [
                 {
                   name: 'services',
                   type: 'textarea',
                   localized: true,
-                  label: 'Сервіс-список — по рядку на пункт (відправка · повернення · оплата)',
+                  label:
+                    'Умови сервісу — кожен пункт з нового рядка (відправка · повернення · оплата)',
                 },
               ],
             },
@@ -322,11 +330,11 @@ export const Settings: GlobalConfig = {
             {
               name: 'gtmId',
               type: 'text',
-              label: 'ID контейнера GTM',
+              label: 'Код Google Tag Manager',
               admin: {
                 placeholder: 'GTM-XXXXXXX',
                 description:
-                  'Google Tag Manager. GA4 і піксель Meta налаштовуються лише всередині контейнера. Порожньо — на сайт нічого не завантажується.',
+                  'Код вигляду GTM-XXXXXXX з Google Tag Manager. Google Analytics і піксель Meta налаштовуються там, а не тут. Порожньо — аналітика на сайті вимкнена.',
               },
               validate: (value: unknown) => validateGtmId(value),
               hooks: {

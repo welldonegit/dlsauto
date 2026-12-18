@@ -47,7 +47,8 @@ export const Reviews: CollectionConfig = {
       relationTo: 'media',
       label: 'Фото (необовʼязково)',
       admin: {
-        description: 'Знімок деталі з відгуку. Показується мініатюрою, збільшується по кліку.',
+        description:
+          'Фото деталі від покупця. На сайті — маленьке, збільшується по кліку. Можна не додавати.',
       },
     },
     {
@@ -70,7 +71,10 @@ export const Reviews: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       label: 'Опубліковано (пройшов модерацію)',
-      admin: { position: 'sidebar' },
+      admin: {
+        position: 'sidebar',
+        description: 'Відгуки з сайту приходять вимкненими. Прочитайте й увімкніть, щоб показати.',
+      },
     },
   ],
 }

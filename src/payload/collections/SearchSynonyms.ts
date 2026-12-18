@@ -27,7 +27,9 @@ export const SearchSynonyms: CollectionConfig = {
     useAsTitle: 'term',
     defaultColumns: ['term', 'replacement', 'published'],
     group: 'Каталог',
-    description: 'Слово в запиті → на що замінити перед пошуком (Р15).',
+    // Р15: the term in a query is replaced before search.
+    description:
+      'Якщо покупець пише слово по-своєму — сайт замінить його на правильне і тоді шукатиме.',
   },
   fields: [
     {
@@ -43,14 +45,14 @@ export const SearchSynonyms: CollectionConfig = {
       type: 'text',
       required: true,
       label: 'На що замінити',
-      admin: { description: 'Канонічне: «Navara», «насос ГПК», «панель приладів».' },
+      admin: { description: 'Як правильно: «Navara», «насос ГПК», «панель приладів».' },
     },
     {
       name: 'published',
       type: 'checkbox',
       defaultValue: true,
       label: 'Опубліковано',
-      admin: { position: 'sidebar', description: 'Застосовувати в пошуку.' },
+      admin: { position: 'sidebar', description: 'Увімкніть, щоб заміна працювала в пошуку.' },
     },
   ],
 }

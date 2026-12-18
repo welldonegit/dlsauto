@@ -26,7 +26,7 @@ export const PricePushes: CollectionConfig = {
     useAsTitle: 'product',
     defaultColumns: ['product', 'status', 'attempts', 'sentPrice', 'sentAt', 'lastError'],
     description:
-      'Передача ціни товару на Prom. Невдалі — фільтр «Статус = Не надіслано»; причина — в «Остання помилка».',
+      'Журнал: які ціни сайт відправив на Prom. Щоб знайти невдалі — фільтр «Статус = Не надіслано», причина — в колонці «Остання помилка».',
   },
   defaultSort: '-updatedAt',
   fields: [

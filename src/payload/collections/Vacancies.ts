@@ -41,14 +41,16 @@ export const Vacancies: CollectionConfig = {
       type: 'textarea',
       localized: true,
       label: 'Формат роботи',
-      admin: { description: 'По рядку на позначку, напр. «На місці», «Повний день».' },
+      admin: {
+        description: 'Кожна позначка — з нового рядка, наприклад «На місці», «Повний день».',
+      },
     },
     {
       name: 'sections',
       type: 'array',
       label: 'Опис',
       labels: { singular: 'Блок опису', plural: 'Блоки опису' },
-      admin: { description: 'Блоки сторінки вакансії: заголовок і пункти списку.' },
+      admin: { description: 'Розділи сторінки вакансії: заголовок і список пунктів під ним.' },
       fields: [
         { name: 'title', type: 'text', required: true, localized: true, label: 'Заголовок' },
         {
@@ -56,7 +58,7 @@ export const Vacancies: CollectionConfig = {
           type: 'textarea',
           localized: true,
           label: 'Пункти',
-          admin: { description: 'По рядку на пункт.' },
+          admin: { description: 'Кожен пункт — з нового рядка.' },
         },
       ],
     },

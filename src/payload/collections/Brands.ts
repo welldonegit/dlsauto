@@ -27,14 +27,17 @@ export const Brands: CollectionConfig = {
       type: 'upload',
       relationTo: 'media',
       label: 'Логотип (монохром)',
-      admin: { description: 'Для міток карток, чипів, мега-меню.' },
+      admin: {
+        description:
+          'Одноколірний логотип: на картках товарів, у кнопках вибору марки та у великому меню.',
+      },
     },
     {
       name: 'logoColor',
       type: 'upload',
       relationTo: 'media',
       label: 'Логотип (кольоровий)',
-      admin: { description: 'Для плиток у блоці «Деталі для вашого авто».' },
+      admin: { description: 'Кольоровий логотип: у плитках блоку «Деталі для вашого авто».' },
     },
     publishedField,
   ],

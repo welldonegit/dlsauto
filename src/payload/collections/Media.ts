@@ -53,8 +53,11 @@ export const Media: CollectionConfig = {
       type: 'text',
       localized: true,
       required: true,
-      label: 'Alt-текст',
-      admin: { description: 'Опис зображення для доступності та SEO. Обовʼязково.' },
+      label: 'Підпис до фото',
+      admin: {
+        description:
+          'Коротко, що на фото. Його читають Google і програми для незрячих. Обовʼязково.',
+      },
     },
   ],
 }

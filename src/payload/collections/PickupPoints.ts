@@ -49,7 +49,7 @@ export const PickupPoints: CollectionConfig = {
       labels: { singular: 'Рядок графіка', plural: 'Рядки графіка' },
       admin: {
         description:
-          'Рядок — дні та години, напр. Пн–Пт 9:00–18:00 і окремим рядком Сб 9:00–15:00. Дні в рядках не повторюються; день, якого немає в жодному рядку, — вихідний. Порожньо — на сайті «графік уточнюється».',
+          'Кожен рядок — дні та години, наприклад Пн–Пт 9:00–18:00 і окремим рядком Сб 9:00–15:00. Один день — лише в одному рядку; день, якого немає в жодному рядку, — вихідний. Порожньо — на сайті «графік уточнюється».',
       },
       validate: (value: unknown) => validateScheduleRows(value),
       fields: [
@@ -90,13 +90,13 @@ export const PickupPoints: CollectionConfig = {
       name: 'mapCoords',
       type: 'group',
       label: 'Координати на карті',
-      admin: { description: 'Для маркера на карті.' },
+      admin: { description: 'Де поставити позначку пункту на карті.' },
       fields: [
         {
           type: 'row',
           fields: [
-            { name: 'lat', type: 'number', label: 'Широта (lat)' },
-            { name: 'lng', type: 'number', label: 'Довгота (lng)' },
+            { name: 'lat', type: 'number', label: 'Широта' },
+            { name: 'lng', type: 'number', label: 'Довгота' },
           ],
         },
       ],
@@ -110,8 +110,8 @@ export const PickupPoints: CollectionConfig = {
       admin: {
         description:
           'Google Карти → знайти адресу → «Поділитися» → «Вбудувати карту» → скопіювати. ' +
-          'Можна вставити весь код <iframe …> — збережеться лише посилання ' +
-          '(https://www.google.com/maps/embed?…). Порожньо — на «Контактах» заглушка.',
+          'Можна вставити весь скопійований код — сайт сам залишить потрібне посилання. ' +
+          'Порожньо — на сторінці «Контакти» замість карти заглушка.',
       },
       hooks: {
         beforeValidate: [
@@ -139,7 +139,8 @@ export const PickupPoints: CollectionConfig = {
       label: 'Опубліковано (показувати на сайті)',
       admin: {
         position: 'sidebar',
-        description: 'Лише опубліковані пункти видно на сайті. Дніпро — ще не працює (01.12).',
+        // 01.12: Дніпро is not open yet — keep it unpublished.
+        description: 'Увімкніть, щоб показати пункт на сайті.',
       },
     },
   ],

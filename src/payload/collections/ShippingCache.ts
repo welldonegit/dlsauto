@@ -22,7 +22,7 @@ export const ShippingCache: CollectionConfig = {
     useAsTitle: 'key',
     defaultColumns: ['key', 'provider', 'kind', 'fetchedAt'],
     group: 'Система',
-    description: 'Кеш довідників перевізників (міста/відділення). Оновлює система.',
+    description: 'Збережені списки міст і відділень перевізників. Оновлюються самі.',
     hidden: true,
   },
   fields: [
