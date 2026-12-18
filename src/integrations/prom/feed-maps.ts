@@ -9,11 +9,12 @@ import { GROUP_MODEL } from './model'
 
 /**
  * The client's groups on the Prom company site — «Номер_групи» → «Назва_групи»
- * from the «Export Groups Sheet» tab of the 20.11 export
- * (`docs/products/private/export-products-20-11-26_15-30-47.xlsx`), names as
- * Prom has them (ru). «Ідентифікатор_групи» is empty for every group there; the
- * «Заміна кодів Prom» tool sets it to «Номер_групи», so the feed refers to
- * groups by that number (FEEDS_MAPPING §1.4).
+ * from the «Export Groups Sheet» tab of the 18.12 export
+ * (`docs/products/private/export-products-18-12-26_22-55-05.xlsx`, 32 groups),
+ * names as Prom has them (ru). «Ідентифікатор_групи» is empty for every group
+ * there; the owner sets it to «Номер_групи» by an XLSX import
+ * (`pnpm prom:group-ids`), so the feed refers to groups by that number
+ * (FEEDS_MAPPING §1.4, STAGE_PROM_FEED_GROUPS).
  */
 export const PROM_GROUPS: Record<string, string> = {
   '145787767': 'Ford ranger / Mazda BT-50 06-12p',
@@ -47,14 +48,8 @@ export const PROM_GROUPS: Record<string, string> = {
   '158862808': 'АКПП/МКПП',
   '158863785': 'Двигуни',
   '158866741': 'Мосты,Редукторы',
+  '158980890': 'ТНВД и Форсунки',
 }
-
-/**
- * «Корневая группа» — not on the groups tab (it is Prom's root), but 7 products
- * of the export sit in it under this number. A part whose model has no group
- * goes here.
- */
-export const PROM_ROOT_GROUP = { id: '145678649', name: 'Корневая группа' } as const
 
 const GROUP_ID_BY_NAME = new Map(Object.entries(PROM_GROUPS).map(([id, name]) => [name, id]))
 
@@ -72,10 +67,39 @@ export const MODEL_PROM_GROUP: Readonly<Record<string, string>> = Object.freeze(
   ),
 )
 
-/** Group of a part by its model slug; root when the model has no group (or no model). */
-export function promGroupFor(modelSlug: string | null | undefined): { id: string; name: string } {
-  const id = modelSlug ? MODEL_PROM_GROUP[modelSlug] : undefined
-  return id ? { id, name: PROM_GROUPS[id] } : { ...PROM_ROOT_GROUP }
+/**
+ * Part-type slug → one of the client's 5 groups by part type (owner 18.12,
+ * STAGE_PROM_FEED_GROUPS): whole units and wheels, by the meaning of the group
+ * name. A type here wins over the model group. Disputed types (ГБЦ, роздатка,
+ * other fuel parts) are not here — they go by model until the owner decides.
+ */
+export const TYPE_PROM_GROUP: Readonly<Record<string, string>> = {
+  'dvyhun-u-zbori': '158863785', // Двигуни
+  akpp: '158862808', // АКПП/МКПП
+  mkpp: '158862808',
+  'mist-u-zbori': '158866741', // Мосты,Редукторы
+  'reduktor-dyferentsial': '158866741',
+  pnvt: '158980890', // ТНВД и Форсунки
+  forsunka: '158980890',
+  dysky: '146204421', // Диски и резина
+  shyny: '146204421',
+}
+
+/**
+ * Group of a new part: by part type (5 type groups), else by model, else null.
+ * There is no group-less fallback: «Корневая группа» (145678649) is not on the
+ * groups tab, so it has no «Ідентифікатор_групи», and the Prom help does not say
+ * how to put a YML offer in the root — a part without a group stays out of the
+ * file (`inPromFeed`), never in a new group.
+ */
+export function promGroupFor(
+  partTypeSlug: string | null | undefined,
+  modelSlug: string | null | undefined,
+): { id: string; name: string } | null {
+  const id =
+    (partTypeSlug ? TYPE_PROM_GROUP[partTypeSlug] : undefined) ??
+    (modelSlug ? MODEL_PROM_GROUP[modelSlug] : undefined)
+  return id ? { id, name: PROM_GROUPS[id] } : null
 }
 
 // ------------------------------------------------------------- rubrics

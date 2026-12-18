@@ -25,15 +25,22 @@ import { xmlEscape } from './xml'
  * go in and with what values.
  *
  * In: only NEW parts — no `promId` (Р73) and created on/after «нові з», when set
- * — not hidden, with a photo (Р76). Sold and reserved new parts stay in, with
- * `available="false"` (Р74: the feed carries a new part's availability until
- * KeyCRM links the listing).
+ * — not hidden, with a photo (Р76), with a Prom group (STAGE_PROM_FEED_GROUPS: a
+ * part without one would need the root group, which a YML file cannot name).
+ * Sold and reserved new parts stay in, with `available="false"` (Р74: the feed
+ * carries a new part's availability until KeyCRM links the listing).
  */
 export function inPromFeed(p: Product, newSince: Date | null, siteUrl: string): boolean {
   if ((p.promId ?? '').trim() !== '') return false
   if (productAvailability(p) === 'hidden') return false
   if (newSince && new Date(p.createdAt).getTime() < newSince.getTime()) return false
+  if (!promGroupOf(p)) return false
   return feedImages(p, siteUrl).length > 0
+}
+
+/** Prom group of a part: by part type, else by model (own, else first «також підходить»). */
+export function promGroupOf(p: Product): { id: string; name: string } | null {
+  return promGroupFor(relSlug(p.partType), relSlug(feedModel(p)))
 }
 
 /** Manual rich text as HTML (Prom takes HTML inside CDATA). */
@@ -103,7 +110,8 @@ export function toPromOffer(
     descriptionUa: promDescription(uk, ctx),
     price: uk.price,
     oldPrice: oldPrice(uk),
-    categoryId: promGroupFor(relSlug(feedModel(uk))).id,
+    // Only parts with a group get here (inPromFeed); '' never reaches a file.
+    categoryId: promGroupOf(uk)?.id ?? '',
     portalCategoryId: promPortalCategory(relSlug(uk.partType), uk.position),
     pictures: feedImages(uk, ctx.siteUrl),
     mpn: firstOem(uk),
@@ -128,8 +136,8 @@ export function promFeed(
   const offers = uk
     .filter((p) => inPromFeed(p, opts.newSince, ctx.uk.siteUrl))
     .map((p) => {
-      const group = promGroupFor(relSlug(feedModel(p)))
-      if (!used.has(group.id)) used.set(group.id, group)
+      const group = promGroupOf(p)
+      if (group && !used.has(group.id)) used.set(group.id, group)
       return toPromOffer(p, ruById.get(p.id) ?? p, ctx.uk, ctx.ru)
     })
   return {

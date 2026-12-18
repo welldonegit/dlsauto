@@ -5,9 +5,9 @@ import {
   MODEL_PROM_GROUP,
   PORTAL_CATEGORY_BY_TYPE,
   PROM_GROUPS,
-  PROM_ROOT_GROUP,
   promGroupFor,
   promPortalCategory,
+  TYPE_PROM_GROUP,
 } from '@/integrations/prom/feed-maps'
 import { GROUP_MODEL } from '@/integrations/prom/model'
 import type { Media, Product } from '@/payload-types'
@@ -340,33 +340,91 @@ describe('Prom feed — values', () => {
     expect(xml).not.toContain('<mpn>')
   })
 
-  it('escapes names and params; categories hold only the groups in use', () => {
+  it('escapes names and params; categories: only existing groups in use, each once', () => {
     const a = product({ promId: null, name: 'A & <B>' })
     const b = product({
       promId: null,
       model: { id: 99, name: 'X', slug: 'unknown-model' },
     } as Partial<Product>)
     const c = product({ promId: null })
-    const { xml } = promFeed([a, b, c], new Map(), { uk: ctx, ru: ctx }, { newSince: null })
+    const engine = product({
+      promId: null,
+      partType: { id: 11, name: 'Двигун у зборі', slug: 'dvyhun-u-zbori' },
+    } as Partial<Product>)
+    const { xml, count } = promFeed(
+      [a, b, c, engine],
+      new Map(),
+      { uk: ctx, ru: ctx },
+      {
+        newSince: null,
+      },
+    )
     valid(xml)
+    expect(count).toBe(3) // b has no group — out of the file
     expect(xml).toContain('<name_ua>A &amp; &lt;B&gt;</name_ua>')
+    expect(xml).not.toContain(b.sku)
     const cats = parser.parse(xml).yml_catalog.shop.categories.category
     expect(cats.map((c: Record<string, unknown>) => [String(c['@_id']), c['#text']])).toEqual([
       ['145787767', 'Ford ranger / Mazda BT-50 06-12p'],
-      [PROM_ROOT_GROUP.id, PROM_ROOT_GROUP.name],
+      ['158863785', 'Двигуни'],
     ])
+    const ids = cats.map((c: Record<string, unknown>) => String(c['@_id']))
+    for (const id of ids) expect(PROM_GROUPS[id]).toBeDefined()
+    expect(xml).not.toContain('145678649') // «Корневая группа» is never named
   })
 })
 
 describe('Prom groups and rubrics', () => {
-  it('group by model: twins share the group; no group / no model → root', () => {
-    expect(promGroupFor('ranger-2006').id).toBe('145787767')
-    expect(promGroupFor('bt-50-2006').id).toBe('145787767')
-    expect(promGroupFor('navara-d40-2005').id).toBe('145801395')
-    expect(promGroupFor('pathfinder-r51-2005').id).toBe('145801395')
-    expect(promGroupFor('x-trail-t31-2007').id).toBe('151812416')
-    expect(promGroupFor('navara-d22-1997')).toEqual(PROM_ROOT_GROUP)
-    expect(promGroupFor(null)).toEqual(PROM_ROOT_GROUP)
+  it('group by model: twins share the group; no group / no model → none', () => {
+    expect(promGroupFor('turbina', 'ranger-2006')?.id).toBe('145787767')
+    expect(promGroupFor(null, 'bt-50-2006')?.id).toBe('145787767')
+    expect(promGroupFor('turbina', 'navara-d40-2005')?.id).toBe('145801395')
+    expect(promGroupFor('turbina', 'pathfinder-r51-2005')?.id).toBe('145801395')
+    expect(promGroupFor('turbina', 'x-trail-t31-2007')?.id).toBe('151812416')
+    for (const m of ['307-2001', 'caddy-ii-1995', 'navara-d22-1997', 'tucson-i-2004']) {
+      expect(promGroupFor('fara', m)).toBeNull()
+    }
+    expect(promGroupFor('turbina', null)).toBeNull()
+    expect(promGroupFor(null, null)).toBeNull()
+  })
+
+  it('group by part type wins over the model (5 type groups, owner 18.12)', () => {
+    const cases: [string, string, string][] = [
+      ['dvyhun-u-zbori', '158863785', 'Двигуни'],
+      ['akpp', '158862808', 'АКПП/МКПП'],
+      ['mkpp', '158862808', 'АКПП/МКПП'],
+      ['mist-u-zbori', '158866741', 'Мосты,Редукторы'],
+      ['reduktor-dyferentsial', '158866741', 'Мосты,Редукторы'],
+      ['pnvt', '158980890', 'ТНВД и Форсунки'],
+      ['forsunka', '158980890', 'ТНВД и Форсунки'],
+      ['dysky', '146204421', 'Диски и резина'],
+      ['shyny', '146204421', 'Диски и резина'],
+    ]
+    for (const [type, id, name] of cases) {
+      expect(promGroupFor(type, 'ranger-2006')).toEqual({ id, name })
+      expect(promGroupFor(type, null)).toEqual({ id, name }) // no model needed
+      expect(promGroupFor(type, 'caddy-ii-1995')).toEqual({ id, name }) // model without group
+    }
+    expect(Object.keys(TYPE_PROM_GROUP)).toHaveLength(cases.length)
+    // disputed types stay with the model group
+    for (const t of ['blok-tsylindriv-hbts', 'rozdatka', 'palyvna-reika-rozpodilnyk']) {
+      expect(promGroupFor(t, 'ranger-2006')?.id).toBe('145787767')
+    }
+  })
+
+  it('a part without a group is not in the file', () => {
+    const lost = product({
+      promId: null,
+      model: { id: 98, name: 'Caddy', slug: 'caddy-ii-1995' },
+    } as Partial<Product>)
+    const wheel = product({
+      promId: null,
+      model: null,
+      partType: { id: 12, name: 'Диски', slug: 'dysky' },
+    } as Partial<Product>)
+    expect(inPromFeed(lost, null, SITE)).toBe(false)
+    expect(inPromFeed(wheel, null, SITE)).toBe(true)
+    expect(toPromOffer(wheel, wheel, ctx).categoryId).toBe('146204421')
   })
 
   it('every model group of the import table (Р60) has a group number', () => {
