@@ -47,8 +47,8 @@
 | `<description>` / `Опис` (обяз., ≤ 12160) | вычисл.: авто-описание ru + `conditionText` (по `condTextToShow`) + ручной `description`, если `showDescription` — тот же состав, что на сайте (§5) | «Турбіна для Ford Ranger 2006–2012. Підходить також на: Mazda BT-50 … Артикул: FR06-0002. …» (сейчас uk — ru-шаблон пуст) | «Диски r16 6x139.7 Toyota Hilux. Стан: Б/в. Артикул: TD-0006. …» | шаблон «Продано», без гарантии/отправки |
 | `<description_ua>` / `Опис_укр` | то же, uk | см. выше | см. выше | см. выше |
 | `<keywords>` / `<keywords_ua>` | `searchKeywords` ru/uk | «Турбіна форд 2008, ford ranger 2008 турбіна, …» | «диски р16 хайлюкс, …» | «Міст передній в зборі ніссан навара, …» |
-| `<price>` / `Ціна` | `price`; со скидкой — `price` × (1 − `discountPercent`/100) | 5589 | 11000 | 13999 |
-| `<oldprice>` | `price`, только при `discountPercent` (вместо `<discount>`: тот живёт 45 дней) | — | — | — |
+| `<price>` / `Ціна` | `price` — цена покупателя, как на сайте (со скидкой тоже) | 5589 | 11000 | 13999 |
+| `<oldprice>` | `oldPrice` («Стара ціна»), только при `onSale` (`oldPrice > price`; вместо `<discount>`: тот живёт 45 дней). Через API Prom скидка не передаётся — решение владельца 18.12 | — | — | — |
 | `<currencyId>` / `Валюта` | константа UAH | UAH | UAH | UAH |
 | `selling_type` / `Тип_товару` | константа `r` (у клиента `r` у всех 1407) | r | r | r |
 | `<categoryId>` (обяз.) | **нет** — нужен `Ідентифікатор_групи` группы Prom, у клиента пуст у всех групп (см. §1.4) | — | — | — |
@@ -310,8 +310,8 @@ KeyCRM хранит **ссылки**, не файлы: «як тільки по�
 | `g:image_link` (≥ 500×500 с 31.01.2027) | да | `photos[0]` оригинал | 1280×960 ✓ | 1280×960 ✓ | — |
 | `g:additional_image_link` | нет | `photos[1..10]` | 4 | 5 | — |
 | `g:availability` | да | `availability()`: in_stock → `in_stock`; reserved → `out_of_stock` | in_stock | in_stock | — |
-| `g:price` | да | `price` + « UAH», с точкой | 5589.00 UAH | 11000.00 UAH | — |
-| `g:sale_price` | нет | при `discountPercent` | — | — | — |
+| `g:price` | да | `price` + « UAH», с точкой; со скидкой — `oldPrice` (полная цена) | 5589.00 UAH | 11000.00 UAH | — |
+| `g:sale_price` | нет | `price`, только при `onSale` (`oldPrice > price`) | — | — | — |
 | `g:condition` | **да для б/у** | `conditionLabel`: «Новий» → `new`, остальное → `used` (сейчас все 1405 — б/у) | used | used | — |
 | `g:brand` (≤ 70) | если бренд очевиден | `isOriginal = оригінал` → `model.brand.name`; иначе не слать («when in doubt don't provide») | Ford | — | — |
 | `g:mpn` (≤ 70) | для товаров без GTIN, «only if sure» | `oem[0]` при `isOriginal = оригінал` | 4943873 | — | — |

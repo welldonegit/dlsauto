@@ -1,6 +1,7 @@
 import { getSiteUrl } from '@/lib/env'
 import { formatTime24 } from '@/lib/hours'
 import type { Availability } from '@/lib/rules'
+import { isOnSale } from '@/lib/rules/discount'
 import { pickupScheduleGroups } from '@/lib/schedule'
 import type { Brand, Media, Model, PickupPoint, Product, Review, Setting } from '@/payload-types'
 
@@ -54,6 +55,13 @@ export function productJsonLd(args: {
     .map((u) => (/^https?:\/\//.test(u) ? u : `${origin}${u}`))
     .slice(0, 4)
   const mpn = product.oem?.find((o) => o?.number)?.number?.trim()
+  // «Стара ціна» as Google's strikethrough price (merchant listing): only where
+  // the site shows it — on sale and open to buy (DEV_CONTEXT §5). The active
+  // price stays `Offer.price` without a priceType.
+  const strike =
+    availability === 'in_stock' && product.onSale && isOnSale(product.price, product.oldPrice)
+      ? (product.oldPrice as number)
+      : null
   const ld: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -70,6 +78,16 @@ export function productJsonLd(args: {
       itemCondition: itemCondition(product.conditionLabel),
       availability: availabilityUrl(availability),
       url: `${origin}${canonicalPath}`,
+      ...(strike
+        ? {
+            priceSpecification: {
+              '@type': 'UnitPriceSpecification',
+              priceType: 'https://schema.org/StrikethroughPrice',
+              price: strike,
+              priceCurrency: 'UAH',
+            },
+          }
+        : {}),
       // The shop sells its own parts (merchant listing: the merchant "has to be
       // the seller of the product"). Same @id as the Organization node of the
       // home page / «Контакти», with name + url inline so the product page

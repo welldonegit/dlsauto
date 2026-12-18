@@ -61,6 +61,31 @@ describe('productJsonLd', () => {
     expect(offer.itemCondition).toBe('https://schema.org/NewCondition')
   })
 
+  it('«Стара ціна» → StrikethroughPrice priceSpecification, only on sale and in stock', () => {
+    const sale = product({ price: 900, oldPrice: 1000, onSale: true })
+    const offer = productJsonLd({ product: sale, availability: 'in_stock', canonicalPath: '/p' })
+      .offers as Record<string, unknown>
+    expect(offer.price).toBe(900)
+    expect(offer.priceType).toBeUndefined()
+    expect(offer.priceSpecification).toEqual({
+      '@type': 'UnitPriceSpecification',
+      priceType: 'https://schema.org/StrikethroughPrice',
+      price: 1000,
+      priceCurrency: 'UAH',
+    })
+    const none = (p: Product, a: 'in_stock' | 'sold' | 'reserved' = 'in_stock') =>
+      (
+        productJsonLd({ product: p, availability: a, canonicalPath: '/p' }).offers as Record<
+          string,
+          unknown
+        >
+      ).priceSpecification
+    expect(none(sale, 'sold')).toBeUndefined()
+    expect(none(sale, 'reserved')).toBeUndefined()
+    expect(none(product({ price: 1200, oldPrice: 1000, onSale: false }))).toBeUndefined()
+    expect(none(product({ price: 900 }))).toBeUndefined()
+  })
+
   it('reserved → OutOfStock', () => {
     const r = productJsonLd({ product: product(), availability: 'reserved', canonicalPath: '/p' })
     expect((r.offers as Record<string, unknown>).availability).toBe('https://schema.org/OutOfStock')

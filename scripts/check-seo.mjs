@@ -15,7 +15,9 @@
  *   • every <script type="application/ld+json"> block parses as JSON, and the
  *     fields Google requires are there (SEO C1): BreadcrumbList ≥ 2 items with
  *     position + name (+ item except the last); Product — name, image, offers
- *     with price + priceCurrency, and the seller; Organization's return policy
+ *     with price + priceCurrency, and the seller; a struck «Стара ціна» on the
+ *     page ⇔ `offers.priceSpecification` StrikethroughPrice above the price
+ *     (polish 2); Organization's return policy
  *     (С1б) — applicableCountry, returnPolicyCategory, merchantReturnDays.
  * Plus, once over the whole run (Stage 8a §7):
  *   • a sample of non-existent URLs (uk + ru) return 404;
@@ -113,7 +115,9 @@ function extract(html) {
   ].map((m) => m[1])
   const h1 = (html.match(/<h1[\s>]/g) ?? []).length
   const robots = (html.match(/<meta[^>]+name="robots"[^>]+content="([^"]*)"/i)?.[1] ?? '').trim()
-  return { title, desc, canonical, hreflang, hreflangHrefs, ld, h1, robots }
+  // Product page shows a struck «Стара ціна» (polish 2) — must match the JSON-LD.
+  const priceOld = /class="dls-pd__priceOld"/.test(html)
+  return { title, desc, canonical, hreflang, hreflangHrefs, ld, h1, robots, priceOld }
 }
 
 /** Absolute addresses of a page on the expected origin (--origin). */
@@ -361,6 +365,20 @@ function checkLd(path, blocks, fails) {
         !o.seller?.name && 'offers.seller',
       ].filter(Boolean)
       if (missing.length) fails.push(`${path} — Product lacks ${missing.join(', ')}`)
+      // «Стара ціна» (polish 2, Search Central merchant listing): the struck
+      // price is a StrikethroughPrice priceSpecification above the active price;
+      // the active price itself carries no priceType.
+      if (o.priceType) fails.push(`${path} — Offer.price must not carry a priceType`)
+      const ps = o.priceSpecification
+      if (ps) {
+        const bad = [
+          ps['@type'] !== 'UnitPriceSpecification' && '@type',
+          ps.priceType !== 'https://schema.org/StrikethroughPrice' && 'priceType',
+          !(Number(ps.price) > Number(o.price)) && 'price above offers.price',
+          ps.priceCurrency !== o.priceCurrency && 'priceCurrency',
+        ].filter(Boolean)
+        if (bad.length) fails.push(`${path} — StrikethroughPrice: ${bad.join(', ')}`)
+      }
     }
   }
   return nodes
@@ -520,7 +538,7 @@ async function run() {
       fails.push(`${path} — ${r.error}`)
       continue
     }
-    const { title, desc, canonical, hreflang, hreflangHrefs, ld, h1, robots, xRobots } = r
+    const { title, desc, canonical, hreflang, hreflangHrefs, ld, h1, robots, xRobots, priceOld } = r
     checked++
     checkXRobots(path, xRobots, indexOpen, fails)
     checkOrigin(path, canonical, hreflangHrefs, fails)
@@ -556,7 +574,12 @@ async function run() {
       else byTitle.set(title, path)
     }
 
-    checkLd(path, ld, fails)
+    const nodes = checkLd(path, ld, fails)
+    const product = nodes.find((n) => n['@type'] === 'Product')
+    if (product && !!product.offers?.priceSpecification !== priceOld)
+      fails.push(
+        `${path} — struck old price ${priceOld ? 'shown' : 'absent'} on the page, StrikethroughPrice ${priceOld ? 'absent' : 'present'} in JSON-LD`,
+      )
   }
 
   console.log(
