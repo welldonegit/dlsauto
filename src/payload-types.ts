@@ -140,12 +140,14 @@ export interface Config {
     seo: Seo;
     vacanciesPage: VacanciesPage;
     feeds: Feed;
+    'price-pause': PricePause;
   };
   globalsSelect: {
     settings: SettingsSelect<false> | SettingsSelect<true>;
     seo: SeoSelect<false> | SeoSelect<true>;
     vacanciesPage: VacanciesPageSelect<false> | VacanciesPageSelect<true>;
     feeds: FeedsSelect<false> | FeedsSelect<true>;
+    'price-pause': PricePauseSelect<false> | PricePauseSelect<true>;
   };
   locale: 'uk' | 'ru';
   widgets: {
@@ -2950,6 +2952,27 @@ export interface Feed {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-pause".
+ */
+export interface PricePause {
+  id: number;
+  items?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  foundAt?: string | null;
+  appliedAt?: string | null;
+  appliedCount?: number | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "settings_select".
  */
 export interface SettingsSelect<T extends boolean = true> {
@@ -3125,6 +3148,19 @@ export interface FeedsSelect<T extends boolean = true> {
         autoTransfer?: T;
         autoTransferChangedAt?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "price-pause_select".
+ */
+export interface PricePauseSelect<T extends boolean = true> {
+  items?: T;
+  foundAt?: T;
+  appliedAt?: T;
+  appliedCount?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

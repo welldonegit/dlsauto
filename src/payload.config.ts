@@ -42,6 +42,7 @@ import { TelegramMessages } from './payload/collections/TelegramMessages'
 import { Users } from './payload/collections/Users'
 import { Vacancies } from './payload/collections/Vacancies'
 import { Feeds } from './payload/globals/Feeds'
+import { PricePause } from './payload/globals/PricePause'
 import { Seo } from './payload/globals/Seo'
 import { Settings } from './payload/globals/Settings'
 import { VacanciesPage } from './payload/globals/VacanciesPage'
@@ -166,6 +167,9 @@ export default buildConfig({
     // Staff-only feed settings (STAGE_FEEDS_1): not read by the storefront, so no
     // revalidation hook.
     Feeds,
+    // «Ціни з KeyCRM» — a paused round of prices waiting for confirmation (Р92).
+    // Staff-only, not read by the storefront: no revalidation hook.
+    PricePause,
   ],
   // Content localization — fields are localized starting in stage 2.
   localization: {

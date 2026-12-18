@@ -25,6 +25,7 @@ import { SiteDescriptionPreview as SiteDescriptionPreview_c1b3f922122a583da534b0
 import { PublishControls as PublishControls_2b219aa43126e366f5abc3e44bbdc0ed } from '../../../payload/components/product-import/PublishControls'
 import { CancelOrderButton as CancelOrderButton_2c08caacb69295b27eefb44a7c131371 } from '../../../payload/components/CancelOrderButton'
 import { FeedsView as FeedsView_132f941c0ae03d9af50c2aaa034fc0f9 } from '../../../payload/components/feeds/FeedsView'
+import { PricePauseView as PricePauseView_671a166504f27e73536e7325266b6e3f } from '../../../payload/components/prices/PricePauseView'
 import { default as default_58621894825842eeaa7c8de69f39ab7d } from '../../../payload/components/DashboardLinks'
 import { AnalyticsNavLink as AnalyticsNavLink_43de429a20f8c32049db8dca330c6bde } from '../../../payload/components/analytics/AnalyticsNavLink'
 import { ImportNavLink as ImportNavLink_34529f28e08c5895ea48311d1d651b42 } from '../../../payload/components/product-import/ImportNavLink'
@@ -62,6 +63,7 @@ export const importMap = {
   "/payload/components/product-import/PublishControls#PublishControls": PublishControls_2b219aa43126e366f5abc3e44bbdc0ed,
   "/payload/components/CancelOrderButton#CancelOrderButton": CancelOrderButton_2c08caacb69295b27eefb44a7c131371,
   "/payload/components/feeds/FeedsView#FeedsView": FeedsView_132f941c0ae03d9af50c2aaa034fc0f9,
+  "/payload/components/prices/PricePauseView#PricePauseView": PricePauseView_671a166504f27e73536e7325266b6e3f,
   "/payload/components/DashboardLinks#default": default_58621894825842eeaa7c8de69f39ab7d,
   "/payload/components/analytics/AnalyticsNavLink#AnalyticsNavLink": AnalyticsNavLink_43de429a20f8c32049db8dca330c6bde,
   "/payload/components/product-import/ImportNavLink#ImportNavLink": ImportNavLink_34529f28e08c5895ea48311d1d651b42,

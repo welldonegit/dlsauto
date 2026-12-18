@@ -1,0 +1,54 @@
+import type { Endpoint, GlobalConfig } from 'payload'
+
+import { isStaff } from '@/lib/feeds/platforms'
+import { pgPool } from '@/lib/keycrm/db'
+import { applyPause } from '@/lib/keycrm/price-pause'
+
+import { isAdminOrManager } from '../access'
+
+/**
+ * «Ціни з KeyCRM» (STAGE_PRICE_SYNC_1 step 2, owner 18.12) — a service global:
+ * the list of a round of KeyCRM prices that changed more than 50 prices and was
+ * not applied, waiting for a person. Written by the worker only; the edit view is
+ * the confirmation page (`PricePauseView`): the number, the list (артикул,
+ * було → стало) and «Застосувати ціни з KeyCRM». Staff (admin / manager) only.
+ */
+const apply: Endpoint = {
+  path: '/apply',
+  method: 'post',
+  handler: async (req) => {
+    if (!isStaff(req.user)) return Response.json({ error: 'forbidden' }, { status: 403 })
+    // Product writes run their own hooks here (web process): cache dropped, the
+    // Prom queue filled.
+    const r = await applyPause({ payload: req.payload, pool: pgPool(req.payload) })
+    return Response.json(
+      { applied: r.applied.length, skipped: r.skipped },
+      { headers: { 'Cache-Control': 'no-store' } },
+    )
+  },
+}
+
+export const PricePause: GlobalConfig = {
+  slug: 'price-pause',
+  label: 'Ціни з KeyCRM',
+  access: { read: isAdminOrManager, update: () => false },
+  admin: {
+    group: 'Система',
+    hideAPIURL: true,
+    components: {
+      views: {
+        edit: {
+          default: { Component: '/payload/components/prices/PricePauseView#PricePauseView' },
+        },
+      },
+    },
+  },
+  fields: [
+    // [{ productId, sku, offerId, from, to }] — the round's changes, by sku.
+    { name: 'items', type: 'json', label: 'Зміни цін, що чекають підтвердження' },
+    { name: 'foundAt', type: 'date', label: 'Знайдено' },
+    { name: 'appliedAt', type: 'date', label: 'Застосовано' },
+    { name: 'appliedCount', type: 'number', label: 'Застосовано цін' },
+  ],
+  endpoints: [apply],
+}

@@ -48,6 +48,7 @@ import * as migration_20261214_203216_telegram_lead_photos from './20261214_2032
 import * as migration_20261215_091550_seo_c1_product_description from './20261215_091550_seo_c1_product_description';
 import * as migration_20261216_154824_pickup_schedule_rows from './20261216_154824_pickup_schedule_rows';
 import * as migration_20261218_115756_price_sync_telegram_kind from './20261218_115756_price_sync_telegram_kind';
+import * as migration_20261218_120046_price_sync_pause from './20261218_120046_price_sync_pause';
 
 export const migrations = [
   {
@@ -298,6 +299,11 @@ export const migrations = [
   {
     up: migration_20261218_115756_price_sync_telegram_kind.up,
     down: migration_20261218_115756_price_sync_telegram_kind.down,
-    name: '20261218_115756_price_sync_telegram_kind'
+    name: '20261218_115756_price_sync_telegram_kind',
+  },
+  {
+    up: migration_20261218_120046_price_sync_pause.up,
+    down: migration_20261218_120046_price_sync_pause.down,
+    name: '20261218_120046_price_sync_pause'
   },
 ];

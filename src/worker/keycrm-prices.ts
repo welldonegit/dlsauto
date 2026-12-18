@@ -5,26 +5,30 @@
  * Every 20 s one page `GET /offers?limit=50&sort=id` (≈ 29 pages, a round
  * ≈ 10 min, 3 requests a minute on the shared limiter, Р22); the 30-min and the
  * nightly reconcile add the price of their rows ({@link addReconcilePrices}).
- * At the end of a round: ≤ 50 changes → written; more → not written, kept for a
- * person. A page that fails is read again next tick; ~3 rounds in a row without
+ * At the end of a round: ≤ 50 changes → written (and a stale paused list
+ * dropped); more → not written, the list kept in `price-pause` for a person
+ * (replacing an older one), Telegram once per pause. A page that fails is read again next tick; ~3 rounds in a row without
  * a read → one Telegram message until KeyCRM answers again.
  * State is in memory: a restart starts a new round.
  */
 import { log } from '@/integrations/http'
 import { getOffers, keycrmConfig, type OfferStock } from '@/integrations/keycrm'
-import { priceReadFailedMessage } from '@/integrations/telegram/messages'
+import { pricePauseMessage, priceReadFailedMessage } from '@/integrations/telegram/messages'
+import { getSiteUrl } from '@/lib/env'
 import { pgPool, stockTags } from '@/lib/keycrm/db'
 import {
   applyPriceChanges,
   decideRound,
   diffPrices,
   loadLinked,
+  PRICE_PAUSE_LIMIT,
   PriceRound,
   SKIP_LABEL,
   type KeycrmPriceRow,
   type PriceChange,
   type PriceSkip,
 } from '@/lib/keycrm/prices'
+import { clearPause, PRICE_PAUSE_SLUG, savePause } from '@/lib/keycrm/price-pause'
 import { revalidateFromWorker } from '@/lib/keycrm/revalidate'
 import { getPayloadClient } from '@/lib/payload'
 import { isPriceFromKeycrm } from '@/lib/prices/config'
@@ -105,13 +109,26 @@ function logSkipped(skipped: PriceSkip[]): void {
     )
 }
 
-/** What to do with a round over the limit (set by the pause, step 2). */
-export type PauseHandler = (changes: PriceChange[]) => Promise<void>
-let onPause: PauseHandler = async (changes) => {
-  log(SCOPE, 'warn', `round: ${changes.length} changes > limit — not applied`)
-}
-export function setPauseHandler(h: PauseHandler): void {
-  onPause = h
+/** A round over the limit: keep its list for a person; Telegram once per pause. */
+async function pause(changes: PriceChange[]): Promise<void> {
+  const payload = await getPayloadClient()
+  const { first } = await savePause(payload, changes)
+  log(
+    SCOPE,
+    'warn',
+    `round: ${changes.length} changes > ${PRICE_PAUSE_LIMIT} — not applied, waiting for confirmation`,
+  )
+  if (!first) return
+  await enqueueTelegram(payload, {
+    kind: 'prices',
+    refId: `pause-${Date.now()}`,
+    text: pricePauseMessage({
+      count: changes.length,
+      sample: changes.slice(0, 10),
+      at: new Date(),
+      adminUrl: `${getSiteUrl()}/admin/globals/${PRICE_PAUSE_SLUG}`,
+    }),
+  })
 }
 
 /** End of a round: apply or pause. */
@@ -120,12 +137,15 @@ export async function finishRound(): Promise<{ decision: string; applied: number
   logSkipped(skipped)
   const decision = decideRound(changes.length)
   if (decision === 'pause') {
-    await onPause(changes)
+    await pause(changes)
     return { decision, applied: 0 }
   }
+  const payload = await getPayloadClient()
+  // Within the limit: an older paused list is out of date (this round read it all).
+  if (await clearPause(payload))
+    log(SCOPE, 'info', 'paused list dropped: this round is within the limit')
   let applied = 0
   if (decision === 'apply') {
-    const payload = await getPayloadClient()
     const r = await applyPriceChanges({ payload, pool: pgPool(payload) }, changes, (l, m) =>
       log(SCOPE, l, m),
     )
