@@ -7,8 +7,9 @@
  *   pnpm keycrm:stub [--port 4010] [--webhook <site stock webhook URL>]
  *
  * API (the parts the site uses, shapes as in docs/integrations/keycrm/api.yaml):
- *   GET  /v1/offers?filter[sku]=a,b&include=product&limit&page
- *   GET  /v1/offers/stocks?filter[offers_sku]=a,b&limit&page
+ *   GET  /v1/offers?filter[sku]=a,b&include=product&sort=id&limit&page  (with price)
+ *   GET  /v1/offers/stocks?filter[offers_sku]=a,b&limit&page            (with price)
+ *   PUT  /v1/offers         { offers: [{ id | sku, price }] } → 202 (prices, Р92)
  *   PUT  /v1/offers/stocks  { warehouse_id, stocks: [{ sku | id, quantity }] }
  *   POST /v1/products       { name, sku, price, … } → 201 with the product
  *   POST /v1/products/import { products: [...] }    → { status: 'ok' }
@@ -17,7 +18,8 @@
  * matches) — the site must compare exactly on its side.
  *
  * Control (for checks):
- *   POST /__offers  [{ sku, quantity?, reserve?, archived? }]  add cards
+ *   POST /__offers  [{ sku, quantity?, reserve?, archived?, price? }]  add cards
+ *   POST /__price   [{ sku, price }]  change «Вартість» (as a manager in KeyCRM)
  *   POST /__stock   { sku, quantity, reserve? }  change the stock → webhook
  *   POST /__faults  { offers?: 'error' | 'short', stocks?: 'error' }  next reads fail
  *   POST /__import-catalog  (body: the site's catalog .xlsx)  like «Імпорт товарів із
@@ -40,6 +42,7 @@ type OfferRec = {
   is_archived: boolean
   name: string
   created_at: string
+  price: number
 }
 
 const args = process.argv.slice(2)
@@ -69,6 +72,7 @@ function addOffer(sku: string, o: Partial<OfferRec> & { archived?: boolean } = {
     is_archived: o.archived === true || o.is_archived === true,
     name: o.name ?? sku,
     created_at: o.created_at ?? now(),
+    price: o.price ?? 0,
   }
   offers.push(rec)
   return rec
@@ -201,6 +205,18 @@ const server = createServer(async (req, res) => {
       )
       return send(res, 200, made)
     }
+    if (path === '/__price' && Array.isArray(body)) {
+      const done: OfferRec[] = []
+      for (const b of body as { sku: string; price: number }[]) {
+        const o = offers.find((x) => x.sku === b.sku)
+        if (o) {
+          o.price = b.price
+          done.push(o)
+        }
+      }
+      log.push(`price: ${done.map((o) => `${o.sku}=${o.price}`).join(',')}`)
+      return send(res, 200, done)
+    }
     if (path === '/__stock' && body && typeof body === 'object') {
       const b = body as { sku: string; quantity: number; reserve?: number }
       const o = offers.find((x) => x.sku === b.sku)
@@ -224,11 +240,15 @@ const server = createServer(async (req, res) => {
     if (faults.offers === 'error') return send(res, 500, { message: 'stub fault' })
     const f = skuFilter(url, 'sku')
     const list = offers.filter((o) => !f || f.has(o.sku.toLowerCase()))
+    // `sort=id` / `-id` (the price round asks `id`); without it — as created.
+    if (url.searchParams.get('sort') === '-id') list.sort((a, b) => b.id - a.id)
+    else if (url.searchParams.get('sort') === 'id') list.sort((a, b) => a.id - b.id)
     const page = paginate(
       list.map((o) => ({
         id: o.id,
         product_id: o.product_id,
         sku: o.sku,
+        price: o.price,
         quantity: o.quantity,
         in_reserve: o.reserve,
         is_archived: o.is_archived,
@@ -256,8 +276,24 @@ const server = createServer(async (req, res) => {
     const f = skuFilter(url, 'offers_sku')
     const list = offers
       .filter((o) => !f || f.has(o.sku.toLowerCase()))
-      .map((o) => ({ id: o.id, sku: o.sku, quantity: o.quantity, reserve: o.reserve }))
+      .map((o) => ({
+        id: o.id,
+        sku: o.sku,
+        price: o.price,
+        quantity: o.quantity,
+        reserve: o.reserve,
+      }))
     return send(res, 200, paginate(list, url))
+  }
+
+  if (method === 'PUT' && path === '/v1/offers') {
+    const b = (await readBody(req)) as { offers?: { id?: number; sku?: string; price?: number }[] }
+    for (const x of b?.offers ?? []) {
+      const o = offers.find((y) => (x.id != null ? y.id === x.id : y.sku === x.sku))
+      if (o && typeof x.price === 'number') o.price = x.price
+    }
+    log.push(`PUT offers: ${(b?.offers ?? []).length}`)
+    return send(res, 202, { status: true })
   }
 
   if (method === 'PUT' && path === '/v1/offers/stocks') {

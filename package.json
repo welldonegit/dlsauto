@@ -41,6 +41,7 @@
     "seed:vacancies": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-vacancies.ts",
     "regression:snapshot": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/regression-snapshot.ts",
     "keycrm:stub": "tsx scripts/keycrm-stub.ts",
+    "prom:stub": "tsx scripts/prom-stub.ts",
     "seed:legal": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-legal.ts",
     "seed:part-aliases": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-part-aliases.ts",
     "apply:client-1412": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-client-1412.ts",
