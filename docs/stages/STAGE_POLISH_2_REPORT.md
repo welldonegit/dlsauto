@@ -340,3 +340,77 @@ Prom API `oldprice` + повтор (≈2–3 ч + проба владельца)
 - **Г4.** Prom: `oldprice` через API (30 дней, повтор раз в 25 дней). Или `discount` с датами до 45 дней. Или скидку на
   Prom не слать, только фид. Дефолт: `oldprice` + повтор.
 - **Г5.** `discountPercent` — перенести в `oldPrice` и удалить колонку в той же миграции. Дефолт: да.
+
+---
+
+## Продолжение 18.12 — по решениям владельца
+
+Коммиты: `66f0a27` (В2), `fe68400` (В3), `4a2be01` (В5), `6c60a17` (GTM). Пуша нет.
+
+### В2, В3, В5 — сделано
+- **В2.** `scripts/seed.ts`: ФОП в сиде — пустые строки вместо `[ПІБ]`/`[ЄДРПОУ]`/`[адреса]`.
+- **В3.** Корневой `/catalog`: ссылка карточки категории несёт фильтр «Авто» из адреса — `?brand=`/`&model=`
+  (`railCategoryHref`, `src/lib/rules/railCounts.ts`, юнит-тест). Несём только марку и модель: счётчик карточки
+  считается только по ним. Цена, стан и прочие фильтры его не сужают. Проверено на dev:
+  `/catalog?brand=ford` → «Двигуни — 27 деталей» → `/catalog/dvyguny?brand=ford` → чип «Ford», в фильтре
+  «Двигуни 27». Скриншоты: `polish2/compare/catalog-brand-ford-1280.png`, `catalog-dvyguny-brand-ford-1280.png`.
+- **В5.** `scripts/seed/legal/oferta.md:7` — формулировка из отчёта. На прод — `seed:legal` после деплоя (владелец).
+
+### GTM — сделано
+- **Поле.** `settings.gtmId` (вкладка «Аналітика», «ID контейнера GTM»). Формат `GTM-` + 4–12 латинских букв/цифр,
+  при сохранении trim + верхний регистр; иначе ошибка «Формат: GTM-XXXXXXX…». Правило — `src/lib/gtm/id.ts` + тест
+  (в т. ч. ID GA4 `G-…` и попытка вставить скрипт — отказ). Миграция `20261218_163111_settings_gtm_id` (одна колонка),
+  применена локально. DEV_CONTEXT §2 «Аналитика», §4 settings.
+- **Подключение.** `src/components/GoogleTagManager.tsx`: `next/script` (`afterInteractive`) + официальный сниппет и
+  `<noscript>`-iframe, без зависимости. ID — из `getSettings()` в `[locale]/layout.tsx`, cookie и headers не читаются.
+  Пустое или неверное поле → компонент ничего не рендерит.
+- **dataLayer** (`src/lib/analytics.ts`, по 4.1):
+  - все ecommerce-события — в объекте `ecommerce`, перед каждым — `{ ecommerce: null }`;
+  - `item_id` = артикул везде, включая подсказки поиска (`Suggestion.sku`);
+  - `item_category` = название категории: в карточку (`ProductCardData.category`), в строку корзины
+    (`CartItem.category`, необязательное; у старых корзин в localStorage его нет — событие уйдёт без категории);
+  - `item_variant` = модель, currency UAH;
+  - `search`/`view_search_results` — без `ecommerce`.
+- **generate_lead.** Формы: футер, шапка, «Контакти», пустой поиск, СТО, паливна, викуп, пригін; `lead_source` = форма.
+  Вакансии — нет. Сервер отвечает `{ ok: true, counted: false }` на ловушку для ботов и повтор в окне дублей — тогда
+  события нет. Тесты лидов обновлены под этот ответ.
+- **CSP** (`next.config.ts`, Report-Only и `'unsafe-eval'` не трогал — сессия 3):
+  - script — `www.googletagmanager.com`, `tagmanager.google.com`, `connect.facebook.net`;
+  - style — GTM, предпросмотр, `fonts.googleapis.com`;
+  - font — `fonts.gstatic.com`;
+  - connect — GTM, `*.google-analytics.com`, `*.google.com`, `www.facebook.com`;
+  - frame — GTM (noscript);
+  - img — без изменений (`https:`).
+- **Политика.** `scripts/seed/legal/polityka-konfidentsiinosti.md` — абзац из отчёта (GTM, GA4, піксель Meta, ссылки
+  отказа). На прод — `seed:legal` (владелец).
+- **Баннер** — не делался (Г-GTM7).
+
+**Проверка (план 4.8).**
+- Quality без build зелёный: `lint` (0 ошибок, 3 старых предупреждения), `typecheck`, `test` (129 файлов,
+  1076 тестов), `tokens:check`, `check:literals`, `check:container`, `check:migrations`, `check:env`.
+  `generate:types` один раз упал на exit 13 («unsettled top-level await» в CLI Payload), повтор — зелёный.
+- Прод-образ `web` собран из `git archive HEAD` один раз (из 3 разрешённых). Стенд на копии базы
+  (`TEMPLATE dlsauto`, после проверки удалена). Playwright: главная → каталог → товар → «В кошик» → корзина →
+  «Оформити» → чекаут (самовывоз, при отриманні) → заказ. Логи — `docs/stages/polish2/gtm-run-{empty,set}.json`.
+  Внешние запросы перехватывались и обрывались.
+  - **Пусто:** `gtm.js`/`ns.html` в HTML — 0 на всех страницах. Запросов к googletagmanager / google-analytics /
+    facebook — 0. dataLayer: `view_item` → `add_to_cart` → `view_cart` → `begin_checkout` → `add_shipping_info` →
+    `purchase` (`transaction_id` DLS-100013), каждому предшествует `{ecommerce:null}`, `item_id` = артикул,
+    `item_category` есть.
+  - **`GTM-TEST123`:** ровно один запрос `gtm.js?id=GTM-TEST123`, первый элемент dataLayer — `gtm.js`, далее та же
+    цепочка (`purchase` DLS-100014). Сообщений CSP в консоли — 0.
+  - Ошибки 500 в консоли — фото: медиа в стенд не монтировались (`File … missing on the disk`), к GTM не относятся.
+  - Во втором прогоне в корзину попала FR06-0040: FR06-0017 после первого заказа в резерве, кнопка «В кошик» нашла
+    карточку из рекомендаций.
+  - **generate_lead** (футер «Замовити дзвінок» на `/contacts`): первая заявка → `{event:'generate_lead',
+    lead_source:'footer'}`; тот же номер повторно → события нет.
+- **Владелец на проде:** вписать ID контейнера в Налаштування → «Аналітика», Tag Assistant → предпросмотр →
+  «в кошик → оформити → замовлення» и «Замовити дзвінок». Теги GA4/пикселя — на нужных событиях; GA4 «У реальному
+  часі»; Meta Events Manager «Тестові події». В GTM: ecommerce-данные GA4 брать из dataLayer (`ecommerce`),
+  `generate_lead` — Custom Event + переменная `lead_source`. Без «Користувацька змінна JavaScript» (CSP, см. 4.2).
+
+### Скидка «Стара ціна» — не начата
+Остановился после GTM, как разрешено промптом (контекст сессии). Решения по скидке (Г1–Г3, Г5 — дефолт;
+Г4 — на Prom только `price`; StrikethroughPrice + `check:seo`; FEEDS_MAPPING:50; проверки) — в силе для
+следующей сессии. Подготовлено к ней: места `discountPercent` — таблица 5.1; цену KeyCRM пишет `payload.update`
+(`src/lib/keycrm/prices.ts:216`) — хук `onSale` сработает, тест — по нему.

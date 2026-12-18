@@ -1,0 +1,151 @@
+{
+ "html": {
+  "/": {
+   "status": 200,
+   "gtmTags": 0
+  },
+  "/catalog": {
+   "status": 200,
+   "gtmTags": 0
+  },
+  "/product/podushka-bezpeky-vodiiska-ford-ranger-mazda-bt-50-2006-2012-5062907-FR06-0017": {
+   "status": 200,
+   "gtmTags": 0
+  }
+ },
+ "order": "DLS-100013",
+ "extReq": [],
+ "csp": [],
+ "errors": [
+  "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+  "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+ ],
+ "dataLayer": [
+  {
+   "ecommerce": null
+  },
+  {
+   "event": "view_item",
+   "ecommerce": {
+    "currency": "UAH",
+    "value": 1500,
+    "items": [
+     {
+      "item_id": "FR06-0017",
+      "item_name": "Подушка безпеки водійська Ford Ranger / Mazda BT-50 2006–2012 5062907",
+      "price": 1500,
+      "quantity": 1,
+      "item_category": "Інше",
+      "item_variant": "Ranger 2006–2012"
+     }
+    ]
+   }
+  },
+  {
+   "ecommerce": null
+  },
+  {
+   "event": "add_to_cart",
+   "ecommerce": {
+    "currency": "UAH",
+    "value": 1500,
+    "items": [
+     {
+      "item_id": "FR06-0017",
+      "item_name": "Подушка безпеки водійська Ford Ranger / Mazda BT-50 2006–2012 5062907",
+      "price": 1500,
+      "quantity": 1,
+      "item_category": "Інше",
+      "item_variant": "Ranger 2006–2012"
+     }
+    ]
+   }
+  },
+  {
+   "ecommerce": null
+  },
+  {
+   "event": "view_cart",
+   "ecommerce": {
+    "currency": "UAH",
+    "value": 1500,
+    "items": [
+     {
+      "item_id": "FR06-0017",
+      "item_name": "Подушка безпеки водійська Ford Ranger / Mazda BT-50 2006–2012 5062907",
+      "price": 1500,
+      "quantity": 1,
+      "item_category": "Інше",
+      "item_variant": "Ranger 2006–2012"
+     }
+    ]
+   }
+  },
+  {
+   "ecommerce": null
+  },
+  {
+   "event": "begin_checkout",
+   "ecommerce": {
+    "currency": "UAH",
+    "value": 1500,
+    "items": [
+     {
+      "item_id": "FR06-0017",
+      "item_name": "Подушка безпеки водійська Ford Ranger / Mazda BT-50 2006–2012 5062907",
+      "price": 1500,
+      "quantity": 1,
+      "item_category": "Інше",
+      "item_variant": "Ranger 2006–2012"
+     }
+    ]
+   }
+  },
+  {
+   "ecommerce": null
+  },
+  {
+   "event": "add_shipping_info",
+   "ecommerce": {
+    "currency": "UAH",
+    "value": 1500,
+    "items": [
+     {
+      "item_id": "FR06-0017",
+      "item_name": "Подушка безпеки водійська Ford Ranger / Mazda BT-50 2006–2012 5062907",
+      "price": 1500,
+      "quantity": 1,
+      "item_category": "Інше",
+      "item_variant": "Ranger 2006–2012"
+     }
+    ],
+    "shipping_tier": "pickup"
+   }
+  },
+  {
+   "ecommerce": null
+  },
+  {
+   "event": "purchase",
+   "ecommerce": {
+    "transaction_id": "DLS-100013",
+    "currency": "UAH",
+    "value": 1500,
+    "items": [
+     {
+      "item_id": "FR06-0017",
+      "item_name": "Подушка безпеки водійська Ford Ranger / Mazda BT-50 2006–2012 5062907",
+      "price": 1500,
+      "quantity": 1,
+      "item_category": "Інше",
+      "item_variant": "Ranger 2006–2012"
+     }
+    ],
+    "shipping": 0
+   }
+  }
+ ]
+}
