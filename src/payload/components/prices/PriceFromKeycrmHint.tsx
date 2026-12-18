@@ -13,7 +13,7 @@ export function PriceFromKeycrmHint({ enabled }: { enabled?: boolean }) {
   if (!enabled || offerId == null || offerId === '') return null
   return (
     <div className="field-description">
-      Ціну веде KeyCRM — змініть «Вартість» у картці KeyCRM, сайт підхопить за ~10 хв.
+      Ціну веде KeyCRM — змініть «Вартість» у картці KeyCRM, сайт підхопить протягом 20 хв.
     </div>
   )
 }
