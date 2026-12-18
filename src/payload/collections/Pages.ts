@@ -26,6 +26,8 @@ export const Pages: CollectionConfig = {
       name: 'layout',
       type: 'blocks',
       label: 'Блоки',
+      // Row name and the «Додати Блок» button (Payload showed «Додати Layout»).
+      labels: { singular: 'Блок', plural: 'Блоки' },
       blocks: pageBlocks,
       admin: {
         description: 'Порядок змінюйте перетягуванням. Порожній блок на сайті не показується.',

@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react'
  * builds from the product data (owner 03.12, commit 2). A UI field on the
  * product edit view: fetches the server-built uk text from the collection
  * endpoint `/api/products/:id/site-description` and shows it. The text is not
- * edited here — it comes from the data and the shared template (Налаштування →
+ * edited here — it comes from the data and the shared template (Контент →
  * SEO-шаблони → «Опис товару (авто)»).
  */
 export function SiteDescriptionPreview() {
@@ -60,8 +60,8 @@ export function SiteDescriptionPreview() {
               : text || '—'}
       </div>
       <div className="field-description" style={{ marginTop: '0.4rem' }}>
-        Текст збирається автоматично з даних товару та спільного шаблону (Налаштування → SEO-шаблони
-        → «Опис товару (авто)»). Тут лише для перегляду, українською.
+        Текст збирається автоматично з даних товару та спільного шаблону (Контент → SEO-шаблони →
+        «Опис товару (авто)»). Тут лише для перегляду, українською.
       </div>
     </div>
   )
