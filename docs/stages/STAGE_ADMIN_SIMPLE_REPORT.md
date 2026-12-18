@@ -60,8 +60,9 @@ detected», `pnpm check:migrations` зелений.
   `pnpm check:migrations` — зелені. `pnpm build` не запускав (за промптом).
 - Скриншоти 1280, до / після: `docs/stages/admin-simple/compare/` — головна
   адмінки (`menu`), відкрите меню (`nav`), картка товару, тип деталі,
-  «Налаштування». Знімав `scripts/shot-admin.mjs` (Playwright у docker-образі,
-  dev-сервер).
+  «Налаштування». Знімав разовий `scripts/shot-admin.mjs` (Playwright у docker-образі,
+  dev-сервер); 18.12 скрипт прибрано (читав змінні поза `.env.example` — червоний
+  `check:env`), відновити: `git show 182114d:scripts/shot-admin.mjs`.
 
 ## Перевірити руками
 
