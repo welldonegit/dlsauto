@@ -120,10 +120,21 @@ describe('Google feed — values', () => {
     expect(item.salePrice).toBeNull()
   })
 
-  it('discount: price = crossed-out price of the site, sale_price = price', () => {
-    const item = toGoogleItem(product({ price: 900, discountPercent: 10 }), ctx)
+  it('discount: price = «Стара ціна» of the site, sale_price = price', () => {
+    const item = toGoogleItem(product({ price: 900, oldPrice: 1000, onSale: true }), ctx)
     expect(item.price).toBe(1000)
     expect(item.salePrice).toBe(900)
+  })
+
+  it('old price not above the price (KeyCRM raised it) — no discount, full price', () => {
+    for (const p of [
+      product({ price: 1000, oldPrice: 1000, onSale: false }),
+      product({ price: 1200, oldPrice: 1000, onSale: false }),
+    ]) {
+      const item = toGoogleItem(p, ctx)
+      expect(item.price).toBe(p.price)
+      expect(item.salePrice).toBeNull()
+    }
   })
 
   it('description = uk auto description without the dispatch sentence', () => {
@@ -285,7 +296,8 @@ describe('Prom feed — values', () => {
     const p = product({
       promId: null,
       price: 900,
-      discountPercent: 10,
+      oldPrice: 1000,
+      onSale: true,
       photos: [...photos, photo(600, 'video/mp4')],
       searchKeywords: 'турбіна форд, ranger турбіна',
       specValues: [{ label: 'Тип', value: 'Литий' }],

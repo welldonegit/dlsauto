@@ -393,7 +393,8 @@ const CARD_SELECT: Record<string, true> = {
   name: true,
   oem: true,
   price: true,
-  discountPercent: true,
+  oldPrice: true,
+  onSale: true,
   model: true,
   alsoFits: true,
   warrantyDays: true,
@@ -445,7 +446,7 @@ export const getNewArrivalCards = cachedRead(
 
 /**
  * «Акції» menu item gate (owner 06.12): true when at least one part is in stock
- * (`IN_STOCK_WHERE`) with a discount (`discountPercent > 0`) — the same set the
+ * (`IN_STOCK_WHERE`) on sale (`onSale`: old price above the price) — the same set the
  * `?promo=1` catalog lists. Tagged `products`, so setting or clearing a discount
  * in the admin shows / hides the item on the very next request.
  */
@@ -454,7 +455,7 @@ export const getHasPromo = cachedRead(
     const payload = await getPayloadClient()
     const res = await payload.count({
       collection: 'products',
-      where: { and: [...IN_STOCK_WHERE, { discountPercent: { greater_than: 0 } }] },
+      where: { and: [...IN_STOCK_WHERE, { onSale: { equals: true } }] },
     })
     return res.totalDocs > 0
   },
@@ -655,7 +656,7 @@ export function facetClauses(p: Omit<CatalogParams, 'sort'>): Record<string, unk
     and.push({ position: { in: p.sides.flatMap((s) => SIDE_POSITIONS[s]) } })
   }
   if (p.conditions?.length) and.push({ conditionLabel: { in: p.conditions } })
-  if (p.promo) and.push({ discountPercent: { greater_than: 0 } })
+  if (p.promo) and.push({ onSale: { equals: true } })
   return and
 }
 

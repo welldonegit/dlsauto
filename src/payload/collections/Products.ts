@@ -19,6 +19,7 @@ import { receivedAtOnCreate } from '@/lib/rules/isNew'
 import { LIFECYCLE_WRITE } from '@/lib/rules/lifecycle'
 import { isPriceFromKeycrm } from '@/lib/prices/config'
 import { promPriceAfterChange } from '@/lib/prices/prom-queue'
+import { onSaleForWrite, validateOldPrice } from '@/lib/rules/discount'
 
 import { isAdminOrManager } from '../access'
 import { seoFields, slugField } from '../fields'
@@ -166,6 +167,10 @@ export const Products: CollectionConfig = {
           now: new Date(),
         })
         if (received) data.receivedAt = received
+        // «Акції» / `?promo=1` (polish 2, Г3): Payload `where` cannot compare two
+        // columns, so `oldPrice > price` is kept here on every write — the admin,
+        // the KeyCRM price round, `prom:sync` and imports all go through it.
+        data.onSale = onSaleForWrite(data, originalDoc)
         // When an existing product's SKU changes, remember the old one so its
         // former URL (/product/<slug>-<oldSku>) can 301 to the new one (§5).
         if (
@@ -478,8 +483,29 @@ export const Products: CollectionConfig = {
           validate: (value: unknown) =>
             typeof value === 'number' && value > 0 ? true : 'Ціна має бути більшою за 0.',
         },
-        { name: 'discountPercent', type: 'number', min: 1, max: 99, label: 'Знижка, %' },
+        {
+          // Скидка (polish 2, DEV_CONTEXT §5): the full price before the discount,
+          // whole hryvnias. Not in KeyCRM — editable on linked products too.
+          name: 'oldPrice',
+          type: 'number',
+          min: 1,
+          label: 'Стара ціна',
+          admin: {
+            components: {
+              Description: '/payload/components/prices/OldPriceHint#OldPriceHint',
+            },
+          },
+          validate: validateOldPrice,
+        },
       ],
+    },
+    {
+      // `oldPrice > price`, kept by the beforeChange hook (Г3) — «Акції» and
+      // `?promo=1` filter on it. Never edited by hand.
+      name: 'onSale',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { hidden: true, readOnly: true },
     },
     {
       type: 'row',

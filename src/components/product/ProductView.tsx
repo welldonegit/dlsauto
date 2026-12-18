@@ -20,6 +20,7 @@ import {
   isBulky,
   modelYears,
 } from '@/lib/rules'
+import { discountPercent, isOnSale } from '@/lib/rules/discount'
 import { formatScheduleLines } from '@/lib/schedule'
 import { productImageAlt } from '@/lib/seo/templates'
 import type { Brand, Donor, Media, Model, PartType, Product } from '@/payload-types'
@@ -186,10 +187,9 @@ export function ProductView({
     product.pickupPoint && typeof product.pickupPoint === 'object' ? product.pickupPoint : null
   const stockCity = pickup?.name ?? ''
 
-  const promo = !!product.discountPercent && product.discountPercent > 0 && avail === 'in_stock'
-  const oldPrice = promo
-    ? Math.round(product.price / (1 - (product.discountPercent as number) / 100))
-    : 0
+  const promo =
+    !!product.onSale && isOnSale(product.price, product.oldPrice) && avail === 'in_stock'
+  const oldPrice = promo ? (product.oldPrice as number) : 0
   const priceHtml = uah(product.price)
   const oldPriceHtml = promo ? uah(oldPrice) : null
 
@@ -297,7 +297,7 @@ export function ProductView({
     oem,
     sku: product.sku,
     price: product.price,
-    discountPercent: product.discountPercent ?? null,
+    oldPrice: product.onSale && isOnSale(product.price, product.oldPrice) ? product.oldPrice : null,
     model: model ? modelShort(model) : '',
     category: category?.name ?? null,
     compat: compatModels,
@@ -396,7 +396,9 @@ export function ProductView({
                 {oldPriceHtml ? <span className="dls-pd__priceOld">{oldPriceHtml}</span> : null}
                 <span className="dls-pd__priceNow">{priceHtml}</span>
                 {promo ? (
-                  <span className="dls-pd__priceBadge">−{product.discountPercent}%</span>
+                  <span className="dls-pd__priceBadge">
+                    −{discountPercent(product.price, product.oldPrice)}%
+                  </span>
                 ) : null}
               </div>
               <ProductBuyActions

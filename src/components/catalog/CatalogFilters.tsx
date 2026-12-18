@@ -14,7 +14,7 @@ import { conditionOptions, facetOptions } from '@/lib/rules/conditionFacet'
  *
  * Note (export↔DEV_CONTEXT, Р14): the demo's «Перевірка» group is a check
  * method (field removed in Р14) — replaced by «Стан» (conditionLabel). «Акція»
- * (discountPercent) and «З відео перевірки» stay in «Додатково»; the latter is
+ * (onSale) and «З відео перевірки» stay in «Додатково»; the latter is
  * computed from the photos (a video among them, no stored field) and only shown
  * when some product actually carries one (`hasVideo`). «Стан» lists only the
  * values with products in the current results and hides with fewer than two;

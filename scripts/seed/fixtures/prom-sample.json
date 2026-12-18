@@ -44,7 +44,7 @@
       }
     ],
     "featured": true,
-    "discountPercent": 10,
+    "oldPrice": 80000,
     "receivedAt": "2026-11-10",
     "_demo_receivedAt": true
   },
@@ -235,7 +235,7 @@
     },
     "specValues": [],
     "featured": true,
-    "discountPercent": 15
+    "oldPrice": 2353
   },
   {
     "sku": "DLS-3C-108",

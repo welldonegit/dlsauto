@@ -64,7 +64,7 @@ type FixtureProduct = {
   searchKeywords: { uk: string; ru: string }
   specValues: { key: string; label: string; value: string }[]
   featured?: boolean
-  discountPercent?: number
+  oldPrice?: number
   pinnedNew?: boolean
   receivedAt?: string
   _demo_defectFromPhoto?: boolean
@@ -460,7 +460,7 @@ async function run(): Promise<void> {
         specValues: p.specValues.map((s) => ({ key: s.key, label: s.label, value: s.value })),
         photos,
         price: p.price,
-        ...(p.discountPercent ? { discountPercent: p.discountPercent } : {}),
+        ...(p.oldPrice ? { oldPrice: p.oldPrice } : {}),
         warrantyDays: p.warrantyDays,
         quantity: p.quantity,
         ...(p.inReserve ? { inReserve: p.inReserve } : {}),

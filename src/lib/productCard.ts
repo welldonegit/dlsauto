@@ -3,6 +3,7 @@ import type { Locale } from '@/i18n/config'
 import { hasRichText, showManualDescription } from '@/lib/description'
 import { hasDerivedThumb, siteMediaUrl } from '@/lib/media-url'
 import { availability, modelYears } from '@/lib/rules'
+import { isOnSale } from '@/lib/rules/discount'
 import type { Media, Model, Product } from '@/payload-types'
 
 /**
@@ -140,7 +141,7 @@ export function toProductCardData(
     oem: p.oem?.[0]?.number ?? null,
     sku: p.sku,
     price: p.price,
-    discountPercent: p.discountPercent ?? null,
+    oldPrice: p.onSale && isOnSale(p.price, p.oldPrice) ? (p.oldPrice as number) : null,
     model: model ? modelShort(model) : '',
     category: p.category && typeof p.category === 'object' ? p.category.name : null,
     warrantyDays: p.warrantyDays ?? 0,

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { ProductCard, type ProductCardData } from '@/components/ProductCard'
 import { trackViewItemList } from '@/lib/analytics'
+import { isOnSale } from '@/lib/rules/discount'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/layout'
 import { SectionHeading } from '@/components/ui/SectionHeading'
@@ -155,7 +156,7 @@ export function NewArrivals({
           {shown.map((c) => (
             <div
               key={c.id}
-              data-raised={c.discountPercent || c.featured ? true : undefined}
+              data-raised={isOnSale(c.price, c.oldPrice) || c.featured ? true : undefined}
               className="dls-pc-slot relative flex min-w-0"
             >
               <ProductCard data={c} listId="new-arrivals" listName={title} />

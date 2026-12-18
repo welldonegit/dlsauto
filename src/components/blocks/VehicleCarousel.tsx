@@ -6,6 +6,7 @@ import { ProductCard, type ProductCardData } from '@/components/ProductCard'
 import type { Locale } from '@/i18n/config'
 import { trackViewItemList } from '@/lib/analytics'
 import type { VehicleTab } from '@/lib/homeVehicleTabs'
+import { isOnSale } from '@/lib/rules/discount'
 import { useSelectedCar } from '@/lib/selectedCar'
 
 /**
@@ -380,7 +381,7 @@ export function VehicleCarousel({
             {rowCards.map((c) => (
               <div
                 key={c.id}
-                data-raised={c.discountPercent || c.featured ? true : undefined}
+                data-raised={isOnSale(c.price, c.oldPrice) || c.featured ? true : undefined}
                 className="dls-pc-slot relative flex min-w-0"
               >
                 <ProductCard data={c} listId={titleId} listName={title} />

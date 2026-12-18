@@ -8,6 +8,7 @@ import { addProductToCart } from '@/lib/cartAdd'
 import { thumbOfCard } from '@/lib/media-url'
 import { productImageSrc } from '@/lib/product-image'
 import { openQuickView } from '@/lib/quickView'
+import { discountPercent, isOnSale } from '@/lib/rules/discount'
 import { isNew } from '@/lib/rules/isNew'
 import { useWishlisted } from '@/lib/wishlist'
 import { toggleWishlist } from '@/lib/wishlistToggle'
@@ -45,8 +46,9 @@ export type ProductCardData = {
   /** Article (SKU) — shown as «Артикул: …» when there is no OEM (CATALOG_PLAN §4). */
   sku: string
   price: number
-  /** Discount percent → "−N%" badge, struck old price, red current price. */
-  discountPercent?: number | null
+  /** «Стара ціна» (polish 2): above `price` → "−N%" badge, struck old price,
+   * red current price; otherwise no discount. */
+  oldPrice?: number | null
   /** Donor/model label shown in the pill (e.g. "Ranger 2006–2012"). */
   model: string
   /** Category name — GA4 `item_category` in dataLayer events (polish 2). */
@@ -130,8 +132,8 @@ export function ProductCard({
   const sold = avail === 'sold'
   const reserved = avail === 'reserved'
   const closed = sold || reserved // purchase closed — reserved uses the sold visual (owner 26.11)
-  const promo = !!data.discountPercent && data.discountPercent > 0 && !closed
-  const oldPrice = promo ? Math.round(data.price / (1 - (data.discountPercent as number) / 100)) : 0
+  const promo = isOnSale(data.price, data.oldPrice) && !closed
+  const oldPrice = promo ? (data.oldPrice as number) : 0
   // «Нове»: receivedAt < 30 days or pinned, only while it can be bought
   // (DEV_CONTEXT §5). Same slot and look as the export's neutral badge.
   const showNew = !promo && !closed && isNew(data, new Date())
@@ -205,7 +207,9 @@ export function ProductCard({
           {data.featured && !closed ? <RunningFrame /> : null}
 
           {promo ? (
-            <span className="dls-pc__badge dls-pc__badge--promo">−{data.discountPercent}%</span>
+            <span className="dls-pc__badge dls-pc__badge--promo">
+              −{discountPercent(data.price, data.oldPrice)}%
+            </span>
           ) : closed ? (
             <span className="dls-pc__badge dls-pc__badge--closed">
               {sold ? 'Продано' : 'Заброньовано'}

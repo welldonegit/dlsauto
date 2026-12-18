@@ -9,6 +9,7 @@ import { getDictionary } from '@/i18n/dictionaries'
 import { addProductToCart } from '@/lib/cartAdd'
 import { productImageSrc } from '@/lib/product-image'
 import { condTextToShow, hasRichText, showManualDescription } from '@/lib/description'
+import { discountPercent, isOnSale } from '@/lib/rules/discount'
 import { useWishlisted } from '@/lib/wishlist'
 import { toggleWishlist } from '@/lib/wishlistToggle'
 
@@ -148,8 +149,8 @@ export function QuickView({
   const avail = data.availability ?? (data.status === 'sold' ? 'sold' : 'in_stock')
   const closed = avail !== 'in_stock'
   const statusLabel = avail === 'sold' ? 'Продано' : avail === 'reserved' ? 'Заброньовано' : ''
-  const promo = !!data.discountPercent && data.discountPercent > 0 && !closed
-  const oldPrice = promo ? Math.round(data.price / (1 - (data.discountPercent as number) / 100)) : 0
+  const promo = isOnSale(data.price, data.oldPrice) && !closed
+  const oldPrice = promo ? (data.oldPrice as number) : 0
 
   const addToCart = () => addProductToCart(data)
   const toggleFav = () => toggleWishlist(data)
@@ -543,7 +544,7 @@ export function QuickView({
                       color: 'var(--color-neutral-0)',
                     }}
                   >
-                    −{data.discountPercent}%
+                    −{discountPercent(data.price, data.oldPrice)}%
                   </span>
                 ) : null}
               </div>

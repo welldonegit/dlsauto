@@ -549,7 +549,8 @@ export interface Product {
    */
   photos?: (number | Media)[] | null;
   price: number;
-  discountPercent?: number | null;
+  oldPrice?: number | null;
+  onSale?: boolean | null;
   /**
    * 0 — без гарантії (плашка не показується).
    */
@@ -1890,7 +1891,8 @@ export interface ProductsSelect<T extends boolean = true> {
       };
   photos?: T;
   price?: T;
-  discountPercent?: T;
+  oldPrice?: T;
+  onSale?: T;
   warrantyDays?: T;
   quantity?: T;
   inReserve?: T;

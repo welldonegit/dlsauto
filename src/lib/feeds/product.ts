@@ -1,5 +1,6 @@
 import type { AutoDescSeo } from '@/lib/auto-description'
 import { availability, type Availability } from '@/lib/rules/availability'
+import { isOnSale } from '@/lib/rules/discount'
 import type { Brand, Model, Product } from '@/payload-types'
 
 import { productPhotoUrls } from './keycrm-catalog'
@@ -57,13 +58,12 @@ export function productUrl(p: Product, siteUrl: string): string {
 
 /**
  * Price before the discount, or null without one. On the site `price` is what
- * the buyer pays and the crossed-out price is derived from it (ProductCard /
- * ProductView: `price / (1 − discountPercent/100)`, rounded) — the feeds use the
- * same pair so they never show a different price than the site.
+ * the buyer pays and the crossed-out price is «Стара ціна» (`oldPrice`), shown
+ * only while it is above the price (`onSale`, DEV_CONTEXT §5) — the feeds use
+ * the same pair so they never show a different price than the site.
  */
 export function oldPrice(p: Product): number | null {
-  const d = p.discountPercent ?? 0
-  return d > 0 && d < 100 ? Math.round(p.price / (1 - d / 100)) : null
+  return p.onSale && isOnSale(p.price, p.oldPrice) ? (p.oldPrice as number) : null
 }
 
 export const relName = (v: unknown): string =>
