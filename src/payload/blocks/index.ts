@@ -24,6 +24,15 @@ const area = (name: string, label: string): Field => ({
   label,
 })
 const eyebrow: Field = text('eyebrow', 'Напис зверху (eyebrow)')
+// The first screen (HeroBlock) never shows its eyebrow — hidden there only
+// (audit 18.12, owner 19.12: no field in the admin that the site ignores).
+const heroEyebrow: Field = {
+  name: 'eyebrow',
+  type: 'text',
+  localized: true,
+  label: 'Напис зверху (eyebrow)',
+  admin: { hidden: true },
+}
 const heading: Field = text('heading', 'Заголовок')
 
 /**
@@ -36,6 +45,7 @@ export const AUTO_FILL_LIMIT = { min: 1, max: 40, default: 15 } as const
 const autoFillFields = (
   relationTo: 'products',
   pinnedHint = 'Решта — автоматично, найновіші в наявності.',
+  hidePinned = false,
 ): Field[] => [
   heading,
   {
@@ -52,7 +62,7 @@ const autoFillFields = (
     relationTo,
     hasMany: true,
     label: 'Закріпити вручну',
-    admin: { description: pinnedHint },
+    admin: { description: pinnedHint, hidden: hidePinned },
   },
 ]
 
@@ -70,8 +80,11 @@ export const heroBlock: Block = {
         { label: 'A', value: 'a' },
         { label: 'B', value: 'b' },
       ],
+      // HeroBlock renders only B (A was never built); the default stays — a
+      // default change would touch the schema.
+      admin: { description: 'На сайті є лише варіант B. З варіантом A блок не показується.' },
     },
-    eyebrow,
+    heroEyebrow,
     heading,
     area('subheading', 'Підзаголовок'),
     { name: 'background', type: 'upload', relationTo: 'media', label: 'Фонове фото' },
@@ -147,6 +160,8 @@ export const categoriesBlock: Block = {
         { label: 'A — чисті картки', value: 'a' },
         { label: 'B — великі фото деталей без фону', value: 'b' },
       ],
+      // CategoriesBentoBlock always renders A (audit 18.12).
+      admin: { hidden: true },
     },
     {
       name: 'categories',
@@ -233,7 +248,9 @@ export const modelsPickerBlock: Block = {
 export const newArrivalsBlock: Block = {
   slug: 'newArrivals',
   labels: { singular: 'Нові надходження', plural: 'Нові надходження' },
-  fields: autoFillFields('products'),
+  // `pinned` is not read here: new arrivals are pinned by the product's own
+  // «Закріпити як новинку» (NewArrivalsBlock, audit 18.12) — hidden.
+  fields: autoFillFields('products', undefined, true),
 }
 
 export const servicesBlock: Block = {
@@ -505,7 +522,14 @@ export const partPathBlock: Block = {
       fields: [
         text('title', 'Заголовок'),
         area('text', 'Текст'),
-        { name: 'image', type: 'upload', relationTo: 'media', label: 'Фото' },
+        // The scene is drawn in code (PartPath) — the photo is never shown.
+        {
+          name: 'image',
+          type: 'upload',
+          relationTo: 'media',
+          label: 'Фото',
+          admin: { hidden: true },
+        },
       ],
     },
   ],

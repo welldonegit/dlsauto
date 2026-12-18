@@ -393,6 +393,8 @@ export const Products: CollectionConfig = {
           name: 'isOriginal',
           type: 'select',
           label: 'Оригінал / аналог',
+          // Only the Google feed (brand / mpn) reads it — audit 18.12.
+          admin: { description: 'На сайті не показується — для фіду Google Merchant.' },
           options: [
             { label: 'Оригінал', value: 'original' },
             { label: 'Аналог', value: 'analog' },
@@ -416,7 +418,14 @@ export const Products: CollectionConfig = {
       hasMany: true,
       label: 'Фото дефектів',
     },
-    { name: 'completeness', type: 'textarea', localized: true, label: 'Комплектність' },
+    // Nothing on the site reads it (audit 18.12) — hidden, data kept.
+    {
+      name: 'completeness',
+      type: 'textarea',
+      localized: true,
+      label: 'Комплектність',
+      admin: { hidden: true },
+    },
     // ---------------------------------------------------------- specs
     {
       name: 'specValues',
@@ -688,7 +697,9 @@ export const Products: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       label: 'Потребує перекладу (імпорт)',
+      // Nothing sets or reads it (audit 18.12) — hidden, data kept.
       admin: {
+        hidden: true,
         position: 'sidebar',
         description: 'Ставиться сама, коли з Prom прийшов лише російський текст.',
       },

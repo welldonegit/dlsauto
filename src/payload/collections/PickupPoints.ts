@@ -37,7 +37,13 @@ export const PickupPoints: CollectionConfig = {
   fields: [
     { name: 'name', type: 'text', required: true, label: 'Місто / назва', localized: true },
     { name: 'address', type: 'text', required: true, label: 'Адреса', localized: true },
-    { name: 'phone', type: 'text', label: 'Телефон' },
+    // Only schema.org `telephone` (lib/seo/jsonld.ts) reads it — audit 18.12.
+    {
+      name: 'phone',
+      type: 'text',
+      label: 'Телефон',
+      admin: { description: 'На сайті не показується — для Google (розмітка schema.org).' },
+    },
     {
       // Owner 16.12 (client brief 16.12): a list of rows «days + opening +
       // closing» instead of one weekday range with one pair of hours. Days do
@@ -91,7 +97,11 @@ export const PickupPoints: CollectionConfig = {
       name: 'mapCoords',
       type: 'group',
       label: 'Координати на карті',
-      admin: { description: 'Де поставити позначку пункту на карті.' },
+      // Only schema.org `geo` reads it; the «Контакти» map is mapEmbedUrl (audit 18.12).
+      admin: {
+        description:
+          'На карті сайту не показується — для Google (розмітка schema.org). Карту на «Контактах» задає поле «Карта Google».',
+      },
       fields: [
         {
           type: 'row',

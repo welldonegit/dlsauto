@@ -28,7 +28,15 @@ export const Categories: CollectionConfig = {
       label: 'Фото',
       admin: { description: 'Фото деталі на білому тлі, без фону навколо.' },
     },
-    { name: 'description', type: 'textarea', localized: true, label: 'Опис' },
+    // Not shown: the category page and its SEO use seoDescription / the template
+    // (audit 18.12) — hidden, data kept.
+    {
+      name: 'description',
+      type: 'textarea',
+      localized: true,
+      label: 'Опис',
+      admin: { hidden: true },
+    },
     {
       name: 'specTemplate',
       type: 'array',

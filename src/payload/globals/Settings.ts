@@ -30,6 +30,8 @@ export const Settings: GlobalConfig = {
               label: 'Телефони',
               labels: { singular: 'Телефон', plural: 'Телефони' },
               fields: [{ name: 'number', type: 'text', required: true, label: 'Номер' }],
+              // Every reader takes phones[0] (audit 18.12).
+              admin: { description: 'На сайті показується лише перший номер.' },
             },
             { name: 'email', type: 'email', label: 'Електронна пошта' },
             {
@@ -86,10 +88,26 @@ export const Settings: GlobalConfig = {
               label: 'Соцмережі',
               fields: [
                 { name: 'telegram', type: 'text', label: 'Telegram' },
-                { name: 'viber', type: 'text', label: 'Viber' },
+                // Viber on the site comes from «Месенджери» (Footer) — hidden.
+                { name: 'viber', type: 'text', label: 'Viber', admin: { hidden: true } },
                 { name: 'tiktok', type: 'text', label: 'TikTok' },
-                { name: 'instagram', type: 'text', label: 'Instagram' },
-                { name: 'facebook', type: 'text', label: 'Facebook' },
+                // Only schema.org `sameAs` (lib/seo/jsonld.ts) — no icon on the site.
+                {
+                  name: 'instagram',
+                  type: 'text',
+                  label: 'Instagram',
+                  admin: {
+                    description: 'На сайті не показується — для Google (розмітка schema.org).',
+                  },
+                },
+                {
+                  name: 'facebook',
+                  type: 'text',
+                  label: 'Facebook',
+                  admin: {
+                    description: 'На сайті не показується — для Google (розмітка schema.org).',
+                  },
+                },
               ],
             },
           ],
@@ -98,7 +116,9 @@ export const Settings: GlobalConfig = {
           label: 'Маркетплейси',
           fields: [
             {
+              // Nothing on the site reads the Prom rating (audit 18.12) — hidden.
               type: 'row',
+              admin: { hidden: true },
               fields: [
                 { name: 'promRating', type: 'number', min: 0, max: 5, label: 'Рейтинг на Prom' },
                 { name: 'promReviewsCount', type: 'number', label: 'К-сть відгуків на Prom' },
@@ -110,7 +130,8 @@ export const Settings: GlobalConfig = {
               label: 'Посилання',
               fields: [
                 { name: 'prom', type: 'text', label: 'Prom.ua' },
-                { name: 'avtopro', type: 'text', label: 'avto.pro' },
+                // Not shown on the site (Footer) — hidden.
+                { name: 'avtopro', type: 'text', label: 'avto.pro', admin: { hidden: true } },
                 { name: 'olx', type: 'text', label: 'OLX' },
               ],
             },
@@ -167,6 +188,8 @@ export const Settings: GlobalConfig = {
                   name: 'paymentNote',
                   type: 'text',
                   localized: true,
+                  // ProductDelivery never renders it (audit 18.12) — hidden.
+                  admin: { hidden: true },
                   label:
                     'Приймаємо — приписка (умови оплати, напр. «Картка онлайн або готівка при самовивозі»)',
                 },
@@ -256,6 +279,12 @@ export const Settings: GlobalConfig = {
                       type: 'checkbox',
                       defaultValue: false,
                       label: 'Пропонувати часткову передплату',
+                      // The product page shows its prepayment line regardless
+                      // (ProductView) — audit 18.12, open question to the owner.
+                      admin: {
+                        description:
+                          'Діє на оформлення замовлення. Рядок про передплату на сторінці габаритного товару показується завжди.',
+                      },
                     },
                     {
                       name: 'amount',
@@ -291,7 +320,8 @@ export const Settings: GlobalConfig = {
               name: 'keycrmBaseUrl',
               type: 'text',
               label: 'Адреса вашого KeyCRM (для посилань на замовлення)',
-              admin: { description: 'Можна не заповнювати.' },
+              // Nothing reads it (audit 18.12) — hidden.
+              admin: { hidden: true, description: 'Можна не заповнювати.' },
             },
             {
               name: 'quickView',

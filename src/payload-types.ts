@@ -339,6 +339,9 @@ export interface Product {
    */
   showDescription?: boolean | null;
   conditionLabel: 'used_checked' | 'used' | 'used_defects' | 'new';
+  /**
+   * На сайті не показується — для фіду Google Merchant.
+   */
   isOriginal?: ('original' | 'analog') | null;
   /**
    * Обовʼязково. Якщо зауважень немає — напишіть «Без зауважень».
@@ -716,6 +719,9 @@ export interface PickupPoint {
   _order?: string | null;
   name: string;
   address: string;
+  /**
+   * На сайті не показується — для Google (розмітка schema.org).
+   */
   phone?: string | null;
   /**
    * Кожен рядок — дні та години, наприклад Пн–Пт 9:00–18:00 і окремим рядком Сб 9:00–15:00. Один день — лише в одному рядку; день, якого немає в жодному рядку, — вихідний. Порожньо — на сайті «графік уточнюється».
@@ -729,7 +735,7 @@ export interface PickupPoint {
       }[]
     | null;
   /**
-   * Де поставити позначку пункту на карті.
+   * На карті сайту не показується — для Google (розмітка schema.org). Карту на «Контактах» задає поле «Карта Google».
    */
   mapCoords?: {
     lat?: number | null;
@@ -894,6 +900,9 @@ export interface Page {
   layout?:
     | (
         | {
+            /**
+             * На сайті є лише варіант B. З варіантом A блок не показується.
+             */
             variant?: ('a' | 'b') | null;
             eyebrow?: string | null;
             heading?: string | null;
@@ -2780,6 +2789,9 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface Setting {
   id: number;
+  /**
+   * На сайті показується лише перший номер.
+   */
   phones?:
     | {
         number: string;
@@ -2811,7 +2823,13 @@ export interface Setting {
     telegram?: string | null;
     viber?: string | null;
     tiktok?: string | null;
+    /**
+     * На сайті не показується — для Google (розмітка schema.org).
+     */
     instagram?: string | null;
+    /**
+     * На сайті не показується — для Google (розмітка schema.org).
+     */
     facebook?: string | null;
   };
   promRating?: number | null;
@@ -2857,6 +2875,9 @@ export interface Setting {
      * Сайт лише показує покупцю цю умову — суму передплати він не рахує й не списує.
      */
     prepayment?: {
+      /**
+       * Діє на оформлення замовлення. Рядок про передплату на сторінці габаритного товару показується завжди.
+       */
       enabled?: boolean | null;
       /**
        * Наприклад, 200 ₴. Лише показується покупцю.
