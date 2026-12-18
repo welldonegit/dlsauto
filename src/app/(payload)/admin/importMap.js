@@ -26,6 +26,7 @@ import { SiteDescriptionPreview as SiteDescriptionPreview_c1b3f922122a583da534b0
 import { PriceFromKeycrmHint as PriceFromKeycrmHint_5158516986fd38ae870a55cdf339f6ce } from '../../../payload/components/prices/PriceFromKeycrmHint'
 import { OldPriceHint as OldPriceHint_83185235220bf19276ffb7b438e0811b } from '../../../payload/components/prices/OldPriceHint'
 import { PublishControls as PublishControls_2b219aa43126e366f5abc3e44bbdc0ed } from '../../../payload/components/product-import/PublishControls'
+import { AdminNote as AdminNote_a283c4643774e3461da7d9ad896442e3 } from '../../../payload/components/AdminNote'
 import { FeedsView as FeedsView_132f941c0ae03d9af50c2aaa034fc0f9 } from '../../../payload/components/feeds/FeedsView'
 import { PricePauseView as PricePauseView_671a166504f27e73536e7325266b6e3f } from '../../../payload/components/prices/PricePauseView'
 import { default as default_58621894825842eeaa7c8de69f39ab7d } from '../../../payload/components/DashboardLinks'
@@ -66,6 +67,7 @@ export const importMap = {
   "/payload/components/prices/PriceFromKeycrmHint#PriceFromKeycrmHint": PriceFromKeycrmHint_5158516986fd38ae870a55cdf339f6ce,
   "/payload/components/prices/OldPriceHint#OldPriceHint": OldPriceHint_83185235220bf19276ffb7b438e0811b,
   "/payload/components/product-import/PublishControls#PublishControls": PublishControls_2b219aa43126e366f5abc3e44bbdc0ed,
+  "/payload/components/AdminNote#AdminNote": AdminNote_a283c4643774e3461da7d9ad896442e3,
   "/payload/components/feeds/FeedsView#FeedsView": FeedsView_132f941c0ae03d9af50c2aaa034fc0f9,
   "/payload/components/prices/PricePauseView#PricePauseView": PricePauseView_671a166504f27e73536e7325266b6e3f,
   "/payload/components/DashboardLinks#default": default_58621894825842eeaa7c8de69f39ab7d,

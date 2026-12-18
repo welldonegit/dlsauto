@@ -20,6 +20,23 @@ export const Pages: CollectionConfig = {
     group: GROUP.content,
   },
   fields: [
+    {
+      // «Контакти» is built in code from Settings and Pickup points
+      // (`contacts/page.tsx`); this document's blocks and SEO do not reach it.
+      name: 'contactsSourceNote',
+      type: 'ui',
+      admin: {
+        condition: (data) => data?.slug === 'contacts',
+        components: {
+          Field: {
+            path: '/payload/components/AdminNote#AdminNote',
+            clientProps: {
+              text: 'Сторінку «Контакти» на сайті складають з «Налаштувань» → вкладка «Контакти» (телефони, месенджери, підписи каналів) і з «Пунктів видачі» (адреса, графік, карта). Блоки, назва й SEO цього запису на сайт не впливають — змінюйте дані там.',
+            },
+          },
+        },
+      },
+    },
     { name: 'title', type: 'text', required: true, localized: true, label: 'Назва сторінки' },
     slugField('title'),
     {
