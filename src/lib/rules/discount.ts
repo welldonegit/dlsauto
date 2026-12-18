@@ -28,6 +28,14 @@ export function isOnSale(price: unknown, oldPrice: unknown): boolean {
   return rawPercent(num(price), num(oldPrice)) >= 1
 }
 
+export const OLD_PRICE_HINT =
+  'Знижка не показується: стара ціна має бути щонайменше на 1% більшою за поточну'
+
+/** Admin hint under «Стара ціна»: an old price is set but shows no discount (same rule). */
+export function showOldPriceHint(price: unknown, oldPrice: unknown): boolean {
+  return num(oldPrice) != null && !isOnSale(price, oldPrice)
+}
+
 /** «−N%» = round((old − price) / old × 100); 0 when not on sale. */
 export function discountPercent(price: unknown, oldPrice: unknown): number {
   return rawPercent(num(price), num(oldPrice))

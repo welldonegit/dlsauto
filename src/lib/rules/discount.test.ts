@@ -6,6 +6,7 @@ import {
   OLD_PRICE_NOT_ABOVE,
   OLD_PRICE_NOT_WHOLE,
   onSaleForWrite,
+  showOldPriceHint,
   validateOldPrice,
 } from './discount'
 
@@ -43,6 +44,18 @@ describe('a discount under 1 % is no discount', () => {
     expect(discountPercent(6930, 7000)).toBe(1)
     expect(isOnSale(6930, 7000)).toBe(true)
     expect(onSaleForWrite({ price: 6930 }, { oldPrice: 7000 })).toBe(true)
+  })
+})
+
+describe('showOldPriceHint (admin, same rule as the discount)', () => {
+  it('old price set, no discount shown → hint', () => {
+    expect(showOldPriceHint(6990, 7000)).toBe(true)
+    expect(showOldPriceHint(7000, 7000)).toBe(true)
+  })
+  it('discount shown or no old price → no hint', () => {
+    expect(showOldPriceHint(6930, 7000)).toBe(false)
+    expect(showOldPriceHint(7000, null)).toBe(false)
+    expect(showOldPriceHint(7000, undefined)).toBe(false)
   })
 })
 
