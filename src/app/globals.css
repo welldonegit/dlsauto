@@ -5565,6 +5565,55 @@
   }
 }
 
+/* Halloween bats (src/components/season/bats.ts, owner 19.12): home page only,
+ * one burst on load. Same layer as the snow — over the content, under the
+ * sticky header (900), drop-downs, quick view, toasts, drawers and dialogs (the
+ * export's 9999 is a canvas value; CLAUDE.md z-scheme wins). Artwork values
+ * (fill, orange glow, wing beat 0.32s, origin) are the export's 1:1 — drawing
+ * colours, not UI tokens, like the sticker SVGs. Flight: WAAPI transform +
+ * opacity; wings: scaleY keyframes. None under prefers-reduced-motion. */
+@layer components {
+  .dls-bats {
+    position: fixed;
+    inset: 0;
+    z-index: 850;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .dls-bat {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    opacity: 0;
+    will-change: transform;
+  }
+  .dls-bat svg {
+    display: block;
+    fill: #050608;
+    overflow: visible;
+    filter: drop-shadow(0 0 6px rgba(245, 130, 32, 0.85))
+      drop-shadow(0 0 2px rgba(255, 180, 90, 0.9));
+  }
+  .dls-bat__wings {
+    transform-origin: 50px 22px;
+    animation: dls-flap 0.32s ease-in-out infinite;
+  }
+  @keyframes dls-flap {
+    0%,
+    100% {
+      transform: scaleY(1);
+    }
+    50% {
+      transform: scaleY(0.35);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dls-bats {
+      display: none;
+    }
+  }
+}
+
 /* Seasonal stickers (src/components/season/SeasonSticker.tsx): size, place and
  * tilt as in the export — card: DLSNewArrivals (per drawing), product page:
  * DLSProduct (pumpkin 112 wide over the main photo; the other drawings take the
