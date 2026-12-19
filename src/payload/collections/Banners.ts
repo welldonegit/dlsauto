@@ -6,9 +6,11 @@ import { GROUP } from '../groups'
 
 /**
  * Banners (DEV_CONTEXT §4): the strip above the header. text (localized), link,
- * variant (from the system set), season, date range, dismissible. The first
- * banner matching the active season and dates is shown; dismissal is remembered
- * in localStorage by banner id (frontend, later stage).
+ * variant (from the system set), season, date range, dismissible.
+ *
+ * Not rendered by the site. Hidden from the admin menu (owner 19.12): seasonal
+ * banners go into the home «Гарячі пропозиції» block instead. Model and data
+ * are kept as is.
  */
 export const Banners: CollectionConfig = {
   slug: 'banners',
@@ -24,6 +26,7 @@ export const Banners: CollectionConfig = {
     useAsTitle: 'text',
     defaultColumns: ['text', 'variant', 'season', 'published'],
     group: GROUP.content,
+    hidden: true,
   },
   fields: [
     { name: 'text', type: 'text', required: true, localized: true, label: 'Текст' },
