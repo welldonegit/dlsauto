@@ -8,23 +8,20 @@ import { seasonEffect, type Season, type SeasonEffect } from '@/lib/season'
 export type StartEffect = (onDone: () => void) => () => void
 export type EffectLoaders = Partial<Record<SeasonEffect, () => Promise<StartEffect>>>
 
-// Effects that already played to the end in this page load (bats, catkins: once).
-const played = new Set<SeasonEffect>()
-
 /**
  * Shared start of the seasonal effects (snow — SeasonProvider; bats, catkins —
  * HomeSeasonEffects). Which effect — `seasonEffect` (DEV_CONTEXT §5). Its code
  * is fetched only then, after the page `load`; never under
- * prefers-reduced-motion (switching it on mid-flight stops the effect). An
- * effect that ended by itself is not replayed until the page is reloaded; one
- * stopped early (unmount, StrictMode's second mount in dev) may start again.
+ * prefers-reduced-motion (switching it on mid-flight stops the effect). Plays
+ * once per mount, as the bats did before this hook: coming back to the home
+ * page by a client-side link plays bats / catkins again.
  */
 export function useSeasonEffect(season: Season | null, home: boolean, loaders: EffectLoaders) {
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
     const effect = seasonEffect(season, { home, reducedMotion: reduce.matches })
     const load = effect ? loaders[effect] : undefined
-    if (!effect || !load || played.has(effect)) return
+    if (!effect || !load) return
 
     let stop: (() => void) | undefined
     let cancelled = false
@@ -32,7 +29,6 @@ export function useSeasonEffect(season: Season | null, home: boolean, loaders: E
       void load().then((run) => {
         if (cancelled || reduce.matches) return
         stop = run(() => {
-          played.add(effect)
           stop = undefined
         })
       })

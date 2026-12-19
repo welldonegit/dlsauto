@@ -12,7 +12,7 @@ const HOME: EffectLoaders = {
  * Home-page seasonal effects (DEV_CONTEXT §5) — a client island that renders
  * nothing: Halloween bats (owner 19.12, export `DLSAuto-Головна.dc.html`) and
  * Easter willow catkins (owner 19.12, no export — drawn from the design
- * system). Played once per page load, after the page `load`; the effect's code
+ * system). Played once per mount, after the page `load`; the effect's code
  * is fetched only in its season; none under prefers-reduced-motion
  * (useSeasonEffect).
  */
