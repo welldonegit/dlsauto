@@ -4,7 +4,9 @@
   "features": {
     "ghcr.io/anthropics/devcontainer-features/claude-code:1.0": {},
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
-    "ghcr.io/devcontainers/features/git-lfs:1": {}
+    "ghcr.io/devcontainers/features/git-lfs:1": {},
+    // Pin the Node patch to match Dockerfile/CI (the base image tag only pins 22.x).
+    "ghcr.io/devcontainers/features/node:1": { "version": "22.24.0" }
   },
   "remoteUser": "node",
   "forwardPorts": [5173, 3000, 5432],

@@ -5,7 +5,7 @@
 # versions for both processes and one CI build; the targets differ only in what
 # they ship and the command they run.
 
-ARG NODE_VERSION=22.16.0
+ARG NODE_VERSION=22.24.0
 
 # ---------------------------------------------------------------------------
 # base — Node + pnpm

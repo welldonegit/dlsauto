@@ -14,7 +14,7 @@
 
 | Слой            | Версия                                     |
 | --------------- | ------------------------------------------ |
-| Node            | 22.x (`>=22`)                              |
+| Node            | 22.24.0 (`>=22.24.0`)                      |
 | Package manager | pnpm 10.11.0                               |
 | Next.js         | 16.4.6 (App Router, standalone)            |
 | React           | 19.3.1                                     |
@@ -27,7 +27,7 @@
 
 ## Локальный запуск
 
-Требуется Node 22+, pnpm 10+, Docker (для Postgres).
+Требуется Node 22.24.0+ (22.x), pnpm 10+, Docker (для Postgres).
 
 ```bash
 git clone <repo> && cd dlsauto
