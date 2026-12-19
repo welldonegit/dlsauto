@@ -10,7 +10,7 @@ import { getDictionary } from '@/i18n/dictionaries'
 import { getExactNumberMatches, getSearchRef } from '@/lib/data'
 import { breadcrumbJsonLd, localeAlternates, metadataBase } from '@/lib/meta'
 import { getRuOpen } from '@/lib/seo/page-metadata'
-import { parseQuery } from '@/lib/search/parse'
+import { isPureNumberQuery, parseQuery } from '@/lib/search/parse'
 
 /**
  * Search results `/search?q=…` (DLSSearch). noindex (query-driven), canonical on
@@ -53,9 +53,7 @@ export default async function SearchRoutePage({
   if (q && !search.xn) {
     const ref = await getSearchRef(loc)
     const parsed = parseQuery(q, ref)
-    const pureNumber =
-      !!parsed.numberNorm && parsed.words.length === 0 && !parsed.brandSlug && !parsed.modelSlug
-    if (pureNumber) {
+    if (isPureNumberQuery(parsed)) {
       const matches = await getExactNumberMatches(parsed.numberNorm!, loc)
       if (matches.length === 1 && matches[0].availability === 'in_stock') {
         const m = matches[0]

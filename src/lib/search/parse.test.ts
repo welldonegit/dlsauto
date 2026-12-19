@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { applySynonyms, isNumberToken, parseQuery, type SearchRef } from './parse'
+import {
+  applySynonyms,
+  isNumberToken,
+  isPureNumberQuery,
+  parseQuery,
+  type SearchRef,
+} from './parse'
 
 // Reference built from the seed (brands/models/part-types/categories + Р15 synonyms).
 const REF: SearchRef = {
@@ -133,5 +139,22 @@ describe('parseQuery', () => {
     expect(r.brandSlug).toBeUndefined()
     expect(r.categorySlug).toBe('kuzovni')
     expect(r.words).toEqual(expect.arrayContaining(['капот', 'тесла']))
+  })
+})
+
+describe('isPureNumberQuery (no fuzzy name matches for a bare number)', () => {
+  const pure = (q: string) => isPureNumberQuery(parseQuery(q, REF))
+
+  it('a bare article / OEM is a pure number («TD-0006» must not fuzzily hit «…TDI 0445…»)', () => {
+    expect(pure('TD-0006')).toBe(true)
+    expect(pure('0445010125')).toBe(true)
+    expect(pure('  8301-A ')).toBe(true)
+  })
+
+  it('word and mixed queries keep the typo fallback', () => {
+    expect(pure('навара генератор')).toBe(false)
+    expect(pure('генератр')).toBe(false) // typo in a word
+    expect(pure('генератор 0445010125')).toBe(false)
+    expect(pure('L200 MR554321')).toBe(false)
   })
 })

@@ -55,6 +55,14 @@ export function isNumberToken(t: string): boolean {
   return false
 }
 
+/**
+ * The whole query is one part number (article / OEM) and nothing else — the
+ * same test the search page uses to redirect straight to an exact match.
+ */
+export function isPureNumberQuery(p: ParsedQuery): boolean {
+  return !!p.numberNorm && p.words.length === 0 && !p.brandSlug && !p.modelSlug
+}
+
 /** Replace whole-word synonym terms (case-insensitive) before any other parsing (Р15). */
 export function applySynonyms(query: string, synonyms: SearchRef['synonyms']): string {
   let out = query

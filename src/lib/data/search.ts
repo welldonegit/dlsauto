@@ -4,7 +4,7 @@ import type { Locale } from '@/i18n/config'
 import { getPayloadClient } from '@/lib/payload'
 import { availability, IN_STOCK_WHERE, VISIBLE_WHERE } from '@/lib/rules'
 import { orderSearchRows, type SearchSort } from '@/lib/search/order'
-import type { SearchRef } from '@/lib/search/parse'
+import { isPureNumberQuery, parseQuery, type SearchRef } from '@/lib/search/parse'
 import type { Product } from '@/payload-types'
 
 import {
@@ -190,6 +190,8 @@ async function searchCandidates(
   locale: Locale,
   words: string[],
   numberNorm: string | undefined,
+  /** Trigram typo fallback on the name; off for a pure-number query (autocomplete). */
+  typoFallback = true,
 ): Promise<Map<number, number>> {
   const db = drizzle(payload)
   const rank = new Map<number, number>()
@@ -208,8 +210,12 @@ async function searchCandidates(
         AND to_tsvector('dls_search', ${doc}) @@ to_tsquery('dls_search', ${tsq})
       LIMIT ${CANDIDATE_CAP}`)
     for (const r of rows) add(Number(r.id), Number(r.rank) + (r.pfx ? 0.5 : 0))
+  }
 
-    // Typo fallback via trigram word_similarity on the name (bounded scan, ~1.5k rows).
+  // Typo fallback via trigram word_similarity on the name (bounded scan, ~1.5k rows).
+  // Skipped when the query is just a part number: «TD-0006» fuzzily hits names
+  // with «TDI» + a 0-led OEM (TRG02-0030 scored 0.33 > threshold).
+  if (tsq && typoFallback) {
     const joined = words.join(' ').toLowerCase()
     const { rows: tr } = await db.execute(sql`
       SELECT pl._parent_id AS id, word_similarity(${joined}, lower(coalesce(pl."name", ''))) AS sim
@@ -448,7 +454,10 @@ export const getSuggestions = cachedRead(
     // Products: reuse the ranked candidate search on the raw tokens + number.
     const words = q.split(/[\s,;]+/).filter((w) => w.length > 1)
     const numberNorm = /\d/.test(q) ? q.toLowerCase().replace(/[\s.\-]+/g, '') : undefined
-    const rank = await searchCandidates(payload, locale, words, numberNorm)
+    // A pure-number query (same test as the exact-number redirect) gets no
+    // fuzzy name matches — only the number itself.
+    const typoFallback = !isPureNumberQuery(parseQuery(q, ref))
+    const rank = await searchCandidates(payload, locale, words, numberNorm, typoFallback)
     const topIds = [...rank.entries()]
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
