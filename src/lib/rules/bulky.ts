@@ -38,6 +38,30 @@ export function isBulky(
 
 export type PaymentConfig = { card: boolean; cod: boolean; account: boolean; prepayment: boolean }
 
+export type PaymentSettings =
+  | {
+      cardOnline?: boolean | null
+      cashOnDelivery?: boolean | null
+      prepayment?: PrepaymentSettings
+    }
+  | null
+  | undefined
+
+/**
+ * Base payment config from `settings.payment` — the checkout page and
+ * `placeOrder` build it the same way, then narrow it with `paymentMethods`.
+ */
+export function paymentConfig(p: PaymentSettings): PaymentConfig {
+  return {
+    card: p?.cardOnline ?? true,
+    cod: p?.cashOnDelivery ?? true,
+    // Bank transfer «на рахунок» is always available (manager sends requisites).
+    account: true,
+    // Only with the switch on and an amount set (prepaymentOffer, owner 19.12).
+    prepayment: prepaymentOffer(p?.prepayment) !== null,
+  }
+}
+
 /**
  * Which payment methods to offer given the cart composition (DEV_CONTEXT §5,
  * client 02.12). Bank transfer «на рахунок» (`account`) is always offered; a

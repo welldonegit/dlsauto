@@ -13,12 +13,13 @@ import { resolveClientIp } from '@/lib/client-ip'
 import { TAG, getSettings } from '@/lib/data'
 import { getSiteUrl } from '@/lib/env'
 import { applyStockRows } from '@/integrations/keycrm'
+import { isConfigured as monopayConfigured } from '@/integrations/monopay'
 import { deliveryFieldErrors, type DeliveryField, type DeliveryKind } from '@/lib/checkout-delivery'
 import { checkKeycrmAvailability } from '@/lib/keycrm/checkout-check'
 import { pgStockStore } from '@/lib/keycrm/db'
 import { ensureInvoiceForOrder } from '@/lib/order-payment'
 import { getPayloadClient } from '@/lib/payload'
-import { prepaymentOffer } from '@/lib/rules/bulky'
+import { paymentConfig, paymentMethods, prepaymentOffer } from '@/lib/rules/bulky'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { reserveLines, restoreLines } from '@/lib/reserve'
 import { enqueueTelegram } from '@/lib/telegram/outbox'
@@ -91,7 +92,7 @@ async function readUtm(): Promise<Record<string, string> | undefined> {
 export type PlaceOrderResult =
   | { ok: true; number: string; payUrl?: string }
   | { ok: false; error: 'sold'; soldSkus: string[] }
-  | { ok: false; error: 'invalid'; fields?: DeliveryField[] }
+  | { ok: false; error: 'invalid'; fields?: (DeliveryField | 'payment')[] }
   | { ok: false; error: 'empty' | 'server' | 'rate_limited' }
 
 /** Max orders per client address in the window (STAGE_MONOPAY §8). */
@@ -195,6 +196,16 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   if (soldPre.length) return { ok: false, error: 'sold', soldSkus: soldPre }
   if (!toReserve.length) return { ok: false, error: 'empty' }
 
+  // Payment method: only one the checkout offers for this cart — the same
+  // `paymentMethods` the UI uses (bulky part → no cash-on-delivery; prepayment
+  // only while offered). Checked before the reserve, so a refusal holds nothing.
+  const paySettings = await getSettings(input.locale).catch(() => null)
+  const hasBulky = toReserve.some((r) => bySku.get(r.sku)?.bulky)
+  const offered = paymentMethods(paymentConfig(paySettings?.payment), hasBulky, monopayConfigured())
+  if (!(input.payment in offered) || !offered[input.payment]) {
+    return { ok: false, error: 'invalid', fields: ['payment'] }
+  }
+
   // Atomic reservation (Р28). A race-loser gets 'sold' and no order.
   let soldRace: string[]
   try {
@@ -248,8 +259,7 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   // payments (Р81). Capped by the total.
   let prepaymentAmount: number | undefined
   if (input.payment === 'prepayment') {
-    const s = await getSettings(input.locale).catch(() => null)
-    const amt = prepaymentOffer(s?.payment?.prepayment)
+    const amt = prepaymentOffer(paySettings?.payment?.prepayment)
     if (amt !== null) prepaymentAmount = Math.min(amt, subtotal)
   }
 

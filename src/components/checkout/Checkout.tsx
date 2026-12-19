@@ -360,6 +360,9 @@ export function Checkout({
         const gone = new Set(res.soldSkus)
         setStatus((s) => ({ ...s, ...Object.fromEntries([...gone].map((sku) => [sku, 'sold'])) }))
         setSubmitError(dict.soldRemoved)
+      } else if (res.error === 'invalid' && res.fields?.includes('payment')) {
+        // Payment method no longer offered for this cart (server check).
+        setSubmitError(dict.orderError)
       } else if (res.error === 'invalid' && res.fields?.length) {
         // Server-side delivery check (owner 10.12) → the same field hint.
         const flagged = res.fields
