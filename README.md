@@ -18,7 +18,7 @@
 | Package manager | pnpm 10.11.0                               |
 | Next.js         | 16.4.6 (App Router, standalone)            |
 | React           | 19.3.1                                     |
-| Payload CMS     | 3.92.1 (адаптер `@payloadcms/db-postgres`) |
+| Payload CMS     | 3.97.0 (адаптер `@payloadcms/db-postgres`) |
 | PostgreSQL      | 16 (расширения `pg_trgm`, `unaccent`)      |
 | Tailwind        | 4.3.3 (через PostCSS)                      |
 | TypeScript      | 5.9.3 (strict)                             |
