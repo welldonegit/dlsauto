@@ -18,6 +18,7 @@ import { checkKeycrmAvailability } from '@/lib/keycrm/checkout-check'
 import { pgStockStore } from '@/lib/keycrm/db'
 import { ensureInvoiceForOrder } from '@/lib/order-payment'
 import { getPayloadClient } from '@/lib/payload'
+import { prepaymentOffer } from '@/lib/rules/bulky'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { reserveLines, restoreLines } from '@/lib/reserve'
 import { enqueueTelegram } from '@/lib/telegram/outbox'
@@ -248,8 +249,8 @@ export async function placeOrder(input: PlaceOrderInput): Promise<PlaceOrderResu
   let prepaymentAmount: number | undefined
   if (input.payment === 'prepayment') {
     const s = await getSettings(input.locale).catch(() => null)
-    const amt = Number(s?.payment?.prepayment?.amount)
-    if (Number.isFinite(amt) && amt > 0) prepaymentAmount = Math.min(amt, subtotal)
+    const amt = prepaymentOffer(s?.payment?.prepayment)
+    if (amt !== null) prepaymentAmount = Math.min(amt, subtotal)
   }
 
   const utm = await readUtm()

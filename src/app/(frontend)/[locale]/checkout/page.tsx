@@ -13,6 +13,7 @@ import { getDictionary } from '@/i18n/dictionaries'
 import { getPickupPoints, getSettings } from '@/lib/data'
 import { breadcrumbJsonLd, metadataBase } from '@/lib/meta'
 import { formatScheduleLines } from '@/lib/schedule'
+import { prepaymentOffer } from '@/lib/rules/bulky'
 
 /**
  * Checkout `/checkout` (§8, noindex). The cart lives in the browser, so the form
@@ -57,15 +58,17 @@ export default async function CheckoutRoutePage({
     hours: formatScheduleLines(p.schedule).join('\n'),
   }))
 
+  const prepaymentAmount = prepaymentOffer(settings.payment?.prepayment)
   const payment = {
     card: settings.payment?.cardOnline ?? true,
     cod: settings.payment?.cashOnDelivery ?? true,
     // Bank transfer «на рахунок» is always available (manager sends requisites).
     account: true,
-    prepayment: settings.payment?.prepayment?.enabled ?? false,
+    // Only with the switch on and an amount set (prepaymentOffer, owner 19.12).
+    prepayment: prepaymentAmount !== null,
   }
   const prepayment = {
-    amount: settings.payment?.prepayment?.amount ?? null,
+    amount: prepaymentAmount,
     text: settings.payment?.prepayment?.conditionText ?? '',
   }
 

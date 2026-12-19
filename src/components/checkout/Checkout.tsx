@@ -161,11 +161,14 @@ export function Checkout({
   ]
   const effPay: Payment = allowedPay.includes(pay) ? pay : (allowedPay[0] ?? pay)
   // «Передплата від {сумма} грн» — the site never computes or charges this amount,
-  // it only shows it (DEV_CONTEXT §5). Grouped like other prices, fallback 3000 ₴.
-  const payPrepayName = dict.payPrepay.replace(
-    '{amount}',
-    String(Math.round(prepayment.amount ?? 3000)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '),
-  )
+  // it only shows it (DEV_CONTEXT §5). Grouped like other prices. The method is
+  // offered only with an amount (prepaymentOffer, owner 19.12) — no fallback.
+  const payPrepayName = prepayment.amount
+    ? dict.payPrepay.replace(
+        '{amount}',
+        String(Math.round(prepayment.amount)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '),
+      )
+    : ''
   const post = delivery !== 'pickup'
   const provider = delivery === 'np' ? 'np' : 'delivery'
   const configured = delivery === 'np' ? npConfigured : deliveryConfigured

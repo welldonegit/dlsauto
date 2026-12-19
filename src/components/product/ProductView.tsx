@@ -105,7 +105,7 @@ export function ProductView({
   /** «тип + модель» breadcrumb link, present only when that page is indexable (8c). */
   typeModelCrumb?: { name: string; href: string } | null
   delivery: DeliveryCopy
-  /** Prepayment amount (₴) for the bulky-part payment line (settings.payment.prepayment.amount). */
+  /** Prepayment on offer (₴, `prepaymentOffer`) — null: the bulky line names full payment only. */
   prepaymentAmount?: number | null
   brandLogoById: Map<number, string | null>
   locale: Locale
@@ -120,7 +120,9 @@ export function ProductView({
       : null
   const t = getDictionary(locale).product
   const paymentLine = isBulky(product.bulkyOverride, partTypeBulky)
-    ? t.payLineBulky.replace('{amount}', group(prepaymentAmount ?? 3000))
+    ? prepaymentAmount
+      ? t.payLineBulky.replace('{amount}', group(prepaymentAmount))
+      : t.payLineBulkyFull
     : t.payLineSmall
 
   // Gallery slides: image photos first, inspection video (mp4) last.

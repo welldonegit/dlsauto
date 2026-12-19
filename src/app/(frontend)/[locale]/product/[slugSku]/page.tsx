@@ -23,6 +23,7 @@ import { breadcrumbJsonLd } from '@/lib/meta'
 import { pageMetadata } from '@/lib/seo/page-metadata'
 import { relatedTypesOf, toReco } from '@/lib/reco'
 import { availability } from '@/lib/rules'
+import { prepaymentOffer } from '@/lib/rules/bulky'
 import { comboState } from '@/lib/seo/combo'
 import { productJsonLd } from '@/lib/seo/jsonld'
 import { productMeta } from '@/lib/seo/templates'
@@ -225,7 +226,7 @@ export default async function ProductRoutePage({
         typeModelCrumb={typeModelCrumb}
         brandLogoById={brandLogoById}
         delivery={settings.delivery ?? null}
-        prepaymentAmount={settings.payment?.prepayment?.amount ?? null}
+        prepaymentAmount={prepaymentOffer(settings.payment?.prepayment)}
         locale={loc}
       />
       <Footer locale={loc} />

@@ -12,6 +12,25 @@ import { GROUP } from '../groups'
  * details, GTM container ID (polish 2), season, KeyCRM base URL. Text conditions are localized; the header,
  * footer and "Контакти" read from here.
  */
+/**
+ * «Сума передплати, ₴» is required while «Пропонувати часткову передплату» is on
+ * (owner 19.12): without an amount the site offers no prepayment at all
+ * (`prepaymentOffer`), so an «on» switch with an empty sum would silently do
+ * nothing. A field check, not `required` — the schema stays as it is.
+ */
+export function prepaymentAmountValidate(
+  value: unknown,
+  { siblingData }: { siblingData?: unknown },
+): true | string {
+  const enabled = Boolean((siblingData as { enabled?: unknown } | undefined)?.enabled)
+  if (value === null || value === undefined || value === '') {
+    return enabled ? 'Вкажіть суму передплати — без неї передплата на сайті не показується.' : true
+  }
+  const n = Number(value)
+  if (!Number.isFinite(n) || n <= 0) return 'Сума передплати має бути більшою за 0.'
+  return true
+}
+
 export const Settings: GlobalConfig = {
   slug: 'settings',
   label: 'Налаштування',
@@ -261,7 +280,7 @@ export const Settings: GlobalConfig = {
                   admin: {
                     description:
                       // STAGE_MONOPAY, owner decision: 3 hours.
-                      'Скільки годин діє посилання на оплату. Якщо покупець не оплатив вчасно: бронь знімається, деталь повертається в продаж, замовлення отримує статус «не оплачено», менеджеру йде лист.',
+                      'Скільки годин діє посилання на оплату. Якщо покупець не оплатив вчасно: бронь знімається, деталь повертається в продаж, замовлення отримує статус «не оплачено».',
                   },
                 },
                 {
@@ -279,11 +298,11 @@ export const Settings: GlobalConfig = {
                       type: 'checkbox',
                       defaultValue: false,
                       label: 'Пропонувати часткову передплату',
-                      // The product page shows its prepayment line regardless
-                      // (ProductView) — audit 18.12, open question to the owner.
+                      // Owner 19.12: the prepayment line and method exist only with
+                      // this on and an amount set (prepaymentOffer, lib/rules/bulky).
                       admin: {
                         description:
-                          'Діє на оформлення замовлення. Рядок про передплату на сторінці габаритного товару показується завжди.',
+                          'Увімкнено — на сторінці габаритного товару й в оформленні замовлення є передплата на суму нижче. Вимкнено — передплати немає ніде.',
                       },
                     },
                     {
@@ -291,6 +310,7 @@ export const Settings: GlobalConfig = {
                       type: 'number',
                       label: 'Сума передплати, ₴',
                       admin: { description: 'Наприклад, 200 ₴. Лише показується покупцю.' },
+                      validate: prepaymentAmountValidate,
                     },
                     {
                       name: 'conditionText',
@@ -312,8 +332,8 @@ export const Settings: GlobalConfig = {
               type: 'email',
               label: 'Пошта для листів про нові замовлення і заявки',
               admin: {
-                description:
-                  'Куди надсилати листи менеджеру про нові замовлення і заявки з форм сайту. Порожньо — листи не надсилаються.',
+                // Resend is not set on prod (owner 19.12): notifications go to Telegram only.
+                description: 'Зараз листи не надсилаються — повідомлення йдуть у Telegram-чат.',
               },
             },
             {

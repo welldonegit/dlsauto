@@ -3,11 +3,26 @@
  * 01.12). A part type can be marked «габаритна» (`partTypes.bulky`); a product
  * can override it per item (`products.bulkyOverride`). When the cart holds at
  * least one bulky part, cash-on-delivery is not offered — only full online
- * payment or a prepayment (from `settings.payment.prepayment.amount`, 3000 ₴).
+ * payment or a prepayment (`settings.payment.prepayment`, see `prepaymentOffer`).
  * A cart of small parts only (до 5 кг) keeps cash-on-delivery.
  *
  * Pure + framework-free so the cart API, checkout UI and tests share it.
  */
+
+export type PrepaymentSettings =
+  { enabled?: boolean | null; amount?: number | null } | null | undefined
+
+/**
+ * The prepayment on offer (owner 19.12): its amount while «Пропонувати часткову
+ * передплату» is on and the amount is set (> 0), else null — then no prepayment
+ * line anywhere (product page, checkout) and no prepayment method. No fallback
+ * amount. The admin requires the amount while the switch is on (Settings).
+ */
+export function prepaymentOffer(cfg: PrepaymentSettings): number | null {
+  if (!cfg?.enabled) return null
+  const n = Number(cfg.amount)
+  return Number.isFinite(n) && n > 0 ? n : null
+}
 
 export type BulkyOverride = 'auto' | 'bulky' | 'small' | null | undefined
 
