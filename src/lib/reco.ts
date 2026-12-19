@@ -11,14 +11,20 @@ import type { PartType, Product } from '@/payload-types'
 const idOf = (v: number | { id: number } | null | undefined): number | null =>
   v == null ? null : typeof v === 'object' ? v.id : v
 
-/** "R16|6x139.7" for wheels (diameter + PCD) — the Р49 size key; null otherwise. */
-function wheelKey(p: Product): string | null {
+/**
+ * The Р49 size key (DEV_CONTEXT §5): a tire by its size ("tire:245/75 R16"), a
+ * disk by diameter + PCD ("R16|6x139.7"). A disk without PCD has no key — the
+ * same diameter with another bolt pattern does not fit, so no automatic
+ * alternatives until PCD is filled. null — not a wheel or not filled.
+ */
+export function wheelKey(p: Pick<Product, 'specValues'>): string | null {
   const specs = p.specValues ?? []
   const val = (key: string) => specs.find((s) => s.key === key)?.value?.trim() || null
+  const tire = val('tireSize')
+  if (tire) return `tire:${tire}`
   const diameter = val('diameter')
-  if (!diameter) return null
   const pcd = val('pcd')
-  return pcd ? `${diameter}|${pcd}` : diameter
+  return diameter && pcd ? `${diameter}|${pcd}` : null
 }
 
 export function toReco(p: Product): RecoProduct {
