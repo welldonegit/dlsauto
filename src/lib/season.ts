@@ -35,3 +35,20 @@ export function activeSeason(cfg: SeasonConfig | null | undefined, now: Date): S
   if (cfg.dateTo && kyivDay(new Date(cfg.dateTo)) < today) return null
   return cur
 }
+
+/**
+ * Seasonal page effects (DEV_CONTEXT §5): new year → snow on every page;
+ * Halloween → bats, Easter → willow catkins (owner 19.12, no export) — the
+ * home page only. None under prefers-reduced-motion or without a season.
+ */
+export type SeasonEffect = 'snow' | 'bats' | 'catkins'
+
+export function seasonEffect(
+  season: Season | null,
+  { home, reducedMotion }: { home: boolean; reducedMotion: boolean },
+): SeasonEffect | null {
+  if (!season || reducedMotion) return null
+  if (season === 'new_year') return 'snow'
+  if (!home) return null
+  return season === 'halloween' ? 'bats' : 'catkins'
+}

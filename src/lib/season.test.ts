@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { activeSeason } from './season'
+import { activeSeason, seasonEffect } from './season'
 
 // December → Europe/Kyiv is EET (UTC+2).
 const at = (iso: string) => new Date(iso)
@@ -50,5 +50,30 @@ describe('activeSeason', () => {
         at('2026-11-02T12:00:00Z'),
       ),
     ).toBeNull()
+  })
+})
+
+describe('seasonEffect', () => {
+  const on = { home: true, reducedMotion: false }
+
+  it('by season: snow, bats, catkins; nothing without a season', () => {
+    expect(seasonEffect('new_year', on)).toBe('snow')
+    expect(seasonEffect('halloween', on)).toBe('bats')
+    expect(seasonEffect('easter', on)).toBe('catkins')
+    expect(seasonEffect(null, on)).toBeNull()
+  })
+
+  it('bats and catkins — the home page only; snow everywhere', () => {
+    const other = { home: false, reducedMotion: false }
+    expect(seasonEffect('easter', other)).toBeNull()
+    expect(seasonEffect('halloween', other)).toBeNull()
+    expect(seasonEffect('new_year', other)).toBe('snow')
+  })
+
+  it('nothing under prefers-reduced-motion', () => {
+    for (const s of ['new_year', 'halloween', 'easter'] as const) {
+      expect(seasonEffect(s, { home: true, reducedMotion: true })).toBeNull()
+      expect(seasonEffect(s, { home: false, reducedMotion: true })).toBeNull()
+    }
   })
 })

@@ -1,8 +1,10 @@
 'use client'
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useState, type ReactNode } from 'react'
 
 import { activeSeason, type Season, type SeasonConfig } from '@/lib/season'
+
+import { useSeasonEffect, type EffectLoaders } from './useSeasonEffect'
 
 /**
  * Seasonal mode on the page (DEV_CONTEXT §5, owner 10.12). The layout hands in
@@ -11,12 +13,15 @@ import { activeSeason, type Season, type SeasonConfig } from '@/lib/season'
  * on the client (no current time on the server's top level, ADR 0009).
  *
  * - `useSeason()` — the active season, for the card / product-page stickers.
- * - New year → snow: the canvas code (./snow) is fetched only then, after the
- *   page `load`, and never under prefers-reduced-motion.
+ * - New year → snow on every page: the canvas code (./snow) is fetched only
+ *   then, after the page `load`, and never under prefers-reduced-motion
+ *   (useSeasonEffect).
  */
 const SeasonContext = createContext<Season | null>(null)
 
 export const useSeason = () => useContext(SeasonContext)
+
+const SNOW: EffectLoaders = { snow: () => import('./snow').then((m) => m.startSnow) }
 
 export function SeasonProvider({
   config,
@@ -27,37 +32,7 @@ export function SeasonProvider({
 }) {
   const [season] = useState(() => activeSeason(config, new Date()))
 
-  useEffect(() => {
-    if (season !== 'new_year') return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
-    if (reduce.matches) return
-
-    let stop: (() => void) | undefined
-    let cancelled = false
-    const start = () => {
-      void import('./snow').then((m) => {
-        if (!cancelled && !reduce.matches) stop = m.startSnow()
-      })
-    }
-    const onLoad = () => start()
-    if (document.readyState === 'complete') start()
-    else window.addEventListener('load', onLoad, { once: true })
-    const onReduce = () => {
-      if (reduce.matches) {
-        stop?.()
-        stop = undefined
-      }
-    }
-    reduce.addEventListener('change', onReduce)
-
-    return () => {
-      cancelled = true
-      window.removeEventListener('load', onLoad)
-      reduce.removeEventListener('change', onReduce)
-      stop?.()
-      stop = undefined
-    }
-  }, [season])
+  useSeasonEffect(season, false, SNOW)
 
   return <SeasonContext.Provider value={season}>{children}</SeasonContext.Provider>
 }

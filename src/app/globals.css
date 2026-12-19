@@ -5614,6 +5614,27 @@
   }
 }
 
+/* Easter willow catkins (src/components/season/catkins.ts, owner 19.12, no
+ * export): home page only, one fall on load. Same layer as the snow and the
+ * bats — over the content, under the sticky header (900), drop-downs, quick
+ * view, toasts, drawers and dialogs; never takes a pointer. Colours — cool
+ * neutral tokens read by the script. None under prefers-reduced-motion. */
+@layer components {
+  .dls-catkins {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 850;
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dls-catkins {
+      display: none;
+    }
+  }
+}
+
 /* Seasonal stickers (src/components/season/SeasonSticker.tsx): size, place and
  * tilt as in the export — card: DLSNewArrivals (per drawing), product page:
  * DLSProduct (pumpkin 112 wide over the main photo; the other drawings take the

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { BlockRenderer } from '@/components/blocks/BlockRenderer'
 import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
-import { HalloweenBats } from '@/components/season/HalloweenBats'
+import { HomeSeasonEffects } from '@/components/season/HomeSeasonEffects'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getPage, getPickupPoints, getSeo, getSettings } from '@/lib/data'
@@ -18,7 +18,8 @@ import { homeMeta } from '@/lib/seo/templates'
  * through BlockRenderer, same as the CMS slug route. Title/description come from
  * the page's seo* fields (Payload, per locale) with canonical + hreflang; the
  * page also emits Organization + FAQPage JSON-LD (DEV_CONTEXT §8). In an active
- * Halloween season the bats burst once on load (client island, DEV_CONTEXT §5).
+ * Halloween season the bats burst once on load, in Easter the willow catkins
+ * fall (client island, DEV_CONTEXT §5).
  */
 
 export async function generateMetadata({
@@ -64,7 +65,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <BlockRenderer blocks={page.layout} locale={loc} />
       </main>
       <Footer locale={loc} />
-      <HalloweenBats />
+      <HomeSeasonEffects />
     </>
   )
 }

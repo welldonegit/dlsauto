@@ -7,9 +7,10 @@
  * Artwork (fill, orange glow, path data, sizes) is the export's — not UI tokens,
  * like the sticker drawings; colours live in `.dls-bat` (globals.css).
  *
- * Loaded on demand by HalloweenBats (home page only, active Halloween season,
- * after the page load, never under prefers-reduced-motion). Returns a stop
- * function: cancels the flight and removes the layer.
+ * Loaded on demand by HomeSeasonEffects (home page only, active Halloween
+ * season, after the page load, never under prefers-reduced-motion). Returns a
+ * stop function: cancels the flight and removes the layer; `onDone` — when the
+ * last bat is gone.
  */
 
 const BAT_N = 18
@@ -37,7 +38,7 @@ function batSvg(size: number): SVGSVGElement {
   return svg
 }
 
-export function startBats(): () => void {
+export function startBats(onDone: () => void): () => void {
   const layer = document.createElement('div')
   layer.className = 'dls-bats'
   layer.setAttribute('aria-hidden', 'true')
@@ -88,7 +89,10 @@ export function startBats(): () => void {
   }
 
   document.body.appendChild(layer)
-  let timer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => stop(), max + 100)
+  let timer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
+    stop()
+    onDone()
+  }, max + 100)
 
   function stop() {
     if (timer !== undefined) clearTimeout(timer)
