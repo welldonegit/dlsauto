@@ -12,6 +12,17 @@ import type { Brand, Media, Model, PickupPoint, Product, Review, Setting } from 
  * still written as `[...]`) are not emitted (prompt §3).
  */
 
+/**
+ * Serializes a JSON-LD object for `<script type="application/ld+json">`.
+ * `JSON.stringify` leaves `<` as is, so a `</script>` (or `<!--`) inside a
+ * string — e.g. a visitor's review text — would close the tag and inject HTML.
+ * Escaping `<` as `\u003c` (Next.js JSON-LD guide) keeps the JSON identical
+ * once parsed. Every JSON-LD script tag renders through this.
+ */
+export function jsonLdHtml(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c')
+}
+
 const SITE = 'DLSAuto'
 const DAYS = ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 

@@ -10,6 +10,7 @@ import { breadcrumbJsonLd, pageParam } from '@/lib/meta'
 import { pageMetadata } from '@/lib/seo/page-metadata'
 import { modelLabel, partsLabel } from '@/lib/rules'
 import { modelMeta } from '@/lib/seo/templates'
+import { jsonLdHtml } from '@/lib/seo/jsonld'
 
 /**
  * Model page `/brand/<brand>/<model>` (§8). Reuses the DLSCatalog listing scoped
@@ -82,7 +83,7 @@ export default async function ModelRoutePage({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(ld) }} />
       <SiteHeader locale={loc} />
       <CatalogView
         locale={loc}

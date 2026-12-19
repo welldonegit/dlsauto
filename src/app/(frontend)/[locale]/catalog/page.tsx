@@ -13,6 +13,7 @@ import {
   pageParam,
 } from '@/lib/meta'
 import { getRuOpen } from '@/lib/seo/page-metadata'
+import { jsonLdHtml } from '@/lib/seo/jsonld'
 
 /**
  * Catalog root `/catalog` — the full in-stock listing (DLSCatalog). Filters are
@@ -67,7 +68,7 @@ export default async function CatalogRoutePage({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(ld) }} />
       <SiteHeader locale={loc} />
       <CatalogView locale={loc} category={null} search={search} />
       <Footer locale={loc} />

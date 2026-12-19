@@ -10,6 +10,7 @@ import { breadcrumbJsonLd, pageParam } from '@/lib/meta'
 import { pageMetadata } from '@/lib/seo/page-metadata'
 import { partsLabel } from '@/lib/rules'
 import { categoryMeta } from '@/lib/seo/templates'
+import { jsonLdHtml } from '@/lib/seo/jsonld'
 
 /**
  * Category listing `/catalog/<category>` (DLSCatalog scoped to one category).
@@ -69,7 +70,7 @@ export default async function CategoryRoutePage({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(ld) }} />
       <SiteHeader locale={loc} />
       <CatalogView locale={loc} category={{ slug: cat.slug, name: cat.name }} search={search} />
       <Footer locale={loc} />

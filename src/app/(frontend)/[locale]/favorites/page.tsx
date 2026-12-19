@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
 import { breadcrumbJsonLd, metadataBase } from '@/lib/meta'
+import { jsonLdHtml } from '@/lib/seo/jsonld'
 
 /**
  * «Обране» `/favorites` (§8, noindex — a personal list). The list itself is
@@ -43,7 +44,7 @@ export default async function FavoritesRoutePage({
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(ld) }} />
       <SiteHeader locale={loc} />
       <Favorites locale={loc} />
       <Footer locale={loc} />

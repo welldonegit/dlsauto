@@ -4,7 +4,7 @@ import { breadcrumbJsonLd, faqPageJsonLd } from '@/lib/meta'
 import { getSiteUrl } from '@/lib/env'
 import type { PickupPoint, Product, Review, Setting } from '@/payload-types'
 
-import { itemListJsonLd, productJsonLd, storeJsonLd } from './jsonld'
+import { itemListJsonLd, jsonLdHtml, productJsonLd, storeJsonLd } from './jsonld'
 
 /** Every builder must produce an object that round-trips through JSON. */
 const parses = (o: unknown) => expect(() => JSON.parse(JSON.stringify(o))).not.toThrow()
@@ -246,5 +246,32 @@ describe('breadcrumb + faq (meta.ts)', () => {
     ])
     parses(ld)
     expect((ld.mainEntity as unknown[]).length).toBe(1)
+  })
+})
+
+describe('jsonLdHtml', () => {
+  it('escapes </script> in a review so it cannot close the JSON-LD tag', () => {
+    const evil = '</script><script>alert(1)</script><!--'
+    const ld = productJsonLd({
+      product: product(),
+      availability: 'in_stock',
+      canonicalPath: '/p',
+      reviews: {
+        average: 5,
+        count: 1,
+        reviews: [{ id: 1, author: evil, rating: 5, text: evil }] as unknown as Review[],
+      },
+    })
+    const html = jsonLdHtml(ld)
+    expect(html).not.toContain('<')
+    expect(html.toLowerCase()).not.toContain('</script')
+    expect(html).toContain('\\u003c/script>')
+    // Still the same JSON once parsed: the review text round-trips unchanged.
+    const parsed = JSON.parse(html) as {
+      review: { reviewBody: string; author: { name: string } }[]
+    }
+    expect(parsed.review[0].reviewBody).toBe(evil)
+    expect(parsed.review[0].author.name).toBe(evil)
+    expect(JSON.parse(html)).toEqual(JSON.parse(JSON.stringify(ld)))
   })
 })
