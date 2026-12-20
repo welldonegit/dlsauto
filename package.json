@@ -45,6 +45,7 @@
     "seed:legal": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-legal.ts",
     "apply:ru-products": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-ru-products.ts",
     "apply:ru-content": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-ru-content.ts",
+    "apply:fix-condition-1220": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-fix-condition-1220.ts",
     "seed:ru-dictionary": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-ru-dictionary.ts",
     "seed:part-aliases": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-part-aliases.ts",
     "apply:client-1412": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/apply-client-1412.ts",
