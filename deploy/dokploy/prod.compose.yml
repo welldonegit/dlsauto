@@ -244,6 +244,8 @@ services:
       # Manager emails from the worker (expired invoice, paid).
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
+      # «ru-auto» (STAGE_RU_1): ru of products from uk by «Словник перекладу», every 10 min.
+      RU_AUTO_ENABLED: ${RU_AUTO_ENABLED:-false}
       # KeyCRM jobs (stage 6): order sync, stock reconcile, new products.
       KEYCRM_ENABLED: ${KEYCRM_ENABLED:-false}
       KEYCRM_API_URL: ${KEYCRM_API_URL:-}

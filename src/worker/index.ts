@@ -17,6 +17,7 @@ import {
   runProductImportTick,
 } from '@/worker/product-import'
 import { runTelegramCleanupTick, runTelegramOutboxTick } from '@/worker/telegram'
+import { isRuAutoEnabled, RU_AUTO_MS, runRuAuto } from '@/worker/ru-auto'
 import { isTelegramEnabled, logTelegramDisabledOnce } from '@/integrations/telegram'
 
 // Fail fast on missing DATABASE_URL / PAYLOAD_SECRET (deploy prep §5) before the
@@ -137,6 +138,23 @@ const tickImportCleanup = guarded('clean-up', () => runProductImportCleanup(), '
 // Photos of created drafts (26.2b): every 5 s, two at a time inside the job.
 const tickImportPhotos = guarded('photos', () => runProductImportPhotos(), 'import')
 
+// «ru-auto» (STAGE_RU_1): ru of products from uk by «Словник перекладу», every
+// 10 min, behind RU_AUTO_ENABLED=true. A tick still running → skip with a line
+// (the job also takes a DB lock shared with `apply:ru-products`).
+let ruAutoRunning = false
+function tickRuAuto(): void {
+  if (ruAutoRunning) {
+    log('ru-auto', 'info', 'skipped: the previous run is still going')
+    return
+  }
+  ruAutoRunning = true
+  void runRuAuto()
+    .catch((err) => log('ru-auto', 'error', `tick failed: ${String(err)}`))
+    .finally(() => {
+      ruAutoRunning = false
+    })
+}
+
 function startScheduler(): void {
   // First run shortly after boot (not at import/startup — §7), then every 5 min.
   setTimeout(tickReconcile, 30_000)
@@ -169,6 +187,11 @@ function startScheduler(): void {
   setInterval(tickImportPhotos, IMPORT_CHECK_MS)
   setTimeout(tickImportCleanup, 10 * 60_000)
   setInterval(tickImportCleanup, IMPORT_CLEANUP_MS)
+  setTimeout(tickRuAuto, 3 * 60_000)
+  setInterval(tickRuAuto, RU_AUTO_MS)
+  console.log(
+    `[worker] ru-auto ${isRuAutoEnabled() ? 'ON: every 10 min' : 'off (RU_AUTO_ENABLED≠true)'}`,
+  )
   if (isTelegramEnabled()) console.log('[worker] telegram ON: outbox every 15 s, clean-up daily')
   else logTelegramDisabledOnce()
   console.log(

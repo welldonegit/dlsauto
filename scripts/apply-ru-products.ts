@@ -14,6 +14,7 @@ import {
   type JournalEntry,
 } from '../src/lib/ru/apply'
 import { journalDir, openJournal, readJournal } from '../src/lib/ru/journal'
+import { withRuLock } from '../src/lib/ru/lock'
 import { latinDigitTokens, planProductRu, type ProductRuPlan } from '../src/lib/ru/products'
 import config from '../src/payload.config'
 
@@ -163,7 +164,22 @@ async function run(): Promise<number> {
   return errors ? 1 : 0
 }
 
-run()
+async function main(): Promise<number> {
+  const writes = process.argv.some((a) => a === '--write' || a.startsWith('--revert='))
+  if (!writes) return run()
+  // Same DB lock as the worker job «ru-auto»: never two ru writers at once.
+  const payload = await getPayload({ config })
+  const r = await withRuLock(payload, run)
+  if (!r.ok) {
+    log(
+      'busy: the worker job «ru-auto» (or another apply:ru-products) is running — try again in a few minutes',
+    )
+    return 1
+  }
+  return r.value
+}
+
+main()
   .then((code) => process.exit(code))
   .catch((error) => {
     console.error(error)

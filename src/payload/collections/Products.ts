@@ -219,7 +219,9 @@ export const Products: CollectionConfig = {
               fallbackLocale: false,
               depth: 0,
               overrideAccess: true,
-              req,
+              // No `req`: the Local API would set `req.locale = 'all'` on it and
+              // the save that follows would drop the ru values. The stored doc is
+              // committed data — reading it outside the transaction is the same.
             })) as unknown as StoredAllLocales
             const edit = detectManualRu(data, stored)
             if (edit.name) marks.nameMode = 'manual'
