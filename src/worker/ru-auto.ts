@@ -14,7 +14,7 @@ import { TAG } from '@/lib/data/revalidate'
 import { productTag } from '@/lib/data/revalidate'
 import { requestWebRevalidate } from '@/lib/keycrm/revalidate'
 import { getPayloadClient } from '@/lib/payload'
-import { loadDictionary, loadProducts, writeProductRu } from '@/lib/ru/apply'
+import { loadDictionary, loadProducts, loadSpecLabels, writeProductRu } from '@/lib/ru/apply'
 import {
   planDictionaryUpkeep,
   productTermIndex,
@@ -22,7 +22,7 @@ import {
 } from '@/lib/ru/dictionary-auto'
 import { openJournal, type Journal } from '@/lib/ru/journal'
 import { withRuLock } from '@/lib/ru/lock'
-import { planProductRu } from '@/lib/ru/products'
+import { planProductRu, specLabelsOf } from '@/lib/ru/products'
 
 const SCOPE = 'ru-auto'
 export const RU_AUTO_MS = 10 * 60_000
@@ -47,13 +47,20 @@ export async function runRuAuto(): Promise<RuAutoResult> {
   const run = await withRuLock(payload, async () => {
     const res = { ...empty }
     const { dict, rows } = await loadDictionary(payload)
+    // ru labels of «Характеристики категорії» = ru names of the template keys (STAGE_RU_2).
+    const specLabels = await loadSpecLabels(payload)
     const [uk, ru] = await Promise.all([loadProducts(payload, 'uk'), loadProducts(payload, 'ru')])
     const ruById = new Map(ru.map((d) => [d.id, d]))
     const missing = new Map<string, number>()
     const index: string[] = []
     const due: { id: number; slug: string | null | undefined }[] = []
     for (const u of uk) {
-      const p = planProductRu(u, ruById.get(u.id) ?? { id: u.id }, dict)
+      const p = planProductRu(
+        u,
+        ruById.get(u.id) ?? { id: u.id },
+        dict,
+        specLabelsOf(specLabels, u),
+      )
       for (const w of p.missing) missing.set(w, (missing.get(w) ?? 0) + 1)
       index.push(
         productTermIndex([
@@ -68,7 +75,7 @@ export async function runRuAuto(): Promise<RuAutoResult> {
     let journal: Journal | null = null
     const slugs: string[] = []
     for (const d of due) {
-      const r = await writeProductRu(payload, d.id, dict)
+      const r = await writeProductRu(payload, d.id, dict, undefined, specLabels)
       if (r.status === 'written') {
         journal ??= await openJournal('ru-auto')
         await journal.add(r.entry)

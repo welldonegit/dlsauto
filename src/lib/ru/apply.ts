@@ -4,13 +4,16 @@ import { RU_SYSTEM_WRITE } from './context'
 import {
   buildRuData,
   planProductRu,
+  planSpecLabels,
   readRuAuto,
   ruValuesOf,
+  specLabelsOf,
   ukHash,
   type FieldChange,
   type ProductLocaleDoc,
   type ProductRuPlan,
   type RuAuto,
+  type SpecLabelIndex,
 } from './products'
 import { compileDict, type CompiledDict, type DictRow } from './translate'
 
@@ -36,6 +39,29 @@ export async function loadDictionary(
   })
   const rows = res.docs as DictRow[]
   return { dict: compileDict(rows), rows }
+}
+
+/**
+ * ru names of the category template keys (STAGE_RU_2): category id → key →
+ * ru name, read without fallback (an untranslated name is simply absent).
+ */
+export async function loadSpecLabels(payload: Payload): Promise<SpecLabelIndex> {
+  const res = await payload.find({
+    collection: 'categories',
+    locale: 'ru',
+    fallbackLocale: false,
+    depth: 0,
+    limit: 0,
+    pagination: false,
+    overrideAccess: true,
+  })
+  const index = new Map<number, Map<string, string>>()
+  for (const c of res.docs) {
+    const m = new Map<string, string>()
+    for (const s of c.specTemplate ?? []) if (s.key && s.name) m.set(s.key, s.name)
+    index.set(c.id, m)
+  }
+  return index
 }
 
 /** Every product in one locale, raw (no fallback). */
@@ -165,12 +191,13 @@ export function writeProductRu(
   id: number,
   dict: CompiledDict,
   hooks?: Hooks,
+  specLabels?: SpecLabelIndex,
 ): Promise<WriteResult> {
   return inTransaction(
     payload,
     id,
     (uk, ru) => {
-      const plan = planProductRu(uk, ru, dict)
+      const plan = planProductRu(uk, ru, dict, specLabelsOf(specLabels, uk))
       if (!plan.write) return null
       return {
         set: new Map(plan.changes.map((c) => [c.field, c.to])),
@@ -181,6 +208,29 @@ export function writeProductRu(
     },
     hooks,
   )
+}
+
+/**
+ * Only the ru labels of «Характеристики категорії» (STAGE_RU_2, `apply:ru-content`):
+ * label = ru name of the key in the product's category template; values, the
+ * other fields and the marks stay. A «вручну» condition+specs group is kept.
+ */
+export function writeProductSpecLabels(
+  payload: Payload,
+  id: number,
+  specLabels: SpecLabelIndex,
+): Promise<WriteResult> {
+  return inTransaction(payload, id, (uk, ru) => {
+    const cur = readRuAuto(uk.ruAuto ?? ru.ruAuto)
+    if (cur.attrsMode === 'manual') return null
+    const changes = planSpecLabels(uk, ru, specLabelsOf(specLabels, uk))
+    if (!changes.length) return null
+    return {
+      set: new Map(changes.map((c) => [c.field, c.to])),
+      ruAuto: cur,
+      entry: { id: uk.id, sku: uk.sku ?? '', changes, ruAuto: { from: cur, to: cur } },
+    }
+  })
 }
 
 const sameAuto = (a: RuAuto, b: RuAuto) => JSON.stringify(a) === JSON.stringify(b)

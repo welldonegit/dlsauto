@@ -6,6 +6,9 @@ import {
   latinDigitTokens,
   nameStampOf,
   planProductRu,
+  planSpecLabels,
+  ruValuesOf,
+  specLabelsOf,
   ukHash,
   type ProductLocaleDoc,
 } from './products'
@@ -143,5 +146,60 @@ describe('latinDigitTokens', () => {
       latinDigitTokens('Фара левая 06-12 ranger ford 2.5'),
     )
     expect(latinDigitTokens('Hilux 2.5')).not.toBe(latinDigitTokens('L200 2.5'))
+  })
+})
+
+describe('ru labels of «Характеристики категорії» (STAGE_RU_2)', () => {
+  const labels = new Map([['volume', 'Объем']])
+  const ruCopy: ProductLocaleDoc = {
+    ...ruProm,
+    specValues: [{ id: 'v1', key: 'volume', label: 'Обʼєм', value: '2.5' }],
+  }
+
+  it('label = ru name of the key in the template; value untouched', () => {
+    expect(planSpecLabels(uk, ruCopy, labels)).toEqual([
+      { field: 'specValues.v1.label', from: 'Обʼєм', to: 'Объем' },
+    ])
+    const data = buildRuData(uk, ruCopy, new Map([['specValues.v1.label', 'Объем']]), {
+      nameMode: null,
+      nameStamp: null,
+      attrsMode: null,
+      attrsStamp: null,
+    })
+    expect(data.specValues).toEqual([{ id: 'v1', key: 'volume', label: 'Объем', value: '2.5' }])
+  })
+
+  it('a key with no ru name keeps its label; no template — nothing planned', () => {
+    expect(planSpecLabels(uk, ruCopy, new Map([['fuel', 'Топливо']]))).toEqual([])
+    expect(planSpecLabels(uk, ruCopy, undefined)).toEqual([])
+  })
+
+  it('ru-auto: the attrs group picks the label up; done → not planned again', () => {
+    const p = planProductRu(uk, ruCopy, dict, labels)
+    expect(p.changes).toContainEqual({ field: 'specValues.v1.label', from: 'Обʼєм', to: 'Объем' })
+    const to = (f: string) => p.changes.find((c) => c.field === f)?.to
+    const after: ProductLocaleDoc = {
+      ...ruCopy,
+      name: to('name'),
+      conditionText: to('conditionText'),
+      specs: [{ id: 's1', label: to('specs.s1.label'), value: to('specs.s1.value') }],
+      specValues: [{ id: 'v1', key: 'volume', label: 'Объем', value: '2.5' }],
+    }
+    const again = planProductRu({ ...uk, ruAuto: p.ruAuto.to }, after, dict, labels)
+    expect(again.changes).toEqual([])
+    expect(again.write).toBe(false)
+  })
+
+  it('a «вручну» condition+specs group is never planned', () => {
+    const manual = { ...uk, ruAuto: { attrsMode: 'manual' as const } }
+    const p = planProductRu(manual, ruCopy, dict, labels)
+    expect(p.changes.map((c) => c.field)).not.toContain('specValues.v1.label')
+  })
+
+  it('labels by the product category; revert reads the label back', () => {
+    const index = new Map([[3, labels]])
+    expect(specLabelsOf(index, { ...uk, category: 3 })).toBe(labels)
+    expect(specLabelsOf(index, { ...uk, category: 4 })).toBeUndefined()
+    expect(ruValuesOf(ruCopy).get('specValues.v1.label')).toBe('Обʼєм')
   })
 })

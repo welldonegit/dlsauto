@@ -9,13 +9,19 @@ import { getPayload } from 'payload'
 import {
   loadDictionary,
   loadProducts,
+  loadSpecLabels,
   revertProductRu,
   writeProductRu,
   type JournalEntry,
 } from '../src/lib/ru/apply'
 import { journalDir, openJournal, readJournal } from '../src/lib/ru/journal'
 import { withRuLock } from '../src/lib/ru/lock'
-import { latinDigitTokens, planProductRu, type ProductRuPlan } from '../src/lib/ru/products'
+import {
+  latinDigitTokens,
+  planProductRu,
+  specLabelsOf,
+  type ProductRuPlan,
+} from '../src/lib/ru/products'
 import config from '../src/payload.config'
 
 /**
@@ -77,6 +83,7 @@ async function run(): Promise<number> {
   }
 
   const { dict, rows } = await loadDictionary(payload)
+  const specLabels = await loadSpecLabels(payload)
   const [uk, ru] = await Promise.all([loadProducts(payload, 'uk'), loadProducts(payload, 'ru')])
   const ruById = new Map(ru.map((d) => [d.id, d]))
   const plans: ProductRuPlan[] = []
@@ -86,7 +93,7 @@ async function run(): Promise<number> {
   let manualAttrs = 0
   for (const u of uk) {
     const r = ruById.get(u.id) ?? { id: u.id }
-    const p = planProductRu(u, r, dict)
+    const p = planProductRu(u, r, dict, specLabelsOf(specLabels, u))
     for (const w of p.missing) missing.set(w, (missing.get(w) ?? 0) + 1)
     if (p.manual.name) manualName++
     if (p.manual.attrs) manualAttrs++
@@ -144,7 +151,7 @@ async function run(): Promise<number> {
   let written = 0
   let errors = 0
   for (const [i, p] of plans.entries()) {
-    const r = await writeProductRu(payload, p.id, dict)
+    const r = await writeProductRu(payload, p.id, dict, undefined, specLabels)
     if (r.status === 'written') {
       written++
       await journal.add(r.entry)

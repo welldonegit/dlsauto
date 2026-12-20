@@ -74,10 +74,46 @@ const sameRuAuto = (a: RuAuto, b: RuAuto) =>
   a.attrsMode === b.attrsMode &&
   a.attrsStamp === b.attrsStamp
 
+/** ru names of the category template keys, by category id (STAGE_RU_2). */
+export type SpecLabelIndex = ReadonlyMap<number, ReadonlyMap<string, string>>
+
+/** The ru key names of the product's own category, if any. */
+export function specLabelsOf(
+  index: SpecLabelIndex | null | undefined,
+  doc: ProductLocaleDoc,
+): ReadonlyMap<string, string> | undefined {
+  const c = doc.category as number | { id?: number } | null | undefined
+  const id = typeof c === 'number' ? c : c?.id
+  return id == null ? undefined : index?.get(id)
+}
+
+/**
+ * ru labels of «Характеристики категорії» (STAGE_RU_2, owner 20.12): the label
+ * of a row = the ru name of its key in the category template. Values are never
+ * touched; a key with no ru name keeps its label.
+ */
+export function planSpecLabels(
+  uk: ProductLocaleDoc,
+  ru: ProductLocaleDoc,
+  labels: ReadonlyMap<string, string> | undefined,
+): FieldChange[] {
+  if (!labels?.size) return []
+  const cur = new Map((ru.specValues ?? []).map((r) => [r.id ?? '', r]))
+  const out: FieldChange[] = []
+  for (const r of uk.specValues ?? []) {
+    const to = r.key ? labels.get(r.key) : undefined
+    if (!to) continue
+    const from = cur.get(r.id ?? '')?.label ?? null
+    if (from !== to) out.push({ field: `specValues.${r.id}.label`, from, to })
+  }
+  return out
+}
+
 export function planProductRu(
   uk: ProductLocaleDoc,
   ru: ProductLocaleDoc,
   dict: CompiledDict,
+  specLabels?: ReadonlyMap<string, string>,
 ): ProductRuPlan {
   const from = readRuAuto(uk.ruAuto ?? ru.ruAuto)
   const to: RuAuto = { ...from }
@@ -112,6 +148,7 @@ export function planProductRu(
       add(`specs.${r.id}.label`, cur?.label, r.label)
       add(`specs.${r.id}.value`, cur?.value, r.value)
     }
+    changes.push(...planSpecLabels(uk, ru, specLabels))
     attrsDue = from.attrsMode !== 'auto' || from.attrsStamp !== stamp || changes.length > before
     to.attrsMode = 'auto'
     to.attrsStamp = stamp
@@ -169,7 +206,11 @@ export function buildRuData(
     }),
     specValues: (uk.specValues ?? []).map((r) => {
       const cur = ruValues.get(r.id ?? '')
-      return { ...r, label: cur?.label || r.label, value: cur?.value || r.value }
+      return {
+        ...r,
+        label: set.get(`specValues.${r.id}.label`) ?? (cur?.label || r.label),
+        value: cur?.value || r.value,
+      }
     }),
     ruAuto,
   }
@@ -184,6 +225,7 @@ export function ruValuesOf(doc: ProductLocaleDoc): Map<string, string | null> {
     m.set(`specs.${r.id}.label`, r.label ?? null)
     m.set(`specs.${r.id}.value`, r.value ?? null)
   }
+  for (const r of doc.specValues ?? []) m.set(`specValues.${r.id}.label`, r.label ?? null)
   return m
 }
 
