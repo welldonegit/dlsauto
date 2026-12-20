@@ -54,6 +54,7 @@ import * as migration_20261218_163111_settings_gtm_id from './20261218_163111_se
 import * as migration_20261218_175813_discount_old_price from './20261218_175813_discount_old_price';
 import * as migration_20261220_152247_ru_dictionary from './20261220_152247_ru_dictionary';
 import * as migration_20261220_152505_ru_product_marks from './20261220_152505_ru_product_marks';
+import * as migration_20261220_200532_part_types_name_locales from './20261220_200532_part_types_name_locales';
 
 export const migrations = [
   {
@@ -334,6 +335,11 @@ export const migrations = [
   {
     up: migration_20261220_152505_ru_product_marks.up,
     down: migration_20261220_152505_ru_product_marks.down,
-    name: '20261220_152505_ru_product_marks'
+    name: '20261220_152505_ru_product_marks',
+  },
+  {
+    up: migration_20261220_200532_part_types_name_locales.up,
+    down: migration_20261220_200532_part_types_name_locales.down,
+    name: '20261220_200532_part_types_name_locales'
   },
 ];

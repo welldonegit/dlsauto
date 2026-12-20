@@ -11,7 +11,8 @@ import { GROUP } from '../groups'
  * OEM only, Р35), `relatedTypes[]` with a side condition for "З цим купують"
  * (Р37/Р45) and `aliases[]` (name hints for the Prom importer). The product's
  * `category` is derived from its `partType` (Р7), so the type owns the category.
- * Not localized (internal reference); `name` is uk.
+ * `name` is localized (STAGE_RU_3, owner 20.12): uk is the source for imports,
+ * KeyCRM and the table; the storefront reads the current locale (fallback uk).
  */
 export const PartTypes: CollectionConfig = {
   slug: 'part-types',
@@ -24,7 +25,7 @@ export const PartTypes: CollectionConfig = {
     description: 'Типи деталей. Від типу залежить категорія товару.',
   },
   fields: [
-    { name: 'name', type: 'text', required: true, label: 'Тип деталі' },
+    { name: 'name', type: 'text', required: true, localized: true, label: 'Тип деталі' },
     // URL slug for the «тип + модель» landing page (§8); generated from the
     // name, editable. Stage 8c.
     slugField('name'),
