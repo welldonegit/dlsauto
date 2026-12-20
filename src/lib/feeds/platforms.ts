@@ -29,6 +29,14 @@ export function isStaff(user: { role?: string | null } | null | undefined): bool
   return user?.role === 'admin' || user?.role === 'manager'
 }
 
+/**
+ * Does this user see «Службове (разові операції запуску)» on the «Фіди» page?
+ * Admin only; a manager sees just the daily block (owner 20.12, STAGE_FEEDS_SIMPLE).
+ */
+export function canSeeFeedsService(user: { role?: string | null } | null | undefined): boolean {
+  return user?.role === 'admin'
+}
+
 /** Platforms with a permanent feed link. */
 export const LINK_PLATFORMS = ['prom', 'google'] as const
 export type LinkPlatform = (typeof LINK_PLATFORMS)[number]

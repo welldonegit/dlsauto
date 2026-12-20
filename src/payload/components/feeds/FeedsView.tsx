@@ -1,7 +1,13 @@
 import type { DocumentViewServerProps } from 'payload'
 
 import { getSiteUrl } from '@/lib/env'
-import { feedPath, isStaff, LINK_PLATFORMS, type LinkPlatform } from '@/lib/feeds/platforms'
+import {
+  canSeeFeedsService,
+  feedPath,
+  isStaff,
+  LINK_PLATFORMS,
+  type LinkPlatform,
+} from '@/lib/feeds/platforms'
 import { isLocalSiteUrl } from '@/lib/feeds/site'
 
 import { FeedsClient, type LinkState } from './FeedsClient'
@@ -36,6 +42,7 @@ export async function FeedsView({ initPageResult }: DocumentViewServerProps) {
       siteUrl={siteUrl}
       siteIsLocal={isLocalSiteUrl(siteUrl)}
       isAdmin={(req.user as { role?: string | null } | null)?.role === 'admin'}
+      showService={canSeeFeedsService(req.user as { role?: string | null } | null)}
     />
   )
 }

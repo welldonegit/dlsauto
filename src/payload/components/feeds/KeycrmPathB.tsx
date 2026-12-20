@@ -18,9 +18,11 @@ import {
 
 /**
  * Path Б on the «Фіди» page (batch 26.4): the file «Не пов'язані з KeyCRM»
- * (staff) and «Звірити з KeyCRM» / «Прив'язати знайдені» (admin only). A click
- * queues a task for the worker; the page polls its state. Every button is off
- * while any task is queued or running (and the server refuses a second one).
+ * (staff, daily block «Нові товари → KeyCRM») and «Звірити з KeyCRM» /
+ * «Прив'язати знайдені» (admin only, «Службове») — STAGE_FEEDS_SIMPLE. A click
+ * queues a task for the worker; the page polls its state once (`useKeycrmChecks`
+ * in the page, shared by both parts). Every button is off while any task is
+ * queued or running (and the server refuses a second one).
  */
 
 type Batch = { id: number; createdAt: string; count: number }
@@ -35,7 +37,7 @@ const when = (iso: string) =>
 
 const API = '/api/product-import/keycrm'
 
-function useChecks() {
+export function useKeycrmChecks() {
   const [data, setData] = useState<Poll | null>(null)
   const load = useCallback(async () => {
     try {
@@ -56,6 +58,8 @@ function useChecks() {
   }, [load, running])
   return { data, running, reload: load }
 }
+
+export type KeycrmChecks = ReturnType<typeof useKeycrmChecks>
 
 async function queue(kind: CheckKind, batch: number | null): Promise<string | null> {
   const res = await fetch(`${API}/checks`, {
@@ -131,25 +135,29 @@ function Status({ c }: { c: CheckView | undefined }) {
   )
 }
 
-export function KeycrmPathB({ isAdmin }: { isAdmin: boolean }) {
-  const { data, running, reload } = useChecks()
-  const [batch, setBatch] = useState<string>('')
+/** Shared start logic of a task button; `busy`/`error` are per section. */
+function useStart(checks: KeycrmChecks, batch: string) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [note, setNote] = useState<string | null>(null)
-  const last = (k: CheckKind) => data?.checks.find((c) => c.kind === k)
-  const file = last('file')
-
   const start = async (kind: CheckKind) => {
-    if (busy || running) return
+    if (busy || checks.running) return
     setBusy(true)
     setError(null)
-    setNote(null)
     const err = await queue(kind, kind === 'link' ? null : batch ? Number(batch) : null)
     if (err) setError(err)
-    await reload()
+    await checks.reload()
     setBusy(false)
   }
+  return { start, error, setError, off: busy || checks.running }
+}
+
+/** Daily step «Нові товари → KeyCRM»: the file «Не пов'язані з KeyCRM» (staff). */
+export function KeycrmNewFile({ checks, title }: { checks: KeycrmChecks; title: string }) {
+  const { data, running } = checks
+  const [batch, setBatch] = useState<string>('')
+  const { start, error, setError, off } = useStart(checks, batch)
+  const [note, setNote] = useState<string | null>(null)
+  const file = data?.checks.find((c) => c.kind === 'file')
 
   const download = async () => {
     if (!file?.result?.exportId) return
@@ -170,110 +178,116 @@ export function KeycrmPathB({ isAdmin }: { isAdmin: boolean }) {
     }
   }
 
-  const off = busy || running
   return (
-    <>
-      <Section title="3. Не пов’язані з KeyCRM">
-        <p style={{ margin: 0 }}>
-          Нові опубліковані товари, яких точно немає в KeyCRM, — файлом для імпорту товарів у
-          KeyCRM.
+    <Section title={title}>
+      <p style={{ margin: 0 }}>
+        Нові опубліковані товари, яких точно немає в KeyCRM, — файлом для імпорту товарів у KeyCRM.
+      </p>
+      <Steps
+        items={[
+          'Натисніть «Сформувати файл» — сайт звірить товари з KeyCRM.',
+          'Натисніть «Завантажити файл».',
+          'У KeyCRM: «Імпорт товарів із файлу», «Оновлювати існуючі» — вимкнено.',
+          'Далі сайт сам протягом 10 хвилин пов’яже товари, запише залишок і відкриє їх на сайті.',
+        ]}
+      />
+      <p style={warnStyle}>
+        Для KeyCRM завантажуйте тільки свіжий файл, старий повторно не імпортуйте.
+      </p>
+      <HowItWorks>
+        <p style={mutedStyle}>
+          Перед файлом сайт читає KeyCRM за артикулами нових товарів. Знайдені однозначно —
+          пов’язуються одразу; розбіжності — у списку «Не передано в KeyCRM» на сторінці імпорту;
+          товари, які не вдалося перевірити, у файл не потрапляють. Чернетки й товари «на перевірці»
+          у файл не потрапляють. Залишків у файлі немає: початковий залишок сайт записує в KeyCRM
+          сам, один раз, коли знайде створену файлом картку.
         </p>
-        <Steps
-          items={[
-            'За потреби оберіть партію імпорту й натисніть «Сформувати файл» — сайт спершу звірить товари з KeyCRM.',
-            'Завантажте файл і імпортуйте його в KeyCRM («Імпорт товарів із файлу», «Оновлювати існуючі» — вимкнено).',
-            'Сайт сам пов’яже товари протягом 10 хвилин і запише початковий залишок. Щоб не чекати, адміністратор натискає «Прив’язати знайдені».',
-          ]}
-        />
-        <p style={warnStyle}>
-          Для KeyCRM завантажуйте тільки свіжий файл, старий повторно не імпортуйте.
-        </p>
-        <HowItWorks>
-          <p style={mutedStyle}>
-            Перед файлом сайт читає KeyCRM за артикулами нових товарів. Знайдені однозначно —
-            пов’язуються одразу; розбіжності — у списку «Не передано в KeyCRM» на сторінці імпорту;
-            товари, які не вдалося перевірити, у файл не потрапляють. Чернетки й товари «на
-            перевірці» у файл не потрапляють. Залишків у файлі немає: початковий залишок сайт
-            записує в KeyCRM сам, один раз, коли знайде створену файлом картку.
-          </p>
-        </HowItWorks>
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
-            Партія
-            <select value={batch} onChange={(e) => setBatch(e.target.value)} disabled={off}>
-              <option value="">усі</option>
-              {(data?.batches ?? []).map((b) => (
-                <option key={b.id} value={String(b.id)}>
-                  №{b.id} від {when(b.createdAt)} ({b.count})
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button
-            buttonStyle="primary"
-            size="small"
-            disabled={off}
-            onClick={() => void start('file')}
-          >
-            {running && file && (file.state === 'queued' || file.state === 'running')
-              ? 'Звіряю…'
-              : 'Сформувати файл'}
-          </Button>
-        </div>
-        {file ? <Status c={file} /> : null}
-        {file?.state === 'done' && file.result ? (
-          file.result.exportId ? (
-            <div>
-              <Button buttonStyle="secondary" size="small" onClick={() => void download()}>
-                Завантажити файл ({file.result.exportCount})
-              </Button>
-            </div>
-          ) : (
-            <p style={mutedStyle}>Немає товарів для файлу.</p>
-          )
-        ) : null}
-        {note ? <p style={mutedStyle}>{note}</p> : null}
-      </Section>
-
-      {isAdmin ? (
-        <Section title="Звірка з KeyCRM">
-          <p style={{ margin: 0 }}>
-            Нові товари сайту проти KeyCRM — за артикулами. «Звірити» нічого не змінює; «Прив’язати
-            знайдені» пов’язує лише однозначні збіги й бере залишок із KeyCRM.
-          </p>
-          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-            <Button
-              buttonStyle="secondary"
-              size="small"
-              disabled={off}
-              onClick={() => void start('check')}
-            >
-              Звірити з KeyCRM
-            </Button>
-            <Button
-              buttonStyle="secondary"
-              size="small"
-              disabled={off}
-              onClick={() => void start('link')}
-            >
-              Прив’язати знайдені
+      </HowItWorks>
+      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <label style={{ display: 'flex', gap: '.5rem', alignItems: 'center' }}>
+          Партія
+          <select value={batch} onChange={(e) => setBatch(e.target.value)} disabled={off}>
+            <option value="">усі</option>
+            {(data?.batches ?? []).map((b) => (
+              <option key={b.id} value={String(b.id)}>
+                №{b.id} від {when(b.createdAt)} ({b.count})
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button
+          buttonStyle="primary"
+          size="small"
+          disabled={off}
+          onClick={() => {
+            setNote(null)
+            void start('file')
+          }}
+        >
+          {running && file && (file.state === 'queued' || file.state === 'running')
+            ? 'Звіряю…'
+            : 'Сформувати файл'}
+        </Button>
+      </div>
+      {file ? <Status c={file} /> : null}
+      {file?.state === 'done' && file.result ? (
+        file.result.exportId ? (
+          <div>
+            <Button buttonStyle="secondary" size="small" onClick={() => void download()}>
+              Завантажити файл ({file.result.exportCount})
             </Button>
           </div>
-          {last('check') ? (
-            <details open={last('check')?.state !== 'done' || !last('link')}>
-              <summary style={{ cursor: 'pointer' }}>Звірити з KeyCRM</summary>
-              <Status c={last('check')} />
-            </details>
-          ) : null}
-          {last('link') ? (
-            <details open>
-              <summary style={{ cursor: 'pointer' }}>Прив’язати знайдені</summary>
-              <Status c={last('link')} />
-            </details>
-          ) : null}
-        </Section>
+        ) : (
+          <p style={mutedStyle}>Немає товарів для файлу.</p>
+        )
+      ) : null}
+      {note ? <p style={mutedStyle}>{note}</p> : null}
+      {error ? <p style={errorStyle}>{error}</p> : null}
+    </Section>
+  )
+}
+
+/** «Звірка з KeyCRM» (admin only, «Службове»): «Звірити з KeyCRM» / «Прив’язати знайдені». */
+export function KeycrmCheckBox({ checks }: { checks: KeycrmChecks }) {
+  const { start, error, off } = useStart(checks, '')
+  const last = (k: CheckKind) => checks.data?.checks.find((c) => c.kind === k)
+  return (
+    <Section title="Звірка з KeyCRM">
+      <p style={{ margin: 0 }}>
+        Нові товари сайту проти KeyCRM — за артикулами. «Звірити» нічого не змінює; «Прив’язати
+        знайдені» пов’язує лише однозначні збіги й бере залишок із KeyCRM.
+      </p>
+      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+        <Button
+          buttonStyle="secondary"
+          size="small"
+          disabled={off}
+          onClick={() => void start('check')}
+        >
+          Звірити з KeyCRM
+        </Button>
+        <Button
+          buttonStyle="secondary"
+          size="small"
+          disabled={off}
+          onClick={() => void start('link')}
+        >
+          Прив’язати знайдені
+        </Button>
+      </div>
+      {last('check') ? (
+        <details open={last('check')?.state !== 'done' || !last('link')}>
+          <summary style={{ cursor: 'pointer' }}>Звірити з KeyCRM</summary>
+          <Status c={last('check')} />
+        </details>
+      ) : null}
+      {last('link') ? (
+        <details open>
+          <summary style={{ cursor: 'pointer' }}>Прив’язати знайдені</summary>
+          <Status c={last('link')} />
+        </details>
       ) : null}
       {error ? <p style={errorStyle}>{error}</p> : null}
-    </>
+    </Section>
   )
 }
