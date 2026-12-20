@@ -4,6 +4,7 @@ import { Button } from '@payloadcms/ui'
 import { useCallback, useEffect, useState } from 'react'
 
 import type { CheckKind, CheckResult, CheckView } from '@/lib/keycrm/checks'
+import { fileExportState, type LatestFileExport } from '@/lib/rules/keycrm-file'
 
 import {
   errorStyle,
@@ -26,7 +27,7 @@ import {
  */
 
 type Batch = { id: number; createdAt: string; count: number }
-type Poll = { checks: CheckView[]; batches: Batch[] }
+type Poll = { checks: CheckView[]; batches: Batch[]; fileExport: LatestFileExport | null }
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat('uk-UA', {
@@ -158,6 +159,14 @@ export function KeycrmNewFile({ checks, title }: { checks: KeycrmChecks; title: 
   const { start, error, setError, off } = useStart(checks, batch)
   const [note, setNote] = useState<string | null>(null)
   const file = data?.checks.find((c) => c.kind === 'file')
+  // The button only while the route would give the file (same rule); the clock
+  // ticks so an hour-old file turns stale without a reload.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(t)
+  }, [])
+  const fresh = fileExportState(data?.fileExport, file?.result?.exportId, now) === 'fresh'
 
   const download = async () => {
     if (!file?.result?.exportId) return
@@ -232,11 +241,15 @@ export function KeycrmNewFile({ checks, title }: { checks: KeycrmChecks; title: 
       {file ? <Status c={file} /> : null}
       {file?.state === 'done' && file.result ? (
         file.result.exportId ? (
-          <div>
-            <Button buttonStyle="secondary" size="small" onClick={() => void download()}>
-              Завантажити файл ({file.result.exportCount})
-            </Button>
-          </div>
+          fresh ? (
+            <div>
+              <Button buttonStyle="secondary" size="small" onClick={() => void download()}>
+                Завантажити файл ({file.result.exportCount})
+              </Button>
+            </div>
+          ) : (
+            <p style={mutedStyle}>Файл застарів — натисніть «Сформувати файл».</p>
+          )
         ) : (
           <p style={mutedStyle}>Немає товарів для файлу.</p>
         )

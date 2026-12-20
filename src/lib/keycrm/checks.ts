@@ -11,6 +11,7 @@ import type { Payload } from 'payload'
 import { KeycrmCatalogNameError, keycrmCatalogRows } from '@/integrations/keycrm/catalog'
 import { loadKeycrmCatalogItems } from '@/lib/feeds/keycrm-catalog'
 import { ImportError } from '@/lib/product-import/service'
+import { fileExportState, type LatestFileExport } from '@/lib/rules/keycrm-file'
 import { BLOCKING_ISSUES } from '@/lib/rules/keycrm-issue'
 import { buildXlsx } from '@/lib/xlsx/write'
 
@@ -52,9 +53,6 @@ export type CheckView = {
 }
 
 const pool = (payload: Payload): Pool => (payload.db as unknown as { pool: Pool }).pool
-
-/** How long an issued file may be downloaded after its fresh reconcile. */
-export const FILE_FRESH_MS = 60 * 60_000
 
 /** Who may queue which task: the file — staff; «Звірити» / «Прив'язати» — admin only. */
 export function mayQueue(kind: CheckKind, role: string | null | undefined): boolean {
@@ -121,6 +119,14 @@ export async function latestChecks(payload: Payload): Promise<CheckView[]> {
   }))
 }
 
+/** The latest issued export (the page shows «Завантажити файл» only while it is fresh). */
+export async function latestFileExport(payload: Payload): Promise<LatestFileExport | null> {
+  const { rows } = await pool(payload).query<{ id: number; read_at: Date }>(
+    `SELECT id, read_at FROM keycrm_file_exports ORDER BY id DESC LIMIT 1`,
+  )
+  return rows[0] ? { id: rows[0].id, readAt: rows[0].read_at.toISOString() } : null
+}
+
 /** Import batches that have published new products (filter of the file). */
 export async function batchesWithPublished(
   payload: Payload,
@@ -151,10 +157,10 @@ export async function buildUnlinkedFile(
     `SELECT id, read_at, items FROM keycrm_file_exports ORDER BY id DESC LIMIT 1`,
   )
   const ex = rows[0]
-  if (!ex || ex.id !== exportId)
+  const state = fileExportState(ex ? { id: ex.id, readAt: ex.read_at } : null, exportId, now)
+  if (state === 'superseded')
     throw new ImportError('Цей файл застарів — сформуйте його заново.', 410)
-  if (now - new Date(ex.read_at).getTime() > FILE_FRESH_MS)
-    throw new ImportError('Звірці понад годину — сформуйте файл заново.', 410)
+  if (state === 'stale') throw new ImportError('Звірці понад годину — сформуйте файл заново.', 410)
   const ids = (ex.items ?? []).map((i) => Number(i.id)).filter((n) => Number.isSafeInteger(n))
   const still = ids.length
     ? await db.query<{ id: number }>(

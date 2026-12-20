@@ -2,6 +2,7 @@ import {
   batchesWithPublished,
   isCheckKind,
   latestChecks,
+  latestFileExport,
   mayQueue,
   queueCheck,
 } from '@/lib/keycrm/checks'
@@ -10,7 +11,8 @@ import { ImportError } from '@/lib/product-import/service'
 
 /**
  * KeyCRM tasks of the «Фіди» page (batch 26.4, path Б). `GET` — the latest
- * task of each kind and the batches for the file filter (staff). `POST { kind,
+ * task of each kind, the batches for the file filter and the latest issued
+ * file export (its freshness decides the «Завантажити файл» button) (staff). `POST { kind,
  * batch? }` — queue «Звірити з KeyCRM» / «Прив'язати знайдені» (admin only) or
  * the file «Не пов'язані з KeyCRM» (staff); the worker runs it. One task at a
  * time — 409 while one is queued or running.
@@ -21,11 +23,12 @@ export function GET(request: Request): Promise<Response> {
   return importRoute(
     request,
     async ({ payload }) => {
-      const [checks, batches] = await Promise.all([
+      const [checks, batches, fileExport] = await Promise.all([
         latestChecks(payload),
         batchesWithPublished(payload),
+        latestFileExport(payload),
       ])
-      return json({ checks, batches })
+      return json({ checks, batches, fileExport })
     },
     { files: false },
   )
