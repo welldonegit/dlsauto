@@ -1,0 +1,38 @@
+[
+  {
+    "target": {
+      "collection": "pickup-points",
+      "id": 1
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Запоріжжя",
+        "ru": "Запорожье"
+      },
+      {
+        "path": "address",
+        "uk": "Південне шосе, 64",
+        "ru": "Южное шоссе, 64"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "pickup-points",
+      "id": 2
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Дніпро",
+        "ru": "Днепр"
+      },
+      {
+        "path": "address",
+        "uk": "вул. [адреса]",
+        "ru": "ул. [адрес]"
+      }
+    ]
+  }
+]

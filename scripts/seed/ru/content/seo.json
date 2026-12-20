@@ -1,0 +1,89 @@
+[
+  {
+    "target": {
+      "global": "seo"
+    },
+    "fields": [
+      {
+        "path": "homeTitle",
+        "uk": "DLSAuto — вживані автозапчастини з власної розбірки",
+        "ru": "DLSAuto — б/у автозапчасти с собственной разборки"
+      },
+      {
+        "path": "homeDescription",
+        "uk": "Інтернет-магазин вживаних автозапчастин із власної розбірки. Перевірені деталі з фото, гарантія, відправка в день замовлення. Запоріжжя.",
+        "ru": "Интернет-магазин б/у автозапчастей с собственной разборки. Проверенные детали с фото, гарантия, отправка в день заказа. Запорожье."
+      },
+      {
+        "path": "categoryTitle",
+        "uk": "{category} — вживані запчастини — DLSAuto",
+        "ru": "{category} — б/у запчасти — DLSAuto"
+      },
+      {
+        "path": "categoryDescription",
+        "uk": "Вживані деталі категорії «{category}» з власної розбірки DLSAuto. {count} — перевірені, з фото, гарантія. Запоріжжя.",
+        "ru": "Б/у детали категории «{category}» с собственной разборки DLSAuto. {count} — проверенные, с фото, гарантия. Запорожье."
+      },
+      {
+        "path": "brandTitle",
+        "uk": "Запчастини {brand} б/в — DLSAuto",
+        "ru": "Запчасти {brand} б/у — DLSAuto"
+      },
+      {
+        "path": "brandDescription",
+        "uk": "Вживані запчастини {brand} з власної розбірки. {count} у наявності, з фото та гарантією. Відправка в день замовлення.",
+        "ru": "Б/у запчасти {brand} с собственной разборки. {count} в наличии, с фото и гарантией. Отправка в день заказа."
+      },
+      {
+        "path": "modelTitle",
+        "uk": "Запчастини {brand} {model} {years} б/в — DLSAuto",
+        "ru": "Запчасти {brand} {model} {years} б/у — DLSAuto"
+      },
+      {
+        "path": "modelDescription",
+        "uk": "Вживані запчастини на {brand} {model} {years} з власної розбірки. {count} у наявності, перевірені, з фото та гарантією.",
+        "ru": "Б/у запчасти на {brand} {model} {years} с собственной разборки. {count} в наличии, проверенные, с фото и гарантией."
+      },
+      {
+        "path": "partTypeModelTitle",
+        "uk": "{partType} {brand} {model} {years} б/в — DLSAuto",
+        "ru": "{partType} {brand} {model} {years} б/у — DLSAuto"
+      },
+      {
+        "path": "partTypeModelDescription",
+        "uk": "{partType} на {brand} {model} {years} — вживані, {count} у наявності. Перевірені, з фото, гарантія, відправка в день замовлення.",
+        "ru": "{partType} на {brand} {model} {years} — б/у, {count} в наличии. Проверенные, с фото, гарантия, отправка в день заказа."
+      },
+      {
+        "path": "productDescription",
+        "uk": "{partType} {position} на {car}, артикул {sku}. | {partType} на {car}, артикул {sku}. | {name}, артикул {sku}. {condition}. {oem} {price} {city}. Перевірена деталь з фото, гарантія, відправка в день замовлення.",
+        "ru": "{partType} {position} на {car}, артикул {sku}. | {partType} на {car}, артикул {sku}. | {name}, артикул {sku}. {condition}. {oem} {price} {city}. Проверенная деталь с фото, гарантия, отправка в день заказа."
+      },
+      {
+        "path": "productSoldTitle",
+        "uk": "{name} — продано · {sku} — DLSAuto",
+        "ru": "{name} — продано · {sku} — DLSAuto"
+      },
+      {
+        "path": "productSoldDescription",
+        "uk": "{name} — продано, артикул {sku}. Подивіться схожі вживані запчастини {brand} {model} у наявності на DLSAuto.",
+        "ru": "{name} — продано, артикул {sku}. Посмотрите похожие б/у запчасти {brand} {model} в наличии на DLSAuto."
+      },
+      {
+        "path": "productAutoDescription",
+        "uk": "{partType} для {car}. | {name}.\nРозташування: {position}.\nПідходить також на: {alsoFits}.\nХарактеристики: {specs}.\nСтан: {condition}.\nЗнято з авто {donorYear} року, пробіг {donorMileage} км.\nОригінальний номер (OEM): {oem}.\nАртикул: {sku}.\nГарантія: {warranty}.\nДеталь на складі: {city}.\nВідправляємо Новою поштою та Delivery по всій Україні; замовлення до {shipTime} — відправка того ж дня.",
+        "ru": "{partType} для {car}. | {name}.\nРасположение: {position}.\nПодходит также на: {alsoFits}.\nХарактеристики: {specs}.\nСостояние: {condition}.\nСнято с авто {donorYear} года, пробег {donorMileage} км.\nОригинальный номер (OEM): {oem}.\nАртикул: {sku}.\nГарантия: {warranty}.\nДеталь на складе: {city}.\nОтправляем Новой почтой и Delivery по всей Украине; заказ до {shipTime} — отправка в тот же день."
+      },
+      {
+        "path": "productAutoDescriptionSold",
+        "uk": "{partType} для {car}. | {name}.\nРозташування: {position}.\nПідходить також на: {alsoFits}.\nХарактеристики: {specs}.\nСтан: {condition}.\nЗнято з авто {donorYear} року, пробіг {donorMileage} км.\nОригінальний номер (OEM): {oem}.\nАртикул: {sku}.",
+        "ru": "{partType} для {car}. | {name}.\nРасположение: {position}.\nПодходит также на: {alsoFits}.\nХарактеристики: {specs}.\nСостояние: {condition}.\nСнято с авто {donorYear} года, пробег {donorMileage} км.\nОригинальный номер (OEM): {oem}.\nАртикул: {sku}."
+      },
+      {
+        "path": "pageDescription",
+        "uk": "Вживані автозапчастини з власної розбірки DLSAuto — Запоріжжя.",
+        "ru": "Б/у автозапчасти с собственной разборки DLSAuto — Запорожье."
+      }
+    ]
+  }
+]

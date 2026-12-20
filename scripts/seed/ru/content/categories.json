@@ -1,0 +1,298 @@
+[
+  {
+    "target": {
+      "collection": "categories",
+      "id": 1,
+      "slug": "dvyguny"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Двигуни",
+        "ru": "Двигатели"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c98b.name",
+        "uk": "Об'єм",
+        "ru": "Объем"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c98e.name",
+        "uk": "Паливо",
+        "ru": "Топливо"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c98e.options.6b141305493277029624c98c.value",
+        "uk": "дизель",
+        "ru": "дизель"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c98e.options.6b141305493277029624c98d.value",
+        "uk": "бензин",
+        "ru": "бензин"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c98f.name",
+        "uk": "Код двигуна",
+        "ru": "Код двигателя"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c990.name",
+        "uk": "Пробіг",
+        "ru": "Пробег"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "categories",
+      "id": 2,
+      "slug": "kuzovni-detali"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Кузовні деталі",
+        "ru": "Кузовные детали"
+      },
+      {
+        "path": "specTemplate.6b1412fe493277029624c930.name",
+        "uk": "Колір",
+        "ru": "Цвет"
+      },
+      {
+        "path": "specTemplate.6b1412fe493277029624c934.name",
+        "uk": "Тип лампи",
+        "ru": "Тип лампы"
+      },
+      {
+        "path": "specTemplate.6b1412fe493277029624c934.options.6b1412fe493277029624c931.value",
+        "uk": "галоген",
+        "ru": "галоген"
+      },
+      {
+        "path": "specTemplate.6b1412fe493277029624c934.options.6b1412fe493277029624c932.value",
+        "uk": "ксенон",
+        "ru": "ксенон"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "categories",
+      "id": 3,
+      "slug": "pidviska-ta-khodova"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Підвіска та ходова",
+        "ru": "Подвеска и ходовая"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "categories",
+      "id": 4,
+      "slug": "navisni-agregaty"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Навісні агрегати",
+        "ru": "Навесные агрегаты"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c935.name",
+        "uk": "Об'єм",
+        "ru": "Объем"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c938.name",
+        "uk": "Паливо",
+        "ru": "Топливо"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c938.options.6b141300493277029624c936.value",
+        "uk": "дизель",
+        "ru": "дизель"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c938.options.6b141300493277029624c937.value",
+        "uk": "бензин",
+        "ru": "бензин"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "categories",
+      "id": 5,
+      "slug": "kpp-ta-rozdatky"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "КПП та роздатки",
+        "ru": "КПП и раздатки"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c93b.name",
+        "uk": "Привід",
+        "ru": "Привод"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c93c.name",
+        "uk": "Передатне число",
+        "ru": "Передаточное число"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c93d.name",
+        "uk": "Пробіг",
+        "ru": "Пробег"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "categories",
+      "id": 6,
+      "slug": "palyvna-aparatura"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Паливна апаратура",
+        "ru": "Топливная аппаратура"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c93e.name",
+        "uk": "Об'єм",
+        "ru": "Объем"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c941.name",
+        "uk": "Паливо",
+        "ru": "Топливо"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c941.options.6b141300493277029624c93f.value",
+        "uk": "дизель",
+        "ru": "дизель"
+      },
+      {
+        "path": "specTemplate.6b141300493277029624c941.options.6b141300493277029624c940.value",
+        "uk": "бензин",
+        "ru": "бензин"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "categories",
+      "id": 7,
+      "slug": "navisne-obladnannya"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Навісне обладнання",
+        "ru": "Навесное оборудование"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "categories",
+      "id": 8,
+      "slug": "shyny-ta-dysky"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Шини та диски",
+        "ru": "Шины и диски"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c998.name",
+        "uk": "Діаметр",
+        "ru": "Диаметр"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c999.name",
+        "uk": "PCD (розсвердловка)",
+        "ru": "PCD (разболтовка)"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c99a.name",
+        "uk": "Розмір шини",
+        "ru": "Размер шины"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c99e.name",
+        "uk": "Сезон",
+        "ru": "Сезон"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c99e.options.6b141305493277029624c99b.value",
+        "uk": "літо",
+        "ru": "лето"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c99e.options.6b141305493277029624c99c.value",
+        "uk": "зима",
+        "ru": "зима"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c99e.options.6b141305493277029624c99d.value",
+        "uk": "всесезон",
+        "ru": "всесезон"
+      },
+      {
+        "path": "specTemplate.6b141305493277029624c99f.name",
+        "uk": "Залишок протектора",
+        "ru": "Остаток протектора"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "categories",
+      "id": 9,
+      "slug": "inshe"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Інше",
+        "ru": "Другое"
+      },
+      {
+        "path": "specTemplate.6b141301493277029624c951.name",
+        "uk": "Колір",
+        "ru": "Цвет"
+      },
+      {
+        "path": "specTemplate.6b141301493277029624c955.name",
+        "uk": "Матеріал",
+        "ru": "Материал"
+      },
+      {
+        "path": "specTemplate.6b141301493277029624c955.options.6b141301493277029624c952.value",
+        "uk": "тканина",
+        "ru": "ткань"
+      },
+      {
+        "path": "specTemplate.6b141301493277029624c955.options.6b141301493277029624c953.value",
+        "uk": "шкіра",
+        "ru": "кожа"
+      },
+      {
+        "path": "specTemplate.6b141301493277029624c955.options.6b141301493277029624c954.value",
+        "uk": "комбінований",
+        "ru": "комбинированный"
+      }
+    ]
+  }
+]
