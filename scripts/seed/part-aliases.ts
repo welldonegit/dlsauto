@@ -134,6 +134,7 @@ export async function seedPartAliases(
 ): Promise<number> {
   const types = await payload.find({
     collection: 'part-types',
+    locale: 'uk', // starting synonyms are keyed by the uk name (STAGE_RU_3)
     depth: 0,
     limit: 1000,
     pagination: false,

@@ -202,6 +202,7 @@ async function run(): Promise<void> {
   // ---- step 5: records for the listings to create (same code as import:prom)
   const types = await payload.find({
     collection: 'part-types',
+    locale: 'uk', // the markup and listing names are uk (STAGE_RU_3)
     limit: 1000,
     depth: 0,
     pagination: false,

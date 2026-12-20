@@ -81,6 +81,8 @@ export async function loadImportDicts(payload: Payload): Promise<ImportDicts> {
       depth: 0,
       limit: 1000,
       pagination: false,
+      // Type is matched by its uk name + «Синоніми назви» (STAGE_RU_3).
+      locale: 'uk',
       overrideAccess: true,
     }),
     payload.find({

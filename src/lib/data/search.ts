@@ -5,6 +5,7 @@ import { getPayloadClient } from '@/lib/payload'
 import { availability, IN_STOCK_WHERE, VISIBLE_WHERE } from '@/lib/rules'
 import { orderSearchRows, type SearchSort } from '@/lib/search/order'
 import { isPureNumberQuery, parseQuery, type SearchRef } from '@/lib/search/parse'
+import { partTypeSearchNames } from '@/lib/search/part-type-names'
 import type { Product } from '@/payload-types'
 
 import {
@@ -44,7 +45,7 @@ const TYPO_THRESHOLD = 0.3
 export const getSearchRef = cachedRead(
   async (locale: Locale = 'uk'): Promise<SearchRef> => {
     const payload = await getPayloadClient()
-    const [brands, models, partTypes, categories, synonyms] = await Promise.all([
+    const [brands, models, partTypes, ukTypes, categories, synonyms] = await Promise.all([
       payload.find({
         collection: 'brands',
         where: { published: { equals: true } },
@@ -59,6 +60,16 @@ export const getSearchRef = cachedRead(
         depth: 1,
       }),
       payload.find({ collection: 'part-types', locale, limit: 500, depth: 1 }),
+      // On /ru the type is also found by its uk name (STAGE_RU_3, owner 20.12).
+      locale === 'uk'
+        ? null
+        : payload.find({
+            collection: 'part-types',
+            locale: 'uk',
+            limit: 500,
+            depth: 0,
+            select: { name: true },
+          }),
       payload.find({
         collection: 'categories',
         locale,
@@ -77,6 +88,7 @@ export const getSearchRef = cachedRead(
       brands.docs.map((b) => [b.id, { slug: b.slug as string, name: b.name }]),
     )
     const catById = new Map(categories.docs.map((c) => [c.id, c.slug as string]))
+    const ukName = new Map((ukTypes?.docs ?? []).map((t) => [t.id, t.name]))
     return {
       synonyms: synonyms.docs.map((s) => ({
         term: s.term as string,
@@ -102,7 +114,11 @@ export const getSearchRef = cachedRead(
           const catId = typeof pt.category === 'object' ? pt.category?.id : pt.category
           const categorySlug = catId != null ? catById.get(catId) : undefined
           if (!categorySlug) return null
-          const names = [pt.name, ...(pt.aliases ?? []).map((a) => a.value)].filter(Boolean)
+          const names = partTypeSearchNames(
+            pt.name,
+            ukName.get(pt.id) ?? pt.name,
+            (pt.aliases ?? []).map((a) => a.value),
+          )
           return { names, categorySlug }
         })
         .filter((p): p is NonNullable<typeof p> => p !== null),

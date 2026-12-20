@@ -333,7 +333,10 @@ export async function loadImportState(payload: Payload): Promise<ImportState> {
     }
   }
   const types = await db.query<{ id: number; name: string }>(
-    `SELECT id, name FROM part_types ORDER BY name`,
+    // uk row of the localized name (STAGE_RU_3): the import works in uk only.
+    `SELECT p.id, l.name FROM part_types p
+       JOIN part_types_locales l ON l._parent_id = p.id AND l._locale = 'uk'
+     ORDER BY l.name`,
   )
   const partTypes = types.rows
   const publishing = await loadPublishing(payload)

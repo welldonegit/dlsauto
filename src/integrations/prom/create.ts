@@ -39,7 +39,8 @@ export async function loadImportRefs(payload: Payload): Promise<ImportRefs> {
     modelId.set(m.slug as string, m.id as number)
   }
   const ptId = new Map<string, number>()
-  for (const p of (await payload.find({ collection: 'part-types', limit: 1000, depth: 0 })).docs) {
+  for (const p of // The Prom markup names types in uk (STAGE_RU_3: name is localized).
+  (await payload.find({ collection: 'part-types', locale: 'uk', limit: 1000, depth: 0 })).docs) {
     ptId.set(p.name as string, p.id as number)
   }
   const pickup = await payload.find({
