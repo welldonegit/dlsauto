@@ -1880,3 +1880,64 @@ sudo du -sh /data/prod/image-cache; df -h /data
    ```
 
    Не пусто — в `stage` есть коммиты, которых нет в `main`: не удалять, к разработчику.
+
+## 23. Русская версия товаров: словарь и `apply:ru-products` (STAGE_RU_1)
+
+Русские название, стан и «Додатково» товара сайт пишет сам — переводом украинских
+по «Словник перекладу (uk → ru)» (DEV_CONTEXT §5 «Русская версия товаров»). Один раз
+после выкладки — порядок ниже; дальше работает задача worker «ru-auto». Под
+`deploy`, `WK_PROD` — worker прода (§9.1). Адрес сервера сверять с панелью
+хостинга (CLAUDE.md, 15.12).
+
+1. **Дамп прода** (20.17 п. 3).
+2. **Deploy** версии с этим кодом (20.17): migrate создаст `ru_dictionary` и колонки
+   `products.ru_auto_*`. `RU_AUTO_ENABLED` пока **не** включать.
+3. **Словарь** (731 запись; существующие записи не трогает):
+
+   ```sh
+   docker exec "$WK_PROD" pnpm seed:ru-dictionary            # план: to create 731
+   docker exec "$WK_PROD" pnpm seed:ru-dictionary --write
+   docker exec "$WK_PROD" pnpm seed:ru-dictionary            # ждём: to create 0
+   ```
+
+4. **План товаров:** `docker exec "$WK_PROD" pnpm apply:ru-products`. Смотреть: `to
+   write`, поля, `kept «вручну»` (на первом прогоне 0), `words «не перекладено»`.
+   Слова, которых не было в локальной базе, — норма: задача добавит их в словарь
+   неопубликованными, перевести можно и до записи (админка → Довідники). Файлы плана
+   — в `/data/prod/imports/ru-journal/`: `ru-missing-*.csv` (слова и число
+   товаров), `ru-latin-diff-*.csv` (латиница и цифры в uk-названии ≠ в текущем
+   ru-названии — передать клиенту).
+5. **Запись:** `docker exec "$WK_PROD" pnpm apply:ru-products --write` (локально ≈ 1,5
+   мин на 1405 товаров). Ждём `written: N, errors: 0` и `web cache dropped`.
+   `STOP … uk … changed` — дальше не идти, к разработчику: этот товар откатан
+   целиком, записанные до него — в журнале. `busy: …` — идёт задача «ru-auto»,
+   повторить через несколько минут.
+6. **Повтор плана** — `to write: 0`.
+7. **Журнал на Mac** (каталог `imports` не в бэкапе — §19):
+
+   ```sh
+   # сервер
+   mkdir -p /data/seed/ru-journal
+   docker cp "$WK_PROD":/data/imports/ru-journal/. /data/seed/ru-journal/
+   # Mac
+   scp -r deploy@194.28.86.230:/data/seed/ru-journal ~/DLSAuto-backups/
+   ```
+
+8. **Dokploy** → prod → Environment: `RU_AUTO_ENABLED=true` → **Deploy**. В логе
+   worker: `[worker] ru-auto ON: every 10 min`.
+
+**Откат** — журналом, без дампа. Сначала `RU_AUTO_ENABLED=false` → Deploy (иначе
+задача переведёт заново), затем:
+
+```sh
+docker exec "$WK_PROD" pnpm apply:ru-products --revert=apply-ru-products-<дата>.jsonl
+docker exec "$WK_PROD" pnpm seed:ru-dictionary --revert=seed-ru-dictionary-<дата>.jsonl
+```
+
+`--revert` возвращает «було» только там, где сейчас «стало» (более поздняя правка
+главнее), тоже по транзакции на товар; пустое прежнее ru возвращается значением uk
+(на сайте то же — через фолбэк). Пустые ru «Характеристики категорії» (specValues)
+первая запись заполняет копией uk — Payload требует обязательные поля локали; на
+сайте видно то же самое, откат их не трогает. Словарь откатывается только по
+записям, которые с тех пор не меняли.
+
