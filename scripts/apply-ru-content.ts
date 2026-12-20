@@ -14,9 +14,11 @@ import {
   writeProductSpecLabels,
   type JournalEntry,
 } from '../src/lib/ru/apply'
+import { LEGAL_PAGES, legalRuFields } from '../src/lib/legal/pages'
 import {
   getAt,
   planContentDoc,
+  plainText,
   targetLabel,
   type ContentDocFile,
   type ContentDocPlan,
@@ -35,7 +37,8 @@ import config from '../src/payload.config'
 /**
  * `pnpm apply:ru-content [--write | --revert=<журнал>]` (STAGE_RU_2 step 2,
  * owner 20.12) — ru of the admin texts from `scripts/seed/ru/content/*.json`:
- * pages, settings, seo, categories, pickup points, vacancies, vacanciesPage;
+ * pages, settings, seo, categories, pickup points, vacancies, vacanciesPage,
+ * and the four legal pages from `scripts/seed/legal/*.ru.md` (links → /ru/…);
  * then the ru labels of «Характеристики категорії» of products = the ru names
  * of the category template keys (values untouched; «вручну» kept).
  *
@@ -66,6 +69,40 @@ function csv(rows: unknown[][]): string {
 
 function tsName(): string {
   return new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-')
+}
+
+/**
+ * The four legal pages (step 3): ru from `scripts/seed/legal/*.ru.md`, uk check
+ * against the uk `.md` (the source of `seed:legal`). Addressed by slug: the id
+ * and the row id of the text block are read from the site.
+ */
+async function legalDocs(
+  payload: Awaited<ReturnType<typeof getPayload>>,
+): Promise<ContentDocFile[]> {
+  const out: ContentDocFile[] = []
+  for (const src of LEGAL_PAGES) {
+    const r = await payload.find({
+      collection: 'pages',
+      where: { slug: { equals: src.slug } },
+      locale: 'uk',
+      fallbackLocale: false,
+      depth: 0,
+      limit: 1,
+      pagination: false,
+      overrideAccess: true,
+    })
+    const doc = r.docs[0]
+    const block = (doc?.layout ?? []).find((b) => b.blockType === 'richText')
+    if (!doc || !block?.id) {
+      log(`! /${src.slug}: page or its text block not found — legal ru skipped`)
+      continue
+    }
+    out.push({
+      target: { collection: 'pages', id: doc.id, slug: src.slug },
+      fields: legalRuFields(src, block.id),
+    })
+  }
+  return out
 }
 
 function loadFiles(root = process.cwd()): ContentDocFile[] {
@@ -103,8 +140,8 @@ async function revert(file: string): Promise<number> {
 }
 
 async function run(write: boolean): Promise<number> {
-  const files = loadFiles()
   const payload = await getPayload({ config })
+  const files = [...loadFiles(), ...(await legalDocs(payload))]
 
   // ---- plan: documents
   const plans: ContentDocPlan[] = []
@@ -135,8 +172,17 @@ async function run(write: boolean): Promise<number> {
         : changed.has(x.path)
           ? 'write'
           : 'same'
-      rows.push([`${label} ${x.path}`, action, s ? s.ukNow : x.uk, getAt(ru, x.path), x.ru])
-      if (s) stale.push(`${label} ${x.path}: ${action} (uk now: «${String(s.ukNow ?? '—')}»)`)
+      rows.push([
+        `${label} ${x.path}`,
+        action,
+        plainText(s ? s.ukNow : x.uk),
+        plainText(getAt(ru, x.path)),
+        plainText(x.ru),
+      ])
+      if (s)
+        stale.push(
+          `${label} ${x.path}: ${action} (uk now: «${plainText(s.ukNow).slice(0, 80) || '—'}»)`,
+        )
     }
     log(`${label}: write ${p.changes.length}, already there ${p.same}, skipped ${p.skipped.length}`)
   }

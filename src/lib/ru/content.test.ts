@@ -242,7 +242,10 @@ describe('translation files scripts/seed/ru/content', () => {
   const docs = readdirSync(dir)
     .filter((f) => f.endsWith('.json'))
     .flatMap((f) => JSON.parse(readFileSync(path.join(dir, f), 'utf8')) as ContentDocFile[])
-  const all = docs.flatMap((d) => d.fields.map((f) => ({ ...f, doc: d.target })))
+  // The JSON files hold texts only (rich text comes from the legal .md files).
+  const all = docs.flatMap((d) =>
+    d.fields.map((f) => ({ path: f.path, uk: String(f.uk), ru: String(f.ru), doc: d.target })),
+  )
   // Invisible characters the uk keeps lines together with (nbsp, word joiner).
   const glue = (s: string) => [...s].filter((c) => c === '\u{a0}' || c === '\u{2060}').length
 

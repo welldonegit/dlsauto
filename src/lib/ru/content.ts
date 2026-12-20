@@ -13,7 +13,8 @@ export type ContentTarget =
   | { collection: string; id: number; slug?: string; global?: undefined }
   | { global: string; collection?: undefined; id?: undefined; slug?: undefined }
 
-export type ContentField = { path: string; uk: string; ru: string }
+/** A text, or a rich text (Lexical JSON) of the legal pages. */
+export type ContentField = { path: string; uk: unknown; ru: unknown }
 export type ContentDocFile = { target: ContentTarget; fields: ContentField[] }
 
 export type ContentChange = { path: string; from: unknown; to: unknown }
@@ -27,6 +28,24 @@ export type ContentDocPlan = {
 
 export const targetLabel = (t: ContentTarget): string =>
   t.global ? t.global : `${t.collection}/${t.id}${t.slug ? ':' + t.slug : ''}`
+
+/** Plain text of a value: a string as it is, a Lexical document as its text runs. */
+export function plainText(v: unknown): string {
+  if (v == null) return ''
+  if (typeof v === 'string') return v
+  const out: string[] = []
+  const walk = (n: unknown) => {
+    if (!n || typeof n !== 'object') return
+    const node = n as { text?: unknown; children?: unknown[]; root?: unknown; type?: string }
+    if (typeof node.text === 'string') out.push(node.text)
+    if (node.root) walk(node.root)
+    for (const c of node.children ?? []) walk(c)
+    if (node.type === 'paragraph' || node.type === 'heading' || node.type === 'listitem')
+      out.push('\n')
+  }
+  walk(v)
+  return out.join('').trim()
+}
 
 /** `{…}` placeholders of a template, sorted (a set with repeats). */
 export function placeholders(s: string): string[] {
@@ -50,19 +69,36 @@ export function getAt(doc: unknown, path: string): unknown {
   return cur
 }
 
-export const deepEqual = (a: unknown, b: unknown): boolean =>
-  JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+/** JSON with object keys sorted: jsonb (rich text) comes back with its keys reordered. */
+function stable(v: unknown): string {
+  if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']'
+  if (v && typeof v === 'object') {
+    const o = v as Record<string, unknown>
+    return (
+      '{' +
+      Object.keys(o)
+        .filter((k) => o[k] !== undefined)
+        .sort()
+        .map((k) => JSON.stringify(k) + ':' + stable(o[k]))
+        .join(',') +
+      '}'
+    )
+  }
+  return JSON.stringify(v ?? null)
+}
+
+export const deepEqual = (a: unknown, b: unknown): boolean => stable(a) === stable(b)
 
 /** The plan of one document: what to write, what to skip, what is already there. */
 export function planContentDoc(file: ContentDocFile, uk: unknown, ru: unknown): ContentDocPlan {
   const plan: ContentDocPlan = { target: file.target, changes: [], skipped: [], same: 0 }
   for (const f of file.fields) {
-    if (!samePlaceholders(f.uk, f.ru)) {
+    if (typeof f.uk === 'string' && typeof f.ru === 'string' && !samePlaceholders(f.uk, f.ru)) {
       plan.skipped.push({ path: f.path, reason: 'placeholders', ukNow: getAt(uk, f.path) })
       continue
     }
     const ukNow = getAt(uk, f.path)
-    if (ukNow !== f.uk) {
+    if (!deepEqual(ukNow, f.uk)) {
       plan.skipped.push({ path: f.path, reason: 'uk-changed', ukNow: ukNow ?? null })
       continue
     }

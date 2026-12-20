@@ -12,7 +12,8 @@ import config from '../src/payload.config'
  * Same source and parser as `db:seed`. Default is a dry run: prints which pages
  * it would create and which it would overwrite. `--write` creates the missing
  * ones and overwrites title, text and meta description (uk) of the existing
- * ones; ru is not written (falls back to uk). Other pages and settings are not
+ * ones, keeping the row id of the text block so its ru (`apply:ru-content`,
+ * STAGE_RU_2) stays; ru itself is not written here. Other pages and settings are not
  * touched. Drops the web cache at the end. Run it in the worker container
  * (DEPLOY §9.2b); the texts ship in the image with scripts/.
  */
@@ -34,7 +35,11 @@ async function run(): Promise<void> {
           depth: 0,
           pagination: false,
         })
-        return (r.docs[0]?.id as number | undefined) ?? null
+        const doc = r.docs[0]
+        if (!doc) return null
+        // The richText block keeps its row id — a new row would drop its ru text.
+        const block = (doc.layout ?? []).find((b) => b.blockType === 'richText')
+        return { id: doc.id, blockId: block?.id ?? null }
       },
       create: (data) => payload.create({ collection: 'pages', data: data as never, locale: 'uk' }),
       update: (id, data) =>

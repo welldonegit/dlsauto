@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { splitLexicalSections, type LexRoot } from '@/components/ui/RichText'
 
 import { parseLegalMarkdown, type LexNode } from './markdown'
-import { LEGAL_SLUGS, loadLegalPages, seedLegalPages, type LegalPageData } from './pages'
+import { buildLocaleData, getAt, planContentDoc, type FieldLike } from '@/lib/ru/content'
+
+import {
+  LEGAL_PAGES,
+  LEGAL_SLUGS,
+  legalRuFields,
+  loadLegalPages,
+  seedLegalPages,
+  type LegalPageData,
+} from './pages'
 
 const kids = (n: LexNode) => (n.children as LexNode[]) ?? []
 
@@ -115,18 +124,31 @@ describe('seedLegalPages', () => {
 
   function fakeDb(existing: Record<string, number>) {
     const calls: string[] = []
+    const updates: LegalPageData[] = []
     return {
       calls,
+      updates,
       deps: {
         findBySlug: async (slug: string) => {
           calls.push(`find:${slug}`)
-          return existing[slug] ?? null
+          const id = existing[slug]
+          return id == null ? null : { id, blockId: `block-${slug}` }
         },
         create: async (d: LegalPageData) => calls.push(`create:${d.slug}`),
-        update: async (id: number, d: LegalPageData) => calls.push(`update:${id}:${d.slug}`),
+        update: async (id: number, d: LegalPageData) => {
+          updates.push(d)
+          calls.push(`update:${id}:${d.slug}`)
+        },
       },
     }
   }
+
+  it('the uk overwrite keeps the row id of the text block (its ru text stays)', async () => {
+    const db = fakeDb({ oferta: 1, policy: 2 })
+    await seedLegalPages(pages, db.deps, { write: true })
+    expect(db.updates.map((u) => u.layout[0].id)).toEqual(['block-oferta', 'block-policy'])
+    expect(db.updates[0].layout[0].blockType).toBe('richText')
+  })
 
   it('dry run plans create/overwrite and writes nothing', async () => {
     const db = fakeDb({ oferta: 1, policy: 2 })
@@ -155,5 +177,100 @@ describe('seedLegalPages', () => {
   it('refuses any other page', async () => {
     const db = fakeDb({})
     await expect(seedLegalPages([page('about')], db.deps, { write: true })).rejects.toThrow()
+  })
+})
+
+describe('ru legal texts (STAGE_RU_2)', () => {
+  const uk = loadLegalPages()
+  const ru = loadLegalPages(process.cwd(), 'ru')
+
+  it('every page has a ru file with the same structure', () => {
+    for (const [i, p] of ru.entries()) {
+      expect(p.slug).toBe(uk[i].slug)
+      expect(p.title).not.toBe(uk[i].title)
+      const kinds = (d: LegalPageData) => d.layout[0].content.root.children.map((n) => n.type)
+      expect(kinds(p)).toEqual(kinds(uk[i]))
+      expect(JSON.stringify(p.layout[0].content)).not.toMatch(/[іїєґІЇЄҐ]/)
+    }
+  })
+
+  it('links of the ru Оферта lead to /ru/… pages', () => {
+    const json = JSON.stringify(ru[0].layout[0].content)
+    expect(json).toContain('"url":"/ru/delivery"')
+    expect(json).toContain('"url":"/ru/warranty"')
+    expect(json).toContain('"url":"/ru/policy"')
+    expect(json).not.toMatch(/"url":"\/(delivery|warranty|policy)"/)
+  })
+
+  // The pages collection as the builder sees it: title / seo localized, the
+  // layout of blocks shared, the block text localized.
+  const fields: FieldLike[] = [
+    { name: 'title', type: 'text', localized: true, required: true },
+    { name: 'slug', type: 'text' },
+    {
+      name: 'layout',
+      type: 'blocks',
+      blocks: [
+        { slug: 'richText', fields: [{ name: 'content', type: 'richText', localized: true }] },
+      ],
+    },
+    { name: 'seoDescription', type: 'textarea', localized: true },
+  ]
+
+  it('the ru write keeps uk: the same block row, ru text only in the ru locale', () => {
+    const src = LEGAL_PAGES[0]
+    const ukDoc = {
+      title: uk[0].title,
+      slug: 'oferta',
+      layout: [{ id: 'b1', blockType: 'richText', content: uk[0].layout[0].content }],
+      seoDescription: uk[0].seoDescription,
+    }
+    const ruDoc = {
+      ...ukDoc,
+      title: null,
+      layout: [{ ...ukDoc.layout[0], content: null }],
+      seoDescription: null,
+    }
+    const plan = planContentDoc(
+      { target: { collection: 'pages', id: 4, slug: 'oferta' }, fields: legalRuFields(src, 'b1') },
+      ukDoc,
+      ruDoc,
+    )
+    expect(plan.skipped).toEqual([])
+    expect(plan.changes.map((c) => c.path)).toEqual([
+      'title',
+      'seoDescription',
+      'layout.b1.content',
+    ])
+    const data = buildLocaleData(
+      fields,
+      ukDoc,
+      ruDoc,
+      new Map(plan.changes.map((c) => [c.path, c.to])),
+    )
+    expect(getAt(data, 'layout.b1.content')).toEqual(ru[0].layout[0].content)
+    expect(
+      (data.layout as { id: string; blockType: string }[]).map((b) => [b.id, b.blockType]),
+    ).toEqual([['b1', 'richText']])
+    expect(data.slug).toBe('oferta')
+  })
+
+  it('a uk text edited on the site since → «нужен новый перевод», nothing written', () => {
+    const edited = {
+      title: uk[0].title,
+      layout: [{ id: 'b1', blockType: 'richText', content: uk[1].layout[0].content }],
+      seoDescription: uk[0].seoDescription,
+    }
+    const plan = planContentDoc(
+      {
+        target: { collection: 'pages', id: 4, slug: 'oferta' },
+        fields: legalRuFields(LEGAL_PAGES[0], 'b1'),
+      },
+      edited,
+      { title: null, layout: [{ id: 'b1', content: null }], seoDescription: null },
+    )
+    expect(plan.skipped.map((s) => [s.path, s.reason])).toEqual([
+      ['layout.b1.content', 'uk-changed'],
+    ])
   })
 })

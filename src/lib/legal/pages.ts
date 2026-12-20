@@ -14,7 +14,16 @@ import { parseLegalMarkdown, type LegalLinks, type LexDoc } from './markdown'
 
 export const LEGAL_DIR = path.join('scripts', 'seed', 'legal')
 
-export type LegalPageSource = { slug: string; file: string; links?: LegalLinks }
+export type LegalPageSource = {
+  slug: string
+  file: string
+  links?: LegalLinks
+  /** ru translation next to the uk file (STAGE_RU_2); its links lead to /ru/… */
+  ruFile: string
+  ruLinks?: LegalLinks
+}
+
+export type LegalLocale = 'uk' | 'ru'
 
 export const LEGAL_PAGES: readonly LegalPageSource[] = [
   {
@@ -27,25 +36,45 @@ export const LEGAL_PAGES: readonly LegalPageSource[] = [
       'Гарантія та повернення': '/warranty',
       'Політиці конфіденційності': '/policy',
     },
+    ruFile: 'oferta.ru.md',
+    // Same phrases in the ru text; the site serves ru under /ru (RichText keeps
+    // the href as written — no storefront change, STAGE_RU_2).
+    ruLinks: {
+      'Доставка и оплата': '/ru/delivery',
+      'Гарантия и возврат': '/ru/warranty',
+      'Политике конфиденциальности': '/ru/policy',
+    },
   },
-  { slug: 'policy', file: 'polityka-konfidentsiinosti.md' },
-  { slug: 'delivery', file: 'dostavka-ta-oplata.md' },
-  { slug: 'warranty', file: 'garantiia-ta-povernennia.md' },
+  {
+    slug: 'policy',
+    file: 'polityka-konfidentsiinosti.md',
+    ruFile: 'polityka-konfidentsiinosti.ru.md',
+  },
+  { slug: 'delivery', file: 'dostavka-ta-oplata.md', ruFile: 'dostavka-ta-oplata.ru.md' },
+  {
+    slug: 'warranty',
+    file: 'garantiia-ta-povernennia.md',
+    ruFile: 'garantiia-ta-povernennia.ru.md',
+  },
 ]
 
 export const LEGAL_SLUGS: readonly string[] = LEGAL_PAGES.map((p) => p.slug)
 
-/** uk data of one page: title, the single richText block, meta description. */
+/** Data of one page in one locale: title, the single richText block, meta description. */
 export type LegalPageData = {
   slug: string
   title: string
-  layout: [{ blockType: 'richText'; content: LexDoc }]
+  layout: [{ id?: string; blockType: 'richText'; content: LexDoc }]
   seoDescription: string
   published: true
 }
 
-export function legalPageData(source: LegalPageSource, md: string): LegalPageData {
-  const parsed = parseLegalMarkdown(md, source.links)
+export function legalPageData(
+  source: LegalPageSource,
+  md: string,
+  locale: LegalLocale = 'uk',
+): LegalPageData {
+  const parsed = parseLegalMarkdown(md, locale === 'ru' ? source.ruLinks : source.links)
   return {
     slug: source.slug,
     title: parsed.title,
@@ -57,15 +86,44 @@ export function legalPageData(source: LegalPageSource, md: string): LegalPageDat
 }
 
 /** Read and parse all four files (cwd = repo root, or /app in the worker image). */
-export function loadLegalPages(root = process.cwd()): LegalPageData[] {
+export function loadLegalPages(root = process.cwd(), locale: LegalLocale = 'uk'): LegalPageData[] {
   return LEGAL_PAGES.map((p) =>
-    legalPageData(p, readFileSync(path.join(root, LEGAL_DIR, p.file), 'utf8')),
+    legalPageData(
+      p,
+      readFileSync(path.join(root, LEGAL_DIR, locale === 'ru' ? p.ruFile : p.file), 'utf8'),
+      locale,
+    ),
   )
 }
 
+/**
+ * The ru fields of one legal page for `apply:ru-content` (STAGE_RU_2): title,
+ * meta description and the text of its richText block (`blockId` — the row id
+ * of that block on the site); `uk` — what the uk file gives, so a page whose uk
+ * was edited since is skipped («нужен новый перевод»).
+ */
+export function legalRuFields(
+  source: LegalPageSource,
+  blockId: string,
+  root = process.cwd(),
+): { path: string; uk: unknown; ru: unknown }[] {
+  const read = (f: string) => readFileSync(path.join(root, LEGAL_DIR, f), 'utf8')
+  const uk = legalPageData(source, read(source.file), 'uk')
+  const ru = legalPageData(source, read(source.ruFile), 'ru')
+  return [
+    { path: 'title', uk: uk.title, ru: ru.title },
+    { path: 'seoDescription', uk: uk.seoDescription, ru: ru.seoDescription },
+    { path: `layout.${blockId}.content`, uk: uk.layout[0].content, ru: ru.layout[0].content },
+  ]
+}
+
 export type LegalSeedDeps = {
-  /** id of the page with this slug, or null. */
-  findBySlug: (slug: string) => Promise<number | null>
+  /**
+   * The page with this slug and the row id of its richText block, or null. The
+   * uk overwrite keeps that id: a new row would drop the ru text of the block
+   * (STAGE_RU_2, owner 20.12).
+   */
+  findBySlug: (slug: string) => Promise<{ id: number; blockId: string | null } | null>
   create: (data: LegalPageData) => Promise<unknown>
   update: (id: number, data: LegalPageData) => Promise<unknown>
 }
@@ -74,8 +132,8 @@ export type LegalSeedPlan = { slug: string; title: string; action: 'create' | 'o
 
 /**
  * Plan (and with `write`, apply) the four pages: missing → create, existing →
- * overwrite title, text and description (uk). Touches nothing but these slugs.
- * ru is not written — it falls back to uk.
+ * overwrite title, text and description (uk), keeping the row id of the text
+ * block (its ru stays). Touches nothing but these slugs. ru is not written here.
  */
 export async function seedLegalPages(
   pages: LegalPageData[],
@@ -85,11 +143,15 @@ export async function seedLegalPages(
   const plan: LegalSeedPlan = []
   for (const data of pages) {
     if (!LEGAL_SLUGS.includes(data.slug)) throw new Error(`not a legal page: ${data.slug}`)
-    const id = await deps.findBySlug(data.slug)
-    plan.push({ slug: data.slug, title: data.title, action: id === null ? 'create' : 'overwrite' })
+    const found = await deps.findBySlug(data.slug)
+    plan.push({ slug: data.slug, title: data.title, action: found ? 'overwrite' : 'create' })
     if (!write) continue
-    if (id === null) await deps.create(data)
-    else await deps.update(id, data)
+    if (!found) await deps.create(data)
+    else
+      await deps.update(found.id, {
+        ...data,
+        layout: [{ ...data.layout[0], ...(found.blockId ? { id: found.blockId } : {}) }],
+      })
   }
   return plan
 }
