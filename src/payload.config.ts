@@ -38,6 +38,7 @@ import { PickupPoints } from './payload/collections/PickupPoints'
 import { PricePushes } from './payload/collections/PricePushes'
 import { Products } from './payload/collections/Products'
 import { Reviews } from './payload/collections/Reviews'
+import { RuDictionary } from './payload/collections/RuDictionary'
 import { SearchSynonyms } from './payload/collections/SearchSynonyms'
 import { ShippingCache } from './payload/collections/ShippingCache'
 import { TelegramMessages } from './payload/collections/TelegramMessages'
@@ -128,6 +129,9 @@ export default buildConfig({
     withRevalidate(PartTypes, TAG.partTypes),
     withRevalidate(Donors, TAG.donors),
     withRevalidate(SearchSynonyms, TAG.searchSynonyms),
+    // «Словник перекладу» (STAGE_RU_1): not read by the storefront — the ru-auto
+    // job writes the products and resets the cache itself.
+    RuDictionary,
     withRevalidate(PickupPoints, TAG.pickupPoints),
     // Службове
     // Prom price queue and log (Р92, STAGE_PRICE_SYNC_1) — staff-only, not cached.

@@ -52,6 +52,7 @@ import * as migration_20261218_120046_price_sync_pause from './20261218_120046_p
 import * as migration_20261218_120414_price_sync_pushes from './20261218_120414_price_sync_pushes';
 import * as migration_20261218_163111_settings_gtm_id from './20261218_163111_settings_gtm_id';
 import * as migration_20261218_175813_discount_old_price from './20261218_175813_discount_old_price';
+import * as migration_20261220_152247_ru_dictionary from './20261220_152247_ru_dictionary';
 
 export const migrations = [
   {
@@ -322,6 +323,11 @@ export const migrations = [
   {
     up: migration_20261218_175813_discount_old_price.up,
     down: migration_20261218_175813_discount_old_price.down,
-    name: '20261218_175813_discount_old_price'
+    name: '20261218_175813_discount_old_price',
+  },
+  {
+    up: migration_20261220_152247_ru_dictionary.up,
+    down: migration_20261220_152247_ru_dictionary.down,
+    name: '20261220_152247_ru_dictionary'
   },
 ];

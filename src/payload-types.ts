@@ -81,6 +81,7 @@ export interface Config {
     'part-types': PartType;
     donors: Donor;
     'search-synonyms': SearchSynonym;
+    'ru-dictionary': RuDictionary;
     'pickup-points': PickupPoint;
     'price-pushes': PricePush;
     'telegram-messages': TelegramMessage;
@@ -115,6 +116,7 @@ export interface Config {
     'part-types': PartTypesSelect<false> | PartTypesSelect<true>;
     donors: DonorsSelect<false> | DonorsSelect<true>;
     'search-synonyms': SearchSynonymsSelect<false> | SearchSynonymsSelect<true>;
+    'ru-dictionary': RuDictionarySelect<false> | RuDictionarySelect<true>;
     'pickup-points': PickupPointsSelect<false> | PickupPointsSelect<true>;
     'price-pushes': PricePushesSelect<false> | PricePushesSelect<true>;
     'telegram-messages': TelegramMessagesSelect<false> | TelegramMessagesSelect<true>;
@@ -1328,6 +1330,33 @@ export interface SearchSynonym {
   createdAt: string;
 }
 /**
+ * За цим словником сайт сам перекладає російською назву, стан і характеристики товарів. Нове слово сайт додає сюди сам — без перекладу і неопублікованим.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ru-dictionary".
+ */
+export interface RuDictionary {
+  id: number;
+  /**
+   * Слово або фраза малими літерами, як у назві товару: «задній», «у зборі». Великі літери сайт збереже сам.
+   */
+  term: string;
+  /**
+   * Переклад: «задний», «в сборе». Порожньо — слово лишиться українським.
+   */
+  replacement?: string | null;
+  /**
+   * Увімкніть, щоб переклад працював. Товари оновляться самі приблизно за 10 хвилин.
+   */
+  published?: boolean | null;
+  /**
+   * У скількох товарах є це слово. Рахує сайт.
+   */
+  productCount?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Журнал: які ціни сайт відправив на Prom. Щоб знайти невдалі — фільтр «Статус = Не надіслано», причина — в колонці «Остання помилка».
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1673,6 +1702,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'search-synonyms';
         value: number | SearchSynonym;
+      } | null)
+    | ({
+        relationTo: 'ru-dictionary';
+        value: number | RuDictionary;
       } | null)
     | ({
         relationTo: 'pickup-points';
@@ -2485,6 +2518,18 @@ export interface SearchSynonymsSelect<T extends boolean = true> {
   term?: T;
   replacement?: T;
   published?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "ru-dictionary_select".
+ */
+export interface RuDictionarySelect<T extends boolean = true> {
+  term?: T;
+  replacement?: T;
+  published?: T;
+  productCount?: T;
   updatedAt?: T;
   createdAt?: T;
 }
