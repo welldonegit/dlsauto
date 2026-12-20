@@ -15,6 +15,7 @@ import {
   type RuAuto,
   type SpecLabelIndex,
 } from './products'
+import { assertTransactionOpen } from './transaction'
 import { compileDict, type CompiledDict, type DictRow } from './translate'
 
 /**
@@ -157,6 +158,7 @@ async function inTransaction(
       context: { [RU_SYSTEM_WRITE]: true },
       req,
     })
+    assertTransactionOpen(req, transactionID)
     await hooks.afterWrite?.(req)
     const uk2 = await readOne(payload, id, 'uk', req)
     if (!uk2 || ukHash(uk2) !== before) {

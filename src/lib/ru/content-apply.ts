@@ -15,6 +15,7 @@ import {
 } from './content'
 import { RU_SYSTEM_WRITE } from './context'
 import { ukHash } from './products'
+import { assertTransactionOpen } from './transaction'
 
 /**
  * Database side of `apply:ru-content` (STAGE_RU_2, owner 20.12). Every document
@@ -156,10 +157,7 @@ async function inTransaction(
         req,
       })
     }
-    // Payload rolls the transaction back itself on an error and drops the id from
-    // `req` — anything after that would run outside it (auto-commit).
-    if (req.transactionID !== transactionID)
-      throw new Error('the transaction was closed by Payload')
+    assertTransactionOpen(req, transactionID)
     await hooks.afterWrite?.(req)
     const uk2 = await readContentDoc(payload, t, 'uk', req)
     if (!uk2 || contentUkHash(uk2) !== before) {

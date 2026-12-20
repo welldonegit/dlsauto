@@ -13,6 +13,7 @@ import {
 } from '../src/lib/ru/fix-condition-1220'
 import { openJournal, readJournal } from '../src/lib/ru/journal'
 import { withRuLock } from '../src/lib/ru/lock'
+import { assertTransactionOpen } from '../src/lib/ru/transaction'
 import { ukHash, type ProductLocaleDoc } from '../src/lib/ru/products'
 import config from '../src/payload.config'
 
@@ -88,8 +89,7 @@ async function setCondition(
       overrideAccess: true,
       req,
     })
-    if (req.transactionID !== transactionID)
-      throw new Error('the transaction was closed by Payload')
+    assertTransactionOpen(req, transactionID)
     const uk2 = await readOne(payload, c.id, 'uk', req)
     const ru2 = await readOne(payload, c.id, 'ru', req)
     const why =
