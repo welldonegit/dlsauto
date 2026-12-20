@@ -1,0 +1,2926 @@
+[
+  {
+    "term": "або",
+    "replacement": "или"
+  },
+  {
+    "term": "абс",
+    "replacement": "абс"
+  },
+  {
+    "term": "автомат",
+    "replacement": "автомат"
+  },
+  {
+    "term": "автоматическая",
+    "replacement": "автоматическая"
+  },
+  {
+    "term": "автоматична",
+    "replacement": "автоматическая"
+  },
+  {
+    "term": "автоматичної",
+    "replacement": "автоматической"
+  },
+  {
+    "term": "автомобиль",
+    "replacement": "автомобиль"
+  },
+  {
+    "term": "автомобілі",
+    "replacement": "автомобили"
+  },
+  {
+    "term": "автомобіль",
+    "replacement": "автомобиль"
+  },
+  {
+    "term": "автомобіля",
+    "replacement": "автомобиля"
+  },
+  {
+    "term": "автономний",
+    "replacement": "автономный"
+  },
+  {
+    "term": "акпп",
+    "replacement": "акпп"
+  },
+  {
+    "term": "алюминий",
+    "replacement": "алюминий"
+  },
+  {
+    "term": "алюміній",
+    "replacement": "алюминий"
+  },
+  {
+    "term": "амортизатор",
+    "replacement": "амортизатор"
+  },
+  {
+    "term": "амортизатори",
+    "replacement": "амортизаторы"
+  },
+  {
+    "term": "антена",
+    "replacement": "антенна"
+  },
+  {
+    "term": "антифриз",
+    "replacement": "антифриз"
+  },
+  {
+    "term": "артикул",
+    "replacement": "артикул"
+  },
+  {
+    "term": "б",
+    "replacement": "б"
+  },
+  {
+    "term": "б/в",
+    "replacement": "б/у"
+  },
+  {
+    "term": "б/у",
+    "replacement": "б/у"
+  },
+  {
+    "term": "багажник",
+    "replacement": "багажник"
+  },
+  {
+    "term": "багажника",
+    "replacement": "багажника"
+  },
+  {
+    "term": "багажні",
+    "replacement": "багажные"
+  },
+  {
+    "term": "багатофункціональний",
+    "replacement": "многофункциональный"
+  },
+  {
+    "term": "бак",
+    "replacement": "бак"
+  },
+  {
+    "term": "бака",
+    "replacement": "бака"
+  },
+  {
+    "term": "баланс",
+    "replacement": "баланс"
+  },
+  {
+    "term": "балансировочного",
+    "replacement": "балансировочного"
+  },
+  {
+    "term": "балансувальний",
+    "replacement": "балансировочный"
+  },
+  {
+    "term": "балка",
+    "replacement": "балка"
+  },
+  {
+    "term": "бампер",
+    "replacement": "бампер"
+  },
+  {
+    "term": "бампера",
+    "replacement": "бампера"
+  },
+  {
+    "term": "бамперу",
+    "replacement": "бампера"
+  },
+  {
+    "term": "барабан",
+    "replacement": "барабан"
+  },
+  {
+    "term": "бачок",
+    "replacement": "бачок"
+  },
+  {
+    "term": "без",
+    "replacement": "без"
+  },
+  {
+    "term": "без зауважень",
+    "replacement": "без замечаний"
+  },
+  {
+    "term": "безпеки",
+    "replacement": "безопасности"
+  },
+  {
+    "term": "бензонасос",
+    "replacement": "бензонасос"
+  },
+  {
+    "term": "білий",
+    "replacement": "белый"
+  },
+  {
+    "term": "бічне",
+    "replacement": "боковое"
+  },
+  {
+    "term": "бічні",
+    "replacement": "боковые"
+  },
+  {
+    "term": "ближнім",
+    "replacement": "ближним"
+  },
+  {
+    "term": "блок",
+    "replacement": "блок"
+  },
+  {
+    "term": "блока",
+    "replacement": "блока"
+  },
+  {
+    "term": "блоком",
+    "replacement": "блоком"
+  },
+  {
+    "term": "блоку",
+    "replacement": "блока"
+  },
+  {
+    "term": "блокування",
+    "replacement": "блокировки"
+  },
+  {
+    "term": "борт",
+    "replacement": "борт"
+  },
+  {
+    "term": "бортовим",
+    "replacement": "бортовым"
+  },
+  {
+    "term": "в",
+    "replacement": "в"
+  },
+  {
+    "term": "в зборі",
+    "replacement": "в сборе"
+  },
+  {
+    "term": "в'язкісна",
+    "replacement": "вязкостная"
+  },
+  {
+    "term": "вага",
+    "replacement": "вес"
+  },
+  {
+    "term": "важелі",
+    "replacement": "рычаги"
+  },
+  {
+    "term": "важілі",
+    "replacement": "рычаги"
+  },
+  {
+    "term": "важіль",
+    "replacement": "рычаг"
+  },
+  {
+    "term": "вакумний",
+    "replacement": "вакуумный"
+  },
+  {
+    "term": "вакуумний",
+    "replacement": "вакуумный"
+  },
+  {
+    "term": "вакуумник",
+    "replacement": "вакуумник"
+  },
+  {
+    "term": "вакуумный",
+    "replacement": "вакуумный"
+  },
+  {
+    "term": "вал",
+    "replacement": "вал"
+  },
+  {
+    "term": "вала",
+    "replacement": "вала"
+  },
+  {
+    "term": "вали",
+    "replacement": "валы"
+  },
+  {
+    "term": "валів",
+    "replacement": "валов"
+  },
+  {
+    "term": "вебасто",
+    "replacement": "вебасто"
+  },
+  {
+    "term": "вентильовані",
+    "replacement": "вентилируемые"
+  },
+  {
+    "term": "вентилятор",
+    "replacement": "вентилятор"
+  },
+  {
+    "term": "вентилятора",
+    "replacement": "вентилятора"
+  },
+  {
+    "term": "вентиляторами",
+    "replacement": "вентиляторами"
+  },
+  {
+    "term": "вентілятор",
+    "replacement": "вентилятор"
+  },
+  {
+    "term": "верхні",
+    "replacement": "верхние"
+  },
+  {
+    "term": "верхній",
+    "replacement": "верхний"
+  },
+  {
+    "term": "вживаний",
+    "replacement": "б/у"
+  },
+  {
+    "term": "вибір",
+    "replacement": "выбор"
+  },
+  {
+    "term": "вид",
+    "replacement": "вид"
+  },
+  {
+    "term": "виделка",
+    "replacement": "вилка"
+  },
+  {
+    "term": "види",
+    "replacement": "виды"
+  },
+  {
+    "term": "виду",
+    "replacement": "вида"
+  },
+  {
+    "term": "вилка",
+    "replacement": "вилка"
+  },
+  {
+    "term": "вимагається",
+    "replacement": "требуется"
+  },
+  {
+    "term": "випускний",
+    "replacement": "выпускной"
+  },
+  {
+    "term": "випуску",
+    "replacement": "выпуска"
+  },
+  {
+    "term": "виробника",
+    "replacement": "производителя"
+  },
+  {
+    "term": "високого",
+    "replacement": "высокого"
+  },
+  {
+    "term": "високої",
+    "replacement": "высокой"
+  },
+  {
+    "term": "висота",
+    "replacement": "высота"
+  },
+  {
+    "term": "відірвач",
+    "replacement": "отделитель"
+  },
+  {
+    "term": "відпрацьованих",
+    "replacement": "отработанных"
+  },
+  {
+    "term": "віскомуфта",
+    "replacement": "вискомуфта"
+  },
+  {
+    "term": "віскомуфтою",
+    "replacement": "вискомуфтой"
+  },
+  {
+    "term": "вісь",
+    "replacement": "ось"
+  },
+  {
+    "term": "віськомуфта",
+    "replacement": "вискомуфта"
+  },
+  {
+    "term": "вказана",
+    "replacement": "указана"
+  },
+  {
+    "term": "вмикання",
+    "replacement": "включения"
+  },
+  {
+    "term": "вогнями",
+    "replacement": "огнями"
+  },
+  {
+    "term": "водійська",
+    "replacement": "водительская"
+  },
+  {
+    "term": "водійське",
+    "replacement": "водительское"
+  },
+  {
+    "term": "водяний",
+    "replacement": "водяной"
+  },
+  {
+    "term": "вприску",
+    "replacement": "впрыска"
+  },
+  {
+    "term": "впускний",
+    "replacement": "впускной"
+  },
+  {
+    "term": "впускного",
+    "replacement": "впускного"
+  },
+  {
+    "term": "впускной",
+    "replacement": "впускной"
+  },
+  {
+    "term": "всесезонні",
+    "replacement": "всесезонные"
+  },
+  {
+    "term": "встановлення",
+    "replacement": "установка"
+  },
+  {
+    "term": "вхід",
+    "replacement": "вход"
+  },
+  {
+    "term": "габаритним",
+    "replacement": "габаритным"
+  },
+  {
+    "term": "газів",
+    "replacement": "газов"
+  },
+  {
+    "term": "газові",
+    "replacement": "газовые"
+  },
+  {
+    "term": "газу",
+    "replacement": "газа"
+  },
+  {
+    "term": "гальм",
+    "replacement": "тормозов"
+  },
+  {
+    "term": "гальма",
+    "replacement": "тормоза"
+  },
+  {
+    "term": "гальмів",
+    "replacement": "тормозов"
+  },
+  {
+    "term": "гальмівний",
+    "replacement": "тормозной"
+  },
+  {
+    "term": "гальмівні",
+    "replacement": "тормозные"
+  },
+  {
+    "term": "гальмівного",
+    "replacement": "тормозного"
+  },
+  {
+    "term": "гальмівної",
+    "replacement": "тормозной"
+  },
+  {
+    "term": "гальмо",
+    "replacement": "тормоз"
+  },
+  {
+    "term": "гарантійний",
+    "replacement": "гарантийный"
+  },
+  {
+    "term": "гбц",
+    "replacement": "гбц"
+  },
+  {
+    "term": "генератор",
+    "replacement": "генератор"
+  },
+  {
+    "term": "генератора",
+    "replacement": "генератора"
+  },
+  {
+    "term": "гідропідсилювача",
+    "replacement": "гидроусилителя"
+  },
+  {
+    "term": "гідропідсилювача керма",
+    "replacement": "гидроусилителя руля"
+  },
+  {
+    "term": "гідропідсилювачем",
+    "replacement": "гидроусилителем"
+  },
+  {
+    "term": "гідротрансформатор",
+    "replacement": "гидротрансформатор"
+  },
+  {
+    "term": "гладка",
+    "replacement": "гладкая"
+  },
+  {
+    "term": "гола",
+    "replacement": "голая"
+  },
+  {
+    "term": "головка",
+    "replacement": "головка"
+  },
+  {
+    "term": "головний",
+    "replacement": "главный"
+  },
+  {
+    "term": "головного",
+    "replacement": "главного"
+  },
+  {
+    "term": "головної",
+    "replacement": "главной"
+  },
+  {
+    "term": "гпк",
+    "replacement": "гур"
+  },
+  {
+    "term": "грат",
+    "replacement": "решетки"
+  },
+  {
+    "term": "гтц",
+    "replacement": "гтц"
+  },
+  {
+    "term": "гумою",
+    "replacement": "резиной"
+  },
+  {
+    "term": "гур",
+    "replacement": "гур"
+  },
+  {
+    "term": "дальнім",
+    "replacement": "дальним"
+  },
+  {
+    "term": "датчик",
+    "replacement": "датчик"
+  },
+  {
+    "term": "датчиком",
+    "replacement": "датчиком"
+  },
+  {
+    "term": "дах",
+    "replacement": "крыша"
+  },
+  {
+    "term": "даху",
+    "replacement": "крыши"
+  },
+  {
+    "term": "дверей",
+    "replacement": "дверей"
+  },
+  {
+    "term": "двері",
+    "replacement": "двери"
+  },
+  {
+    "term": "дверка",
+    "replacement": "дверка"
+  },
+  {
+    "term": "дверки",
+    "replacement": "дверки"
+  },
+  {
+    "term": "дверних",
+    "replacement": "дверных"
+  },
+  {
+    "term": "дверні",
+    "replacement": "дверные"
+  },
+  {
+    "term": "дверные",
+    "replacement": "дверные"
+  },
+  {
+    "term": "дверцята",
+    "replacement": "дверца"
+  },
+  {
+    "term": "дверь",
+    "replacement": "дверь"
+  },
+  {
+    "term": "двигун",
+    "replacement": "двигатель"
+  },
+  {
+    "term": "двигуна",
+    "replacement": "двигателя"
+  },
+  {
+    "term": "двигуном",
+    "replacement": "двигателем"
+  },
+  {
+    "term": "двірників",
+    "replacement": "дворников"
+  },
+  {
+    "term": "двомасовий",
+    "replacement": "двухмассовый"
+  },
+  {
+    "term": "двопоршневі",
+    "replacement": "двухпоршневые"
+  },
+  {
+    "term": "двс",
+    "replacement": "двс"
+  },
+  {
+    "term": "декоративна",
+    "replacement": "декоративная"
+  },
+  {
+    "term": "денними",
+    "replacement": "дневными"
+  },
+  {
+    "term": "дзеркала",
+    "replacement": "зеркала"
+  },
+  {
+    "term": "дзеркало",
+    "replacement": "зеркало"
+  },
+  {
+    "term": "дизель",
+    "replacement": "дизель"
+  },
+  {
+    "term": "дизельне",
+    "replacement": "дизельное"
+  },
+  {
+    "term": "дизельний",
+    "replacement": "дизельный"
+  },
+  {
+    "term": "дизельное",
+    "replacement": "дизельное"
+  },
+  {
+    "term": "диск",
+    "replacement": "диск"
+  },
+  {
+    "term": "диска",
+    "replacement": "диска"
+  },
+  {
+    "term": "диски",
+    "replacement": "диски"
+  },
+  {
+    "term": "дисків",
+    "replacement": "дисков"
+  },
+  {
+    "term": "диску",
+    "replacement": "диска"
+  },
+  {
+    "term": "дисплей",
+    "replacement": "дисплей"
+  },
+  {
+    "term": "диференціал",
+    "replacement": "дифференциал"
+  },
+  {
+    "term": "диференціалом",
+    "replacement": "дифференциалом"
+  },
+  {
+    "term": "диференціалу",
+    "replacement": "дифференциала"
+  },
+  {
+    "term": "дифузор",
+    "replacement": "диффузор"
+  },
+  {
+    "term": "дифузором",
+    "replacement": "диффузором"
+  },
+  {
+    "term": "диффузор",
+    "replacement": "диффузор"
+  },
+  {
+    "term": "діаметр",
+    "replacement": "диаметр"
+  },
+  {
+    "term": "для",
+    "replacement": "для"
+  },
+  {
+    "term": "до",
+    "replacement": "для"
+  },
+  {
+    "term": "додатковий",
+    "replacement": "дополнительный"
+  },
+  {
+    "term": "дорест",
+    "replacement": "дорест"
+  },
+  {
+    "term": "дорестайлінг",
+    "replacement": "дорестайлинг"
+  },
+  {
+    "term": "дорече",
+    "replacement": "дорест"
+  },
+  {
+    "term": "доречна",
+    "replacement": "дорест"
+  },
+  {
+    "term": "дошка",
+    "replacement": "доска"
+  },
+  {
+    "term": "дошка приладів",
+    "replacement": "панель приборов"
+  },
+  {
+    "term": "дошка-щиток",
+    "replacement": "доска-щиток"
+  },
+  {
+    "term": "дощу",
+    "replacement": "дождя"
+  },
+  {
+    "term": "дросельна",
+    "replacement": "дроссельная"
+  },
+  {
+    "term": "дросільна",
+    "replacement": "дроссельная"
+  },
+  {
+    "term": "дюймах",
+    "replacement": "дюймах"
+  },
+  {
+    "term": "ебу",
+    "replacement": "эбу"
+  },
+  {
+    "term": "егр",
+    "replacement": "егр"
+  },
+  {
+    "term": "екрану",
+    "replacement": "экрана"
+  },
+  {
+    "term": "електро",
+    "replacement": "электро"
+  },
+  {
+    "term": "жабо",
+    "replacement": "жабо"
+  },
+  {
+    "term": "з",
+    "replacement": "с"
+  },
+  {
+    "term": "за",
+    "replacement": "за"
+  },
+  {
+    "term": "заднє",
+    "replacement": "заднее"
+  },
+  {
+    "term": "задний",
+    "replacement": "задний"
+  },
+  {
+    "term": "задні",
+    "replacement": "задние"
+  },
+  {
+    "term": "задні ліві",
+    "replacement": "задние левые"
+  },
+  {
+    "term": "задні праві",
+    "replacement": "задние правые"
+  },
+  {
+    "term": "задній",
+    "replacement": "задний"
+  },
+  {
+    "term": "задній лівий",
+    "replacement": "задний левый"
+  },
+  {
+    "term": "задній правий",
+    "replacement": "задний правый"
+  },
+  {
+    "term": "задніх",
+    "replacement": "задних"
+  },
+  {
+    "term": "заднього",
+    "replacement": "заднего"
+  },
+  {
+    "term": "заднього виду",
+    "replacement": "заднего вида"
+  },
+  {
+    "term": "задньої",
+    "replacement": "задней"
+  },
+  {
+    "term": "задня",
+    "replacement": "задняя"
+  },
+  {
+    "term": "задня ліва",
+    "replacement": "задняя левая"
+  },
+  {
+    "term": "задня права",
+    "replacement": "задняя правая"
+  },
+  {
+    "term": "задняя",
+    "replacement": "задняя"
+  },
+  {
+    "term": "задього",
+    "replacement": "заднего"
+  },
+  {
+    "term": "заливна",
+    "replacement": "заливная"
+  },
+  {
+    "term": "залізні",
+    "replacement": "железные"
+  },
+  {
+    "term": "замком",
+    "replacement": "замком"
+  },
+  {
+    "term": "замок",
+    "replacement": "замок"
+  },
+  {
+    "term": "запалювання",
+    "replacement": "зажигания"
+  },
+  {
+    "term": "запаску",
+    "replacement": "запаску"
+  },
+  {
+    "term": "запобіжників",
+    "replacement": "предохранителей"
+  },
+  {
+    "term": "заслінка",
+    "replacement": "заслонка"
+  },
+  {
+    "term": "заслонка",
+    "replacement": "заслонка"
+  },
+  {
+    "term": "застосування",
+    "replacement": "применение"
+  },
+  {
+    "term": "зауважень",
+    "replacement": "замечаний"
+  },
+  {
+    "term": "захист",
+    "replacement": "защита"
+  },
+  {
+    "term": "збоку",
+    "replacement": "сбоку"
+  },
+  {
+    "term": "зборі",
+    "replacement": "сборе"
+  },
+  {
+    "term": "зелений",
+    "replacement": "зеленый"
+  },
+  {
+    "term": "зі",
+    "replacement": "со"
+  },
+  {
+    "term": "зіренто",
+    "replacement": "соренто"
+  },
+  {
+    "term": "зовнішня",
+    "replacement": "наружная"
+  },
+  {
+    "term": "зсувні",
+    "replacement": "сдвижные"
+  },
+  {
+    "term": "зцілення",
+    "replacement": "сцепления"
+  },
+  {
+    "term": "зчеплення",
+    "replacement": "сцепления"
+  },
+  {
+    "term": "интеркуллера",
+    "replacement": "интеркулера"
+  },
+  {
+    "term": "із",
+    "replacement": "с"
+  },
+  {
+    "term": "індекс",
+    "replacement": "индекс"
+  },
+  {
+    "term": "індикатором",
+    "replacement": "индикатором"
+  },
+  {
+    "term": "інтеркулер",
+    "replacement": "интеркулер"
+  },
+  {
+    "term": "інтеркулера",
+    "replacement": "интеркулера"
+  },
+  {
+    "term": "кабіна",
+    "replacement": "кабина"
+  },
+  {
+    "term": "капот",
+    "replacement": "капот"
+  },
+  {
+    "term": "капота",
+    "replacement": "капота"
+  },
+  {
+    "term": "кардан",
+    "replacement": "кардан"
+  },
+  {
+    "term": "карданний",
+    "replacement": "карданный"
+  },
+  {
+    "term": "карданчик",
+    "replacement": "карданчик"
+  },
+  {
+    "term": "карт",
+    "replacement": "карт"
+  },
+  {
+    "term": "картер",
+    "replacement": "картер"
+  },
+  {
+    "term": "карти",
+    "replacement": "карты"
+  },
+  {
+    "term": "карты",
+    "replacement": "карты"
+  },
+  {
+    "term": "касета",
+    "replacement": "кассета"
+  },
+  {
+    "term": "каталізатор",
+    "replacement": "катализатор"
+  },
+  {
+    "term": "кенгурятник",
+    "replacement": "кенгурятник"
+  },
+  {
+    "term": "керма",
+    "replacement": "руля"
+  },
+  {
+    "term": "кермова",
+    "replacement": "рулевая"
+  },
+  {
+    "term": "кермова рейка",
+    "replacement": "рулевая рейка"
+  },
+  {
+    "term": "кермове",
+    "replacement": "рулевое"
+  },
+  {
+    "term": "кермовий",
+    "replacement": "рулевой"
+  },
+  {
+    "term": "керування",
+    "replacement": "управления"
+  },
+  {
+    "term": "кіа",
+    "replacement": "киа"
+  },
+  {
+    "term": "кількість",
+    "replacement": "количество"
+  },
+  {
+    "term": "кількість кріпильних отворів",
+    "replacement": "количество крепежных отверстий"
+  },
+  {
+    "term": "кільце",
+    "replacement": "кольцо"
+  },
+  {
+    "term": "клапан",
+    "replacement": "клапан"
+  },
+  {
+    "term": "клапанів",
+    "replacement": "клапанов"
+  },
+  {
+    "term": "клапанна",
+    "replacement": "клапанная"
+  },
+  {
+    "term": "клімат",
+    "replacement": "климат"
+  },
+  {
+    "term": "кнопка",
+    "replacement": "кнопка"
+  },
+  {
+    "term": "кнопками",
+    "replacement": "кнопками"
+  },
+  {
+    "term": "кнопковий",
+    "replacement": "кнопочный"
+  },
+  {
+    "term": "кожух",
+    "replacement": "кожух"
+  },
+  {
+    "term": "колектор",
+    "replacement": "коллектор"
+  },
+  {
+    "term": "колектора",
+    "replacement": "коллектора"
+  },
+  {
+    "term": "колеса",
+    "replacement": "колеса"
+  },
+  {
+    "term": "колесо",
+    "replacement": "колесо"
+  },
+  {
+    "term": "колетор",
+    "replacement": "коллектор"
+  },
+  {
+    "term": "количество",
+    "replacement": "количество"
+  },
+  {
+    "term": "колінвал",
+    "replacement": "коленвал"
+  },
+  {
+    "term": "колінвала",
+    "replacement": "коленвала"
+  },
+  {
+    "term": "колір",
+    "replacement": "цвет"
+  },
+  {
+    "term": "коліс",
+    "replacement": "колес"
+  },
+  {
+    "term": "колісними",
+    "replacement": "колесными"
+  },
+  {
+    "term": "коллектор",
+    "replacement": "коллектор"
+  },
+  {
+    "term": "колонка",
+    "replacement": "колонка"
+  },
+  {
+    "term": "комп'ютером",
+    "replacement": "компьютером"
+  },
+  {
+    "term": "комплект",
+    "replacement": "комплект"
+  },
+  {
+    "term": "компресор",
+    "replacement": "компрессор"
+  },
+  {
+    "term": "кондиціонера",
+    "replacement": "кондиционера"
+  },
+  {
+    "term": "кондиціонером",
+    "replacement": "кондиционером"
+  },
+  {
+    "term": "кондиціонування",
+    "replacement": "кондиционирования"
+  },
+  {
+    "term": "кондіционеру",
+    "replacement": "кондиционера"
+  },
+  {
+    "term": "конструкція",
+    "replacement": "конструкция"
+  },
+  {
+    "term": "контактне",
+    "replacement": "контактное"
+  },
+  {
+    "term": "контролем",
+    "replacement": "контролем"
+  },
+  {
+    "term": "корзина",
+    "replacement": "корзина"
+  },
+  {
+    "term": "коробка",
+    "replacement": "коробка"
+  },
+  {
+    "term": "коробки",
+    "replacement": "коробки"
+  },
+  {
+    "term": "коромисла",
+    "replacement": "коромысла"
+  },
+  {
+    "term": "корпус",
+    "replacement": "корпус"
+  },
+  {
+    "term": "корпусу",
+    "replacement": "корпуса"
+  },
+  {
+    "term": "кошик",
+    "replacement": "корзина"
+  },
+  {
+    "term": "кошик зцілення",
+    "replacement": "корзина сцепления"
+  },
+  {
+    "term": "кпп",
+    "replacement": "кпп"
+  },
+  {
+    "term": "крило",
+    "replacement": "крыло"
+  },
+  {
+    "term": "крильчатка",
+    "replacement": "крыльчатка"
+  },
+  {
+    "term": "кришка",
+    "replacement": "крышка"
+  },
+  {
+    "term": "кришки",
+    "replacement": "крышки"
+  },
+  {
+    "term": "кріпильних",
+    "replacement": "крепежных"
+  },
+  {
+    "term": "кріплення",
+    "replacement": "крепление"
+  },
+  {
+    "term": "кронштейн",
+    "replacement": "кронштейн"
+  },
+  {
+    "term": "кросс-номери",
+    "replacement": "кросс-номера"
+  },
+  {
+    "term": "крышка",
+    "replacement": "крышка"
+  },
+  {
+    "term": "кузов",
+    "replacement": "кузов"
+  },
+  {
+    "term": "кузова",
+    "replacement": "кузова"
+  },
+  {
+    "term": "кулак",
+    "replacement": "кулак"
+  },
+  {
+    "term": "куліса",
+    "replacement": "кулиса"
+  },
+  {
+    "term": "кунг",
+    "replacement": "кунг"
+  },
+  {
+    "term": "кунга",
+    "replacement": "кунга"
+  },
+  {
+    "term": "левая",
+    "replacement": "левая"
+  },
+  {
+    "term": "левый",
+    "replacement": "левый"
+  },
+  {
+    "term": "легковий",
+    "replacement": "легковой"
+  },
+  {
+    "term": "легковий автомобіль",
+    "replacement": "легковой автомобиль"
+  },
+  {
+    "term": "легкові",
+    "replacement": "легковые"
+  },
+  {
+    "term": "легкового",
+    "replacement": "легкового"
+  },
+  {
+    "term": "легковой",
+    "replacement": "легковой"
+  },
+  {
+    "term": "литий",
+    "replacement": "литой"
+  },
+  {
+    "term": "литі",
+    "replacement": "литые"
+  },
+  {
+    "term": "литой",
+    "replacement": "литой"
+  },
+  {
+    "term": "ліва",
+    "replacement": "левая"
+  },
+  {
+    "term": "ліва задня",
+    "replacement": "левая задняя"
+  },
+  {
+    "term": "ліва передня",
+    "replacement": "левая передняя"
+  },
+  {
+    "term": "ліве",
+    "replacement": "левое"
+  },
+  {
+    "term": "лівий",
+    "replacement": "левый"
+  },
+  {
+    "term": "лівих",
+    "replacement": "левых"
+  },
+  {
+    "term": "ліві",
+    "replacement": "левые"
+  },
+  {
+    "term": "лівої",
+    "replacement": "левой"
+  },
+  {
+    "term": "лівою",
+    "replacement": "левой"
+  },
+  {
+    "term": "ліхтар",
+    "replacement": "фонарь"
+  },
+  {
+    "term": "ліхтарі",
+    "replacement": "фонари"
+  },
+  {
+    "term": "лобове",
+    "replacement": "лобовое"
+  },
+  {
+    "term": "лобового",
+    "replacement": "лобового"
+  },
+  {
+    "term": "лопастей",
+    "replacement": "лопастей"
+  },
+  {
+    "term": "лопатей",
+    "replacement": "лопастей"
+  },
+  {
+    "term": "люк",
+    "replacement": "люк"
+  },
+  {
+    "term": "люка",
+    "replacement": "люка"
+  },
+  {
+    "term": "люку",
+    "replacement": "люка"
+  },
+  {
+    "term": "ляда",
+    "replacement": "ляда"
+  },
+  {
+    "term": "магнітола",
+    "replacement": "магнитола"
+  },
+  {
+    "term": "марка",
+    "replacement": "марка"
+  },
+  {
+    "term": "масло",
+    "replacement": "масло"
+  },
+  {
+    "term": "масло відірвач",
+    "replacement": "маслоотделитель"
+  },
+  {
+    "term": "маслорадіатор",
+    "replacement": "маслорадиатор"
+  },
+  {
+    "term": "масляний",
+    "replacement": "масляный"
+  },
+  {
+    "term": "масляного",
+    "replacement": "масляного"
+  },
+  {
+    "term": "масляный",
+    "replacement": "масляный"
+  },
+  {
+    "term": "матеріал",
+    "replacement": "материал"
+  },
+  {
+    "term": "маточина",
+    "replacement": "ступица"
+  },
+  {
+    "term": "маточиною",
+    "replacement": "ступицей"
+  },
+  {
+    "term": "маховик",
+    "replacement": "маховик"
+  },
+  {
+    "term": "метал",
+    "replacement": "металл"
+  },
+  {
+    "term": "механика",
+    "replacement": "механика"
+  },
+  {
+    "term": "механізм",
+    "replacement": "механизм"
+  },
+  {
+    "term": "механізми",
+    "replacement": "механизмы"
+  },
+  {
+    "term": "механічна",
+    "replacement": "механическая"
+  },
+  {
+    "term": "міст",
+    "replacement": "мост"
+  },
+  {
+    "term": "місце",
+    "replacement": "место"
+  },
+  {
+    "term": "місце встановлення",
+    "replacement": "место установки"
+  },
+  {
+    "term": "мкпп",
+    "replacement": "мкпп"
+  },
+  {
+    "term": "мм",
+    "replacement": "мм"
+  },
+  {
+    "term": "модель",
+    "replacement": "модель"
+  },
+  {
+    "term": "модуль",
+    "replacement": "модуль"
+  },
+  {
+    "term": "модуль-процесор",
+    "replacement": "модуль-процессор"
+  },
+  {
+    "term": "мост",
+    "replacement": "мост"
+  },
+  {
+    "term": "моста",
+    "replacement": "моста"
+  },
+  {
+    "term": "мотор",
+    "replacement": "мотор"
+  },
+  {
+    "term": "мотора",
+    "replacement": "мотора"
+  },
+  {
+    "term": "моторчик",
+    "replacement": "моторчик"
+  },
+  {
+    "term": "моторчиком",
+    "replacement": "моторчиком"
+  },
+  {
+    "term": "муфта",
+    "replacement": "муфта"
+  },
+  {
+    "term": "на",
+    "replacement": "на"
+  },
+  {
+    "term": "навантаження",
+    "replacement": "нагрузки"
+  },
+  {
+    "term": "накладка",
+    "replacement": "накладка"
+  },
+  {
+    "term": "накладкою",
+    "replacement": "накладкой"
+  },
+  {
+    "term": "наконечник",
+    "replacement": "наконечник"
+  },
+  {
+    "term": "напіввісь",
+    "replacement": "полуось"
+  },
+  {
+    "term": "напівось",
+    "replacement": "полуось"
+  },
+  {
+    "term": "наружня",
+    "replacement": "наружная"
+  },
+  {
+    "term": "насос",
+    "replacement": "насос"
+  },
+  {
+    "term": "насос гпк",
+    "replacement": "насос гур"
+  },
+  {
+    "term": "насос-двигун",
+    "replacement": "насос-двигатель"
+  },
+  {
+    "term": "насоса",
+    "replacement": "насоса"
+  },
+  {
+    "term": "насосу",
+    "replacement": "насоса"
+  },
+  {
+    "term": "натягувач",
+    "replacement": "натяжитель"
+  },
+  {
+    "term": "не",
+    "replacement": "не"
+  },
+  {
+    "term": "не вимагається",
+    "replacement": "не требуется"
+  },
+  {
+    "term": "нерозбірний",
+    "replacement": "неразборный"
+  },
+  {
+    "term": "нижній",
+    "replacement": "нижний"
+  },
+  {
+    "term": "ниссан",
+    "replacement": "ниссан"
+  },
+  {
+    "term": "ні",
+    "replacement": "нет"
+  },
+  {
+    "term": "нісан",
+    "replacement": "ниссан"
+  },
+  {
+    "term": "ніссан",
+    "replacement": "ниссан"
+  },
+  {
+    "term": "новий",
+    "replacement": "новый"
+  },
+  {
+    "term": "об'єм",
+    "replacement": "объем"
+  },
+  {
+    "term": "об'єм двигуна",
+    "replacement": "объем двигателя"
+  },
+  {
+    "term": "обігрівача",
+    "replacement": "обогревателя"
+  },
+  {
+    "term": "обшивка",
+    "replacement": "обшивка"
+  },
+  {
+    "term": "огляду",
+    "replacement": "обзора"
+  },
+  {
+    "term": "один",
+    "replacement": "один"
+  },
+  {
+    "term": "олива",
+    "replacement": "масло"
+  },
+  {
+    "term": "оливний",
+    "replacement": "масляный"
+  },
+  {
+    "term": "олійний",
+    "replacement": "масляный"
+  },
+  {
+    "term": "олія",
+    "replacement": "масло"
+  },
+  {
+    "term": "олія приймач",
+    "replacement": "маслоприемник"
+  },
+  {
+    "term": "омивача",
+    "replacement": "омывателя"
+  },
+  {
+    "term": "опалення",
+    "replacement": "отопления"
+  },
+  {
+    "term": "опалювач",
+    "replacement": "отопитель"
+  },
+  {
+    "term": "опора",
+    "replacement": "опора"
+  },
+  {
+    "term": "опори",
+    "replacement": "опоры"
+  },
+  {
+    "term": "опорою",
+    "replacement": "опорой"
+  },
+  {
+    "term": "органайзер",
+    "replacement": "органайзер"
+  },
+  {
+    "term": "освітлення",
+    "replacement": "освещения"
+  },
+  {
+    "term": "осушувач",
+    "replacement": "осушитель"
+  },
+  {
+    "term": "отворами",
+    "replacement": "отверстиями"
+  },
+  {
+    "term": "отворів",
+    "replacement": "отверстий"
+  },
+  {
+    "term": "отвору",
+    "replacement": "отверстия"
+  },
+  {
+    "term": "отопника",
+    "replacement": "отопителя"
+  },
+  {
+    "term": "охолодження",
+    "replacement": "охлаждения"
+  },
+  {
+    "term": "охолоджувальної",
+    "replacement": "охлаждающей"
+  },
+  {
+    "term": "палива",
+    "replacement": "топлива"
+  },
+  {
+    "term": "паливна",
+    "replacement": "топливная"
+  },
+  {
+    "term": "паливний",
+    "replacement": "топливный"
+  },
+  {
+    "term": "паливного",
+    "replacement": "топливного"
+  },
+  {
+    "term": "панелі",
+    "replacement": "панели"
+  },
+  {
+    "term": "панель",
+    "replacement": "панель"
+  },
+  {
+    "term": "панель приладів",
+    "replacement": "панель приборов"
+  },
+  {
+    "term": "пасажирська",
+    "replacement": "пассажирская"
+  },
+  {
+    "term": "пасфайндер",
+    "replacement": "патфайндер"
+  },
+  {
+    "term": "патрубок",
+    "replacement": "патрубок"
+  },
+  {
+    "term": "педаль",
+    "replacement": "педаль"
+  },
+  {
+    "term": "передач",
+    "replacement": "передач"
+  },
+  {
+    "term": "переднє",
+    "replacement": "переднее"
+  },
+  {
+    "term": "передний",
+    "replacement": "передний"
+  },
+  {
+    "term": "передні",
+    "replacement": "передние"
+  },
+  {
+    "term": "передні ліві",
+    "replacement": "передние левые"
+  },
+  {
+    "term": "передні праві",
+    "replacement": "передние правые"
+  },
+  {
+    "term": "передній",
+    "replacement": "передний"
+  },
+  {
+    "term": "передній лівий",
+    "replacement": "передний левый"
+  },
+  {
+    "term": "передній правий",
+    "replacement": "передний правый"
+  },
+  {
+    "term": "передніх",
+    "replacement": "передних"
+  },
+  {
+    "term": "передння",
+    "replacement": "передняя"
+  },
+  {
+    "term": "передної",
+    "replacement": "передней"
+  },
+  {
+    "term": "переднього",
+    "replacement": "переднего"
+  },
+  {
+    "term": "передньої",
+    "replacement": "передней"
+  },
+  {
+    "term": "передня",
+    "replacement": "передняя"
+  },
+  {
+    "term": "передня ліва",
+    "replacement": "передняя левая"
+  },
+  {
+    "term": "передня права",
+    "replacement": "передняя правая"
+  },
+  {
+    "term": "передняя",
+    "replacement": "передняя"
+  },
+  {
+    "term": "перемикання",
+    "replacement": "переключения"
+  },
+  {
+    "term": "перемикач",
+    "replacement": "переключатель"
+  },
+  {
+    "term": "перемикач-регулятор",
+    "replacement": "переключатель-регулятор"
+  },
+  {
+    "term": "перемикачі",
+    "replacement": "переключатели"
+  },
+  {
+    "term": "переній",
+    "replacement": "передний"
+  },
+  {
+    "term": "перфорації",
+    "replacement": "перфорации"
+  },
+  {
+    "term": "перфорація",
+    "replacement": "перфорация"
+  },
+  {
+    "term": "петлі",
+    "replacement": "петли"
+  },
+  {
+    "term": "печі",
+    "replacement": "печки"
+  },
+  {
+    "term": "печка",
+    "replacement": "печка"
+  },
+  {
+    "term": "печки",
+    "replacement": "печки"
+  },
+  {
+    "term": "піввісь",
+    "replacement": "полуось"
+  },
+  {
+    "term": "під",
+    "replacement": "под"
+  },
+  {
+    "term": "підвіски",
+    "replacement": "подвески"
+  },
+  {
+    "term": "піддон",
+    "replacement": "поддон"
+  },
+  {
+    "term": "підкачки",
+    "replacement": "подкачки"
+  },
+  {
+    "term": "підрамник",
+    "replacement": "подрамник"
+  },
+  {
+    "term": "підрулевий",
+    "replacement": "подрулевой"
+  },
+  {
+    "term": "підрульовий",
+    "replacement": "подрулевой"
+  },
+  {
+    "term": "підрульові",
+    "replacement": "подрулевые"
+  },
+  {
+    "term": "підсилювач",
+    "replacement": "усилитель"
+  },
+  {
+    "term": "підходить",
+    "replacement": "подходит"
+  },
+  {
+    "term": "пічки",
+    "replacement": "печки"
+  },
+  {
+    "term": "пічкою",
+    "replacement": "печкой"
+  },
+  {
+    "term": "пластик",
+    "replacement": "пластик"
+  },
+  {
+    "term": "пластикове",
+    "replacement": "пластиковое"
+  },
+  {
+    "term": "плафон",
+    "replacement": "плафон"
+  },
+  {
+    "term": "пнвд",
+    "replacement": "тнвд"
+  },
+  {
+    "term": "пнвт",
+    "replacement": "тнвд"
+  },
+  {
+    "term": "поверхня",
+    "replacement": "поверхность"
+  },
+  {
+    "term": "повітрозабірник",
+    "replacement": "воздухозаборник"
+  },
+  {
+    "term": "повітряний",
+    "replacement": "воздушный"
+  },
+  {
+    "term": "повітряного",
+    "replacement": "воздушного"
+  },
+  {
+    "term": "поворотів",
+    "replacement": "поворотов"
+  },
+  {
+    "term": "поворотний",
+    "replacement": "поворотный"
+  },
+  {
+    "term": "поворотний кулак",
+    "replacement": "поворотный кулак"
+  },
+  {
+    "term": "поворотники",
+    "replacement": "поворотники"
+  },
+  {
+    "term": "подножка",
+    "replacement": "подножка"
+  },
+  {
+    "term": "подрамнік",
+    "replacement": "подрамник"
+  },
+  {
+    "term": "подушка",
+    "replacement": "подушка"
+  },
+  {
+    "term": "подушки",
+    "replacement": "подушки"
+  },
+  {
+    "term": "подушкою",
+    "replacement": "подушкой"
+  },
+  {
+    "term": "позашляховики",
+    "replacement": "внедорожники"
+  },
+  {
+    "term": "покажчики",
+    "replacement": "указатели"
+  },
+  {
+    "term": "покриття",
+    "replacement": "покрытие"
+  },
+  {
+    "term": "положення",
+    "replacement": "положение"
+  },
+  {
+    "term": "полуосі",
+    "replacement": "полуоси"
+  },
+  {
+    "term": "полуось",
+    "replacement": "полуось"
+  },
+  {
+    "term": "помпа",
+    "replacement": "помпа"
+  },
+  {
+    "term": "помпи",
+    "replacement": "помпы"
+  },
+  {
+    "term": "поперечна",
+    "replacement": "поперечная"
+  },
+  {
+    "term": "поршень",
+    "replacement": "поршень"
+  },
+  {
+    "term": "посиленням",
+    "replacement": "усилением"
+  },
+  {
+    "term": "постіль",
+    "replacement": "постель"
+  },
+  {
+    "term": "поштучно",
+    "replacement": "поштучно"
+  },
+  {
+    "term": "праавий",
+    "replacement": "правый"
+  },
+  {
+    "term": "права",
+    "replacement": "правая"
+  },
+  {
+    "term": "права задня",
+    "replacement": "правая задняя"
+  },
+  {
+    "term": "права передня",
+    "replacement": "правая передняя"
+  },
+  {
+    "term": "правая",
+    "replacement": "правая"
+  },
+  {
+    "term": "праве",
+    "replacement": "правое"
+  },
+  {
+    "term": "правий",
+    "replacement": "правый"
+  },
+  {
+    "term": "праві",
+    "replacement": "правые"
+  },
+  {
+    "term": "правої",
+    "replacement": "правой"
+  },
+  {
+    "term": "приборка",
+    "replacement": "приборка"
+  },
+  {
+    "term": "привід",
+    "replacement": "привод"
+  },
+  {
+    "term": "призначення",
+    "replacement": "назначение"
+  },
+  {
+    "term": "приймач",
+    "replacement": "приемник"
+  },
+  {
+    "term": "приладів",
+    "replacement": "приборов"
+  },
+  {
+    "term": "приладна",
+    "replacement": "приборная"
+  },
+  {
+    "term": "приладова",
+    "replacement": "приборная"
+  },
+  {
+    "term": "пробіг",
+    "replacement": "пробег"
+  },
+  {
+    "term": "противотуманна",
+    "replacement": "противотуманная"
+  },
+  {
+    "term": "противотуманні",
+    "replacement": "противотуманные"
+  },
+  {
+    "term": "противотуманные",
+    "replacement": "противотуманные"
+  },
+  {
+    "term": "протитуманних",
+    "replacement": "противотуманных"
+  },
+  {
+    "term": "протитуманні",
+    "replacement": "противотуманные"
+  },
+  {
+    "term": "профілю",
+    "replacement": "профиля"
+  },
+  {
+    "term": "пружини",
+    "replacement": "пружины"
+  },
+  {
+    "term": "радіатор",
+    "replacement": "радиатор"
+  },
+  {
+    "term": "радіатора",
+    "replacement": "радиатора"
+  },
+  {
+    "term": "радіаторів",
+    "replacement": "радиаторов"
+  },
+  {
+    "term": "раздатка",
+    "replacement": "раздатка"
+  },
+  {
+    "term": "раздаточна",
+    "replacement": "раздаточная"
+  },
+  {
+    "term": "рама",
+    "replacement": "рама"
+  },
+  {
+    "term": "рампа",
+    "replacement": "рампа"
+  },
+  {
+    "term": "редуктор",
+    "replacement": "редуктор"
+  },
+  {
+    "term": "режим",
+    "replacement": "режим"
+  },
+  {
+    "term": "режимами",
+    "replacement": "режимами"
+  },
+  {
+    "term": "режиму",
+    "replacement": "режима"
+  },
+  {
+    "term": "резина",
+    "replacement": "резина"
+  },
+  {
+    "term": "резини",
+    "replacement": "резины"
+  },
+  {
+    "term": "резиной",
+    "replacement": "резиной"
+  },
+  {
+    "term": "резиною",
+    "replacement": "резиной"
+  },
+  {
+    "term": "рейка",
+    "replacement": "рейка"
+  },
+  {
+    "term": "ременя",
+    "replacement": "ремня"
+  },
+  {
+    "term": "ренжер",
+    "replacement": "рейнджер"
+  },
+  {
+    "term": "реостат",
+    "replacement": "реостат"
+  },
+  {
+    "term": "ресивер-сушарка",
+    "replacement": "ресивер-осушитель"
+  },
+  {
+    "term": "ресора",
+    "replacement": "рессора"
+  },
+  {
+    "term": "рест",
+    "replacement": "рест"
+  },
+  {
+    "term": "рециркуляції",
+    "replacement": "рециркуляции"
+  },
+  {
+    "term": "решітка",
+    "replacement": "решетка"
+  },
+  {
+    "term": "решітки",
+    "replacement": "решетки"
+  },
+  {
+    "term": "рівня",
+    "replacement": "уровня"
+  },
+  {
+    "term": "рідини",
+    "replacement": "жидкости"
+  },
+  {
+    "term": "рік",
+    "replacement": "год"
+  },
+  {
+    "term": "рік випуску",
+    "replacement": "год выпуска"
+  },
+  {
+    "term": "роботи",
+    "replacement": "работы"
+  },
+  {
+    "term": "робочий",
+    "replacement": "рабочий"
+  },
+  {
+    "term": "роздавальна",
+    "replacement": "раздаточная"
+  },
+  {
+    "term": "роздатка",
+    "replacement": "раздатка"
+  },
+  {
+    "term": "роздаткова",
+    "replacement": "раздаточная"
+  },
+  {
+    "term": "роздаточна",
+    "replacement": "раздаточная"
+  },
+  {
+    "term": "розпашні",
+    "replacement": "распашные"
+  },
+  {
+    "term": "розподівала",
+    "replacement": "распредвала"
+  },
+  {
+    "term": "розподіл",
+    "replacement": "распредвал"
+  },
+  {
+    "term": "розподільник",
+    "replacement": "распределитель"
+  },
+  {
+    "term": "розподільних",
+    "replacement": "распределительных"
+  },
+  {
+    "term": "розташування",
+    "replacement": "расположение"
+  },
+  {
+    "term": "розширювальний",
+    "replacement": "расширительный"
+  },
+  {
+    "term": "рокерів",
+    "replacement": "рокеров"
+  },
+  {
+    "term": "рр",
+    "replacement": "гг"
+  },
+  {
+    "term": "руль",
+    "replacement": "руль"
+  },
+  {
+    "term": "рульова",
+    "replacement": "рулевая"
+  },
+  {
+    "term": "рульова рейка",
+    "replacement": "рулевая рейка"
+  },
+  {
+    "term": "рульове",
+    "replacement": "рулевое"
+  },
+  {
+    "term": "рульовий",
+    "replacement": "рулевой"
+  },
+  {
+    "term": "руля",
+    "replacement": "руля"
+  },
+  {
+    "term": "ручка",
+    "replacement": "ручка"
+  },
+  {
+    "term": "ручки",
+    "replacement": "ручки"
+  },
+  {
+    "term": "ручний",
+    "replacement": "ручной"
+  },
+  {
+    "term": "ручного",
+    "replacement": "ручного"
+  },
+  {
+    "term": "с",
+    "replacement": "с"
+  },
+  {
+    "term": "сажовий",
+    "replacement": "сажевый"
+  },
+  {
+    "term": "салону",
+    "replacement": "салона"
+  },
+  {
+    "term": "сборе",
+    "replacement": "сборе"
+  },
+  {
+    "term": "світла",
+    "replacement": "света"
+  },
+  {
+    "term": "світлом",
+    "replacement": "светом"
+  },
+  {
+    "term": "сгу",
+    "replacement": "сгу"
+  },
+  {
+    "term": "сезонність",
+    "replacement": "сезонность"
+  },
+  {
+    "term": "селектор",
+    "replacement": "селектор"
+  },
+  {
+    "term": "сенсорний",
+    "replacement": "сенсорный"
+  },
+  {
+    "term": "серія",
+    "replacement": "серия"
+  },
+  {
+    "term": "сигнали",
+    "replacement": "сигналы"
+  },
+  {
+    "term": "системи",
+    "replacement": "системы"
+  },
+  {
+    "term": "сірий",
+    "replacement": "серый"
+  },
+  {
+    "term": "скелет",
+    "replacement": "скелет"
+  },
+  {
+    "term": "скла",
+    "replacement": "стекла"
+  },
+  {
+    "term": "складі",
+    "replacement": "составе"
+  },
+  {
+    "term": "скло",
+    "replacement": "стекло"
+  },
+  {
+    "term": "скло-кватирка",
+    "replacement": "стекло-форточка"
+  },
+  {
+    "term": "склоочисника",
+    "replacement": "стеклоочистителя"
+  },
+  {
+    "term": "склопідіймач",
+    "replacement": "стеклоподъемник"
+  },
+  {
+    "term": "склопідіймача",
+    "replacement": "стеклоподъемника"
+  },
+  {
+    "term": "склопідіймачами",
+    "replacement": "стеклоподъемниками"
+  },
+  {
+    "term": "склопідіймачів",
+    "replacement": "стеклоподъемников"
+  },
+  {
+    "term": "склопідйомників",
+    "replacement": "стеклоподъемников"
+  },
+  {
+    "term": "спідометра",
+    "replacement": "спидометра"
+  },
+  {
+    "term": "сплав",
+    "replacement": "сплав"
+  },
+  {
+    "term": "спойлер",
+    "replacement": "спойлер"
+  },
+  {
+    "term": "справна",
+    "replacement": "исправная"
+  },
+  {
+    "term": "ст",
+    "replacement": "ст"
+  },
+  {
+    "term": "стабилизатор",
+    "replacement": "стабилизатор"
+  },
+  {
+    "term": "стабілізатор",
+    "replacement": "стабилизатор"
+  },
+  {
+    "term": "сталевий",
+    "replacement": "стальной"
+  },
+  {
+    "term": "сталь",
+    "replacement": "сталь"
+  },
+  {
+    "term": "стандартний",
+    "replacement": "стандартный"
+  },
+  {
+    "term": "стара",
+    "replacement": "старая"
+  },
+  {
+    "term": "стартер",
+    "replacement": "стартер"
+  },
+  {
+    "term": "стеля",
+    "replacement": "потолок"
+  },
+  {
+    "term": "стертер",
+    "replacement": "стартер"
+  },
+  {
+    "term": "стійки",
+    "replacement": "стойки"
+  },
+  {
+    "term": "стоп",
+    "replacement": "стоп"
+  },
+  {
+    "term": "стоп-сигнал",
+    "replacement": "стоп-сигнал"
+  },
+  {
+    "term": "сторона",
+    "replacement": "сторона"
+  },
+  {
+    "term": "ступицею",
+    "replacement": "ступицей"
+  },
+  {
+    "term": "ступиця",
+    "replacement": "ступица"
+  },
+  {
+    "term": "ступичного",
+    "replacement": "ступичного"
+  },
+  {
+    "term": "сумісна",
+    "replacement": "совместимая"
+  },
+  {
+    "term": "сумісний",
+    "replacement": "совместимый"
+  },
+  {
+    "term": "сумісність",
+    "replacement": "совместимость"
+  },
+  {
+    "term": "супорт",
+    "replacement": "суппорт"
+  },
+  {
+    "term": "супорти",
+    "replacement": "суппорты"
+  },
+  {
+    "term": "суппорт",
+    "replacement": "суппорт"
+  },
+  {
+    "term": "суппорти",
+    "replacement": "суппорты"
+  },
+  {
+    "term": "та",
+    "replacement": "и"
+  },
+  {
+    "term": "телевізор",
+    "replacement": "телевизор"
+  },
+  {
+    "term": "теплообмінник",
+    "replacement": "теплообменник"
+  },
+  {
+    "term": "термін",
+    "replacement": "срок"
+  },
+  {
+    "term": "термостата",
+    "replacement": "термостата"
+  },
+  {
+    "term": "термостату",
+    "replacement": "термостата"
+  },
+  {
+    "term": "техніки",
+    "replacement": "техники"
+  },
+  {
+    "term": "тип",
+    "replacement": "тип"
+  },
+  {
+    "term": "тиску",
+    "replacement": "давления"
+  },
+  {
+    "term": "титановий",
+    "replacement": "титановый"
+  },
+  {
+    "term": "титанові",
+    "replacement": "титановые"
+  },
+  {
+    "term": "тнвд",
+    "replacement": "тнвд"
+  },
+  {
+    "term": "томрозний",
+    "replacement": "тормозной"
+  },
+  {
+    "term": "тонування",
+    "replacement": "тонировка"
+  },
+  {
+    "term": "топлива",
+    "replacement": "топлива"
+  },
+  {
+    "term": "тормозний",
+    "replacement": "тормозной"
+  },
+  {
+    "term": "тормозні",
+    "replacement": "тормозные"
+  },
+  {
+    "term": "торпеди",
+    "replacement": "торпеды"
+  },
+  {
+    "term": "торпедо",
+    "replacement": "торпедо"
+  },
+  {
+    "term": "торсион",
+    "replacement": "торсион"
+  },
+  {
+    "term": "торсіон",
+    "replacement": "торсион"
+  },
+  {
+    "term": "трапеція",
+    "replacement": "трапеция"
+  },
+  {
+    "term": "требуется",
+    "replacement": "требуется"
+  },
+  {
+    "term": "трос",
+    "replacement": "трос"
+  },
+  {
+    "term": "трубка",
+    "replacement": "трубка"
+  },
+  {
+    "term": "трубчасто-пластинчастий",
+    "replacement": "трубчато-пластинчатый"
+  },
+  {
+    "term": "турбина",
+    "replacement": "турбина"
+  },
+  {
+    "term": "турбіна",
+    "replacement": "турбина"
+  },
+  {
+    "term": "тяга",
+    "replacement": "тяга"
+  },
+  {
+    "term": "у",
+    "replacement": "в"
+  },
+  {
+    "term": "у зборі",
+    "replacement": "в сборе"
+  },
+  {
+    "term": "у складі",
+    "replacement": "в составе"
+  },
+  {
+    "term": "упори",
+    "replacement": "упоры"
+  },
+  {
+    "term": "управління",
+    "replacement": "управления"
+  },
+  {
+    "term": "установки",
+    "replacement": "установки"
+  },
+  {
+    "term": "фар",
+    "replacement": "фар"
+  },
+  {
+    "term": "фара",
+    "replacement": "фара"
+  },
+  {
+    "term": "фарбування",
+    "replacement": "покраска"
+  },
+  {
+    "term": "фари",
+    "replacement": "фары"
+  },
+  {
+    "term": "фаркоп",
+    "replacement": "фаркоп"
+  },
+  {
+    "term": "фары",
+    "replacement": "фары"
+  },
+  {
+    "term": "фільтр",
+    "replacement": "фильтр"
+  },
+  {
+    "term": "фільтра",
+    "replacement": "фильтра"
+  },
+  {
+    "term": "фільтру",
+    "replacement": "фильтра"
+  },
+  {
+    "term": "фольксваген",
+    "replacement": "фольксваген"
+  },
+  {
+    "term": "форд",
+    "replacement": "форд"
+  },
+  {
+    "term": "форсунка",
+    "replacement": "форсунка"
+  },
+  {
+    "term": "форточка",
+    "replacement": "форточка"
+  },
+  {
+    "term": "функція",
+    "replacement": "функция"
+  },
+  {
+    "term": "фургона",
+    "replacement": "фургона"
+  },
+  {
+    "term": "хакі",
+    "replacement": "хаки"
+  },
+  {
+    "term": "ходовими",
+    "replacement": "ходовыми"
+  },
+  {
+    "term": "хром",
+    "replacement": "хром"
+  },
+  {
+    "term": "хромоване",
+    "replacement": "хромированное"
+  },
+  {
+    "term": "цапфа",
+    "replacement": "цапфа"
+  },
+  {
+    "term": "цапфи",
+    "replacement": "цапфы"
+  },
+  {
+    "term": "центральна",
+    "replacement": "центральная"
+  },
+  {
+    "term": "центральним",
+    "replacement": "центральным"
+  },
+  {
+    "term": "циліндр",
+    "replacement": "цилиндр"
+  },
+  {
+    "term": "циліндра",
+    "replacement": "цилиндра"
+  },
+  {
+    "term": "циліндрів",
+    "replacement": "цилиндров"
+  },
+  {
+    "term": "ціна",
+    "replacement": "цена"
+  },
+  {
+    "term": "ціна вказана за один",
+    "replacement": "цена указана за один"
+  },
+  {
+    "term": "цо",
+    "replacement": "цо"
+  },
+  {
+    "term": "частоти",
+    "replacement": "частоты"
+  },
+  {
+    "term": "червоний",
+    "replacement": "красный"
+  },
+  {
+    "term": "чорний",
+    "replacement": "черный"
+  },
+  {
+    "term": "шатун",
+    "replacement": "шатун"
+  },
+  {
+    "term": "шатуном",
+    "replacement": "шатуном"
+  },
+  {
+    "term": "швидкості",
+    "replacement": "скорости"
+  },
+  {
+    "term": "шин",
+    "replacement": "шин"
+  },
+  {
+    "term": "шини",
+    "replacement": "шины"
+  },
+  {
+    "term": "ширина",
+    "replacement": "ширина"
+  },
+  {
+    "term": "шифтер",
+    "replacement": "шифтер"
+  },
+  {
+    "term": "шків",
+    "replacement": "шкив"
+  },
+  {
+    "term": "шкіф",
+    "replacement": "шкив"
+  },
+  {
+    "term": "шлейф",
+    "replacement": "шлейф"
+  },
+  {
+    "term": "шпильками",
+    "replacement": "шпильками"
+  },
+  {
+    "term": "щепленя",
+    "replacement": "сцепления"
+  },
+  {
+    "term": "щиток",
+    "replacement": "щиток"
+  },
+  {
+    "term": "щиток приладів",
+    "replacement": "щиток приборов"
+  },
+  {
+    "term": "щуп",
+    "replacement": "щуп"
+  }
+]

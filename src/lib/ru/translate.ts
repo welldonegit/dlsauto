@@ -47,9 +47,11 @@ export function sha(s: string): string {
 }
 
 // A word: letters/digits, inner apostrophes and hyphens kept («з'єднання»,
-// «BT-50», «06-12»). Everything between words is a separator, kept verbatim.
-const WORD = /[\p{L}\p{N}]+(?:['’ʼ`-][\p{L}\p{N}]+)*/gu
-const CYRILLIC_WORD = /^[\p{Script=Cyrillic}'’ʼ`-]+$/u
+// «BT-50», «06-12»); a one-letter pair with a slash is one word too («б/в» →
+// «б/у»). Everything between words is a separator, kept verbatim.
+const WORD =
+  /(?<![\p{L}\p{N}])\p{L}\/\p{L}(?![\p{L}\p{N}])|[\p{L}\p{N}]+(?:['’ʼ`-][\p{L}\p{N}]+)*/gu
+const CYRILLIC_WORD = /^[\p{Script=Cyrillic}'’ʼ`/-]+$/u
 const WHITESPACE = /^\s+$/
 
 type Token = { word: boolean; text: string }

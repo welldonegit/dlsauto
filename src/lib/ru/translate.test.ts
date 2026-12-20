@@ -82,6 +82,14 @@ describe('translate — rules', () => {
     ])
     expect(translate('Фара ліва', d)).toEqual({ text: 'Фара ліва', missing: ['фара', 'ліва'] })
   })
+  it('a one-letter slash pair is one word («б/в» → «б/у»)', () => {
+    const d = compileDict([
+      { term: 'б/в', replacement: 'б/у', published: true },
+      { term: 'в', replacement: 'в', published: true },
+    ])
+    expect(translate('Фара Ford б/в 4974255', d).text).toBe('Фара Ford б/у 4974255')
+    expect(translate('Ліве/Праве', d).missing).toEqual(['ліве', 'праве'])
+  })
   it('empty input', () => {
     expect(translate('', dict)).toEqual({ text: '', missing: [] })
     expect(translate(null, dict)).toEqual({ text: '', missing: [] })
