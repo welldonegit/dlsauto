@@ -1,0 +1,215 @@
+import type { Payload, PayloadRequest } from 'payload'
+
+import { RU_SYSTEM_WRITE } from './context'
+import {
+  buildRuData,
+  planProductRu,
+  readRuAuto,
+  ruValuesOf,
+  ukHash,
+  type FieldChange,
+  type ProductLocaleDoc,
+  type ProductRuPlan,
+  type RuAuto,
+} from './products'
+import { compileDict, type CompiledDict, type DictRow } from './translate'
+
+/**
+ * Database side of the ru products write (STAGE_RU_1, owner 20.12). Every
+ * product is ONE Payload transaction: read uk (hash) and ru → write ru (system
+ * flag in `context`) → read uk again → compare; uk moved → rollback, nothing of
+ * the product is kept. Shared by `apply:ru-products` and the worker job.
+ * Cache reset is the caller's job, after the commits.
+ */
+
+const COLLECTION = 'products' as const
+
+export async function loadDictionary(
+  payload: Payload,
+): Promise<{ dict: CompiledDict; rows: DictRow[] }> {
+  const res = await payload.find({
+    collection: 'ru-dictionary',
+    depth: 0,
+    limit: 0,
+    pagination: false,
+    overrideAccess: true,
+  })
+  const rows = res.docs as DictRow[]
+  return { dict: compileDict(rows), rows }
+}
+
+/** Every product in one locale, raw (no fallback). */
+export async function loadProducts(
+  payload: Payload,
+  locale: 'uk' | 'ru',
+): Promise<ProductLocaleDoc[]> {
+  const res = await payload.find({
+    collection: COLLECTION,
+    locale,
+    fallbackLocale: false,
+    depth: 0,
+    limit: 0,
+    pagination: false,
+    overrideAccess: true,
+    sort: 'id',
+  })
+  return res.docs as unknown as ProductLocaleDoc[]
+}
+
+async function readOne(
+  payload: Payload,
+  id: number,
+  locale: 'uk' | 'ru',
+  req: Partial<PayloadRequest>,
+): Promise<ProductLocaleDoc | null> {
+  return (await payload.findByID({
+    collection: COLLECTION,
+    id,
+    locale,
+    fallbackLocale: false,
+    depth: 0,
+    overrideAccess: true,
+    disableErrors: true,
+    req,
+  })) as unknown as ProductLocaleDoc | null
+}
+
+export type JournalEntry = {
+  id: number
+  sku: string
+  changes: FieldChange[]
+  ruAuto: { from: RuAuto; to: RuAuto }
+}
+
+export type WriteResult =
+  | { status: 'written'; plan: ProductRuPlan; entry: JournalEntry }
+  | { status: 'same' }
+  | { status: 'gone' }
+  | { status: 'uk-changed'; error: string }
+  | { status: 'error'; error: string }
+
+type Hooks = {
+  /** Test only: runs inside the transaction right after the ru write. */
+  afterWrite?: (req: Partial<PayloadRequest>) => Promise<void>
+}
+
+type Decide = (
+  uk: ProductLocaleDoc,
+  ru: ProductLocaleDoc,
+) => { set: Map<string, string>; ruAuto: RuAuto; entry: JournalEntry; plan?: ProductRuPlan } | null
+
+/** One product, one transaction: read → decide → write ru → re-read uk → commit or rollback. */
+async function inTransaction(
+  payload: Payload,
+  id: number,
+  decide: Decide,
+  hooks: Hooks = {},
+): Promise<WriteResult> {
+  const transactionID = await payload.db.beginTransaction()
+  if (!transactionID) throw new Error('the database adapter gave no transaction')
+  const req: Partial<PayloadRequest> = { transactionID, context: { [RU_SYSTEM_WRITE]: true } }
+  try {
+    const uk1 = await readOne(payload, id, 'uk', req)
+    const ru1 = await readOne(payload, id, 'ru', req)
+    if (!uk1 || !ru1) {
+      await payload.db.rollbackTransaction(transactionID)
+      return { status: 'gone' }
+    }
+    const before = ukHash(uk1)
+    const d = decide(uk1, ru1)
+    if (!d) {
+      await payload.db.rollbackTransaction(transactionID)
+      return { status: 'same' }
+    }
+    await payload.update({
+      collection: COLLECTION,
+      id,
+      locale: 'ru',
+      data: buildRuData(uk1, ru1, d.set, d.ruAuto),
+      depth: 0,
+      overrideAccess: true,
+      context: { [RU_SYSTEM_WRITE]: true },
+      req,
+    })
+    await hooks.afterWrite?.(req)
+    const uk2 = await readOne(payload, id, 'uk', req)
+    if (!uk2 || ukHash(uk2) !== before) {
+      await payload.db.rollbackTransaction(transactionID)
+      return {
+        status: 'uk-changed',
+        error: `uk of product #${id} changed by the ru write — rolled back`,
+      }
+    }
+    const ru2 = await readOne(payload, id, 'ru', req)
+    const got = ru2 ? ruValuesOf(ru2) : new Map<string, string | null>()
+    for (const [field, value] of d.set) {
+      if (got.get(field) !== value) {
+        await payload.db.rollbackTransaction(transactionID)
+        return {
+          status: 'error',
+          error: `ru ${field} of #${id} not written as planned — rolled back`,
+        }
+      }
+    }
+    await payload.db.commitTransaction(transactionID)
+    return { status: 'written', plan: d.plan as ProductRuPlan, entry: d.entry }
+  } catch (err) {
+    await payload.db.rollbackTransaction(transactionID).catch(() => undefined)
+    return { status: 'error', error: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+/** ru = translation of uk for the due groups of one product (re-planned inside the transaction). */
+export function writeProductRu(
+  payload: Payload,
+  id: number,
+  dict: CompiledDict,
+  hooks?: Hooks,
+): Promise<WriteResult> {
+  return inTransaction(
+    payload,
+    id,
+    (uk, ru) => {
+      const plan = planProductRu(uk, ru, dict)
+      if (!plan.write) return null
+      return {
+        set: new Map(plan.changes.map((c) => [c.field, c.to])),
+        ruAuto: plan.ruAuto.to,
+        entry: { id: plan.id, sku: plan.sku, changes: plan.changes, ruAuto: plan.ruAuto },
+        plan,
+      }
+    },
+    hooks,
+  )
+}
+
+const sameAuto = (a: RuAuto, b: RuAuto) => JSON.stringify(a) === JSON.stringify(b)
+
+/**
+ * Back to «було» where the value is still «стало» (a later edit wins). A
+ * «було» of an empty ru becomes the uk value — what the site showed through the
+ * fallback; Payload refuses an empty required field.
+ */
+export function revertProductRu(payload: Payload, e: JournalEntry): Promise<WriteResult> {
+  return inTransaction(payload, e.id, (uk, ru) => {
+    const now = ruValuesOf(ru)
+    const ukNow = ruValuesOf(uk)
+    const set = new Map<string, string>()
+    const changes: FieldChange[] = []
+    for (const c of e.changes) {
+      if (now.get(c.field) !== c.to) continue
+      const back = c.from ?? ukNow.get(c.field) ?? null
+      if (back == null) continue
+      set.set(c.field, back)
+      changes.push({ field: c.field, from: c.to, to: back })
+    }
+    const cur = readRuAuto(uk.ruAuto)
+    const ruAuto = sameAuto(cur, e.ruAuto.to) ? e.ruAuto.from : cur
+    if (!set.size && sameAuto(ruAuto, cur)) return null
+    return {
+      set,
+      ruAuto,
+      entry: { id: e.id, sku: e.sku, changes, ruAuto: { from: cur, to: ruAuto } },
+    }
+  })
+}

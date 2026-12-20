@@ -209,7 +209,9 @@ export const Products: CollectionConfig = {
             attrsMode: kept.attrsMode ?? null,
             attrsStamp: kept.attrsStamp ?? null,
           }
-          if (req.locale === 'ru') {
+          // Only a person (`req.user`) marks «вручну»: a script's ru write without
+          // the flag (Prom import) is not a hand edit.
+          if (req.locale === 'ru' && req.user) {
             const stored = (await req.payload.findByID({
               collection: 'products',
               id: originalDoc.id as number,
