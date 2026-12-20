@@ -457,6 +457,15 @@ export interface Product {
   keycrmIssueText?: string | null;
   keycrmIssueAt?: string | null;
   importKey?: string | null;
+  /**
+   * Російську назву, стан і характеристики сайт заповнює сам. «вручну» — їх змінили в російській версії, сайт їх більше не чіпає.
+   */
+  ruAuto?: {
+    nameMode?: ('auto' | 'manual') | null;
+    nameStamp?: string | null;
+    attrsMode?: ('auto' | 'manual') | null;
+    attrsStamp?: string | null;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -1982,6 +1991,14 @@ export interface ProductsSelect<T extends boolean = true> {
   keycrmIssueText?: T;
   keycrmIssueAt?: T;
   importKey?: T;
+  ruAuto?:
+    | T
+    | {
+        nameMode?: T;
+        nameStamp?: T;
+        attrsMode?: T;
+        attrsStamp?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

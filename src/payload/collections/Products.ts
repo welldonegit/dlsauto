@@ -20,6 +20,8 @@ import { LIFECYCLE_WRITE } from '@/lib/rules/lifecycle'
 import { isPriceFromKeycrm } from '@/lib/prices/config'
 import { promPriceAfterChange } from '@/lib/prices/prom-queue'
 import { onSaleForWrite, validateOldPrice } from '@/lib/rules/discount'
+import { RU_SYSTEM_WRITE } from '@/lib/ru/context'
+import { detectManualRu, type StoredAllLocales } from '@/lib/ru/manual'
 
 import { isAdminOrManager } from '../access'
 import { seoFields, slugField } from '../fields'
@@ -34,6 +36,11 @@ import { GROUP } from '../groups'
  * (`oemNormalized`) for search. Localized: name, description, conditionText,
  * completeness, specValues/specs, searchKeywords, seo*.
  */
+const RU_MODE_OPTIONS = [
+  { label: 'авто', value: 'auto' },
+  { label: 'вручну', value: 'manual' },
+]
+
 export const Products: CollectionConfig = {
   slug: 'products',
   labels: { singular: 'Товар', plural: 'Товари' },
@@ -189,11 +196,44 @@ export const Products: CollectionConfig = {
         }
         return data
       },
+      async ({ data, originalDoc, operation, context, req }) => {
+        // «Російська версія» marks (STAGE_RU_1): only the system ru write
+        // (`RU_SYSTEM_WRITE`) sets them; a person's save keeps the stored ones,
+        // and a save in the ru locale that changes the name / condition+specs
+        // marks that group «вручну» — compared with the stored ru, no fallback.
+        if (operation === 'update' && originalDoc && !context?.[RU_SYSTEM_WRITE]) {
+          const kept = (originalDoc.ruAuto ?? {}) as Record<string, unknown>
+          const marks: Record<string, unknown> = {
+            nameMode: kept.nameMode ?? null,
+            nameStamp: kept.nameStamp ?? null,
+            attrsMode: kept.attrsMode ?? null,
+            attrsStamp: kept.attrsStamp ?? null,
+          }
+          if (req.locale === 'ru') {
+            const stored = (await req.payload.findByID({
+              collection: 'products',
+              id: originalDoc.id as number,
+              locale: 'all',
+              fallbackLocale: false,
+              depth: 0,
+              overrideAccess: true,
+              req,
+            })) as unknown as StoredAllLocales
+            const edit = detectManualRu(data, stored)
+            if (edit.name) marks.nameMode = 'manual'
+            if (edit.attrs) marks.attrsMode = 'manual'
+          }
+          data.ruAuto = marks
+        }
+        return data
+      },
     ],
     afterChange: [
       // Р92 (STAGE_PRICE_SYNC_1): a price change of a product with a promId goes
       // to the Prom queue (`price-pushes`), behind PROM_PRICE_PUSH.
-      async ({ doc, previousDoc, operation, req }) => {
+      async ({ doc, previousDoc, operation, req, context }) => {
+        // A system ru write never changes the price (STAGE_RU_1).
+        if (context?.[RU_SYSTEM_WRITE]) return doc
         await promPriceAfterChange({ doc, previousDoc, operation, req })
         return doc
       },
@@ -829,6 +869,44 @@ export const Products: CollectionConfig = {
       unique: true,
       admin: { hidden: true, readOnly: true },
       label: 'Ключ рядка імпорту',
+    },
+    {
+      // «Російська версія» service marks (STAGE_RU_1, owner 20.12): per group —
+      // the name; condition + «Додатково». Mode «авто» = written by the site from
+      // the uk text and the dictionary; «вручну» = changed by a person in the ru
+      // locale, the site never touches it again. Stamp = hash of the group's uk
+      // values + hash of the published dictionary at the last system write.
+      type: 'collapsible',
+      label: 'Російська версія (службове)',
+      admin: { position: 'sidebar', initCollapsed: true },
+      fields: [
+        {
+          name: 'ruAuto',
+          type: 'group',
+          label: false,
+          admin: {
+            readOnly: true,
+            description:
+              'Російську назву, стан і характеристики сайт заповнює сам. «вручну» — їх змінили в російській версії, сайт їх більше не чіпає.',
+          },
+          fields: [
+            {
+              name: 'nameMode',
+              type: 'select',
+              label: 'Назва',
+              options: RU_MODE_OPTIONS,
+            },
+            { name: 'nameStamp', type: 'text', label: 'Назва: відбиток' },
+            {
+              name: 'attrsMode',
+              type: 'select',
+              label: 'Стан і характеристики',
+              options: RU_MODE_OPTIONS,
+            },
+            { name: 'attrsStamp', type: 'text', label: 'Стан і характеристики: відбиток' },
+          ],
+        },
+      ],
     },
   ],
   endpoints: [
