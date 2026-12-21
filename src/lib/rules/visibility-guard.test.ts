@@ -56,6 +56,9 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe('public predicate guard (batch 26)', () => {
+  // Reads every .ts/.tsx under src synchronously (~460 files, 2.4 MB): 0.13 s
+  // alone, 0.5–1.5 s in the full parallel run, once 5.2 s under extra load —
+  // timed out at the 5 s default. 15 s (owner 21.12, STAGE_RU_5B step 6).
   it('no status-only public filter outside the allowed files', () => {
     const offenders: string[] = []
     for (const file of walk(ROOT)) {
@@ -67,7 +70,7 @@ describe('public predicate guard (batch 26)', () => {
       })
     }
     expect(offenders).toEqual([])
-  })
+  }, 15_000)
 
   it('raw SQL reads carry the life-cycle clause', () => {
     for (const rel of SQL_FILES) {
