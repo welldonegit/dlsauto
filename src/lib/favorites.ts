@@ -1,6 +1,6 @@
 import type { ProductCardData } from '@/components/ProductCard'
 import type { Locale } from '@/i18n/config'
-import { getBrands, getProductsByModel } from '@/lib/data'
+import { getBrands, getProductsByModel, getSpecValueTable } from '@/lib/data'
 import { getPayloadClient } from '@/lib/payload'
 import { VISIBLE_WHERE } from '@/lib/rules'
 import { toProductCardData } from '@/lib/productCard'
@@ -29,7 +29,7 @@ export async function favoritesData(
   carSlug: string | null,
   locale: Locale = 'uk',
 ): Promise<FavoritesData> {
-  const brands = await getBrands()
+  const [brands, specRu] = await Promise.all([getBrands(), getSpecValueTable(locale)])
   const logoById = new Map(brands.map((b) => [b.id, logo(b.logoMono)]))
   const brandLogo = (id: number) => logoById.get(id) ?? null
   const payload = await getPayloadClient()
@@ -47,7 +47,7 @@ export async function favoritesData(
     cards = skus
       .map((sku) => bySku.get(sku))
       .filter((p): p is NonNullable<typeof p> => !!p)
-      .map((p) => toProductCardData(p, locale, brandLogo))
+      .map((p) => toProductCardData(p, locale, brandLogo, specRu))
   }
 
   let more: ProductCardData[] = []
@@ -56,7 +56,7 @@ export async function favoritesData(
     const owned = new Set(skus)
     const prods = await getProductsByModel(carSlug, locale, 16)
     more = prods
-      .map((p) => toProductCardData(p, locale, brandLogo))
+      .map((p) => toProductCardData(p, locale, brandLogo, specRu))
       .filter((c) => !owned.has(c.id))
       .slice(0, 12)
 

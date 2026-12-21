@@ -5,6 +5,7 @@ import { hasRichText, showManualDescription } from '@/lib/description'
 import { hasDerivedThumb, siteMediaUrl } from '@/lib/media-url'
 import { availability, modelYears } from '@/lib/rules'
 import { isOnSale } from '@/lib/rules/discount'
+import { localizeSpecValues, type SpecValueTable } from '@/lib/spec-values-ru'
 import type { Media, Model, Product } from '@/payload-types'
 
 /**
@@ -94,15 +95,19 @@ export function formatSpecValue(value: string): string {
  * call this, so they never diverge.
  */
 export function displaySpecRows(
-  p: Pick<Product, 'specValues' | 'specs'>,
+  p: Pick<Product, 'specValues' | 'specs' | 'category'>,
+  specRu?: SpecValueTable,
 ): { k: string; v: string }[] {
-  return categorySpecRows(p).map((r) => ({ k: r.k, v: formatSpecValue(r.v) }))
+  // ru: select values shown with the template's ru option label (STAGE_RU_4).
+  const rows = specRu ? { ...p, specValues: localizeSpecValues(p, specRu) } : p
+  return categorySpecRows(rows).map((r) => ({ k: r.k, v: formatSpecValue(r.v) }))
 }
 
 export function toProductCardData(
   p: Product,
   locale: Locale,
   brandLogo: (brandId: number) => string | null,
+  specRu?: SpecValueTable,
 ): ProductCardData {
   const ownModel = p.model && typeof p.model === 'object' ? p.model : null
   const alsoFitsModels = (p.alsoFits ?? []).filter(
@@ -159,7 +164,7 @@ export function toProductCardData(
     photos: photos.length ? photos : [''],
     ...(thumbs ? { thumbs: true } : {}),
     city: pickup?.name ?? '',
-    specs: displaySpecRows(p),
+    specs: displaySpecRows(p, specRu),
     condition: p.conditionText ?? null,
     conditionLabel: p.conditionLabel
       ? ((getDictionary(locale).condition as Record<string, string>)[p.conditionLabel] ?? null)
@@ -198,8 +203,8 @@ export function cardBrandId(p: Pick<Product, 'model' | 'alsoFits'>): number | nu
  */
 export type CachedCard = ProductCardData & { brandId: number | null }
 
-export function toCachedCard(p: Product, locale: Locale): CachedCard {
-  return { ...toProductCardData(p, locale, () => null), brandId: cardBrandId(p) }
+export function toCachedCard(p: Product, locale: Locale, specRu?: SpecValueTable): CachedCard {
+  return { ...toProductCardData(p, locale, () => null, specRu), brandId: cardBrandId(p) }
 }
 
 /** Resolve a cached card's brand logo from the `getBrands` logo map (null when absent). */
@@ -220,12 +225,13 @@ export function toVehicleCardGroup(
   model: Pick<Model, 'id' | 'slug' | 'name' | 'yearFrom' | 'yearTo' | 'brand'>,
   products: Product[],
   locale: Locale,
+  specRu?: SpecValueTable,
 ): { key: string; label: string; brandId: number | null; cards: CachedCard[] } {
   const brand = model.brand
   return {
     key: model.slug ?? String(model.id),
     label: modelShort(model as Model),
     brandId: brand == null ? null : typeof brand === 'object' ? brand.id : brand,
-    cards: products.map((p) => toCachedCard(p, locale)),
+    cards: products.map((p) => toCachedCard(p, locale, specRu)),
   }
 }

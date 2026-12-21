@@ -13,6 +13,7 @@ import {
   getCategoryTree,
   getModelsGroupedByBrand,
   type CatalogSort,
+  getSpecValueTable,
 } from '@/lib/data'
 import { toProductCardData } from '@/lib/productCard'
 import {
@@ -185,8 +186,9 @@ export async function CatalogView({
     })
 
   const logoByBrand = new Map(brandsRaw.map((b) => [b.id, logoUrl(b.logoMono)]))
+  const specRu = await getSpecValueTable(locale)
   const cards = products.map((p) => {
-    const data = toProductCardData(p, locale, () => null)
+    const data = toProductCardData(p, locale, () => null, specRu)
     // depth:1 leaves model.brand as an id — resolve the logo from the brand map.
     const model = p.model && typeof p.model === 'object' ? (p.model as Model) : null
     const brandId =

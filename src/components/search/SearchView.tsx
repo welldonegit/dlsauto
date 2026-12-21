@@ -14,6 +14,7 @@ import {
   getModelsGroupedByBrand,
   getSearchRef,
   getSearchResults,
+  getSpecValueTable,
 } from '@/lib/data'
 import { parseQuery } from '@/lib/search/parse'
 import { toProductCardData } from '@/lib/productCard'
@@ -149,8 +150,9 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
   // from `status`/`availability`, so no extra per-card flag is needed.
   void exactSoldIds
   const logoByBrand = new Map(brandsRaw.map((b) => [b.id, logoUrl(b.logoMono)]))
+  const specRu = await getSpecValueTable(locale)
   const cards = products.map((p) => {
-    const data = toProductCardData(p, locale, () => null)
+    const data = toProductCardData(p, locale, () => null, specRu)
     const model = p.model && typeof p.model === 'object' ? (p.model as Model) : null
     const brandId =
       model && model.brand != null

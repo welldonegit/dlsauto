@@ -10,6 +10,7 @@ import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { toReco, relatedTypesOf } from '@/lib/reco'
 import { displaySpecRows, toProductCardData } from '@/lib/productCard'
+import type { SpecValueTable } from '@/lib/spec-values-ru'
 import {
   alternatives,
   availability,
@@ -87,6 +88,7 @@ export function ProductView({
   delivery,
   prepaymentAmount,
   locale,
+  specRu,
 }: {
   product: Product
   pool: Product[]
@@ -102,6 +104,8 @@ export function ProductView({
   prepaymentAmount?: number | null
   brandLogoById: Map<number, string | null>
   locale: Locale
+  /** ru option labels for category characteristics (STAGE_RU_4); undefined on uk. */
+  specRu?: SpecValueTable
 }) {
   const prefix = locale === 'uk' ? '' : '/ru'
 
@@ -229,7 +233,7 @@ export function ProductView({
     ...(compatModels.length ? [{ k: t.specCompat, v: <CompatValue models={compatModels} /> }] : []),
     ...(crossNums.length ? [{ k: t.specCross, v: crossNums.join(', ') }] : []),
     ...(donorObj ? [{ k: t.specDonor, v: donorLabel }] : []),
-    ...displaySpecRows(product),
+    ...displaySpecRows(product, specRu),
   ]
   // Defect box (owner decision): shown only for «Б/в, з дефектами» — text from
   // conditionText, photos from defectPhotos. No new field (export `critical` was demo).
@@ -251,7 +255,7 @@ export function ProductView({
   // over the in-stock pool; brand logo resolved from the id map (pool is depth 1).
   const cardOf = (p: Product | undefined): ProductCardData | null => {
     if (!p) return null
-    const card = toProductCardData(p, locale, () => null)
+    const card = toProductCardData(p, locale, () => null, specRu)
     const m = p.model && typeof p.model === 'object' ? (p.model as Model) : null
     const bId = m ? (typeof m.brand === 'object' ? (m.brand as Brand).id : m.brand) : null
     card.brandLogo = bId != null ? (brandLogoById.get(bId as number) ?? null) : null

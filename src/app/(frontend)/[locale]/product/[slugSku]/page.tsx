@@ -16,6 +16,7 @@ import {
   getReviewsForProduct,
   getSeo,
   getSettings,
+  getSpecValueTable,
 } from '@/lib/data'
 import { productAutoDescription, richTextToText } from '@/lib/auto-description'
 import { hasRichText, showManualDescription } from '@/lib/description'
@@ -139,13 +140,14 @@ export default async function ProductRoutePage({
     donorId: idOf(product.donor),
   }
 
-  const [pool, brandsRaw, settings, reviews, seo, pickupPoints] = await Promise.all([
+  const [pool, brandsRaw, settings, reviews, seo, pickupPoints, specRu] = await Promise.all([
     getRecoCandidates(recoIds, loc),
     getBrands(),
     getSettings(loc),
     getReviewsForProduct(product.id),
     getSeo(loc),
     getPickupPoints(loc),
+    getSpecValueTable(loc),
   ])
 
   const brandLogoById = new Map(brandsRaw.map((b) => [b.id, logoColor(b.logoColor)]))
@@ -229,6 +231,7 @@ export default async function ProductRoutePage({
         delivery={settings.delivery ?? null}
         prepaymentAmount={prepaymentOffer(settings.payment?.prepayment)}
         locale={loc}
+        specRu={specRu}
       />
       <Footer locale={loc} />
     </>

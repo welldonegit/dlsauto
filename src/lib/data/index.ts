@@ -14,6 +14,7 @@ import {
   VISIBLE_WHERE,
 } from '@/lib/rules'
 import { type CachedCard, toCachedCard, toVehicleCardGroup } from '@/lib/productCard'
+import { buildSpecValueTable, type SpecValueTable } from '@/lib/spec-values-ru'
 import { COMBO_INDEX_MIN } from '@/lib/seo/combo'
 import { AUTO_FILL_LIMIT } from '@/payload/blocks'
 import type {
@@ -222,6 +223,16 @@ export const getCategoryTree = cachedRead(
   { tags: [TAG.categories, TAG.products] },
   ['uk'],
 )
+
+/**
+ * ru option labels of the categories' select characteristics, for showing
+ * `specValues` on /ru (STAGE_RU_4). Built from the two cached category trees.
+ */
+export async function getSpecValueTable(locale: Locale): Promise<SpecValueTable | undefined> {
+  if (locale !== 'ru') return undefined
+  const [uk, ru] = await Promise.all([getCategoryTree('uk'), getCategoryTree('ru')])
+  return buildSpecValueTable(uk, ru)
+}
 
 // -------------------------------------------------------------- products
 export const getProduct = cachedRead(
@@ -434,9 +445,10 @@ export const getNewArrivalCards = cachedRead(
       depth: 1, // model (brand id), alsoFits, category, photos, pickup point
       select: CARD_SELECT,
     })
+    const specRu = await getSpecValueTable(locale)
     return res.docs.map((p) => {
       const cat = p.category && typeof p.category === 'object' ? p.category : null
-      return { ...toCachedCard(p, locale), cat: cat?.name ?? '' }
+      return { ...toCachedCard(p, locale, specRu), cat: cat?.name ?? '' }
     })
   },
   ['new-arrival-cards'],
@@ -553,8 +565,9 @@ export const getVehicleCards = cachedRead(
     )
     const tabs = vehicleTabItems({ models: auto, pinnedIds, pinned, limit })
     const byId = new Map(models.docs.map((m) => [m.id, m]))
+    const specRu = await getSpecValueTable(locale)
     return tabs.map((t) => ({
-      ...toVehicleCardGroup(byId.get(t.modelId)!, t.items, locale),
+      ...toVehicleCardGroup(byId.get(t.modelId)!, t.items, locale, specRu),
       count: t.inStock,
     }))
   },
