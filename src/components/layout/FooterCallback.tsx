@@ -12,7 +12,7 @@ import {
   maskPhone,
   phoneE164,
 } from '@/components/ui/fields'
-import { getDictionary } from '@/i18n/dictionaries'
+import { useDictionary } from '@/i18n/useLocale'
 import { submitLead } from '@/lib/leads/actions'
 import { trackGenerateLead } from '@/lib/analytics'
 
@@ -29,6 +29,8 @@ export function FooterCallback() {
   const [sending, setSending] = useState(false)
   const [failed, setFailed] = useState(false)
   const [trap, setTrap] = useState('')
+  const dict = useDictionary()
+  const t = dict.footer
 
   if (sent) {
     return (
@@ -45,7 +47,7 @@ export function FooterCallback() {
         <span style={{ color: 'var(--color-success)' }}>
           <CheckIcon size="20" />
         </span>
-        Дякуємо! Передзвонимо на {maskPhone(phone)} протягом 15 хвилин у робочий час.
+        {t.callbackSent.replace('{phone}', maskPhone(phone))}
       </p>
     )
   }
@@ -57,7 +59,7 @@ export function FooterCallback() {
         e.preventDefault()
         if (sending) return
         if (!isPhoneComplete(phone)) {
-          setError(getDictionary('uk').checkout.required)
+          setError(dict.checkout.required)
           return
         }
         setSending(true)
@@ -90,7 +92,7 @@ export function FooterCallback() {
           overrode the height and collapsed the field to its text line. */}
       <div className="flex flex-col md:flex-row md:items-start" style={{ gap: 'var(--space-8)' }}>
         <PhoneField
-          label={getDictionary('uk').checkout.phone}
+          label={dict.checkout.phone}
           className="min-w-0 md:flex-1"
           error={error || undefined}
           value={phone}
@@ -107,11 +109,11 @@ export function FooterCallback() {
           forceState={sending ? 'disabled' : undefined}
           aria-busy={sending || undefined}
         >
-          Замовити дзвінок
+          {t.callback}
         </Button>
       </div>
       <Honeypot value={trap} onChange={setTrap} />
-      {failed ? <FormError>{getDictionary('uk').leads.error}</FormError> : null}
+      {failed ? <FormError>{dict.leads.error}</FormError> : null}
       {/* The export's «Дзвонимо лише…» note under the form was removed (owner
           06.12). Deviation from the export (DLSFooter). */}
     </form>

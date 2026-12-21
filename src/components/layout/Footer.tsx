@@ -6,6 +6,7 @@ import { Accordion } from '@/components/ui/Accordion'
 import { Container } from '@/components/ui/layout'
 import { ArrowRightIcon, TelegramIcon, TikTokIcon, ViberIcon } from '@/components/ui/icons'
 import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { getBrands, getCategoryTree, getPickupPoints, getSettings } from '@/lib/data'
 import { formatScheduleLines } from '@/lib/schedule'
 import { socialHref } from '@/lib/social'
@@ -28,11 +29,7 @@ type Column = { title: string; items: { label: string; href: string; external?: 
 // «Умови для СТО») were removed before the hand-over (STAGE_POLISH_1, owner
 // 18.12); they come back with their pages. «Компанія» is built in Footer so
 // Prom.ua / OLX get their real external URLs from settings.marketplaces.
-const BUYERS_COL: Column = {
-  title: 'Покупцям',
-  // hrefs are set in Footer (STAGE_LEGAL_TEXTS: /delivery, /warranty)
-  items: ['Оплата і доставка', 'Гарантія та повернення'].map((label) => ({ label, href: '#' })),
-}
+// Labels come from the dictionary (STAGE_RU_4).
 
 // Export's «Марки» column: the same five labels, resolved to real brand pages
 // from the brands collection. A label with no matching published brand stays
@@ -102,16 +99,18 @@ function Brand({
   addresses,
   socials,
   homeHref,
+  homeLabel,
 }: {
   addresses: Address[]
   socials: SocialLink[]
   homeHref: string
+  homeLabel: string
 }) {
   return (
     <div className="flex flex-col items-start" style={{ gap: 'var(--space-24)' }}>
       <Link
         href={homeHref}
-        aria-label="DLSAuto — на головну"
+        aria-label={homeLabel}
         className="font-semibold no-underline"
         style={{
           fontSize: 'var(--space-48)',
@@ -151,29 +150,30 @@ function Brand({
 
 export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
   const [settings, points, categories, brands] = await Promise.all([
-    getSettings(),
-    getPickupPoints(),
-    getCategoryTree(),
+    getSettings(locale),
+    getPickupPoints(locale),
+    getCategoryTree(locale),
     getBrands(),
   ])
+  const t = getDictionary(locale).footer
   // Every internal link keeps the language: /ru/… on the ru pages (batch 3,
   // owner 06.12). External links and `#` placeholders are left as they are.
   const prefix = locale === 'uk' ? '' : '/ru'
   // «Каталог» column = the real categories (order _order) + «Усі категорії»,
   // matching the export's item count (9 + 1). No hard-coded «Оптика».
   const catalogCol: Column = {
-    title: 'Каталог',
+    title: t.catalog,
     items: [
       ...categories
         .filter((c) => c.slug)
         .map((c) => ({ label: c.name, href: `${prefix}/catalog/${c.slug as string}` })),
-      { label: 'Усі категорії', href: `${prefix}/catalog` },
+      { label: t.allCategories, href: `${prefix}/catalog` },
     ],
   }
   // «Марки» column = export's labels resolved to real brand pages.
   const brandSlug = new Map(brands.map((b) => [b.name, b.slug]))
   const marksCol: Column = {
-    title: 'Марки',
+    title: t.brands,
     items: FOOTER_BRANDS.map((name) => {
       const slug = brandSlug.get(name)
       return { label: name, href: slug ? `${prefix}/brand/${slug}` : '#' }
@@ -184,33 +184,30 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
   // in the footer export — it lives in settings only.
   const mk = settings.marketplaces ?? {}
   const companyCol: Column = {
-    title: 'Компанія',
+    title: t.company,
     items: [
-      { label: 'Про компанію', href: `${prefix}/about` },
-      { label: 'Вакансії', href: `${prefix}/vacancies` },
-      { label: 'Контакти', href: `${prefix}/contacts` },
+      { label: t.about, href: `${prefix}/about` },
+      { label: t.vacancies, href: `${prefix}/vacancies` },
+      { label: t.contacts, href: `${prefix}/contacts` },
       { label: 'Prom.ua', href: mk.prom || '#', external: Boolean(mk.prom) },
       { label: 'OLX', href: mk.olx || '#', external: Boolean(mk.olx) },
     ],
   }
   // «Оплата і доставка» → /delivery, «Гарантія та повернення» → /warranty: the
   // text pages on the legal template (STAGE_LEGAL_TEXTS, owner 09.12).
-  const BUYERS_HREF: Record<string, string> = {
-    'Оплата і доставка': `${prefix}/delivery`,
-    'Гарантія та повернення': `${prefix}/warranty`,
-  }
   const buyersCol: Column = {
-    ...BUYERS_COL,
-    items: BUYERS_COL.items.map((it) =>
-      BUYERS_HREF[it.label] ? { ...it, href: BUYERS_HREF[it.label] } : it,
-    ),
+    title: t.buyers,
+    items: [
+      { label: t.delivery, href: `${prefix}/delivery` },
+      { label: t.warranty, href: `${prefix}/warranty` },
+    ],
   }
   const COLS: Column[] = [catalogCol, marksCol, buyersCol, companyCol]
   const addresses: Address[] = points.map((p) => ({
     city: p.name,
     line: p.address,
     // a line per schedule group, under the address (owner 16.12)
-    hours: formatScheduleLines(p.schedule).join('\n'),
+    hours: formatScheduleLines(p.schedule, locale).join('\n'),
   }))
   // An icon only for a link set in settings (owner 06.12). Telegram and Viber
   // read the same fields as the header (messengers.*, owner 06.12 batches 3–4);
@@ -231,7 +228,12 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
             className="grid grid-cols-1 wide:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
             style={{ gap: 'var(--space-48) var(--space-24)' }}
           >
-            <Brand addresses={addresses} socials={socials} homeHref={prefix || '/'} />
+            <Brand
+              addresses={addresses}
+              socials={socials}
+              homeHref={prefix || '/'}
+              homeLabel={t.toHome}
+            />
             {/* desktop/tablet columns */}
             <div
               className="hidden grid-cols-2 md:grid wide:grid-cols-4"
@@ -329,7 +331,7 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
                 className="font-semibold"
                 style={{ margin: 0, fontSize: 'var(--text-18)', color: 'var(--color-neutral-900)' }}
               >
-                Потрібна консультація?
+                {t.consultTitle}
               </h3>
               <p
                 style={{
@@ -339,8 +341,7 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
                   color: 'var(--color-neutral-600)',
                 }}
               >
-                Залиште номер — передзвонимо протягом 15 хвилин у робочий час, допоможемо перевірити
-                сумісність і підкажемо наявність
+                {t.consultText}
               </p>
             </div>
             <FooterCallback />
@@ -366,10 +367,7 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
                 color: 'var(--color-neutral-600)',
               }}
             >
-              <span>
-                Ремонтуєте авто клієнтів? Зв&apos;яжіться з нами — для СТО є окремі умови на
-                доставку та ціни
-              </span>
+              <span>{t.sto}</span>
               <span
                 aria-hidden="true"
                 className="flex shrink-0 items-center justify-center transition-colors"
@@ -406,14 +404,14 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
                 className="no-underline"
                 style={{ color: 'var(--color-neutral-600)' }}
               >
-                <span className="dls-underline">Політика конфіденційності</span>
+                <span className="dls-underline">{t.privacy}</span>
               </Link>
               <Link
                 href={`${prefix}/oferta`}
                 className="no-underline"
                 style={{ color: 'var(--color-neutral-600)' }}
               >
-                <span className="dls-underline">Публічна оферта</span>
+                <span className="dls-underline">{t.oferta}</span>
               </Link>
               {/* «Умови повернення» removed (owner 09.12): it duplicated «Гарантія та
                   повернення» → /warranty. */}
@@ -421,11 +419,11 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
                 href="https://well-done.com.ua/"
                 target="_blank"
                 rel="noopener"
-                aria-label="Створено з душею — welldone"
+                aria-label={t.madeWithLabel}
                 className="flex items-center no-underline"
                 style={{ gap: 'var(--space-8)', color: 'var(--color-neutral-600)' }}
               >
-                Створено з душею
+                {t.madeWith}
                 <Image src="/images/welldone-logo.svg" alt="welldone" width={97} height={16} />
               </a>
             </div>
