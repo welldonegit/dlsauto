@@ -11,6 +11,7 @@ import {
   loadProducts,
   loadSpecLabels,
   revertProductRu,
+  writeProductMarks,
   writeProductRu,
   type JournalEntry,
 } from '../src/lib/ru/apply'
@@ -87,6 +88,7 @@ async function run(): Promise<number> {
   const [uk, ru] = await Promise.all([loadProducts(payload, 'uk'), loadProducts(payload, 'ru')])
   const ruById = new Map(ru.map((d) => [d.id, d]))
   const plans: ProductRuPlan[] = []
+  const marksOnly: ProductRuPlan[] = []
   const missing = new Map<string, number>()
   const latinDiff: (string | null | undefined)[][] = [['sku', 'uk', 'ru']]
   let manualName = 0
@@ -98,6 +100,7 @@ async function run(): Promise<number> {
     if (p.manual.name) manualName++
     if (p.manual.attrs) manualAttrs++
     if (p.write) plans.push(p)
+    else if (p.marksOnly) marksOnly.push(p)
     if (r.name && latinDigitTokens(u.name) !== latinDigitTokens(r.name)) {
       latinDiff.push([u.sku, u.name, r.name])
     }
@@ -113,7 +116,7 @@ async function run(): Promise<number> {
   const published = rows.filter((r) => r.published && r.replacement).length
   log(`dictionary: ${rows.length} terms, ${published} published with a translation`)
   log(
-    `products: ${uk.length}; to write: ${plans.length} (${plans.filter((p) => p.changes.length).length} with ru changes, the rest marks only)`,
+    `products: ${uk.length}; ru writes: ${plans.length}; marks only (no ru write, no hooks): ${marksOnly.length}`,
   )
   log(
     `fields to change: name ${fields.name}, conditionText ${fields.conditionText}, specs label/value ${fields.specs}`,
@@ -143,8 +146,14 @@ async function run(): Promise<number> {
     log('plan only: nothing written. Re-run with --write to apply.')
     return 0
   }
+  // Marks first: plain column updates, no hooks, no cache reset (STAGE_RU_4).
+  let marked = 0
+  for (const p of marksOnly) {
+    if (await writeProductMarks(payload, p.id, p.ruAuto.from, p.ruAuto.to)) marked++
+  }
+  if (marksOnly.length) log(`marks only: ${marked} of ${marksOnly.length}`)
   if (!plans.length) {
-    log('nothing to do')
+    log('no ru writes')
     return 0
   }
   const journal = await openJournal('apply-ru-products')

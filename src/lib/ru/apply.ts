@@ -1,4 +1,5 @@
 import type { Payload, PayloadRequest } from 'payload'
+import type { Pool } from 'pg'
 
 import { RU_SYSTEM_WRITE } from './context'
 import {
@@ -233,6 +234,47 @@ export function writeProductSpecLabels(
       entry: { id: uk.id, sku: uk.sku ?? '', changes, ruAuto: { from: cur, to: cur } },
     }
   })
+}
+
+/**
+ * Marks only (STAGE_RU_4, owner 21.12): a plan with no ru change but moved
+ * marks (`marksOnly`) updates the four non-localized `ru_auto_*` columns of
+ * `products` — no Payload update, so no product hooks (KeyCRM / Prom / cache),
+ * no `updatedAt`, no locale rows touched. Applied only while the marks are
+ * still those the plan saw (a person marking «вручну» meanwhile wins).
+ * Returns true when the row was updated.
+ */
+export async function writeProductMarks(
+  payload: Payload,
+  id: number,
+  from: RuAuto,
+  to: RuAuto,
+): Promise<boolean> {
+  const pool = (payload.db as unknown as { pool: Pool }).pool
+  const r = await pool.query(
+    `UPDATE products SET
+       ru_auto_name_mode = $2::enum_products_ru_auto_name_mode,
+       ru_auto_name_stamp = $3,
+       ru_auto_attrs_mode = $4::enum_products_ru_auto_attrs_mode,
+       ru_auto_attrs_stamp = $5
+     WHERE id = $1
+       AND ru_auto_name_mode IS NOT DISTINCT FROM $6::enum_products_ru_auto_name_mode
+       AND ru_auto_name_stamp IS NOT DISTINCT FROM $7
+       AND ru_auto_attrs_mode IS NOT DISTINCT FROM $8::enum_products_ru_auto_attrs_mode
+       AND ru_auto_attrs_stamp IS NOT DISTINCT FROM $9`,
+    [
+      id,
+      to.nameMode,
+      to.nameStamp,
+      to.attrsMode,
+      to.attrsStamp,
+      from.nameMode,
+      from.nameStamp,
+      from.attrsMode,
+      from.attrsStamp,
+    ],
+  )
+  return (r.rowCount ?? 0) > 0
 }
 
 const sameAuto = (a: RuAuto, b: RuAuto) => JSON.stringify(a) === JSON.stringify(b)

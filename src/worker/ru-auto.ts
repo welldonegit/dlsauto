@@ -1,9 +1,11 @@
 /**
  * «ru-auto» (STAGE_RU_1 step 6, owner 20.12): every ~10 min, behind
- * `RU_AUTO_ENABLED=true`. Products never translated and «авто» groups whose
- * stamp moved (uk text or the published dictionary changed) or whose ru drifted
- * are rewritten by the same code as `apply:ru-products` — one transaction per
- * product, uk checked before and after, system flag in `context`. «Вручну»
+ * `RU_AUTO_ENABLED=true`. A product whose ru differs from the translation of
+ * its uk is rewritten by the same code as `apply:ru-products` — one transaction
+ * per product, uk checked before and after, system flag in `context`. One whose
+ * ru already matches but whose marks moved (never marked, stamp formula or a
+ * used pair changed) gets its marks only — no ru write, no hooks, no cache
+ * reset (STAGE_RU_4, owner 21.12). «Вручну»
  * groups are never touched. Unknown words go to «Словник перекладу» with no
  * translation and unpublished; «Кількість товарів» of unpublished rows is kept
  * up to date. The web cache is reset only when something was written. One run
@@ -14,7 +16,13 @@ import { TAG } from '@/lib/data/revalidate'
 import { productTag } from '@/lib/data/revalidate'
 import { requestWebRevalidate } from '@/lib/keycrm/revalidate'
 import { getPayloadClient } from '@/lib/payload'
-import { loadDictionary, loadProducts, loadSpecLabels, writeProductRu } from '@/lib/ru/apply'
+import {
+  loadDictionary,
+  loadProducts,
+  loadSpecLabels,
+  writeProductMarks,
+  writeProductRu,
+} from '@/lib/ru/apply'
 import {
   planDictionaryUpkeep,
   productTermIndex,
@@ -38,10 +46,19 @@ export type RuAutoResult = {
   stopped: boolean
   added: number
   recounted: number
+  /** Products whose marks only were updated. */
+  marked: number
 }
 
 export async function runRuAuto(): Promise<RuAutoResult> {
-  const empty: RuAutoResult = { written: 0, errors: 0, stopped: false, added: 0, recounted: 0 }
+  const empty: RuAutoResult = {
+    written: 0,
+    errors: 0,
+    stopped: false,
+    added: 0,
+    recounted: 0,
+    marked: 0,
+  }
   if (!isRuAutoEnabled()) return { ...empty, skipped: 'disabled' }
   const payload = await getPayloadClient()
   const run = await withRuLock(payload, async () => {
@@ -54,6 +71,7 @@ export async function runRuAuto(): Promise<RuAutoResult> {
     const missing = new Map<string, number>()
     const index: string[] = []
     const due: { id: number; slug: string | null | undefined }[] = []
+    const marks: { id: number; plan: ReturnType<typeof planProductRu> }[] = []
     for (const u of uk) {
       const p = planProductRu(
         u,
@@ -70,6 +88,7 @@ export async function runRuAuto(): Promise<RuAutoResult> {
         ]),
       )
       if (p.write) due.push({ id: u.id, slug: u.slug })
+      else if (p.marksOnly) marks.push({ id: u.id, plan: p })
     }
 
     let journal: Journal | null = null
@@ -88,6 +107,18 @@ export async function runRuAuto(): Promise<RuAutoResult> {
       } else if (r.status === 'error') {
         res.errors++
         log(SCOPE, 'warn', `product #${d.id}: ${r.error}`)
+      }
+    }
+
+    if (!res.stopped) {
+      for (const m of marks) {
+        try {
+          if (await writeProductMarks(payload, m.id, m.plan.ruAuto.from, m.plan.ruAuto.to))
+            res.marked++
+        } catch (err) {
+          res.errors++
+          log(SCOPE, 'warn', `product #${m.id} marks: ${String(err)}`)
+        }
       }
     }
 
@@ -121,11 +152,11 @@ export async function runRuAuto(): Promise<RuAutoResult> {
       const r = await requestWebRevalidate([TAG.products, ...slugs.map(productTag)])
       if (!r.ok) log(SCOPE, 'warn', `web cache not reset: ${r.reason}`)
     }
-    if (res.written || res.errors || res.added || res.recounted || res.stopped) {
+    if (res.written || res.marked || res.errors || res.added || res.recounted || res.stopped) {
       log(
         SCOPE,
         'info',
-        `written ${res.written}, errors ${res.errors}, words added ${res.added}, recounted ${res.recounted}${journal ? `; journal ${journal.file}` : ''}`,
+        `written ${res.written}, marks only ${res.marked}, errors ${res.errors}, words added ${res.added}, recounted ${res.recounted}${journal ? `; journal ${journal.file}` : ''}`,
       )
     }
     return res

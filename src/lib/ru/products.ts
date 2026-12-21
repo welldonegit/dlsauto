@@ -1,14 +1,20 @@
 import { createHash } from 'node:crypto'
 
-import { sha, translate, type CompiledDict } from './translate'
+import { sha, translate, usedPairsHash, type CompiledDict } from './translate'
 
 /**
  * ru of a product from its uk (STAGE_RU_1, owner 20.12): pure planning shared by
  * `apply:ru-products` and the worker job «ru-auto». Two groups, each with its
  * own «авто / вручну» mark and stamp: the name; the condition + «Додатково»
- * (conditionText + specs). A «вручну» group is never planned. A group is due
- * when it was never translated, its stamp (uk values + published dictionary)
- * moved, or its stored ru differs from the translation.
+ * (conditionText + specs). A «вручну» group is never planned.
+ *
+ * ru is written only when the fresh translation differs from the stored ru
+ * (STAGE_RU_4, owner 21.12). A moved stamp alone (never marked, the stamp
+ * formula changed, a pair the text uses was edited to the same result) is
+ * `marksOnly`: the marks are updated without a ru write, product hooks or a
+ * cache reset. The stamp hashes the uk values and only the dictionary pairs
+ * they matched — an edit of a word the product does not contain leaves it as
+ * it is; a word published later changes the translation and is written.
  */
 
 export type RuMode = 'auto' | 'manual'
@@ -39,6 +45,7 @@ export type FieldChange = { field: string; from: string | null; to: string }
 export type ProductRuPlan = {
   id: number
   sku: string
+  /** The group's ru text differs from its translation. */
   nameDue: boolean
   attrsDue: boolean
   /** Groups kept as they are because a person edited them. */
@@ -47,7 +54,10 @@ export type ProductRuPlan = {
   ruAuto: { from: RuAuto; to: RuAuto }
   /** Cyrillic words of the uk text with no published translation. */
   missing: string[]
+  /** A ru write: some ru value differs from the translation. */
   write: boolean
+  /** No ru change, but the marks moved — update the marks only. */
+  marksOnly: boolean
 }
 
 export function readRuAuto(v: Partial<RuAuto> | null | undefined): RuAuto {
@@ -59,13 +69,21 @@ export function readRuAuto(v: Partial<RuAuto> | null | undefined): RuAuto {
   }
 }
 
+/** Stamp v2 (STAGE_RU_4): uk name + the dictionary pairs it matched. */
 export function nameStampOf(uk: ProductLocaleDoc, dict: CompiledDict): string {
-  return sha(['name', uk.name ?? '', dict.hash].join('\n'))
+  const used = translate(uk.name, dict).used
+  return sha(['name', 'v2', uk.name ?? '', usedPairsHash(used, dict)].join('\n'))
 }
 
+/** Stamp v2 (STAGE_RU_4): uk condition + specs + the dictionary pairs they matched. */
 export function attrsStampOf(uk: ProductLocaleDoc, dict: CompiledDict): string {
   const specs = (uk.specs ?? []).map((r) => [r.id ?? '', r.label ?? '', r.value ?? ''])
-  return sha(JSON.stringify(['attrs', uk.conditionText ?? '', specs, dict.hash]))
+  const used = [uk.conditionText, ...(uk.specs ?? []).flatMap((r) => [r.label, r.value])].flatMap(
+    (s) => translate(s, dict).used,
+  )
+  return sha(
+    JSON.stringify(['attrs', 'v2', uk.conditionText ?? '', specs, usedPairsHash(used, dict)]),
+  )
 }
 
 const sameRuAuto = (a: RuAuto, b: RuAuto) =>
@@ -130,16 +148,14 @@ export function planProductRu(
   const manual = { name: from.nameMode === 'manual', attrs: from.attrsMode === 'manual' }
   let nameDue = false
   if (!manual.name && uk.name) {
-    const stamp = nameStampOf(uk, dict)
     const before = changes.length
     add('name', ru.name, uk.name)
-    nameDue = from.nameMode !== 'auto' || from.nameStamp !== stamp || changes.length > before
+    nameDue = changes.length > before
     to.nameMode = 'auto'
-    to.nameStamp = stamp
+    to.nameStamp = nameStampOf(uk, dict)
   }
   let attrsDue = false
   if (!manual.attrs) {
-    const stamp = attrsStampOf(uk, dict)
     const before = changes.length
     add('conditionText', ru.conditionText, uk.conditionText)
     const ruRows = new Map((ru.specs ?? []).map((r) => [r.id ?? '', r]))
@@ -149,19 +165,11 @@ export function planProductRu(
       add(`specs.${r.id}.value`, cur?.value, r.value)
     }
     changes.push(...planSpecLabels(uk, ru, specLabels))
-    attrsDue = from.attrsMode !== 'auto' || from.attrsStamp !== stamp || changes.length > before
+    attrsDue = changes.length > before
     to.attrsMode = 'auto'
-    to.attrsStamp = stamp
+    to.attrsStamp = attrsStampOf(uk, dict)
   }
-  // A group that is not due keeps its marks; only due groups move to «авто».
-  if (!nameDue) {
-    to.nameMode = from.nameMode
-    to.nameStamp = from.nameStamp
-  }
-  if (!attrsDue) {
-    to.attrsMode = from.attrsMode
-    to.attrsStamp = from.attrsStamp
-  }
+  const write = changes.length > 0
   return {
     id: uk.id,
     sku: uk.sku ?? '',
@@ -171,7 +179,8 @@ export function planProductRu(
     changes,
     ruAuto: { from, to },
     missing: [...missing],
-    write: changes.length > 0 || !sameRuAuto(from, to),
+    write,
+    marksOnly: !write && !sameRuAuto(from, to),
   }
 }
 

@@ -92,12 +92,15 @@ export type Translation = {
   text: string
   /** Normalized Cyrillic words with no published translation, no repeats. */
   missing: string[]
+  /** Dictionary terms that matched (normalized keys), no repeats. */
+  used: string[]
 }
 
 export function translate(text: string | null | undefined, dict: CompiledDict): Translation {
-  if (!text) return { text: text ?? '', missing: [] }
+  if (!text) return { text: text ?? '', missing: [], used: [] }
   const tokens = tokenize(text)
   const missing = new Set<string>()
+  const used = new Set<string>()
   let out = ''
   let i = 0
   while (i < tokens.length) {
@@ -121,8 +124,10 @@ export function translate(text: string | null | undefined, dict: CompiledDict): 
     let matched = false
     for (let n = idx.length; n >= 1; n--) {
       const words = idx.slice(0, n).map((k) => tokens[k].text)
-      const rep = dict.map.get(normalizeTerm(words.join(' ')))
+      const key = normalizeTerm(words.join(' '))
+      const rep = dict.map.get(key)
       if (rep === undefined) continue
+      used.add(key)
       out += applyCase(words.join(' '), rep)
       i = idx[n - 1] + 1
       matched = true
@@ -134,5 +139,16 @@ export function translate(text: string | null | undefined, dict: CompiledDict): 
       i++
     }
   }
-  return { text: out, missing: [...missing] }
+  return { text: out, missing: [...missing], used: [...used] }
+}
+
+/**
+ * Hash of the dictionary pairs a text actually used (STAGE_RU_4, owner 21.12):
+ * a product's stamp moves only when a pair it matched changes, not on any edit
+ * of the dictionary. A word published later changes the translation itself, so
+ * it is caught by the text comparison, not by the stamp.
+ */
+export function usedPairsHash(terms: Iterable<string>, dict: CompiledDict): string {
+  const keys = [...new Set(terms)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  return sha(keys.map((k) => k + '\t' + (dict.map.get(k) ?? '')).join('\n'))
 }

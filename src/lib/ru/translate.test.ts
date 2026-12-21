@@ -31,6 +31,7 @@ describe('translate — stage examples', () => {
     ).toEqual({
       text: 'Задний мост в сборе с дифференциалом Ford Ranger 2.5 DiTDCi 2006–2012 4932128',
       missing: [],
+      used: ['задній', 'міст', 'у зборі', 'з', 'диференціалом'],
     })
   })
   it('doors', () => {
@@ -60,11 +61,12 @@ describe('translate — rules', () => {
     expect(translate('ліва, передня', dict)).toEqual({
       text: 'левая, передня',
       missing: ['передня'],
+      used: ['ліва'],
     })
   })
   it('keeps spaces, punctuation, Latin and digits as they are', () => {
     const src = '  Ford  RANGER (06-12) 2.5 — 4932128; BT-50 / L200 №7 '
-    expect(translate(src, dict)).toEqual({ text: src, missing: [] })
+    expect(translate(src, dict)).toEqual({ text: src, missing: [], used: [] })
   })
   it('apostrophe variants meet one entry', () => {
     expect(translate('З’єднання', dict).text).toBe('Соединение')
@@ -80,7 +82,11 @@ describe('translate — rules', () => {
       { term: 'фара', replacement: 'фара', published: false },
       { term: 'ліва', replacement: '', published: true },
     ])
-    expect(translate('Фара ліва', d)).toEqual({ text: 'Фара ліва', missing: ['фара', 'ліва'] })
+    expect(translate('Фара ліва', d)).toEqual({
+      text: 'Фара ліва',
+      missing: ['фара', 'ліва'],
+      used: [],
+    })
   })
   it('a one-letter slash pair is one word («б/в» → «б/у»)', () => {
     const d = compileDict([
@@ -90,9 +96,16 @@ describe('translate — rules', () => {
     expect(translate('Фара Ford б/в 4974255', d).text).toBe('Фара Ford б/у 4974255')
     expect(translate('Ліве/Праве', d).missing).toEqual(['ліве', 'праве'])
   })
+  it('reports the dictionary terms it used, phrases as one term', () => {
+    const d = compileDict([
+      { term: 'фара', replacement: 'фара', published: true },
+      { term: 'ліва', replacement: 'левая', published: true },
+    ])
+    expect(translate('Фара ліва, фара', d).used).toEqual(['фара', 'ліва'])
+  })
   it('empty input', () => {
-    expect(translate('', dict)).toEqual({ text: '', missing: [] })
-    expect(translate(null, dict)).toEqual({ text: '', missing: [] })
+    expect(translate('', dict)).toEqual({ text: '', missing: [], used: [] })
+    expect(translate(null, dict)).toEqual({ text: '', missing: [], used: [] })
   })
 })
 
