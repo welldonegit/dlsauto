@@ -110,6 +110,7 @@ export default async function CmsPage({ params }: { params: Promise<Params> }) {
                 phone: dict.legal.phone,
                 email: dict.legal.email,
                 shopAddress: dict.legal.shopAddress,
+                edrpou: dict.legal.edrpou,
               }}
               requisites={requisites}
             />

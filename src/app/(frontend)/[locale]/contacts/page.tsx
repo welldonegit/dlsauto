@@ -18,11 +18,12 @@ import { StatusDot } from '@/components/ui/StatusDot'
 import { Container, Section } from '@/components/ui/layout'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { isLocale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { getPickupPoints, getSettings } from '@/lib/data'
 import { mapEmbedUrl } from '@/lib/maps-embed'
 import { breadcrumbJsonLd } from '@/lib/meta'
 import { pageMetadata } from '@/lib/seo/page-metadata'
-import { DEFAULT_SCHEDULE_LINE } from '@/lib/hours'
+import { defaultScheduleLine } from '@/lib/hours'
 import { formatScheduleLines, pickupOpenStatus } from '@/lib/schedule'
 import { storeJsonLd } from '@/lib/seo/jsonld'
 import { socialHref } from '@/lib/social'
@@ -40,17 +41,9 @@ export async function generateMetadata({
   return pageMetadata({
     locale,
     path: '/contacts',
-    title: 'Контакти — DLSAuto',
-    description:
-      'Пункт видачі — Запоріжжя. Телефон, Telegram, Viber, графік роботи та форма запиту про деталь.',
+    title: getDictionary(locale).contacts.metaTitle,
+    description: getDictionary(locale).contacts.metaDescription,
   })
-}
-
-// Default copy per channel; overridden by settings.channelNotes when set.
-const CHANNEL_TEXT: Record<Channel['kind'], string> = {
-  telegram: 'Найшвидше. Надішліть фото деталі та номер — відповімо за 5–10 хвилин у робочий час',
-  viber: 'Те саме, якщо зручніше у Viber',
-  phone: `Якщо треба обговорити голосом. ${DEFAULT_SCHEDULE_LINE}`,
 }
 
 export default async function ContactsPage({ params }: { params: Promise<{ locale: string }> }) {
@@ -58,11 +51,19 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
   if (!isLocale(locale)) notFound()
 
   const [settings, points] = await Promise.all([getSettings(locale), getPickupPoints(locale)])
+  const dict = getDictionary(locale)
+  const t = dict.contacts
+  // Default copy per channel; overridden by settings.channelNotes when set.
+  const CHANNEL_TEXT: Record<Channel['kind'], string> = {
+    telegram: t.telegram,
+    viber: t.viber,
+    phone: t.phone.replace('{schedule}', defaultScheduleLine(locale)),
+  }
   const now = new Date()
   const defaultPoint = points.find((p) => p.isDefault) ?? points[0]
   // Main-point status shown as the page status line (Запоріжжя); the cards carry
   // address + schedule only, so the status is not duplicated.
-  const zpStatus = defaultPoint ? pickupOpenStatus(defaultPoint.schedule, now) : null
+  const zpStatus = defaultPoint ? pickupOpenStatus(defaultPoint.schedule, now, locale) : null
   // Google map (batch 14): the default point's embed link, else the first point
   // that has one; re-checked here so only a Google embed is ever framed.
   const mapPoint = [defaultPoint, ...points].find(
@@ -73,7 +74,7 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
     city: p.name,
     address: p.address,
     // a line per schedule group (owner 16.12)
-    schedule: formatScheduleLines(p.schedule).join('\n'),
+    schedule: formatScheduleLines(p.schedule, locale).join('\n'),
     status: null,
   }))
 
@@ -107,8 +108,8 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
 
   const prefix = locale === 'uk' ? '' : '/ru'
   const crumbs = breadcrumbJsonLd([
-    { name: 'Головна', path: `${prefix}/` },
-    { name: 'Контакти', path: `${prefix}/contacts` },
+    { name: dict.common.home, path: `${prefix}/` },
+    { name: t.title, path: `${prefix}/contacts` },
   ])
 
   return (
@@ -121,12 +122,12 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
         style={{ background: 'var(--color-neutral-0)', color: 'var(--color-neutral-900)' }}
       >
         {/* ----------------------------------- pickup points + channels + map */}
-        <Section padTop="header" aria-label="Контакти — пункти видачі та канали">
+        <Section padTop="header" aria-label={t.sectionChannels}>
           <Container>
             <div className="grid grid-cols-1 items-stretch gap-[var(--space-32)] lg:grid-cols-2 wide:grid-cols-[minmax(0,45fr)_minmax(0,55fr)] wide:gap-[var(--space-48)]">
               <div className="flex min-w-0 flex-col" style={{ gap: 'var(--space-32)' }}>
                 <div className="flex flex-col" style={{ gap: 'var(--space-16)' }}>
-                  <PageHeading>Контакти</PageHeading>
+                  <PageHeading>{t.title}</PageHeading>
                   {zpStatus ? (
                     <p
                       style={{
@@ -154,10 +155,12 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
                 {mapSrc && mapPoint ? (
                   <MapEmbed
                     src={mapSrc}
-                    title={`Карта Google: ${mapPoint.name}, ${mapPoint.address}`}
+                    title={t.mapTitle
+                      .replace('{name}', mapPoint.name)
+                      .replace('{address}', mapPoint.address ?? '')}
                   />
                 ) : (
-                  <MapStub markers={points.map((p) => p.name)} />
+                  <MapStub markers={points.map((p) => p.name)} locale={locale} />
                 )}
               </div>
             </div>
@@ -165,7 +168,7 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
         </Section>
 
         {/* -------------------------------------------------- як нас знайти */}
-        <Section band aria-label="Контакти — як нас знайти">
+        <Section band aria-label={t.sectionFind}>
           <Container>
             <div className="grid grid-cols-1 items-center gap-[var(--space-32)] lg:grid-cols-2 wide:gap-[var(--space-48)]">
               <div
@@ -178,14 +181,14 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
               >
                 <Image
                   src="/images/contacts-gate.jpg"
-                  alt="Сіра брама з логотипом DLSAuto, вид з дороги"
+                  alt={t.gateAlt}
                   fill
                   sizes="(min-width: 1024px) 50vw, 100vw"
                   style={{ objectFit: 'cover' }}
                 />
               </div>
               <div className="flex min-w-0 flex-col">
-                <SectionHeading>Як нас знайти</SectionHeading>
+                <SectionHeading>{t.findTitle}</SectionHeading>
                 <p
                   className="text-14 md:text-16 wide:text-18"
                   style={{
@@ -194,8 +197,7 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
                     textWrap: 'pretty',
                   }}
                 >
-                  Заїзд з Південного шосе, сіра брама з логотипом. Паркування біля воріт. Якщо
-                  заблукали — зателефонуйте, зустрінемо.
+                  {t.findText}
                 </p>
                 <ul
                   className="flex flex-col"
@@ -206,13 +208,9 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
                     gap: 'var(--space-12)',
                   }}
                 >
-                  {[
-                    'Самовивіз — покажемо деталь і авто-донора до оплати',
-                    'Відкладемо деталь на 3 дні після замовлення',
-                    'Для СТО — доставка в бокс по Запоріжжю',
-                  ].map((t) => (
+                  {t.perks.map((perk) => (
                     <li
-                      key={t}
+                      key={perk}
                       className="flex items-baseline"
                       style={{
                         gap: 'var(--space-12)',
@@ -231,7 +229,7 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
                           background: 'var(--color-primary)',
                         }}
                       />
-                      {t}
+                      {perk}
                     </li>
                   ))}
                 </ul>
@@ -241,11 +239,11 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
         </Section>
 
         {/* -------------------------------------------------- запитати про деталь */}
-        <Section aria-label="Контакти — запитати про деталь">
+        <Section aria-label={t.sectionAsk}>
           <Container>
             <div className="grid grid-cols-1 items-start gap-[var(--space-32)] lg:grid-cols-2 wide:grid-cols-[minmax(0,40fr)_minmax(0,55fr)] wide:gap-[var(--space-96)]">
               <div className="min-w-0">
-                <SectionHeading>Запитати про деталь</SectionHeading>
+                <SectionHeading>{t.askTitle}</SectionHeading>
                 <p
                   className="text-14 md:text-16 wide:text-18"
                   style={{
@@ -254,8 +252,7 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
                     textWrap: 'pretty',
                   }}
                 >
-                  Найшвидший спосіб дізнатись, чи підійде деталь: надішліть фото або номер —
-                  перевіримо сумісність і відповімо протягом 15 хвилин у робочий час
+                  {t.askText}
                 </p>
               </div>
               <div className="min-w-0">

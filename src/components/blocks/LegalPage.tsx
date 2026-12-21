@@ -22,6 +22,7 @@ export type LegalLabels = {
   phone: string
   email: string
   shopAddress: string
+  edrpou: string
 }
 
 function formatUpdated(iso: string | undefined, locale: Locale): string | null {
@@ -65,7 +66,10 @@ export function LegalPage({
       className="pb-[var(--space-64)] lg:pb-[var(--space-96)]"
       style={{ paddingTop: 'var(--space-24)' }}
     >
-      <Breadcrumbs items={[{ label: labels.home, href: homeHref }, { label: title }]} />
+      <Breadcrumbs
+        locale={locale}
+        items={[{ label: labels.home, href: homeHref }, { label: title }]}
+      />
       <PageHeading style={{ margin: 'var(--space-16) 0 0', textWrap: 'balance' }}>
         {title}
       </PageHeading>
@@ -121,7 +125,7 @@ export function LegalPage({
 function rowLabel(key: RequisiteKey, labels: LegalLabels): string | undefined {
   switch (key) {
     case 'edrpou':
-      return 'ЄДРПОУ / ІПН'
+      return labels.edrpou
     case 'phone':
       return labels.phone
     case 'email':

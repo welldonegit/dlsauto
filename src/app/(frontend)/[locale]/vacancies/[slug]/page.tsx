@@ -98,6 +98,7 @@ export default async function VacancyPage({ params }: { params: Promise<Params> 
         <Section padTop="header" aria-label={v.title}>
           <Container>
             <Breadcrumbs
+              locale={locale}
               items={[
                 { label: dict.common.home, href: homeHref },
                 { label: t.title, href: listHref },

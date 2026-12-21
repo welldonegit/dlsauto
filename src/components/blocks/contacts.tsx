@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { StatusDot } from '@/components/ui/StatusDot'
 import { ClockIcon, MapPinIcon, PhoneIcon, TelegramIcon, ViberIcon } from '@/components/ui/icons'
 import type { OpenStatus } from '@/lib/hours'
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * Building blocks for the Контакти page: pickup-point cards, channel cards and
@@ -173,11 +175,12 @@ export function MapEmbed({ src, title }: { src: string; title: string }) {
  * min-height 520 on desktop / 50vh (≥320) below). A marker per published point
  * (Запоріжжя today); a live map is wired in a later stage via an integration.
  */
-export function MapStub({ markers }: { markers: string[] }) {
+export function MapStub({ markers, locale }: { markers: string[]; locale: Locale }) {
+  const t = getDictionary(locale).contacts
   return (
     <div
       role="img"
-      aria-label={`Карта: ${markers.join(', ')}`}
+      aria-label={t.mapOf.replace('{list}', markers.join(', '))}
       className="relative overflow-hidden"
       style={{
         height: '100%',
@@ -187,7 +190,9 @@ export function MapStub({ markers }: { markers: string[] }) {
       }}
     >
       <div className="absolute inset-0 flex items-center justify-center">
-        <span style={{ fontSize: 'var(--text-13)', color: 'var(--color-neutral-400)' }}>Карта</span>
+        <span style={{ fontSize: 'var(--text-13)', color: 'var(--color-neutral-400)' }}>
+          {t.map}
+        </span>
       </div>
       <div className="absolute inset-0">
         {markers.map((m, i) => (

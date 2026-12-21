@@ -112,6 +112,7 @@ export default async function VacanciesPage({ params }: { params: Promise<{ loca
                 />
                 <div className="relative">
                   <Breadcrumbs
+                    locale={locale}
                     onDark
                     items={[{ label: dict.common.home, href: homeHref }, { label: t.title }]}
                   />
