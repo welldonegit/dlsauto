@@ -12,7 +12,7 @@ import {
   isPhoneComplete,
   phoneE164,
 } from '@/components/ui/fields'
-import { getDictionary } from '@/i18n/dictionaries'
+import { useDictionary } from '@/i18n/useLocale'
 import { submitLead } from '@/lib/leads/actions'
 import { trackGenerateLead } from '@/lib/analytics'
 
@@ -41,6 +41,7 @@ export function CallbackDialog({
   /** Working hours from the default pickup point («Пн–Пт 9–18, Сб 9–15»). */
   hours?: string
 }) {
+  const dict = useDictionary()
   const [shown, setShown] = useState(false)
   const [mobile, setMobile] = useState(false)
   // bumped on every open: remounts the fields so the floating «Ім'я» label resets
@@ -140,7 +141,7 @@ export function CallbackDialog({
     e.preventDefault()
     if (sending) return
     if (!isPhoneComplete(phone)) {
-      setPhoneError(getDictionary('uk').checkout.required)
+      setPhoneError(dict.checkout.required)
       return
     }
     setSending(true)
@@ -202,7 +203,7 @@ export function CallbackDialog({
           ref={closeRef}
           type="button"
           onClick={onClose}
-          aria-label="Закрити"
+          aria-label={dict.leads.close}
           className="dls-cb__close absolute flex cursor-pointer items-center justify-center"
           style={{
             top: 'var(--space-16)',
@@ -253,10 +254,11 @@ export function CallbackDialog({
             >
               {/* The export hard-codes «Пн–Сб 9:00–18:00»; the real hours come from
                   the pickup-point schedule, as in the header. */}
-              Дякуємо! Передзвонимо в робочий час{hours ? `, ${hours}` : ''}
+              {dict.leads.callbackThanks}
+              {hours ? `, ${hours}` : ''}
             </p>
             <Button variant="secondary" size="md" onClick={onClose}>
-              Закрити
+              {dict.leads.close}
             </Button>
           </div>
         ) : (
@@ -272,7 +274,7 @@ export function CallbackDialog({
                 letterSpacing: '-0.02em',
               }}
             >
-              Замовити дзвінок
+              {dict.leads.callbackTitle}
             </h2>
             <p
               style={{
@@ -283,8 +285,7 @@ export function CallbackDialog({
                 textWrap: 'pretty',
               }}
             >
-              Залиште контакти — передзвонимо, допоможемо підібрати деталь і перевіримо, чи підійде
-              на ваше авто.
+              {dict.leads.callbackLead}
             </p>
             <form
               key={round}
@@ -294,13 +295,13 @@ export function CallbackDialog({
               style={{ marginTop: 'var(--space-24)', gap: 'var(--space-16)' }}
             >
               <TextField
-                label="Ім'я"
+                label={dict.leads.name}
                 autoComplete="given-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
               <PhoneField
-                label="Телефон"
+                label={dict.leads.phone}
                 required
                 value={phone}
                 error={phoneError || undefined}
@@ -319,9 +320,9 @@ export function CallbackDialog({
                   forceState={sending ? 'disabled' : undefined}
                   aria-busy={sending || undefined}
                 >
-                  Замовити дзвінок
+                  {dict.header.callback}
                 </Button>
-                {failed ? <FormError>{getDictionary('uk').leads.error}</FormError> : null}
+                {failed ? <FormError>{dict.leads.error}</FormError> : null}
               </div>
               <p
                 style={{
@@ -332,9 +333,9 @@ export function CallbackDialog({
                   textWrap: 'pretty',
                 }}
               >
-                Натискаючи кнопку, ви погоджуєтесь з{' '}
+                {dict.leads.consentButton}{' '}
                 <a href={policyHref} className="dls-cb__policy">
-                  політикою конфіденційності
+                  {dict.leads.policy}
                 </a>
               </p>
             </form>

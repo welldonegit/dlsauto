@@ -13,7 +13,7 @@ import {
   isPhoneComplete,
   phoneE164,
 } from '@/components/ui/fields'
-import { getDictionary } from '@/i18n/dictionaries'
+import { useDictionary } from '@/i18n/useLocale'
 import { submitLead } from '@/lib/leads/actions'
 import { trackGenerateLead } from '@/lib/analytics'
 import { LEAD_PHOTO_MAX, LEAD_PHOTO_MAX_BYTES, sniffImageType } from '@/lib/leads/photos'
@@ -36,7 +36,6 @@ type Photo = { id: string; name: string; url: string; file: File; serverId?: num
 
 const MAX_PHOTOS = LEAD_PHOTO_MAX
 const MAX_BYTES = LEAD_PHOTO_MAX_BYTES
-const t = getDictionary('uk').leads
 const withName = (msg: string, name: string) => msg.replace('{name}', name)
 
 const newToken = () =>
@@ -65,6 +64,8 @@ export function ContactForm({
   form = 'contacts',
   query,
 }: { defaultWhat?: string; form?: 'contacts' | 'search'; query?: string } = {}) {
+  const dict = useDictionary()
+  const t = dict.leads
   const [car, setCar] = useState('')
   const [what, setWhat] = useState(defaultWhat)
   const [phone, setPhone] = useState('')
@@ -132,9 +133,9 @@ export function ContactForm({
     e.preventDefault()
     if (sending) return
     const next: { what?: string; phone?: string } = {}
-    if (!what.trim()) next.what = 'Заповніть це поле'
+    if (!what.trim()) next.what = t.required
     // Checkout rule and text (shared PhoneField, owner 06.12).
-    if (!isPhoneComplete(phone)) next.phone = getDictionary('uk').checkout.required
+    if (!isPhoneComplete(phone)) next.phone = dict.checkout.required
     setErrors(next)
     if (next.what || next.phone) return
     setSending(true)
@@ -249,17 +250,17 @@ export function ContactForm({
                 color: 'var(--color-neutral-900)',
               }}
             >
-              Отримали. Відповімо протягом 15 хвилин у робочий час
+              {t.askDone}
             </p>
             <Button variant="secondary" size="md" onClick={reset}>
-              Надіслати ще одне
+              {t.askAgain}
             </Button>
           </div>
         </div>
         <Toast
           open={toastOpen}
-          title="Заявку надіслано"
-          description="Відповімо протягом 15 хвилин у робочий час"
+          title={t.askToastTitle}
+          description={t.askToastText}
           onClose={() => setToastOpen(false)}
         />
       </>
@@ -278,13 +279,13 @@ export function ContactForm({
         style={{ gap: 'var(--space-16)' }}
       >
         <TextField
-          label="Марка і модель авто"
+          label={t.car}
           value={car}
           onChange={(e) => setCar(e.target.value)}
-          placeholder="Наприклад, Ford Ranger 2009"
+          placeholder={t.carPlaceholder}
         />
         <TextField
-          label="Що шукаєте"
+          label={t.what}
           required
           error={errors.what}
           value={what}
@@ -292,7 +293,7 @@ export function ContactForm({
             setWhat(e.target.value)
             setErrors((x) => ({ ...x, what: undefined }))
           }}
-          placeholder="Наприклад, фара ліва або OEM-номер"
+          placeholder={t.whatPlaceholder}
         />
         <PhoneField
           required
@@ -348,7 +349,7 @@ export function ContactForm({
                 className="font-semibold"
                 style={{ fontSize: 'var(--text-16)', color: 'var(--color-neutral-900)' }}
               >
-                Додайте фото деталі або номера
+                {t.addPhoto}
               </span>
               <span style={{ fontSize: 'var(--text-13)', color: 'var(--color-neutral-600)' }}>
                 {t.photoHint}
@@ -380,7 +381,7 @@ export function ContactForm({
                   <button
                     type="button"
                     onClick={() => removePhoto(p.id)}
-                    aria-label="Видалити фото"
+                    aria-label={t.removePhoto}
                     className="absolute flex cursor-pointer items-center justify-center"
                     style={{
                       top: 'var(--space-4)',
@@ -418,9 +419,9 @@ export function ContactForm({
             forceState={sending ? 'disabled' : undefined}
             aria-busy={sending || undefined}
           >
-            Надіслати
+            {t.send}
           </Button>
-          {failed ? <FormError>{getDictionary('uk').leads.error}</FormError> : null}
+          {failed ? <FormError>{t.error}</FormError> : null}
         </div>
         <p
           className="text-center"
@@ -431,7 +432,7 @@ export function ContactForm({
             textWrap: 'pretty',
           }}
         >
-          Натискаючи, ви погоджуєтесь з{' '}
+          {t.consent}{' '}
           <a
             href="#"
             style={{
@@ -440,7 +441,7 @@ export function ContactForm({
               textUnderlineOffset: 'var(--space-4)',
             }}
           >
-            політикою конфіденційності
+            {t.policy}
           </a>
         </p>
       </form>
