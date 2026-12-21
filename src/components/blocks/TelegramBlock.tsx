@@ -5,6 +5,7 @@ import { TelegramIcon } from '@/components/ui/icons'
 import { Container } from '@/components/ui/layout'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { getSettings } from '@/lib/data'
+import { localizeHref } from '@/lib/locale-href'
 import {
   type TelegramIcon as Icon,
   telegramBlockView,
@@ -73,7 +74,8 @@ export async function TelegramBlock({
   const settings = await getSettings(locale)
   const view = telegramBlockView({ heading, items }, telegramChannelLink(settings))
   if (!view) return null
-  const { href, items: list } = view
+  const { items: list } = view
+  const href = localizeHref(view.href, locale)
 
   const headingId = `tg-${id ?? 'block'}`
   const button = (fullWidth: boolean) =>

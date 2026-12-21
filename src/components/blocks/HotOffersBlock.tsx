@@ -1,3 +1,4 @@
+import { localizeHref } from '@/lib/locale-href'
 import { siteMediaUrl } from '@/lib/media-url'
 import { isServiceVariant } from '@/lib/service-dialog'
 import type { Media } from '@/payload-types'
@@ -33,11 +34,8 @@ function imageSrcSet(m: number | Media | null | undefined): string | null {
 }
 
 export function HotOffersBlock({ heading, items, locale }: BlockComponentProps<'hotOffers'>) {
-  const prefix = locale === 'uk' ? '' : '/ru'
-  // Internal links (admin enters "/catalog…") get the locale prefix so /ru cards
-  // stay on /ru; external (http) and in-page (#) links pass through unchanged.
-  const withPrefix = (link: string): string =>
-    prefix && link.startsWith('/') && !link.startsWith(`${prefix}/`) ? `${prefix}${link}` : link
+  // Internal links (admin enters "/catalog…") keep the page language — the shared
+  // rule `localizeHref` (STAGE_RU_5B): external, in-page (#) and file links pass.
   const cards: HotOfferCard[] = (items ?? []).map((it) => {
     const dialog = isServiceVariant(it.openDialog) ? it.openDialog : null
     const link = dialog ? null : it.link?.trim() || null
@@ -46,7 +44,7 @@ export function HotOffersBlock({ heading, items, locale }: BlockComponentProps<'
       srcSet: imageSrcSet(it.image),
       title: it.title ?? '',
       subtitle: it.subtitle ?? '',
-      href: link ? withPrefix(link) : null,
+      href: link ? localizeHref(link, locale) : null,
       dialog,
     }
   })

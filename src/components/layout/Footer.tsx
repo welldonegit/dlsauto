@@ -9,7 +9,8 @@ import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 import { getBrands, getCategoryTree, getPickupPoints, getSettings } from '@/lib/data'
 import { formatScheduleLines } from '@/lib/schedule'
-import { socialHref } from '@/lib/social'
+import { localizeHref } from '@/lib/locale-href'
+import { socialHrefFor } from '@/lib/social'
 
 import { FooterCallback } from './FooterCallback'
 
@@ -189,8 +190,8 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
       { label: t.about, href: `${prefix}/about` },
       { label: t.vacancies, href: `${prefix}/vacancies` },
       { label: t.contacts, href: `${prefix}/contacts` },
-      { label: 'Prom.ua', href: mk.prom || '#', external: Boolean(mk.prom) },
-      { label: 'OLX', href: mk.olx || '#', external: Boolean(mk.olx) },
+      { label: 'Prom.ua', href: localizeHref(mk.prom || '#', locale), external: Boolean(mk.prom) },
+      { label: 'OLX', href: localizeHref(mk.olx || '#', locale), external: Boolean(mk.olx) },
     ],
   }
   // «Оплата і доставка» → /delivery, «Гарантія та повернення» → /warranty: the
@@ -214,9 +215,13 @@ export async function Footer({ locale = 'uk' }: { locale?: Locale } = {}) {
   // socials.telegram / socials.viber stay in the model but are not shown.
   const s = settings.socials ?? {}
   const socials: SocialLink[] = [
-    { label: 'Telegram', href: socialHref(settings.messengers?.telegram), Icon: TelegramIcon },
-    { label: 'Viber', href: socialHref(settings.messengers?.viber), Icon: ViberIcon },
-    { label: 'TikTok', href: socialHref(s.tiktok), Icon: TikTokIcon },
+    {
+      label: 'Telegram',
+      href: socialHrefFor(settings.messengers?.telegram, locale),
+      Icon: TelegramIcon,
+    },
+    { label: 'Viber', href: socialHrefFor(settings.messengers?.viber, locale), Icon: ViberIcon },
+    { label: 'TikTok', href: socialHrefFor(s.tiktok, locale), Icon: TikTokIcon },
   ].flatMap((l) => (l.href ? [{ ...l, href: l.href }] : []))
 
   return (

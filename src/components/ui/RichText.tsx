@@ -1,5 +1,8 @@
 import { Fragment, type ReactNode } from 'react'
 
+import type { Locale } from '@/i18n/config'
+import { localizeHref } from '@/lib/locale-href'
+
 /**
  * Lexical rich-text renderer with the site's tokenised typography (STAGE_3A §2):
  * headings, paragraphs, lists, links, inline marks. Used for the long legal
@@ -35,12 +38,12 @@ function text(node: LexNode, key: string): ReactNode {
   return <Fragment key={key}>{el}</Fragment>
 }
 
-function children(node: LexNode): ReactNode {
+function children(node: LexNode, locale: Locale): ReactNode {
   const kids = (node.children as LexNode[] | undefined) ?? []
-  return kids.map((kid, i) => renderInline(kid, String(i)))
+  return kids.map((kid, i) => renderInline(kid, String(i), locale))
 }
 
-function renderInline(node: LexNode, key: string): ReactNode {
+function renderInline(node: LexNode, key: string, locale: Locale): ReactNode {
   switch (node.type) {
     case 'text':
       return text(node, key)
@@ -48,7 +51,8 @@ function renderInline(node: LexNode, key: string): ReactNode {
       return <br key={key} />
     case 'link': {
       const fields = (node.fields as { url?: string; newTab?: boolean } | undefined) ?? {}
-      const url = (node.url as string | undefined) ?? fields.url ?? '#'
+      // An internal address typed in the admin keeps the page language (STAGE_RU_5B).
+      const url = localizeHref((node.url as string | undefined) ?? fields.url ?? '#', locale)
       const newTab = fields.newTab
       return (
         <a
@@ -59,12 +63,12 @@ function renderInline(node: LexNode, key: string): ReactNode {
           className="underline underline-offset-2 [text-decoration-color:var(--color-neutral-400)] hover:[text-decoration-color:var(--color-primary)]"
           style={{ color: 'var(--color-primary)' }}
         >
-          {children(node)}
+          {children(node, locale)}
         </a>
       )
     }
     default:
-      return <Fragment key={key}>{children(node)}</Fragment>
+      return <Fragment key={key}>{children(node, locale)}</Fragment>
   }
 }
 
@@ -85,7 +89,7 @@ const bulletMarker = (
   />
 )
 
-function listItems(node: LexNode, ordered: boolean): ReactNode {
+function listItems(node: LexNode, ordered: boolean, locale: Locale): ReactNode {
   const kids = (node.children as LexNode[] | undefined) ?? []
   const start = typeof node.start === 'number' ? (node.start as number) : 1
   return kids.map((li, i) => (
@@ -106,7 +110,7 @@ function listItems(node: LexNode, ordered: boolean): ReactNode {
       ) : (
         bulletMarker
       )}
-      <span className="min-w-0">{children(li)}</span>
+      <span className="min-w-0">{children(li, locale)}</span>
     </li>
   ))
 }
@@ -128,7 +132,7 @@ export function ProseHeading({ children }: { children: ReactNode }) {
 }
 
 /** Render one block-level node. */
-export function renderBlock(node: LexNode, key: string): ReactNode {
+export function renderBlock(node: LexNode, key: string, locale: Locale): ReactNode {
   switch (node.type) {
     case 'heading': {
       const tag = (node.tag as string) || 'h2'
@@ -140,10 +144,10 @@ export function renderBlock(node: LexNode, key: string): ReactNode {
             className="text-18 font-semibold lg:text-20"
             style={{ ...base, letterSpacing: '-0.01em' }}
           >
-            {children(node)}
+            {children(node, locale)}
           </h3>
         )
-      return <ProseHeading key={key}>{children(node)}</ProseHeading>
+      return <ProseHeading key={key}>{children(node, locale)}</ProseHeading>
     }
     case 'list': {
       const ordered = (node.listType as string) === 'number' || (node.tag as string) === 'ol'
@@ -154,7 +158,7 @@ export function renderBlock(node: LexNode, key: string): ReactNode {
           className="flex flex-col"
           style={{ margin: 0, paddingLeft: 'var(--space-4)', gap: 'var(--space-8)' }}
         >
-          {listItems(node, ordered)}
+          {listItems(node, ordered, locale)}
         </Tag>
       )
     }
@@ -169,32 +173,32 @@ export function renderBlock(node: LexNode, key: string): ReactNode {
             color: 'var(--color-neutral-600)',
           }}
         >
-          {children(node)}
+          {children(node, locale)}
         </blockquote>
       )
     case 'paragraph':
     default:
       return (
         <p key={key} style={{ margin: 0, textWrap: 'pretty' }}>
-          {children(node)}
+          {children(node, locale)}
         </p>
       )
   }
 }
 
 /** Render a flat list of Lexical block nodes with a token column gap. */
-export function RichTextNodes({ nodes }: { nodes: LexNode[] }) {
+export function RichTextNodes({ nodes, locale }: { nodes: LexNode[]; locale: Locale }) {
   return (
     <div className="flex flex-col" style={{ gap: 'var(--space-16)' }}>
-      {nodes.map((n, i) => renderBlock(n, String(i)))}
+      {nodes.map((n, i) => renderBlock(n, String(i), locale))}
     </div>
   )
 }
 
 /** Render a whole Lexical document. */
-export function RichText({ content }: { content: LexRoot }) {
+export function RichText({ content, locale }: { content: LexRoot; locale: Locale }) {
   const nodes = content?.root?.children ?? []
-  return <RichTextNodes nodes={nodes} />
+  return <RichTextNodes nodes={nodes} locale={locale} />
 }
 
 /**

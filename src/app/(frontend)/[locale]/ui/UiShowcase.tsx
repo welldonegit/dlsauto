@@ -500,7 +500,7 @@ export function UiShowcase() {
             color: 'var(--color-neutral-900)',
           }}
         >
-          <RichText content={RICHTEXT_SAMPLE} />
+          <RichText content={RICHTEXT_SAMPLE} locale="uk" />
         </div>
       </Block>
 

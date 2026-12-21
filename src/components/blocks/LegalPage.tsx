@@ -96,7 +96,7 @@ export function LegalPage({
             id={s.title ? s.id : undefined}
             style={{ scrollMarginTop: 'var(--space-96)' }}
           >
-            <RichTextNodes nodes={s.nodes} />
+            <RichTextNodes nodes={s.nodes} locale={locale} />
           </section>
         ))}
         {rows.length > 0 ? (

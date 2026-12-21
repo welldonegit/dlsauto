@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config'
 import { getHasPromo, getMegaMenu, getPickupPoints, getSettings } from '@/lib/data'
 import { formatScheduleLabel } from '@/lib/schedule'
-import { socialHref } from '@/lib/social'
+import { socialHrefFor } from '@/lib/social'
 
 import { Header } from './Header'
 
@@ -27,8 +27,8 @@ export async function SiteHeader({ locale = 'uk' }: { locale?: Locale } = {}) {
       phone={phone}
       phoneHref={phoneHref}
       hours={hours}
-      telegramHref={socialHref(settings.messengers?.telegram) ?? undefined}
-      viberHref={socialHref(settings.messengers?.viber) ?? undefined}
+      telegramHref={socialHrefFor(settings.messengers?.telegram, locale) ?? undefined}
+      viberHref={socialHrefFor(settings.messengers?.viber, locale) ?? undefined}
       menu={menu}
       locale={locale}
       dispatchNote={settings.headerNote ?? undefined}

@@ -500,7 +500,7 @@ export function ProductView({
                 {/* Manual richText description last, only when the product opts in. */}
                 {hasDesc ? (
                   <div className="dls-pd__desc">
-                    <RichText content={product.description} />
+                    <RichText content={product.description} locale={locale} />
                   </div>
                 ) : null}
               </section>

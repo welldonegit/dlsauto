@@ -7,6 +7,7 @@ import { Container, Section } from '@/components/ui/layout'
 import type { BlockComponentProps } from './BlockRenderer'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { useDictionary } from '@/i18n/useLocale'
+import { localizeHref } from '@/lib/locale-href'
 
 /**
  * Text CTA ("Приїжджайте"/"Зв'яжіться з нами" family, STAGE_3A §3). A primary
@@ -24,6 +25,7 @@ export function CtaText({
   buttonLink,
   linkLabel,
   linkHref,
+  locale,
 }: BlockComponentProps<'ctaText'>) {
   const dict = useDictionary()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -124,7 +126,7 @@ export function CtaText({
           ) : null}
           {buttonLabel ? (
             <a
-              href={buttonLink || '#'}
+              href={localizeHref(buttonLink || '#', locale)}
               className="dls-fill inline-flex items-center justify-center font-semibold no-underline"
               style={{
                 marginTop: 'var(--space-48)',
@@ -143,7 +145,7 @@ export function CtaText({
           ) : null}
           {linkLabel ? (
             <a
-              href={linkHref || '#'}
+              href={localizeHref(linkHref || '#', locale)}
               className="text-14 underline"
               style={{
                 marginTop: 'var(--space-16)',

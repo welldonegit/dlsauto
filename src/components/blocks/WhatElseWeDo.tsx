@@ -5,6 +5,7 @@ import { ServiceDialogButton } from '@/components/ServiceDialogButton'
 
 import { Container } from '@/components/ui/layout'
 import { MediaImage, type MediaLike } from '@/components/ui/MediaImage'
+import { localizeHref } from '@/lib/locale-href'
 import { type ServiceVariant, isServiceVariant } from '@/lib/service-dialog'
 
 import type { BlockComponentProps } from './BlockRenderer'
@@ -43,12 +44,13 @@ export function WhatElseWeDo({
   text,
   wideImage,
   cards,
+  locale,
 }: BlockComponentProps<'whatElseWeDo'>) {
   const list: Card[] = (cards ?? []).map((c) => ({
     title: c.title ?? '',
     text: c.text ?? '',
     image: c.image,
-    link: c.link ?? '#',
+    link: localizeHref(c.link ?? '#', locale),
     dialog: isServiceVariant(c.openDialog) ? c.openDialog : null,
   }))
   if (!wideImage && !list.length) return null

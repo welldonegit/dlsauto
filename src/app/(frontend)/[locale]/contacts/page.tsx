@@ -26,7 +26,7 @@ import { pageMetadata } from '@/lib/seo/page-metadata'
 import { defaultScheduleLine } from '@/lib/hours'
 import { formatScheduleLines, pickupOpenStatus } from '@/lib/schedule'
 import { storeJsonLd } from '@/lib/seo/jsonld'
-import { socialHref } from '@/lib/social'
+import { socialHrefFor } from '@/lib/social'
 
 // Live open/closed status depends on the current time → render per request.
 export const dynamic = 'force-dynamic'
@@ -81,8 +81,8 @@ export default async function ContactsPage({ params }: { params: Promise<{ local
   const phone = settings.phones?.[0]?.number
   const notes = settings.channelNotes ?? {}
   // A channel only when its link is set (empty / `#` = not set, owner 06.12).
-  const telegram = socialHref(settings.messengers?.telegram)
-  const viber = socialHref(settings.messengers?.viber)
+  const telegram = socialHrefFor(settings.messengers?.telegram, locale)
+  const viber = socialHrefFor(settings.messengers?.viber, locale)
   const channels: Channel[] = [
     telegram && {
       kind: 'telegram' as const,

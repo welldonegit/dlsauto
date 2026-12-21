@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ProductCardData } from '@/components/ProductCard'
 import { OemCopy } from '@/components/product/ProductBits'
 import { RichText } from '@/components/ui/RichText'
-import { useDictionary } from '@/i18n/useLocale'
+import { useDictionary, useLocale } from '@/i18n/useLocale'
 import { addProductToCart } from '@/lib/cartAdd'
 import { productImageSrc } from '@/lib/product-image'
 import { condTextToShow, hasRichText, showManualDescription } from '@/lib/description'
@@ -52,6 +52,7 @@ export function QuickView({
   services?: string[]
 }) {
   const qd = useDictionary()
+  const locale = useLocale()
   // Warranty from the product itself (Р14): «Гарантія N днів»; 0 → no badge, no
   // settings fallback (owner 25.11).
   const warranty =
@@ -611,7 +612,7 @@ export function QuickView({
                     ) : null}
                     {hasDesc ? (
                       <div className="text-15" style={textStyle}>
-                        <RichText content={data.description} />
+                        <RichText content={data.description} locale={locale} />
                       </div>
                     ) : null}
                   </>
