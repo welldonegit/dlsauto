@@ -9,6 +9,8 @@ import type { Locale } from '@/i18n/config'
 import type { FavoritesData } from '@/lib/favorites'
 import { useSelectedCar } from '@/lib/selectedCar'
 import { SectionHeading } from '@/components/ui/SectionHeading'
+import { useDictionary } from '@/i18n/useLocale'
+import { LIST_NAME } from '@/lib/analytics-lists'
 
 /**
  * «Може знадобитися» (DLSRecommend) — a tabbed block on the product page:
@@ -50,6 +52,7 @@ export function ProductRecommend({
   currentSku: string
   locale: Locale
 }) {
+  const rd = useDictionary()
   const prefix = locale === 'uk' ? '' : '/ru'
   const car = useSelectedCar()
   const [carCards, setCarCards] = useState<ProductCardData[]>([])
@@ -87,10 +90,10 @@ export function ProductRecommend({
   const tabs = [
     ...(hasSame ? [{ key: 'same' as TabKey, label: sameCarLabel, count: sameCar.length }] : []),
     ...(hasAlt
-      ? [{ key: 'alt' as TabKey, label: 'Альтернативи', count: alternatives.length }]
+      ? [{ key: 'alt' as TabKey, label: rd.reco.alternatives, count: alternatives.length }]
       : []),
     ...(showCarTab
-      ? [{ key: 'car' as TabKey, label: 'На ваше авто', count: carCards.length }]
+      ? [{ key: 'car' as TabKey, label: rd.reco.forYourCar, count: carCards.length }]
       : []),
   ]
   const [tab, setTab] = useState<TabKey>('same')
@@ -105,9 +108,9 @@ export function ProductRecommend({
     <section aria-labelledby="pd-rec-title" className="dls-rec">
       <Container>
         <SectionHeading id="pd-rec-title" className="dls-rec__title">
-          Може знадобитися
+          {rd.reco.title}
         </SectionHeading>
-        <div role="tablist" aria-label="Рекомендації" className="dls-rec__tabs">
+        <div role="tablist" aria-label={rd.reco.tabs} className="dls-rec__tabs">
           {tabs.map((t) => {
             const on = t.key === active
             return (
@@ -129,7 +132,7 @@ export function ProductRecommend({
 
         {active === 'alt' ? (
           <div className="dls-rec__altHead">
-            <p>Такі самі деталі з інших авто — порівняйте стан і ціну</p>
+            <p>{rd.reco.altHint}</p>
           </div>
         ) : null}
 
@@ -151,7 +154,7 @@ export function ProductRecommend({
               href={carInfo?.href ?? `${prefix}/catalog?model=${car.slug}`}
               className="dls-rec__carLink"
             >
-              Усі деталі на {car.label} →
+              {rd.reco.allForCar.replace('{car}', car.label)}
             </Link>
           </div>
         ) : null}
@@ -160,7 +163,7 @@ export function ProductRecommend({
       <Container>
         <div className="dls-rec__body">
           {active === 'same' && donor ? (
-            <article className="dls-rec__donor" aria-label="Авто-донор">
+            <article className="dls-rec__donor" aria-label={rd.reco.donor}>
               <div className="dls-rec__donorPhoto">
                 {donor.photo ? (
                   // eslint-disable-next-line @next/next/no-img-element -- donor photo
@@ -172,7 +175,7 @@ export function ProductRecommend({
                 {donor.subtitle ? <p className="dls-rec__donorSub">{donor.subtitle}</p> : null}
                 <dl className="dls-rec__donorStats">
                   <div>
-                    <dt>Деталей у наявності</dt>
+                    <dt>{rd.reco.donorInStock}</dt>
                     <dd>{donor.partsCount}</dd>
                   </div>
                 </dl>
@@ -187,12 +190,12 @@ export function ProductRecommend({
             <div ref={railRef} className="dls-rail dls-rec__rail">
               {items.map((c) => (
                 <div key={c.id} className="dls-rec__cardWrap">
-                  <ProductCard data={c} listId="recommend" listName="Може знадобитися" />
+                  <ProductCard data={c} listId="recommend" listName={LIST_NAME.recommend} />
                 </div>
               ))}
             </div>
           ) : (
-            <p className="dls-rec__empty">Поки немає інших деталей тут.</p>
+            <p className="dls-rec__empty">{rd.reco.empty}</p>
           )}
         </div>
       </Container>

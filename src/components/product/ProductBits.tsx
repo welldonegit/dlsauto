@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ProductCardData } from '@/components/ProductCard'
 import { showToast } from '@/components/ui/ToastHost'
 import { trackViewItem } from '@/lib/analytics'
+import { useDictionary } from '@/i18n/useLocale'
 
 /** Fires the GA4 `view_item` once on mount (DEV_CONTEXT §8). Renders nothing. */
 export function ViewItemTracker({ item }: { item: ProductCardData }) {
@@ -20,7 +21,9 @@ export function ViewItemTracker({ item }: { item: ProductCardData }) {
 /** Copy button next to a code (DLSProduct): copies the value, flips to a check
  * for 3s and toasts «<label> скопійовано». `label` is the code's noun (owner
  * 02.12 — «Артикул» and «OEM» each toast with their own word). */
-export function OemCopy({ value, label = 'Артикул' }: { value: string; label?: string }) {
+export function OemCopy({ value, label: labelProp }: { value: string; label?: string }) {
+  const bd = useDictionary()
+  const label = labelProp ?? bd.product.article
   const [copied, setCopied] = useState(false)
   const t = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -41,7 +44,7 @@ export function OemCopy({ value, label = 'Артикул' }: { value: string; la
       }
       ta.remove()
     }
-    showToast({ title: `${label} скопійовано` })
+    showToast({ title: bd.product.copied.replace('{label}', label) })
     setCopied(true)
     clearTimeout(t.current)
     t.current = setTimeout(() => setCopied(false), 3000)
@@ -51,7 +54,11 @@ export function OemCopy({ value, label = 'Артикул' }: { value: string; la
     <button
       type="button"
       onClick={copy}
-      aria-label={copied ? `${label} скопійовано` : `Скопіювати ${label}`}
+      aria-label={
+        copied
+          ? bd.product.copied.replace('{label}', label)
+          : bd.product.copy.replace('{label}', label)
+      }
       className="dls-pd-copy"
       data-copied={copied ? 'true' : 'false'}
     >
@@ -87,11 +94,12 @@ export function OemCopy({ value, label = 'Артикул' }: { value: string; la
 
 /** "Додати в кошик" button in «З цим товаром купують» — cart is stage 5, so it toasts. */
 export function CartAddButton({ label }: { label: string }) {
+  const bd = useDictionary()
   return (
     <button
       type="button"
       onClick={() =>
-        showToast({ title: 'Кошик — етап 5', description: 'Кошик запрацює на наступному етапі.' })
+        showToast({ title: bd.product.cartStageTitle, description: bd.product.cartStageText })
       }
       aria-label={label}
       className="dls-pd-with__add"

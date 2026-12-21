@@ -8,6 +8,8 @@ import type { Locale } from '@/i18n/config'
 import type { FavoritesData } from '@/lib/favorites'
 import { viewedAdd, viewedItems } from '@/lib/viewed'
 import { SectionHeading } from '@/components/ui/SectionHeading'
+import { useDictionary } from '@/i18n/useLocale'
+import { LIST_NAME } from '@/lib/analytics-lists'
 
 /**
  * «Ви дивилися» (DLSRecent) — a rail of recently-viewed products (localStorage).
@@ -16,6 +18,7 @@ import { SectionHeading } from '@/components/ui/SectionHeading'
  * Hidden when there is nothing prior. Prev/next arrows on tablet+desktop.
  */
 export function ProductRecent({ currentSku, locale }: { currentSku: string; locale: Locale }) {
+  const rcd = useDictionary()
   const [cards, setCards] = useState<ProductCardData[]>([])
   const scrollRef = useRef<HTMLDivElement>(null)
   const [atStart, setAtStart] = useState(true)
@@ -58,7 +61,7 @@ export function ProductRecent({ currentSku, locale }: { currentSku: string; loca
     <section aria-labelledby="pd-recent-title" className="dls-rct">
       <Container className="dls-rct__head">
         <SectionHeading id="pd-recent-title" className="dls-rec__title">
-          Ви дивилися
+          {rcd.reco.recent}
         </SectionHeading>
         <div className="dls-rct__arrows">
           <RecentArrow dir="prev" disabled={atStart} onClick={() => scrollBy(-1)} />
@@ -69,7 +72,7 @@ export function ProductRecent({ currentSku, locale }: { currentSku: string; loca
         <div ref={scrollRef} onScroll={syncEdges} className="dls-rec__rail">
           {cards.map((c) => (
             <div key={c.id} className="dls-rec__cardWrap">
-              <ProductCard data={c} listId="recent" listName="Ви дивилися" />
+              <ProductCard data={c} listId="recent" listName={LIST_NAME.recent} />
             </div>
           ))}
         </div>
@@ -87,12 +90,13 @@ function RecentArrow({
   disabled: boolean
   onClick: () => void
 }) {
+  const rcd = useDictionary()
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={dir === 'prev' ? 'Попередні' : 'Наступні'}
+      aria-label={dir === 'prev' ? rcd.common.prev : rcd.common.next}
       className="dls-rct__arrow"
     >
       <svg viewBox="0 0 24 24" aria-hidden>

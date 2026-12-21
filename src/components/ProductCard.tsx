@@ -2,7 +2,8 @@
 
 import { useRef, useState } from 'react'
 
-import { getDictionary } from '@/i18n/dictionaries'
+import { useDictionary } from '@/i18n/useLocale'
+import { LIST_NAME } from '@/lib/analytics-lists'
 import { trackAddToWishlist, trackSelectItem } from '@/lib/analytics'
 import { addProductToCart } from '@/lib/cartAdd'
 import { thumbOfCard } from '@/lib/media-url'
@@ -103,7 +104,7 @@ export function ProductCard({
   fullCart = false,
   onQuickView,
   listId = 'products',
-  listName = 'Товари',
+  listName = LIST_NAME.products,
 }: {
   data: ProductCardData
   /** Full-width "В кошик" button instead of the compact icon cart. */
@@ -113,6 +114,7 @@ export function ProductCard({
   listId?: string
   listName?: string
 }) {
+  const pcd = useDictionary()
   const [hovered, setHovered] = useState(false)
   // Keyboard focus inside the card (:focus-visible) — shows the photo arrows
   // like hover does, so they are visible whenever they can take focus.
@@ -188,8 +190,11 @@ export function ProductCard({
           {(() => {
             const img = productImageSrc(photos[k])
             const alt = img.isPlaceholder
-              ? getDictionary('uk').product.photoMissingAlt
-              : `Фото деталі: ${data.name.toLowerCase()} — ${k + 1} з ${photos.length}`
+              ? pcd.product.photoMissingAlt
+              : pcd.gallery.cardPhoto
+                  .replace('{name}', data.name.toLowerCase())
+                  .replace('{i}', String(k + 1))
+                  .replace('{n}', String(photos.length))
             return (
               // eslint-disable-next-line @next/next/no-img-element -- product photo carousel frame
               <img
@@ -212,12 +217,12 @@ export function ProductCard({
             </span>
           ) : closed ? (
             <span className="dls-pc__badge dls-pc__badge--closed">
-              {sold ? 'Продано' : 'Заброньовано'}
+              {sold ? pcd.product.sold : pcd.product.reserved}
             </span>
           ) : showNew ? (
-            <span className="dls-pc__badge">Нове</span>
+            <span className="dls-pc__badge">{pcd.card.new}</span>
           ) : showPopular ? (
-            <span className="dls-pc__badge">Популярне</span>
+            <span className="dls-pc__badge">{pcd.card.popular}</span>
           ) : null}
 
           {/* Photo → product page, like the title (owner 06.12). A sibling overlay,
@@ -260,7 +265,7 @@ export function ProductCard({
           {/* top-right actions */}
           <div className="dls-pc__actions absolute flex flex-col">
             <RoundButton
-              label={fav ? 'Прибрати з обраного' : 'Додати в обране'}
+              label={fav ? pcd.card.favRemove : pcd.card.favAdd}
               onClick={toggleFav}
               ariaPressed={fav}
             >
@@ -283,7 +288,7 @@ export function ProductCard({
               </svg>
             </RoundButton>
             <RoundButton
-              label="Швидкий перегляд"
+              label={pcd.card.quickView}
               onClick={() => (onQuickView ? onQuickView(data) : openQuickView(data))}
             >
               <svg
@@ -340,12 +345,12 @@ export function ProductCard({
           </a>
         </h3>
         <p className="dls-pc__meta overflow-hidden text-ellipsis whitespace-nowrap text-13">
-          {data.oem ? `OEM ${data.oem}` : `Артикул: ${data.sku}`}
+          {data.oem ? `OEM ${data.oem}` : pcd.card.articleSku.replace('{sku}', data.sku)}
         </p>
         {!closed ? (
           <p className="dls-pc__stock flex items-center whitespace-nowrap text-13">
             <span aria-hidden="true" className="dls-pc__pulse" />
-            <span>В наявності, {data.city}</span>
+            <span>{pcd.product.inStockCity.replace('{city}', data.city)}</span>
           </p>
         ) : null}
 
@@ -358,14 +363,14 @@ export function ProductCard({
                 {uah(data.price)}
               </p>
             ) : (
-              <p className="dls-pc__gone">Деталі вже немає</p>
+              <p className="dls-pc__gone">{pcd.card.gone}</p>
             )}
           </div>
           {!fullCart && !closed ? (
             <button
               type="button"
               onClick={addToCart}
-              aria-label="Додати в кошик"
+              aria-label={pcd.card.addToCart}
               className="dls-pc__cart flex shrink-0 cursor-pointer items-center justify-center border-0"
             >
               <CartGlyph />
@@ -377,31 +382,33 @@ export function ProductCard({
           <button
             type="button"
             onClick={addToCart}
-            aria-label="Додати в кошик"
+            aria-label={pcd.card.addToCart}
             className="dls-fill dls-pc__cta mt-[var(--space-12)] flex h-[var(--control-h-48)] w-full cursor-pointer items-center justify-center border-0 font-sans text-16"
           >
-            <span>В кошик</span>
+            <span>{pcd.card.toCart}</span>
           </button>
         ) : null}
 
         {closed ? (
           <a
             href={data.href}
-            aria-label={`Знайти схожу: ${data.name}`}
+            aria-label={pcd.card.findSimilarNamed.replace('{name}', data.name)}
             className="dls-fill dls-pc__similar mt-[var(--space-12)] flex h-[var(--control-h-48)] w-full items-center justify-center whitespace-nowrap text-16 no-underline"
           >
-            Знайти схожу
+            {pcd.card.findSimilar}
           </a>
         ) : null}
 
         {/* specs panel (revealed under the card on hover) */}
         <div className="dls-pc__specs">
-          <p className="dls-pc__specs-h text-14">Характеристики</p>
+          <p className="dls-pc__specs-h text-14">{pcd.card.specs}</p>
           {data.compat?.length ? (
             <p className="dls-pc__compat text-13">
-              <span>Сумісність: </span>
+              <span>{pcd.card.compat} </span>
               {data.compat.slice(0, 3).join(', ')}
-              {data.compat.length > 3 ? ` · ще ${data.compat.length - 3}` : ''}
+              {data.compat.length > 3
+                ? pcd.card.more.replace('{n}', String(data.compat.length - 3))
+                : ''}
             </p>
           ) : null}
           <dl className="dls-pc__dl flex flex-col">
@@ -454,11 +461,12 @@ function RoundButton({
 
 /** Photo arrow; slides in when the parent .dls-pc__nav is shown (data-on). */
 function CarouselArrow({ side, onClick }: { side: 'left' | 'right'; onClick: () => void }) {
+  const pcd = useDictionary()
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={side === 'left' ? 'Попереднє фото' : 'Наступне фото'}
+      aria-label={side === 'left' ? pcd.gallery.prevPhoto : pcd.gallery.nextPhoto}
       className={`dls-pc__arrow dls-pc__arrow--${side === 'left' ? 'l' : 'r'} absolute flex cursor-pointer items-center justify-center border-0`}
     >
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" className="dls-pc__i20">

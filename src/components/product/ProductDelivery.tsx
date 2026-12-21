@@ -16,14 +16,6 @@ import { isConfigured as monopayConfigured } from '@/integrations/monopay'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
 
-/** Fallback copy (uk) when the settings field is empty — matches the DLSProduct export. */
-const ACCEPT_FALLBACK = {
-  cash: 'Готівкою при самовивозі',
-  cashless: 'Безготівковий розрахунок для СТО',
-  warranty: 'Гарантія {days} днів',
-  return: 'Обмін або повернення, якщо не підійшла',
-}
-
 /**
  * Warranty pill: «Гарантія {days} днів» → the text from `{days}` onwards is bold
  * (the number + unit), exactly as the export’s `<strong>14 днів</strong>`.
@@ -116,8 +108,16 @@ export function ProductDelivery({
   locale: Locale
 }) {
   const dict = getDictionary(locale)
+  const t = dict.product
+  // Fallback copy when the settings field is empty — matches the DLSProduct export.
+  const ACCEPT_FALLBACK = {
+    cash: t.acceptCash,
+    cashless: t.acceptCashless,
+    warranty: t.acceptWarranty,
+    return: t.acceptReturn,
+  }
   const d = delivery ?? {}
-  const tariff = d.tariffNote?.trim() || 'за тарифом перевізника'
+  const tariff = d.tariffNote?.trim() || t.tariff
   const accept = {
     cash: d.acceptCashNote?.trim() || ACCEPT_FALLBACK.cash,
     cashless: d.acceptCashlessNote?.trim() || ACCEPT_FALLBACK.cashless,
@@ -127,18 +127,21 @@ export function ProductDelivery({
   const warranty = warrantyParts(accept.warranty, warrantyDays)
   const ret = leadBold(accept.return)
   const pickupText = pickup
-    ? `Самовивіз — ${[pickup.name, pickup.address]
-        .map((s) => s?.trim())
-        .filter(Boolean)
-        .join(', ')}${pickup.hours?.trim() ? `\n${pickup.hours.trim()}` : ''}`
-    : d.pickupNote?.trim() || 'Самовивіз'
+    ? `${t.pickupLine.replace(
+        '{place}',
+        [pickup.name, pickup.address]
+          .map((s) => s?.trim())
+          .filter(Boolean)
+          .join(', '),
+      )}${pickup.hours?.trim() ? `\n${pickup.hours.trim()}` : ''}`
+    : d.pickupNote?.trim() || t.pickup
 
   const rows = [
     {
       key: 'np',
       logo: '/logos/novaposhta-color.svg',
       logoH: '0.9375rem',
-      alt: 'Нова пошта',
+      alt: t.novaPoshta,
       cond: d.novaPoshtaNote?.trim() || '',
       right: tariff,
       free: false,
@@ -156,7 +159,7 @@ export function ProductDelivery({
       key: 'pickup',
       logo: null,
       logoH: '',
-      alt: 'Самовивіз',
+      alt: t.pickup,
       cond: pickupText,
       right: dict.product.free,
       free: true,
@@ -167,7 +170,7 @@ export function ProductDelivery({
     <>
       <section aria-labelledby="pd-deliv" className="dls-pd__deliv">
         <h2 id="pd-deliv" className="dls-pd__h2">
-          Доставка
+          {t.delivery}
         </h2>
         <div className="dls-pd__delivList">
           {rows.map((r) => (
@@ -202,12 +205,12 @@ export function ProductDelivery({
 
       <section aria-labelledby="pd-pay" className="dls-pd__pay">
         <h2 id="pd-pay" className="dls-pd__h2">
-          Приймаємо
+          {t.accept}
         </h2>
         {/* Payment-system logos (monoPay/Apple Pay/Google Pay/Visa/Mastercard) —
             hidden until monoPay is configured (client 02.12); the term pills stay. */}
         {monopayConfigured() ? (
-          <ul aria-label="Способи оплати" className="dls-pd__payChips">
+          <ul aria-label={t.payMethods} className="dls-pd__payChips">
             {PAY.map((p) => (
               <li key={p.kind === 'img' ? p.alt : p.kind} className="dls-pd__payChip">
                 {p.kind === 'img' ? (

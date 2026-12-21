@@ -9,6 +9,7 @@ import { thumbOfCard } from '@/lib/media-url'
 import type { Availability } from '@/lib/rules'
 import { useWishlisted } from '@/lib/wishlist'
 import { toggleWishlist } from '@/lib/wishlistToggle'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * Buy actions for the product page (DLSProduct): the «В кошик» + wishlist buttons
@@ -33,12 +34,13 @@ export function ProductBuyActions({
   donorLabel: string
   brandLogo: string | null
 }) {
+  const bad = useDictionary()
   const faved = useWishlisted(item.id)
   const [barIn, setBarIn] = useState(false)
   const actionsRef = useRef<HTMLDivElement>(null)
 
   const closed = availability === 'sold' || availability === 'reserved'
-  const closedLabel = availability === 'sold' ? 'Продано' : 'Заброньовано'
+  const closedLabel = availability === 'sold' ? bad.product.sold : bad.product.reserved
 
   useEffect(() => {
     const el = actionsRef.current
@@ -72,7 +74,7 @@ export function ProductBuyActions({
         className={`dls-pd-buy__cart dls-pd-buy__cart--${variant}`}
       >
         <CartIcon />
-        <span>В кошик</span>
+        <span>{bad.card.toCart}</span>
       </button>
     )
 
@@ -80,7 +82,7 @@ export function ProductBuyActions({
     <button
       type="button"
       onClick={toggleFav}
-      aria-label={faved ? 'Прибрати з обраного' : 'Додати в обране'}
+      aria-label={faved ? bad.card.favRemove : bad.card.favAdd}
       aria-pressed={faved}
       className="dls-pd-buy__fav"
     >
@@ -100,7 +102,7 @@ export function ProductBuyActions({
           price+actions row. */}
       <div
         role="region"
-        aria-label="Швидка покупка"
+        aria-label={bad.product.quickBuy}
         aria-hidden={!barIn}
         className="dls-pd-bar"
         data-in={barIn ? 'true' : 'false'}

@@ -1,4 +1,5 @@
 import { ReviewsSection } from '@/components/reviews/ReviewsSection'
+import type { Locale } from '@/i18n/config'
 import { getReviewsForProduct } from '@/lib/data'
 
 /**
@@ -8,7 +9,7 @@ import { getReviewsForProduct } from '@/lib/data'
  * review left here is tied to the product. Async server component — renders
  * the shared `ReviewsSection`.
  */
-export async function ProductReviews({ productId }: { productId: number }) {
+export async function ProductReviews({ productId, locale }: { productId: number; locale: Locale }) {
   const { reviews, average, count } = await getReviewsForProduct(productId)
   return (
     <ReviewsSection
@@ -16,6 +17,7 @@ export async function ProductReviews({ productId }: { productId: number }) {
       average={average}
       count={count}
       productId={productId}
+      locale={locale}
       emptyWithButton
     />
   )

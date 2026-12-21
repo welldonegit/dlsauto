@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { productImageSrc } from '@/lib/product-image'
 import { SeasonSticker, useStickerSeason } from '@/components/season/SeasonSticker'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * Product gallery (DLSProduct). Main 4:3 frame with the "Фото реальної деталі"
@@ -43,6 +44,7 @@ export function ProductGallery({
   /** product.seasonalDecor — the seasonal sticker over the main photo (export). */
   seasonalDecor?: boolean
 }) {
+  const gd = useDictionary()
   const sticker = useStickerSeason(seasonalDecor)
   const list = slides.length ? slides : [{ src: '', isVideo: false }]
   const [idx, setIdx] = useState(0)
@@ -115,7 +117,7 @@ export function ProductGallery({
               playsInline
               muted
               preload="metadata"
-              aria-label="Відео перевірки деталі"
+              aria-label={gd.gallery.video}
               className="dls-pd-gallery__media"
             />
           ) : (
@@ -126,7 +128,14 @@ export function ProductGallery({
               sizes={!isPlaceholder && cur.srcSet ? GALLERY_MAIN_SIZES : undefined}
               // The main photo is the page's LCP: fetch it first (STAGE_SPEED_20).
               fetchPriority={idx === 0 ? 'high' : undefined}
-              alt={isPlaceholder ? missingAlt : `${imageAlt} — фото ${idx + 1} з ${total}`}
+              alt={
+                isPlaceholder
+                  ? missingAlt
+                  : gd.gallery.photoOf
+                      .replace('{name}', imageAlt)
+                      .replace('{i}', String(idx + 1))
+                      .replace('{n}', String(total))
+              }
               onClick={isPlaceholder ? undefined : openLb}
               className={`dls-pd-gallery__media${isPlaceholder ? '' : ' dls-pd-gallery__media--zoom'}`}
             />
@@ -134,11 +143,11 @@ export function ProductGallery({
           {/* No «реальна деталь» badge or zoom on the placeholder (client 02.12). */}
           {isPlaceholder ? null : (
             <>
-              <span className="dls-pd-gallery__badge">Фото реальної деталі</span>
+              <span className="dls-pd-gallery__badge">{gd.gallery.realPhoto}</span>
               <button
                 type="button"
                 onClick={openLb}
-                aria-label="Збільшити фото"
+                aria-label={gd.gallery.zoom}
                 className="dls-pd-gallery__zoom"
               >
                 <Icon name="zoom" />
@@ -150,7 +159,7 @@ export function ProductGallery({
             <>
               <button
                 type="button"
-                aria-label="Попереднє фото"
+                aria-label={gd.gallery.prevPhoto}
                 onClick={() => go(idx - 1)}
                 className="dls-pd-gallery__arrow dls-pd-gallery__arrow--prev"
                 data-show={hover ? 'true' : 'false'}
@@ -159,7 +168,7 @@ export function ProductGallery({
               </button>
               <button
                 type="button"
-                aria-label="Наступне фото"
+                aria-label={gd.gallery.nextPhoto}
                 onClick={() => go(idx + 1)}
                 className="dls-pd-gallery__arrow dls-pd-gallery__arrow--next"
                 data-show={hover ? 'true' : 'false'}
@@ -172,14 +181,18 @@ export function ProductGallery({
 
         {total > 1 ? (
           <div className="dls-pd-gallery__thumbsWrap">
-            <div role="tablist" aria-label="Фото деталі" className="dls-pd-gallery__thumbs">
+            <div role="tablist" aria-label={gd.gallery.photos} className="dls-pd-gallery__thumbs">
               {list.map((t, i) => (
                 <button
                   key={i}
                   type="button"
                   role="tab"
                   aria-selected={i === idx}
-                  aria-label={t.isVideo ? 'Відео перевірки' : `Фото ${i + 1}`}
+                  aria-label={
+                    t.isVideo
+                      ? gd.gallery.videoThumb
+                      : gd.gallery.photoN.replace('{i}', String(i + 1))
+                  }
                   onClick={() => setIdx(i)}
                   className="dls-pd-gallery__thumb"
                   data-active={i === idx ? 'true' : 'false'}
@@ -189,7 +202,7 @@ export function ProductGallery({
                   {t.isVideo ? (
                     <span className="dls-pd-gallery__thumbVideo">
                       <Icon name="play" />
-                      <span>Перевірка</span>
+                      <span>{gd.gallery.check}</span>
                     </span>
                   ) : null}
                 </button>
@@ -203,7 +216,7 @@ export function ProductGallery({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Фото деталі"
+          aria-label={gd.gallery.photos}
           onClick={closeLb}
           className="dls-pd-lb"
           style={{ opacity: lbShown ? 1 : 0 }}
@@ -221,7 +234,14 @@ export function ProductGallery({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={main.src}
-                alt={isPlaceholder ? missingAlt : `${imageAlt} — фото ${idx + 1} з ${total}`}
+                alt={
+                  isPlaceholder
+                    ? missingAlt
+                    : gd.gallery.photoOf
+                        .replace('{name}', imageAlt)
+                        .replace('{i}', String(idx + 1))
+                        .replace('{n}', String(total))
+                }
                 className="dls-pd-lb__media"
               />
             )}
@@ -230,7 +250,7 @@ export function ProductGallery({
             type="button"
             ref={lbCloseRef}
             onClick={closeLb}
-            aria-label="Закрити"
+            aria-label={gd.common.close}
             className="dls-pd-lb__btn dls-pd-lb__btn--close"
           >
             <Icon name="x" />
@@ -243,7 +263,7 @@ export function ProductGallery({
                   e.stopPropagation()
                   go(idx - 1)
                 }}
-                aria-label="Попереднє фото"
+                aria-label={gd.gallery.prevPhoto}
                 className="dls-pd-lb__btn dls-pd-lb__btn--prev"
               >
                 <Icon name="prev" />
@@ -254,7 +274,7 @@ export function ProductGallery({
                   e.stopPropagation()
                   go(idx + 1)
                 }}
-                aria-label="Наступне фото"
+                aria-label={gd.gallery.nextPhoto}
                 className="dls-pd-lb__btn dls-pd-lb__btn--next"
               >
                 <Icon name="next" />

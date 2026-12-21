@@ -2,6 +2,9 @@ import { Button } from '@/components/ui/Button'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { Stars } from '@/components/ui/Stars'
 import { Container, Section } from '@/components/ui/layout'
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
+import { pluralWord } from '@/lib/rules/plural'
 import type { Media, Review } from '@/payload-types'
 
 import { ReviewPhoto } from '@/components/blocks/ReviewPhoto'
@@ -28,24 +31,18 @@ function formatDate(iso: string): string {
   return `${p(d.getDate())}.${p(d.getMonth() + 1)}.${d.getFullYear()}`
 }
 
-export function pluralReviews(n: number): string {
-  const d = n % 10
-  const dd = n % 100
-  if (d === 1 && dd !== 11) return 'відгук'
-  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return 'відгуки'
-  return 'відгуків'
-}
-
 export function ReviewsSection({
-  heading = 'Відгуки покупців',
+  heading: headingProp,
   reviews,
   average,
   count,
   ariaLabel,
   productId,
   emptyWithButton = false,
+  locale,
 }: {
   heading?: string
+  locale: Locale
   reviews: Review[]
   average: number
   count: number
@@ -55,6 +52,9 @@ export function ReviewsSection({
   /** No reviews → heading + «Залишити відгук» only (product page 10.12, page blocks 14.12). */
   emptyWithButton?: boolean
 }) {
+  const dict = getDictionary(locale)
+  const t = dict.reviews
+  const heading = headingProp ?? dict.blocks.reviews
   if (!reviews.length) {
     if (!emptyWithButton) return null
     return (
@@ -65,7 +65,7 @@ export function ReviewsSection({
             className="flex flex-wrap items-center justify-center"
             style={{ marginTop: 'var(--space-48)', gap: 'var(--space-12)' }}
           >
-            <ReviewButton productId={productId}>Залишити відгук</ReviewButton>
+            <ReviewButton productId={productId}>{t.open}</ReviewButton>
           </div>
         </Container>
       </Section>
@@ -92,10 +92,12 @@ export function ReviewsSection({
               <Stars
                 rating={Math.round(average)}
                 size="20"
-                label={`Середня оцінка ${avgLabel} з 5`}
+                label={t.average.replace('{avg}', avgLabel)}
               />
               <span className="text-14" style={{ color: 'var(--color-neutral-600)' }}>
-                На основі {count} {pluralReviews(count)}
+                {t.basedOn
+                  .replace('{count}', String(count))
+                  .replace('{word}', pluralWord(locale, count, dict.plural.reviews))}
               </span>
             </div>
           </div>
@@ -122,7 +124,11 @@ export function ReviewsSection({
                   {r.author}
                 </p>
                 <div style={{ marginTop: 'var(--space-8)' }}>
-                  <Stars rating={r.rating} size="16" label={`Оцінка ${r.rating} з 5`} />
+                  <Stars
+                    rating={r.rating}
+                    size="16"
+                    label={t.ratingOf.replace('{n}', String(r.rating))}
+                  />
                 </div>
                 <p
                   className="text-16"
@@ -169,7 +175,7 @@ export function ReviewsSection({
                         <circle cx="12" cy="12" r="10" />
                         <path d="m9 12 2 2 4-4" />
                       </svg>
-                      Підтверджена покупка
+                      {t.verified}
                     </span>
                     <time
                       dateTime={r.createdAt}
@@ -190,9 +196,9 @@ export function ReviewsSection({
           className="flex flex-wrap items-center justify-center"
           style={{ marginTop: 'var(--space-48)', gap: 'var(--space-12)' }}
         >
-          <ReviewButton productId={productId}>Залишити відгук</ReviewButton>
+          <ReviewButton productId={productId}>{t.open}</ReviewButton>
           <Button variant="secondary" href="#">
-            Усі відгуки
+            {t.all}
           </Button>
         </div>
       </Container>

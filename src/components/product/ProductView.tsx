@@ -47,13 +47,6 @@ import { CartAddButton, OemCopy, ViewItemTracker } from './ProductBits'
 const group = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 const uah = (n: number) => `${group(n)} ₴`
 
-const COND_LABEL: Record<string, string> = {
-  used_checked: 'Б/в, перевірений',
-  used: 'Б/в',
-  used_defects: 'Б/в, з дефектами',
-  new: 'Новий',
-}
-
 const mediaUrl = (m: number | Media | null | undefined): string | null => siteMediaUrl(m, ['card'])
 
 /**
@@ -118,7 +111,9 @@ export function ProductView({
     product.partType && typeof product.partType === 'object'
       ? (product.partType as PartType).bulky
       : null
-  const t = getDictionary(locale).product
+  const dict = getDictionary(locale)
+  const t = dict.product
+  const COND_LABEL: Record<string, string> = dict.condition
   const paymentLine = isBulky(product.bulkyOverride, partTypeBulky)
     ? prepaymentAmount
       ? t.payLineBulky.replace('{amount}', group(prepaymentAmount))
@@ -227,13 +222,13 @@ export function ProductView({
   // duplicates. Empty rows dropped by ProductSpecList. Placed under «Стан деталі».
   const donorObj =
     product.donor && typeof product.donor === 'object' ? (product.donor as Donor) : null
-  const donorMileage = donorObj?.mileage ? `${group(donorObj.mileage)} км` : null
+  const donorMileage = donorObj?.mileage ? t.km.replace('{n}', group(donorObj.mileage)) : null
   const specRows: SpecRow[] = [
-    { k: 'Стан', v: COND_LABEL[product.conditionLabel] },
-    ...(donorMileage ? [{ k: 'Пробіг донора', v: donorMileage }] : []),
-    ...(compatModels.length ? [{ k: 'Сумісність', v: <CompatValue models={compatModels} /> }] : []),
-    ...(crossNums.length ? [{ k: 'Крос-номери', v: crossNums.join(', ') }] : []),
-    ...(donorObj ? [{ k: 'Авто-донор', v: donorLabel }] : []),
+    { k: t.specCondition, v: COND_LABEL[product.conditionLabel] },
+    ...(donorMileage ? [{ k: t.specMileage, v: donorMileage }] : []),
+    ...(compatModels.length ? [{ k: t.specCompat, v: <CompatValue models={compatModels} /> }] : []),
+    ...(crossNums.length ? [{ k: t.specCross, v: crossNums.join(', ') }] : []),
+    ...(donorObj ? [{ k: t.specDonor, v: donorLabel }] : []),
     ...displaySpecRows(product),
   ]
   // Defect box (owner decision): shown only for «Б/в, з дефектами» — text from
@@ -282,9 +277,9 @@ export function ProductView({
     ? {
         photo: donorPhoto,
         title: donorLabel || donorObj.label,
-        subtitle: donorObj.year ? `${donorObj.year} рік` : null,
+        subtitle: donorObj.year ? t.year.replace('{year}', String(donorObj.year)) : null,
         partsCount: donorPartsCount,
-        partsLabel: 'Усі деталі з цього авто',
+        partsLabel: t.donorParts,
         href:
           brand?.slug && model?.slug
             ? `${prefix}/brand/${brand.slug}/${model.slug}`
@@ -317,13 +312,13 @@ export function ProductView({
     <main className="dls-pd dls-sections">
       <ViewItemTracker item={favItem} />
       <Container>
-        <nav aria-label="Хлібні крихти" className="dls-pd__crumbs">
+        <nav aria-label={dict.common.breadcrumbs} className="dls-pd__crumbs">
           <Link href={`${prefix}/`} className="dls-pd__crumbLink">
-            Головна
+            {dict.common.home}
           </Link>
           <span aria-hidden>/</span>
           <Link href={`${prefix}/catalog`} className="dls-pd__crumbLink">
-            Каталог
+            {dict.catalog.crumb}
           </Link>
           {category ? (
             <>
@@ -366,9 +361,9 @@ export function ProductView({
                   stacked on phones. Quick view keeps the text row. */}
               <div className="dls-pd__ids">
                 <div className="dls-pd__id dls-pd__id--sku">
-                  <span className="dls-pd__idLabel">Артикул</span>
+                  <span className="dls-pd__idLabel">{t.article}</span>
                   <span className="dls-pd__idValue">{product.sku}</span>
-                  <OemCopy value={product.sku} label="Артикул" />
+                  <OemCopy value={product.sku} label={t.article} />
                 </div>
                 {oem ? (
                   <div className="dls-pd__id">
@@ -381,19 +376,20 @@ export function ProductView({
               <div className="dls-pd__plates">
                 {avail === 'in_stock' ? (
                   <span className="dls-pd__stock dls-pd__stock--in">
-                    <span aria-hidden className="dls-pd__dot" />В наявності
+                    <span aria-hidden className="dls-pd__dot" />
+                    {t.inStock}
                     {stockCity ? `, ${stockCity}` : ''}
                   </span>
                 ) : avail === 'reserved' ? (
-                  <span className="dls-pd__stock dls-pd__stock--reserved">Заброньовано</span>
+                  <span className="dls-pd__stock dls-pd__stock--reserved">{t.reserved}</span>
                 ) : (
-                  <span className="dls-pd__stock dls-pd__stock--sold">Продано</span>
+                  <span className="dls-pd__stock dls-pd__stock--sold">{t.sold}</span>
                 )}
               </div>
             </div>
 
             {/* buy card */}
-            <section aria-label="Покупка" className="dls-pd__buy">
+            <section aria-label={t.buy} className="dls-pd__buy">
               <div className="dls-pd__price">
                 {oldPriceHtml ? <span className="dls-pd__priceOld">{oldPriceHtml}</span> : null}
                 <span className="dls-pd__priceNow">{priceHtml}</span>
@@ -412,11 +408,11 @@ export function ProductView({
                 brandLogo={brandLogo}
               />
               <div aria-hidden className="dls-pd__rule" />
-              <ul aria-label="Переваги" className="dls-pd__benefits">
+              <ul aria-label={t.benefits} className="dls-pd__benefits">
                 {BENEFITS.map((b) => (
-                  <li key={b.text}>
+                  <li key={b.key}>
                     {b.icon}
-                    <span>{b.text}</span>
+                    <span>{t[b.key]}</span>
                   </li>
                 ))}
                 <li>
@@ -431,7 +427,7 @@ export function ProductView({
               <section aria-labelledby="pd-cond" className="dls-pd__cond">
                 <div className="dls-pd__condHead">
                   <h2 id="pd-cond" className="dls-pd__h2">
-                    Опис
+                    {t.description}
                   </h2>
                   {product.conditionLabel === 'used_checked' ? (
                     <span className="dls-pd__condChip dls-pd__condChip--ok">
@@ -445,7 +441,7 @@ export function ProductView({
                           strokeLinejoin="round"
                         />
                       </svg>
-                      Перевірено
+                      {t.checked}
                     </span>
                   ) : (
                     <span className="dls-pd__condChip">{COND_LABEL[product.conditionLabel]}</span>
@@ -489,7 +485,7 @@ export function ProductView({
                       <div className="dls-pd__defectPhotos">
                         {defectImgs.map((src) => (
                           // eslint-disable-next-line @next/next/no-img-element -- defect thumbnail
-                          <img key={src} src={src} alt="Фото дефекту деталі" />
+                          <img key={src} src={src} alt={t.defectPhoto} />
                         ))}
                       </div>
                     ) : null}
@@ -507,7 +503,7 @@ export function ProductView({
             ) : null}
 
             {/* characteristics list — Р52/Р53 live here (owner decision 25.11) */}
-            <ProductSpecList rows={specRows} />
+            <ProductSpecList rows={specRows} title={t.specs} />
 
             {/* delivery + payment (texts from settings, logos static — owner 26.11) */}
             <ProductDelivery
@@ -517,7 +513,7 @@ export function ProductView({
                   ? {
                       name: pickup.name,
                       address: pickup.address,
-                      hours: formatScheduleLines(pickup.schedule).join('\n'),
+                      hours: formatScheduleLines(pickup.schedule, locale).join('\n'),
                     }
                   : null
               }
@@ -529,7 +525,7 @@ export function ProductView({
             {withItems.length ? (
               <section aria-labelledby="pd-with" className="dls-pd__with">
                 <h2 id="pd-with" className="dls-pd__h2">
-                  З цим товаром купують
+                  {t.boughtTogether}
                 </h2>
                 <div className="dls-pd__withList">
                   {withItems.map((w, i) => (
@@ -551,7 +547,7 @@ export function ProductView({
                         <span className="dls-pd__withDonor">{w.donor}</span>
                       </span>
                       <span className="dls-pd__withPrice">{w.price}</span>
-                      <CartAddButton label={`Додати в кошик: ${w.name}`} />
+                      <CartAddButton label={t.addToCartNamed.replace('{name}', w.name)} />
                     </div>
                   ))}
                 </div>
@@ -574,7 +570,7 @@ export function ProductView({
 
       {/* «Відгуки покупців» (DLSReviews) — this product's published reviews;
           hidden when there are none. Export order: Recommend → Reviews → Recent. */}
-      <ProductReviews productId={product.id} />
+      <ProductReviews productId={product.id} locale={locale} />
 
       {/* «Ви дивилися» (5b) — recently-viewed rail (localStorage) */}
       <ProductRecent currentSku={product.sku} locale={locale} />
@@ -582,9 +578,13 @@ export function ProductView({
   )
 }
 
-const BENEFITS: { text: string; icon: React.ReactNode }[] = [
+// Texts from the dictionary of the page locale (STAGE_RU_4).
+const BENEFITS: {
+  key: 'benefitCheck' | 'benefitReturn' | 'benefitDispatch'
+  icon: React.ReactNode
+}[] = [
   {
-    text: 'Перевірка на авто або стенді',
+    key: 'benefitCheck',
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden className="dls-pd__benIco">
         <path
@@ -599,7 +599,7 @@ const BENEFITS: { text: string; icon: React.ReactNode }[] = [
     ),
   },
   {
-    text: 'Обмін або повернення, якщо не підійшла',
+    key: 'benefitReturn',
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden className="dls-pd__benIco">
         <path
@@ -638,7 +638,7 @@ const BENEFITS: { text: string; icon: React.ReactNode }[] = [
     ),
   },
   {
-    text: 'Відправка в день замовлення',
+    key: 'benefitDispatch',
     icon: (
       <svg viewBox="0 0 24 24" aria-hidden className="dls-pd__benIco">
         <path

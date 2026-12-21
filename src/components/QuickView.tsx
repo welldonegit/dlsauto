@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ProductCardData } from '@/components/ProductCard'
 import { OemCopy } from '@/components/product/ProductBits'
 import { RichText } from '@/components/ui/RichText'
-import { getDictionary } from '@/i18n/dictionaries'
+import { useDictionary } from '@/i18n/useLocale'
 import { addProductToCart } from '@/lib/cartAdd'
 import { productImageSrc } from '@/lib/product-image'
 import { condTextToShow, hasRichText, showManualDescription } from '@/lib/description'
@@ -51,10 +51,13 @@ export function QuickView({
   /** Service lines (from settings) — one per entry, icons are positional. */
   services?: string[]
 }) {
+  const qd = useDictionary()
   // Warranty from the product itself (Р14): «Гарантія N днів»; 0 → no badge, no
   // settings fallback (owner 25.11).
   const warranty =
-    data.warrantyDays && data.warrantyDays > 0 ? `Гарантія ${data.warrantyDays} днів` : null
+    data.warrantyDays && data.warrantyDays > 0
+      ? qd.card.warranty.replace('{days}', String(data.warrantyDays))
+      : null
   const [shown, setShown] = useState(false)
   const [vw, setVw] = useState(1440)
   const [idx, setIdx] = useState(0)
@@ -148,7 +151,8 @@ export function QuickView({
   // Availability (Р39, owner 26.11): closed (sold/reserved) → «В кошик» inactive + status label.
   const avail = data.availability ?? (data.status === 'sold' ? 'sold' : 'in_stock')
   const closed = avail !== 'in_stock'
-  const statusLabel = avail === 'sold' ? 'Продано' : avail === 'reserved' ? 'Заброньовано' : ''
+  const statusLabel =
+    avail === 'sold' ? qd.product.sold : avail === 'reserved' ? qd.product.reserved : ''
   const promo = isOnSale(data.price, data.oldPrice) && !closed
   const oldPrice = promo ? (data.oldPrice as number) : 0
 
@@ -210,7 +214,7 @@ export function QuickView({
           type="button"
           ref={closeRef}
           onClick={onClose}
-          aria-label="Закрити"
+          aria-label={qd.common.close}
           className="absolute z-[3] flex cursor-pointer items-center justify-center border-0"
           style={{
             top: d ? '0' : m ? '1.25rem' : 'var(--space-16)',
@@ -283,7 +287,7 @@ export function QuickView({
                     playsInline
                     muted
                     preload="metadata"
-                    aria-label="Відео перевірки деталі"
+                    aria-label={qd.gallery.video}
                     className="absolute inset-0 block h-full w-full"
                     style={{ objectFit: 'cover', background: 'var(--color-neutral-950)' }}
                   />
@@ -293,8 +297,11 @@ export function QuickView({
                     src={qvImg.src}
                     alt={
                       qvImg.isPlaceholder
-                        ? getDictionary('uk').product.photoMissingAlt
-                        : `${data.name} — фото ${k + 1} з ${total}`
+                        ? qd.product.photoMissingAlt
+                        : qd.gallery.photoOf
+                            .replace('{name}', data.name)
+                            .replace('{i}', String(k + 1))
+                            .replace('{n}', String(total))
                     }
                     className="absolute inset-0 block h-full w-full"
                     style={{ objectFit: 'cover' }}
@@ -314,7 +321,7 @@ export function QuickView({
                       color: 'var(--color-neutral-0)',
                     }}
                   >
-                    Фото реальної деталі
+                    {qd.gallery.realPhoto}
                   </span>
                 )}
                 <span
@@ -343,7 +350,7 @@ export function QuickView({
               {total > 1 ? (
                 <div
                   role="tablist"
-                  aria-label="Фото деталі"
+                  aria-label={qd.gallery.photos}
                   className="flex overflow-x-auto"
                   style={{
                     marginTop: 'var(--space-12)',
@@ -357,7 +364,11 @@ export function QuickView({
                       type="button"
                       role="tab"
                       aria-selected={i === k}
-                      aria-label={s.type === 'video' ? 'Відео перевірки' : `Фото ${i + 1}`}
+                      aria-label={
+                        s.type === 'video'
+                          ? qd.gallery.videoThumb
+                          : qd.gallery.photoN.replace('{i}', String(i + 1))
+                      }
                       onClick={() => go(i)}
                       className="relative box-border shrink-0 cursor-pointer overflow-hidden border-0 p-0"
                       style={{
@@ -386,7 +397,7 @@ export function QuickView({
                           }}
                         >
                           <PlayGlyph />
-                          <span style={{ fontWeight: 500 }}>Відео</span>
+                          <span style={{ fontWeight: 500 }}>{qd.gallery.videoShort}</span>
                         </span>
                       ) : null}
                     </button>
@@ -451,8 +462,8 @@ export function QuickView({
                   article alone. */}
               <div className="dls-pd__oem" style={{ marginTop: 'var(--space-8)' }}>
                 <span>
-                  Артикул {data.sku}
-                  <OemCopy value={data.sku} label="Артикул" />
+                  {qd.product.article} {data.sku}
+                  <OemCopy value={data.sku} label={qd.product.article} />
                 </span>
                 {data.oem ? (
                   <span>
@@ -480,7 +491,11 @@ export function QuickView({
                       }}
                     />
                   )}
-                  {closed ? statusLabel : data.city ? `В наявності, ${data.city}` : 'В наявності'}
+                  {closed
+                    ? statusLabel
+                    : data.city
+                      ? qd.product.inStockCity.replace('{city}', data.city)
+                      : qd.product.inStock}
                 </InfoBadge>
                 {warranty ? (
                   <InfoBadge>
@@ -502,7 +517,7 @@ export function QuickView({
                   >
                     <path d="M20 6 9 17l-5-5" />
                   </svg>
-                  Перевірено на авто
+                  {qd.card.checkedOnCar}
                 </InfoBadge>
               </div>
 
@@ -587,7 +602,7 @@ export function QuickView({
                       className="text-15"
                       style={{ margin: 0, fontWeight: 600, color: 'var(--color-neutral-900)' }}
                     >
-                      Опис
+                      {qd.product.description}
                     </h3>
                     {cond ? (
                       <p className="text-15" style={textStyle}>
@@ -669,7 +684,7 @@ export function QuickView({
                   transition: 'text-decoration-color var(--duration-150) ease-out',
                 }}
               >
-                Більше інформації на сторінці товару →
+                {qd.card.moreInfo}
               </a>
             </div>
           </div>
@@ -747,12 +762,13 @@ function GalleryArrow({
   shown: boolean
   onClick: () => void
 }) {
+  const qd = useDictionary()
   const off = side === 'left' ? 'translateX(-0.375rem)' : 'translateX(0.375rem)'
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={side === 'left' ? 'Попереднє фото' : 'Наступне фото'}
+      aria-label={side === 'left' ? qd.gallery.prevPhoto : qd.gallery.nextPhoto}
       className="absolute flex cursor-pointer items-center justify-center border-0"
       style={{
         top: '50%',
@@ -812,6 +828,7 @@ function InfoBadge({ children }: { children: React.ReactNode }) {
 }
 
 function CartButton({ onClick, disabled = false }: { onClick: () => void; disabled?: boolean }) {
+  const qd = useDictionary()
   return (
     <button
       type="button"
@@ -834,17 +851,18 @@ function CartButton({ onClick, disabled = false }: { onClick: () => void; disabl
           : 'var(--color-primary-dark)',
       }}
     >
-      <span>В кошик</span>
+      <span>{qd.card.toCart}</span>
     </button>
   )
 }
 
 function FavButton({ fav, onClick }: { fav: boolean; onClick: () => void }) {
+  const qd = useDictionary()
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={fav ? 'Прибрати з обраного' : 'Додати в обране'}
+      aria-label={fav ? qd.card.favRemove : qd.card.favAdd}
       aria-pressed={fav}
       className="dls-fill flex shrink-0 cursor-pointer items-center justify-center"
       style={{

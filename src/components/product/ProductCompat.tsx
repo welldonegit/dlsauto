@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * «Сумісність» value for the product-page «Характеристики» list (Р53): every
@@ -9,6 +10,7 @@ import { useState } from 'react'
  * row, so it keeps the row's right alignment.
  */
 export function CompatValue({ models }: { models: string[] }) {
+  const cd = useDictionary()
   const [open, setOpen] = useState(false)
   if (!models.length) return null
   const COLLAPSED = 3
@@ -26,7 +28,7 @@ export function CompatValue({ models }: { models: string[] }) {
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
-          {open ? 'Згорнути' : `ще ${rest}`}
+          {open ? cd.product.collapse : cd.product.moreN.replace('{n}', String(rest))}
         </button>
       ) : null}
     </span>

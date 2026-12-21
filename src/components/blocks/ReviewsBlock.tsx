@@ -27,6 +27,7 @@ export async function ReviewsBlock({
       average={average}
       count={count}
       emptyWithButton
+      locale={locale}
     />
   )
 }

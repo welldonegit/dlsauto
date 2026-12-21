@@ -10,13 +10,13 @@ import type { ReactNode } from 'react'
  */
 export type SpecRow = { k: string; v: ReactNode }
 
-export function ProductSpecList({ rows }: { rows: SpecRow[] }) {
+export function ProductSpecList({ rows, title }: { rows: SpecRow[]; title: string }) {
   const shown = rows.filter((r) => r.v != null && r.v !== '')
   if (!shown.length) return null
   return (
     <section aria-labelledby="pd-specs" className="dls-pd__specs">
       <h2 id="pd-specs" className="dls-pd__h2">
-        Характеристики
+        {title}
       </h2>
       <dl className="dls-pd__specList">
         {shown.map((r, i) => (

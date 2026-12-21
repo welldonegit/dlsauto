@@ -4,6 +4,7 @@
  * by locale (STAGE_RU_4). Lists that pass their visible heading keep doing so.
  */
 export const LIST_NAME = {
+  products: 'Товари',
   catalog: 'Каталог',
   search: 'Результати пошуку',
   favorites: 'Обране',
