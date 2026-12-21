@@ -14,6 +14,7 @@ import {
 } from '@/lib/meta'
 import { getRuOpen } from '@/lib/seo/page-metadata'
 import { jsonLdHtml } from '@/lib/seo/jsonld'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * Catalog root `/catalog` — the full in-stock listing (DLSCatalog). Filters are
@@ -35,14 +36,14 @@ export async function generateMetadata({
   // Filters/sort collapse to the clean /catalog canonical; only the page number
   // gives a deeper page its own self-referencing canonical (Stage 8a §4).
   const canonPath = page ? `/catalog?page=${page}` : '/catalog'
+  const dict = getDictionary(locale)
   const title = page
-    ? `Каталог запчастин — DLSAuto — сторінка ${page}`
-    : 'Каталог запчастин — DLSAuto'
+    ? dict.meta.paged.replace('{title}', dict.catalog.metaTitle).replace('{page}', String(page))
+    : dict.catalog.metaTitle
   return {
     metadataBase: metadataBase(),
     title,
-    description:
-      'Каталог вживаних автозапчастин з власної розбірки DLSAuto — фільтри за авто, категорією та ціною. Перевірені деталі з фото, відправка в день замовлення.',
+    description: dict.catalog.metaDescription,
     alternates: localeAlternates(locale, canonPath, ruOpen),
     ...(localeRobots(locale, ruOpen) ? { robots: localeRobots(locale, ruOpen) } : {}),
   }
@@ -62,8 +63,8 @@ export default async function CatalogRoutePage({
   const prefix = loc === 'uk' ? '' : '/ru'
 
   const ld = breadcrumbJsonLd([
-    { name: 'Головна', path: `${prefix}/` },
-    { name: 'Каталог', path: `${prefix}/catalog` },
+    { name: getDictionary(loc).common.home, path: `${prefix}/` },
+    { name: getDictionary(loc).catalog.crumb, path: `${prefix}/catalog` },
   ])
 
   return (

@@ -11,6 +11,7 @@ import { pageMetadata } from '@/lib/seo/page-metadata'
 import { partsLabel } from '@/lib/rules'
 import { brandMeta } from '@/lib/seo/templates'
 import { jsonLdHtml } from '@/lib/seo/jsonld'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * Brand page `/brand/<brand>` (§8). Reuses the DLSCatalog listing scoped to one
@@ -66,8 +67,8 @@ export default async function BrandRoutePage({
   const prefix = loc === 'uk' ? '' : '/ru'
 
   const ld = breadcrumbJsonLd([
-    { name: 'Головна', path: `${prefix}/` },
-    { name: 'Каталог', path: `${prefix}/catalog` },
+    { name: getDictionary(loc).common.home, path: `${prefix}/` },
+    { name: getDictionary(loc).catalog.crumb, path: `${prefix}/catalog` },
     { name: b.name, path: `${prefix}/brand/${b.slug}` },
   ])
 

@@ -75,7 +75,7 @@ export default async function OrderAcceptedPage({
     <>
       <JsonLd
         data={breadcrumbJsonLd([
-          { name: 'Головна', path: `${prefix}/` },
+          { name: getDictionary(loc).common.home, path: `${prefix}/` },
           { name: dict.order.heading, path: `${prefix}/order` },
         ])}
       />

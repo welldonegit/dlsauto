@@ -71,8 +71,8 @@ export default async function CheckoutRoutePage({
     <>
       <JsonLd
         data={breadcrumbJsonLd([
-          { name: 'Головна', path: `${prefix}/` },
-          { name: 'Оформлення замовлення', path: `${prefix}/checkout` },
+          { name: getDictionary(loc).common.home, path: `${prefix}/` },
+          { name: getDictionary(loc).checkout.crumb, path: `${prefix}/checkout` },
         ])}
       />
       <SiteHeader locale={loc} />

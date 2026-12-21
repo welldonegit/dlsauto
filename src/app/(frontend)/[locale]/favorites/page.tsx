@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/layout/SiteHeader'
 import { isLocale, type Locale } from '@/i18n/config'
 import { breadcrumbJsonLd, metadataBase } from '@/lib/meta'
 import { jsonLdHtml } from '@/lib/seo/jsonld'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * «Обране» `/favorites` (§8, noindex — a personal list). The list itself is
@@ -22,7 +23,7 @@ export async function generateMetadata({
   if (!isLocale(locale)) return {}
   return {
     metadataBase: metadataBase(),
-    title: 'Обране — DLSAuto',
+    title: getDictionary(locale).favorites.metaTitle,
     robots: { index: false, follow: true },
   }
 }
@@ -38,8 +39,8 @@ export default async function FavoritesRoutePage({
   const prefix = loc === 'uk' ? '' : '/ru'
 
   const ld = breadcrumbJsonLd([
-    { name: 'Головна', path: `${prefix}/` },
-    { name: 'Обране', path: `${prefix}/favorites` },
+    { name: getDictionary(loc).common.home, path: `${prefix}/` },
+    { name: getDictionary(loc).favorites.title, path: `${prefix}/favorites` },
   ])
 
   return (

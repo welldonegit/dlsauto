@@ -66,8 +66,8 @@ export default async function SearchRoutePage({
     <>
       <JsonLd
         data={breadcrumbJsonLd([
-          { name: 'Головна', path: `${prefix}/` },
-          { name: 'Пошук', path: `${prefix}/search` },
+          { name: getDictionary(loc).common.home, path: `${prefix}/` },
+          { name: getDictionary(loc).search.crumb, path: `${prefix}/search` },
         ])}
       />
       <SiteHeader locale={loc} />

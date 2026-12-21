@@ -20,6 +20,7 @@ import type { Brand, Model } from '@/payload-types'
 import { comboState } from '@/lib/seo/combo'
 import { partTypeModelMeta } from '@/lib/seo/templates'
 import { jsonLdHtml } from '@/lib/seo/jsonld'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * «Part type + model» landing `/brand/<brand>/<model>/<type>` (§8, Stage 8c).
@@ -109,8 +110,8 @@ export default async function PartTypeModelRoutePage({
   const label = modelLabel(r.model)
 
   const ld = breadcrumbJsonLd([
-    { name: 'Головна', path: `${prefix}/` },
-    { name: 'Каталог', path: `${prefix}/catalog` },
+    { name: getDictionary(loc).common.home, path: `${prefix}/` },
+    { name: getDictionary(loc).catalog.crumb, path: `${prefix}/catalog` },
     { name: r.brand.name, path: `${prefix}/brand/${r.brand.slug}` },
     { name: label, path: `${prefix}/brand/${r.brand.slug}/${r.model.slug}` },
     {

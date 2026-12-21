@@ -11,6 +11,7 @@ import { pageMetadata } from '@/lib/seo/page-metadata'
 import { partsLabel } from '@/lib/rules'
 import { categoryMeta } from '@/lib/seo/templates'
 import { jsonLdHtml } from '@/lib/seo/jsonld'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * Category listing `/catalog/<category>` (DLSCatalog scoped to one category).
@@ -63,8 +64,8 @@ export default async function CategoryRoutePage({
   const prefix = loc === 'uk' ? '' : '/ru'
 
   const ld = breadcrumbJsonLd([
-    { name: 'Головна', path: `${prefix}/` },
-    { name: 'Каталог', path: `${prefix}/catalog` },
+    { name: getDictionary(loc).common.home, path: `${prefix}/` },
+    { name: getDictionary(loc).catalog.crumb, path: `${prefix}/catalog` },
     { name: cat.name, path: `${prefix}/catalog/${cat.slug}` },
   ])
 

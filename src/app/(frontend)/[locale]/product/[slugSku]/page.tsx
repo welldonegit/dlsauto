@@ -28,6 +28,7 @@ import { comboState } from '@/lib/seo/combo'
 import { productJsonLd } from '@/lib/seo/jsonld'
 import { productMeta } from '@/lib/seo/templates'
 import type { Brand, Category, Media, Model, PartType, Product } from '@/payload-types'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * Product page `/product/<slug>-<sku>` (§8). The SKU is the stable key; since both
@@ -197,8 +198,8 @@ export default async function ProductRoutePage({
   }
 
   const crumbs = breadcrumbJsonLd([
-    { name: 'Головна', path: `${prefix}/` },
-    { name: 'Каталог', path: `${prefix}/catalog` },
+    { name: getDictionary(loc).common.home, path: `${prefix}/` },
+    { name: getDictionary(loc).catalog.crumb, path: `${prefix}/catalog` },
     ...(cat ? [{ name: cat.name, path: `${prefix}/catalog/${cat.slug}` }] : []),
     ...(typeModelCrumb ? [{ name: typeModelCrumb.name, path: typeModelCrumb.href }] : []),
     { name: product.name, path: `${prefix}${canonicalPath}` },

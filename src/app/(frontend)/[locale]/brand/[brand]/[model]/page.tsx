@@ -11,6 +11,7 @@ import { pageMetadata } from '@/lib/seo/page-metadata'
 import { modelLabel, partsLabel } from '@/lib/rules'
 import { modelMeta } from '@/lib/seo/templates'
 import { jsonLdHtml } from '@/lib/seo/jsonld'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * Model page `/brand/<brand>/<model>` (§8). Reuses the DLSCatalog listing scoped
@@ -75,8 +76,8 @@ export default async function ModelRoutePage({
   const label = modelLabel(r.model)
 
   const ld = breadcrumbJsonLd([
-    { name: 'Головна', path: `${prefix}/` },
-    { name: 'Каталог', path: `${prefix}/catalog` },
+    { name: getDictionary(loc).common.home, path: `${prefix}/` },
+    { name: getDictionary(loc).catalog.crumb, path: `${prefix}/catalog` },
     { name: r.brand.name, path: `${prefix}/brand/${r.brand.slug}` },
     { name: label, path: `${prefix}/brand/${r.brand.slug}/${r.model.slug}` },
   ])
