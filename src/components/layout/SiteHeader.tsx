@@ -20,7 +20,7 @@ export async function SiteHeader({ locale = 'uk' }: { locale?: Locale } = {}) {
   const phone = settings.phones?.[0]?.number ?? undefined
   const phoneHref = phone ? `tel:${phone.replace(/[^+\d]/g, '')}` : undefined
   const defaultPoint = points.find((p) => p.isDefault) ?? points[0]
-  const hours = defaultPoint ? formatScheduleLabel(defaultPoint.schedule) : undefined
+  const hours = defaultPoint ? formatScheduleLabel(defaultPoint.schedule, locale) : undefined
 
   return (
     <Header

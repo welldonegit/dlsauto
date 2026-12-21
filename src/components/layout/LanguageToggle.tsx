@@ -5,6 +5,7 @@ import { useState, type MouseEvent } from 'react'
 
 import { GlobeIcon } from '@/components/ui/icons'
 import { localeCookie, type Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { localePath } from '@/i18n/path'
 
 const LANGS: { locale: Locale; code: string }[] = [
@@ -58,7 +59,7 @@ export function LanguageToggle({
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label="Мова"
+        aria-label={getDictionary(locale).common.language}
         onClick={() => setOpen((o) => !o)}
         onBlur={() => setOpen(false)}
         className="flex cursor-pointer items-center font-sans font-medium"
@@ -82,7 +83,7 @@ export function LanguageToggle({
         // closed the list before the option's click landed (owner 06.12).
         <div
           role="listbox"
-          aria-label="Мова"
+          aria-label={getDictionary(locale).common.language}
           className="absolute right-0"
           onMouseDown={(e) => e.preventDefault()}
           style={{

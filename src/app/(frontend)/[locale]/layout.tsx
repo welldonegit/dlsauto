@@ -88,7 +88,9 @@ export default async function LocaleLayout({
   // point's schedule, as in the header (the export hard-codes «9:00–18:00»).
   const points = await getPickupPoints(locale as Locale)
   const defaultPoint = points.find((p) => p.isDefault) ?? points[0]
-  const hours = defaultPoint ? formatScheduleLabel(defaultPoint.schedule) : undefined
+  const hours = defaultPoint
+    ? formatScheduleLabel(defaultPoint.schedule, locale as Locale)
+    : undefined
   const qvServices = settings.quickView?.services
     ? settings.quickView.services
         .split('\n')

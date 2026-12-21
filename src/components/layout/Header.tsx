@@ -1,6 +1,7 @@
 'use client'
 
-import { DEFAULT_SCHEDULE_LINE } from '@/lib/hours'
+import { getDictionary } from '@/i18n/dictionaries'
+import { defaultScheduleLine } from '@/lib/hours'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
@@ -65,8 +66,6 @@ export type HeaderProps = {
 
 const DEFAULT_PHONE = '+380 96 640 13 57'
 const DEFAULT_PHONE_HREF = 'tel:+380966401357'
-const DEFAULT_HOURS = DEFAULT_SCHEDULE_LINE
-const DEFAULT_DISPATCH_NOTE = 'Відправляємо в день замовлення'
 const EMPTY_MENU: MegaMenuData = { brands: [], categories: [] }
 
 function useScrollReveal() {
@@ -216,11 +215,11 @@ function CartCountBadge({ count }: { count: number }) {
 }
 
 /** Logo → the home page of the current locale (`/` or `/ru`). */
-function Logo({ size, href }: { size: 'sm' | 'lg'; href: string }) {
+function Logo({ size, href, label }: { size: 'sm' | 'lg'; href: string; label: string }) {
   return (
     <Link
       href={href}
-      aria-label="DLSAuto — на головну"
+      aria-label={label}
       className="font-sans font-semibold no-underline"
       style={{
         fontSize: size === 'lg' ? 'var(--text-28)' : 'var(--text-20)',
@@ -234,7 +233,15 @@ function Logo({ size, href }: { size: 'sm' | 'lg'; href: string }) {
   )
 }
 
-function CatalogTrigger({ open, onClick }: { open: boolean; onClick: () => void }) {
+function CatalogTrigger({
+  open,
+  onClick,
+  label,
+}: {
+  open: boolean
+  onClick: () => void
+  label: string
+}) {
   return (
     <button
       type="button"
@@ -255,7 +262,7 @@ function CatalogTrigger({ open, onClick }: { open: boolean; onClick: () => void 
       }}
     >
       <CatalogIcon size="20" />
-      Каталог
+      {label}
       <ChevronDownIcon
         size="16"
         style={{
@@ -270,12 +277,12 @@ function CatalogTrigger({ open, onClick }: { open: boolean; onClick: () => void 
 export function Header({
   phone = DEFAULT_PHONE,
   phoneHref = DEFAULT_PHONE_HREF,
-  hours = DEFAULT_HOURS,
+  hours: hoursProp,
   telegramHref,
   viberHref,
   locale = 'uk',
   menu = EMPTY_MENU,
-  dispatchNote = DEFAULT_DISPATCH_NOTE,
+  dispatchNote: dispatchNoteProp,
   warrantyHref = '#',
   hasPromo = false,
   showLanguageSwitcher = false,
@@ -292,6 +299,10 @@ export function Header({
   const favCount = useWishlistCount()
   const cartCount = useCartCount()
   const prefix = locale === 'uk' ? '' : '/ru'
+  const t = getDictionary(locale).header
+  const hours = hoursProp ?? defaultScheduleLine(locale)
+  const dispatchNote = dispatchNoteProp ?? t.dispatchNote
+  const cartLabel = cartCount > 0 ? t.cartCount.replace('{n}', String(cartCount)) : t.cart
 
   const barStyle = {
     background: 'var(--color-neutral-0)',
@@ -344,21 +355,21 @@ export function Header({
               className="no-underline"
               style={{ color: 'var(--color-neutral-300)' }}
             >
-              Про нас
+              {t.about}
             </Link>
             <a
               href={warrantyHref}
               className="no-underline"
               style={{ color: 'var(--color-neutral-300)' }}
             >
-              Гарантія та повернення
+              {t.warranty}
             </a>
             <Link
               href={`${prefix}/contacts`}
               className="no-underline"
               style={{ color: 'var(--color-neutral-300)' }}
             >
-              Контакти
+              {t.contacts}
             </Link>
           </nav>
           {/* centred USP (DLSHeaderHero). Editorial — settings.headerNote (uk
@@ -404,7 +415,7 @@ export function Header({
           >
             <button
               type="button"
-              aria-label="Меню"
+              aria-label={t.menu}
               aria-expanded={menuOpen}
               onClick={toggleMenu}
               className="flex cursor-pointer items-center justify-center"
@@ -419,21 +430,26 @@ export function Header({
             >
               {menuOpen ? <CloseIcon size="24" /> : <MenuIcon size="24" />}
             </button>
-            <Logo size="sm" href={prefix || '/'} />
+            <Logo size="sm" href={prefix || '/'} label={t.toHome} />
             <div
               className="flex items-center"
               style={{ gap: 'var(--space-8)', marginLeft: 'auto' }}
             >
-              <IconAction label={`Зателефонувати: ${phone}`} href={phoneHref} size="44">
+              <IconAction label={t.call.replace('{phone}', phone)} href={phoneHref} size="44">
                 <PhoneIcon size="24" />
               </IconAction>
-              <IconAction label="Обране" href={`${prefix}/favorites`} size="44" badge={favCount}>
+              <IconAction
+                label={t.favorites}
+                href={`${prefix}/favorites`}
+                size="44"
+                badge={favCount}
+              >
                 <HeartIcon size="24" />
               </IconAction>
               <button
                 type="button"
                 onClick={openCart}
-                aria-label={cartCount > 0 ? `Кошик (${cartCount})` : 'Кошик'}
+                aria-label={cartLabel}
                 className="relative flex shrink-0 cursor-pointer items-center justify-center"
                 style={{
                   width: 'var(--control-h-44)',
@@ -462,7 +478,7 @@ export function Header({
               {/* tablet shows a hamburger; desktop shows the Catalog pill */}
               <button
                 type="button"
-                aria-label="Меню"
+                aria-label={t.menu}
                 aria-expanded={menuOpen}
                 onClick={toggleMenu}
                 className="flex cursor-pointer items-center justify-center wide:hidden"
@@ -477,9 +493,9 @@ export function Header({
               >
                 {menuOpen ? <CloseIcon size="24" /> : <MenuIcon size="24" />}
               </button>
-              <Logo size="lg" href={prefix || '/'} />
+              <Logo size="lg" href={prefix || '/'} label={t.toHome} />
               <div className="hidden wide:block">
-                <CatalogTrigger open={menuOpen} onClick={toggleMenu} />
+                <CatalogTrigger open={menuOpen} onClick={toggleMenu} label={t.catalog} />
               </div>
               <div className="flex min-w-0 flex-1 items-center" style={{ gap: 'var(--space-16)' }}>
                 <div className="hidden min-w-0 flex-1 wide:flex">
@@ -487,16 +503,16 @@ export function Header({
                 </div>
                 <div style={{ marginLeft: 'auto' }}>
                   <Button variant="secondary" size="md" onClick={openCallback}>
-                    Замовити дзвінок
+                    {t.callback}
                   </Button>
                 </div>
-                <IconAction label="Обране" href={`${prefix}/favorites`} badge={favCount}>
+                <IconAction label={t.favorites} href={`${prefix}/favorites`} badge={favCount}>
                   <HeartIcon size="24" />
                 </IconAction>
                 <button
                   type="button"
                   onClick={openCart}
-                  aria-label={cartCount > 0 ? `Кошик (${cartCount})` : 'Кошик'}
+                  aria-label={cartLabel}
                   className="dls-fill relative flex shrink-0 cursor-pointer items-center font-sans font-semibold no-underline"
                   style={{
                     height: 'var(--control-h-48)',
@@ -511,7 +527,7 @@ export function Header({
                   }}
                 >
                   <CartIcon size="20" />
-                  Кошик
+                  {t.cart}
                   <CartCountBadge count={cartCount} />
                 </button>
               </div>

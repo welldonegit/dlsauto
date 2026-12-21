@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 import { TelegramIcon, ViberIcon } from '@/components/ui/icons'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
+import { useDictionary } from '@/i18n/useLocale'
 import type { MegaMenuBrand, MegaMenuData } from '@/lib/data'
 import { openCallback } from '@/lib/callback'
 import { useSelectedCar, type SelectedCar } from '@/lib/selectedCar'
@@ -273,6 +274,7 @@ function WidePanel({
   carInfo: CarInfo
   onClose: () => void
 }) {
+  const t = useDictionary().megaMenu
   const [active, setActive] = useState(carInfo?.brand.slug ?? data.brands[0]?.slug ?? '')
   const [ctxOn, setCtxOn] = useState(true)
   const hoverT = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -330,7 +332,7 @@ function WidePanel({
         <div
           ref={dialogRef}
           role="dialog"
-          aria-label="Каталог"
+          aria-label={t.catalog}
           onClick={(e) => e.stopPropagation()}
           style={{
             background: 'var(--color-neutral-0)',
@@ -349,7 +351,7 @@ function WidePanel({
             >
               {/* Марки */}
               <div className="min-w-0" style={{ paddingRight: 'var(--space-24)' }}>
-                <ColLabel>Марки</ColLabel>
+                <ColLabel>{t.brands}</ColLabel>
                 <div className="flex flex-col">
                   {data.brands.map((b) => {
                     const a = b.slug === active
@@ -407,7 +409,7 @@ function WidePanel({
                 className="flex min-w-0 flex-col self-stretch"
                 style={{ padding: '0 var(--space-24)' }}
               >
-                <ColLabel>Моделі</ColLabel>
+                <ColLabel>{t.models}</ColLabel>
                 <div
                   className="flex flex-1 flex-col"
                   style={{
@@ -434,7 +436,9 @@ function WidePanel({
                     style={{ marginTop: 'auto', paddingTop: 'var(--space-16)' }}
                   >
                     <OutlineLink href={brand.href}>
-                      Усі деталі {brand.name} ({brand.total})
+                      {t.allParts
+                        .replace('{brand}', brand.name)
+                        .replace('{n}', String(brand.total))}
                     </OutlineLink>
                   </div>
                 </div>
@@ -467,13 +471,13 @@ function WidePanel({
                       color: 'var(--color-neutral-600)',
                     }}
                   >
-                    Категорії
+                    {t.categories}
                   </p>
                   <button
                     type="button"
                     ref={closeRef}
                     onClick={onClose}
-                    aria-label="Закрити каталог"
+                    aria-label={t.closeCatalog}
                     className="flex shrink-0 cursor-pointer items-center justify-center border-0"
                     style={{
                       width: 'var(--control-h-32)',
@@ -487,7 +491,7 @@ function WidePanel({
                   </button>
                 </div>
                 <div className="flex flex-col">
-                  <CatRow href={`${prefix}/catalog?sort=new`} name="Новинки" bold />
+                  <CatRow href={`${prefix}/catalog?sort=new`} name={t.newest} bold />
                   <div
                     style={{
                       margin: 'var(--space-8) var(--space-12)',
@@ -507,7 +511,7 @@ function WidePanel({
                     paddingLeft: 'var(--space-12)',
                   }}
                 >
-                  <OutlineLink href={`${prefix}/catalog`}>Усі категорії</OutlineLink>
+                  <OutlineLink href={`${prefix}/catalog`}>{t.allCategories}</OutlineLink>
                 </div>
               </div>
             </div>
@@ -686,6 +690,7 @@ function Drawer({
   showLanguageSwitcher: boolean
   onClose: () => void
 }) {
+  const t = useDictionary().megaMenu
   const [screen, setScreen] = useState<'main' | 'catalog'>('main')
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -693,12 +698,12 @@ function Drawer({
   // / Оферта), so they are omitted rather than linking to a dead "#". «Акції»
   // only while an in-stock part has a discount (owner 06.12) — no empty list.
   const navRows: { name: string; href: string; chev?: boolean; toCatalog?: boolean }[] = [
-    { name: 'Каталог', href: `${prefix}/catalog`, chev: true, toCatalog: true },
-    ...(hasPromo ? [{ name: 'Акції', href: `${prefix}/catalog?promo=1` }] : []),
-    { name: 'Нові надходження', href: `${prefix}/catalog?sort=new` },
-    { name: 'Про компанію', href: `${prefix}/about` },
+    { name: t.catalog, href: `${prefix}/catalog`, chev: true, toCatalog: true },
+    ...(hasPromo ? [{ name: t.promo, href: `${prefix}/catalog?promo=1` }] : []),
+    { name: t.newArrivals, href: `${prefix}/catalog?sort=new` },
+    { name: t.about, href: `${prefix}/about` },
     // No chevron: «Контакти» is a plain link, it has no nested panel (owner 06.12).
-    { name: 'Контакти', href: `${prefix}/contacts` },
+    { name: t.contacts, href: `${prefix}/contacts` },
   ]
 
   return (
@@ -707,7 +712,7 @@ function Drawer({
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Меню"
+        aria-label={t.menu}
         style={{
           position: 'fixed',
           inset: 0,
@@ -741,12 +746,12 @@ function Drawer({
               borderBottom: 'var(--border-hairline) solid var(--color-neutral-200)',
             }}
           >
-            <DrawerIconButton ref={closeRef} label="Закрити меню" onClick={onClose}>
+            <DrawerIconButton ref={closeRef} label={t.closeMenu} onClick={onClose}>
               <Icon d={CLOSE} size="24" />
             </DrawerIconButton>
             <a
               href={`${prefix}/`}
-              aria-label="DLSAuto — на головну"
+              aria-label={t.toHome}
               className="justify-self-center no-underline"
               style={{
                 fontSize: 'var(--text-20)',
@@ -759,7 +764,7 @@ function Drawer({
               <span style={{ fontWeight: 400 }}>Auto</span>
             </a>
             <DrawerIconButton
-              label="Пошук"
+              label={t.search}
               onClick={() => {
                 setScreen('catalog')
                 setTimeout(() => searchRef.current?.focus(), 260)
@@ -785,7 +790,7 @@ function Drawer({
           </div>
 
           <nav
-            aria-label="Меню"
+            aria-label={t.menu}
             className="min-h-0 flex-1 overflow-y-auto"
             style={{ padding: '0 var(--space-16)' }}
           >
@@ -856,7 +861,7 @@ function Drawer({
                 opens the header's callback dialog (DLSHeaderHero), which lies above
                 the menu. */}
             <Button variant="secondary" size="md" fullWidth onClick={openCallback}>
-              Замовити дзвінок
+              {t.callback}
             </Button>
             {/* The «Обране» links row under the phone was removed (owner 05.12):
                 «Обране» is the header icon. Deviation from the export. */}
@@ -883,13 +888,13 @@ function Drawer({
               borderBottom: 'var(--border-hairline) solid var(--color-neutral-200)',
             }}
           >
-            <DrawerIconButton label="Назад" onClick={() => setScreen('main')}>
+            <DrawerIconButton label={t.back} onClick={() => setScreen('main')}>
               <Icon d={CHEVRON_LEFT} size="24" />
             </DrawerIconButton>
             <p className="justify-self-center text-18" style={{ margin: 0, fontWeight: 600 }}>
-              Каталог
+              {t.catalog}
             </p>
-            <DrawerIconButton label="Закрити меню" onClick={onClose}>
+            <DrawerIconButton label={t.closeMenu} onClick={onClose}>
               <Icon d={CLOSE} size="24" />
             </DrawerIconButton>
           </div>
@@ -915,8 +920,8 @@ function Drawer({
                 ref={searchRef}
                 type="search"
                 name="q"
-                aria-label="Пошук у каталозі"
-                placeholder="Назва деталі, OEM-номер або модель авто"
+                aria-label={t.searchLabel}
+                placeholder={t.searchPlaceholder}
                 className="min-w-0 flex-1 font-sans text-16"
                 style={{
                   height: 'var(--control-h-40)',
@@ -930,7 +935,7 @@ function Drawer({
               />
               <button
                 type="submit"
-                aria-label="Знайти"
+                aria-label={t.searchSubmit}
                 className="flex shrink-0 cursor-pointer items-center justify-center border-0"
                 style={{
                   width: 'var(--control-h-40)',
@@ -962,16 +967,16 @@ function Drawer({
             {carInfo ? <DrawerCarCard carInfo={carInfo} /> : null}
 
             <div className="flex flex-col" style={{ marginTop: 'var(--space-8)' }}>
-              <DrawerAccordion title="За маркою" defaultOpen>
+              <DrawerAccordion title={t.byBrand} defaultOpen>
                 <div className="flex flex-col" style={{ paddingBottom: 'var(--space-8)' }}>
                   {data.brands.map((b) => (
                     <BrandAccordion key={b.slug} brand={b} />
                   ))}
                 </div>
               </DrawerAccordion>
-              <DrawerAccordion title="За категорією">
+              <DrawerAccordion title={t.byCategory}>
                 <div className="flex flex-col" style={{ paddingBottom: 'var(--space-12)' }}>
-                  <DrawerCatRow href={`${prefix}/catalog?sort=new`} name="Новинки" bold />
+                  <DrawerCatRow href={`${prefix}/catalog?sort=new`} name={t.newest} bold />
                   {data.categories.map((c, i) => (
                     <DrawerCatRow
                       key={c.slug}
@@ -1045,6 +1050,7 @@ function MessengerLink({ href, label }: { href: string; label: 'Telegram' | 'Vib
 }
 
 function DrawerCarCard({ carInfo }: { carInfo: NonNullable<CarInfo> }) {
+  const t = useDictionary().megaMenu
   return (
     <div style={{ marginTop: 'var(--space-16)' }}>
       <a
@@ -1087,7 +1093,7 @@ function DrawerCarCard({ carInfo }: { carInfo: NonNullable<CarInfo> }) {
               className="text-12"
               style={{ fontWeight: 500, color: 'var(--color-neutral-900)' }}
             >
-              Ваше авто
+              {t.yourCar}
             </span>
           </span>
           <span className="text-18" style={{ fontWeight: 600 }}>
@@ -1180,6 +1186,7 @@ function DrawerAccordion({
 }
 
 function BrandAccordion({ brand }: { brand: MegaMenuBrand }) {
+  const t = useDictionary().megaMenu
   const [open, setOpen] = useState(false)
   return (
     <div>
@@ -1295,7 +1302,7 @@ function BrandAccordion({ brand }: { brand: MegaMenuBrand }) {
                 textDecorationColor: 'var(--color-neutral-400)',
               }}
             >
-              Усі деталі {brand.name} ({brand.total})
+              {t.allParts.replace('{brand}', brand.name).replace('{n}', String(brand.total))}
             </a>
           </div>
         </div>

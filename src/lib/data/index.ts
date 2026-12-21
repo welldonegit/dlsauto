@@ -1280,7 +1280,9 @@ export const getMegaMenu = cachedRead(
             return {
               slug: m.slug as string,
               name: modelDisplayName(m),
-              line: years ? `${years} — ${partsLabel(m.partsCount)}` : partsLabel(m.partsCount),
+              line: years
+                ? `${years} — ${partsLabel(m.partsCount, locale)}`
+                : partsLabel(m.partsCount, locale),
               href: `${prefix}/brand/${slug}/${m.slug as string}`,
             }
           })

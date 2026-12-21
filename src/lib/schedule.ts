@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import {
   formatScheduleInline,
   formatScheduleLines as scheduleLines,
@@ -25,7 +27,7 @@ export type PickupScheduleRow = {
 
 export type PickupSchedule = readonly PickupScheduleRow[] | null | undefined
 
-const UNCONFIRMED = 'графік уточнюється'
+const unconfirmed = (locale: Locale) => getDictionary(locale).hours.unconfirmed
 
 export function toSchedule(s: PickupSchedule): Schedule | null {
   if (!Array.isArray(s)) return null
@@ -43,24 +45,28 @@ export function toSchedule(s: PickupSchedule): Schedule | null {
 }
 
 /** One line: «Пн–Пт 9:00–18:00, Сб 9:00–15:00». */
-export function formatScheduleLabel(s: PickupSchedule): string {
+export function formatScheduleLabel(s: PickupSchedule, locale: Locale = 'uk'): string {
   const sched = toSchedule(s)
-  return sched ? formatScheduleInline(sched) : UNCONFIRMED
+  return sched ? formatScheduleInline(sched, locale) : unconfirmed(locale)
 }
 
 /** A line per group: [«Пн–Пт 9:00–18:00», «Сб 9:00–15:00»]. */
-export function formatScheduleLines(s: PickupSchedule): string[] {
+export function formatScheduleLines(s: PickupSchedule, locale: Locale = 'uk'): string[] {
   const sched = toSchedule(s)
-  return sched ? scheduleLines(sched) : [UNCONFIRMED]
+  return sched ? scheduleLines(sched, locale) : [unconfirmed(locale)]
 }
 
 /** Display groups (schema.org: one `OpeningHoursSpecification` per group). */
-export function pickupScheduleGroups(s: PickupSchedule): ScheduleGroup[] {
+export function pickupScheduleGroups(s: PickupSchedule, locale: Locale = 'uk'): ScheduleGroup[] {
   const sched = toSchedule(s)
-  return sched ? scheduleGroups(sched) : []
+  return sched ? scheduleGroups(sched, locale) : []
 }
 
-export function pickupOpenStatus(s: PickupSchedule, now: Date): OpenStatus | null {
+export function pickupOpenStatus(
+  s: PickupSchedule,
+  now: Date,
+  locale: Locale = 'uk',
+): OpenStatus | null {
   const sched = toSchedule(s)
-  return sched ? pickupStatus(now, sched) : null
+  return sched ? pickupStatus(now, sched, locale) : null
 }

@@ -5,6 +5,9 @@
  * The status is evaluated in Europe/Kyiv. Pure functions over an injected `now`
  * so they are testable and timezone-correct regardless of server locale.
  */
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
+
 export type Weekday = 1 | 2 | 3 | 4 | 5 | 6 | 7 // Mon..Sun
 
 export type ScheduleRow = {
@@ -24,9 +27,10 @@ export const DEFAULT_SCHEDULE: Schedule = [
 ]
 
 const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7]
-const DAY_SHORT = ['', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд']
-/** «відкриємось у …» — the weekday in the accusative. */
-const DAY_ACC = ['', 'понеділок', 'вівторок', 'середу', 'четвер', 'п’ятницю', 'суботу', 'неділю']
+/** Day names of the site (STAGE_RU_4: dictionary `hours`, uk and ru). */
+const dayShort = (locale: Locale): readonly string[] => getDictionary(locale).hours.dayShort
+// Admin messages (`validateScheduleRows`) stay Ukrainian — the admin is uk only.
+const DAY_SHORT = getDictionary('uk').hours.dayShort
 
 // ------------------------------------------------------------------ time
 
@@ -78,7 +82,8 @@ export const isWorkday = (schedule: Schedule, wd: Weekday): boolean => !!hoursOn
 
 export type ScheduleGroup = { days: Weekday[]; open: number; close: number; label: string }
 
-function dayLabel(days: Weekday[]): string {
+function dayLabel(days: Weekday[], locale: Locale): string {
+  const short = dayShort(locale)
   // Runs of neighbouring days → «Пн–Пт»; a single day → «Сб».
   const runs: Weekday[][] = []
   for (const d of days) {
@@ -87,9 +92,7 @@ function dayLabel(days: Weekday[]): string {
     else runs.push([d])
   }
   return runs
-    .map((r) =>
-      r.length === 1 ? DAY_SHORT[r[0]] : `${DAY_SHORT[r[0]]}–${DAY_SHORT[r[r.length - 1]]}`,
-    )
+    .map((r) => (r.length === 1 ? short[r[0]] : `${short[r[0]]}–${short[r[r.length - 1]]}`))
     .join(', ')
 }
 
@@ -99,7 +102,7 @@ function dayLabel(days: Weekday[]): string {
  * when not zero, «9:30–18»). The label keeps together: no break inside a group.
  * Groups go in weekday order of their first day. Days off are not shown.
  */
-export function scheduleGroups(schedule: Schedule): ScheduleGroup[] {
+export function scheduleGroups(schedule: Schedule, locale: Locale = 'uk'): ScheduleGroup[] {
   const byHours = new Map<string, Weekday[]>()
   for (const wd of WEEKDAYS) {
     const row = hoursOn(schedule, wd)
@@ -114,19 +117,19 @@ export function scheduleGroups(schedule: Schedule): ScheduleGroup[] {
       open,
       close,
       // A group never breaks inside («Пн–Пт 9–18»); lines break only between groups.
-      label: keepTogether(`${dayLabel(days)} ${formatHour(open)}–${formatHour(close)}`),
+      label: keepTogether(`${dayLabel(days, locale)} ${formatHour(open)}–${formatHour(close)}`),
     }
   })
 }
 
 /** One line per group — for places with room for several lines. */
-export function formatScheduleLines(schedule: Schedule): string[] {
-  return scheduleGroups(schedule).map((g) => g.label)
+export function formatScheduleLines(schedule: Schedule, locale: Locale = 'uk'): string[] {
+  return scheduleGroups(schedule, locale).map((g) => g.label)
 }
 
 /** All groups in one line, comma-separated — for places with one line. */
-export function formatScheduleInline(schedule: Schedule): string {
-  return formatScheduleLines(schedule).join(', ')
+export function formatScheduleInline(schedule: Schedule, locale: Locale = 'uk'): string {
+  return formatScheduleLines(schedule, locale).join(', ')
 }
 
 /**
@@ -178,14 +181,19 @@ export type OpenStatus = { open: boolean; label: string }
 
 const nextDay = (wd: Weekday): Weekday => ((wd % 7) + 1) as Weekday
 
-export function pickupStatus(now: Date, schedule: Schedule = DEFAULT_SCHEDULE): OpenStatus {
+export function pickupStatus(
+  now: Date,
+  schedule: Schedule = DEFAULT_SCHEDULE,
+  locale: Locale = 'uk',
+): OpenStatus {
+  const t = getDictionary(locale).hours
   const { wd, minutes } = kyivNow(now)
   const today = hoursOn(schedule, wd)
 
   if (today && minutes >= today.open && minutes < today.close)
-    return { open: true, label: `Зараз відкрито, працюємо до ${formatTime(today.close)}` }
+    return { open: true, label: t.openNow.replace('{time}', formatTime(today.close)) }
   if (today && minutes < today.open)
-    return { open: false, label: `Зачинено, відкриємось сьогодні о ${formatTime(today.open)}` }
+    return { open: false, label: t.opensToday.replace('{time}', formatTime(today.open)) }
 
   // After close today, or a day off → the next working day.
   let d = nextDay(wd)
@@ -193,11 +201,19 @@ export function pickupStatus(now: Date, schedule: Schedule = DEFAULT_SCHEDULE): 
     const row = hoursOn(schedule, d)
     if (!row) continue
     // Monday is named, as before and as the dispatch line («У понеділок»).
-    const when = i === 1 && d !== 1 ? 'завтра' : `у ${DAY_ACC[d]}`
-    return { open: false, label: `Зачинено, відкриємось ${when} о ${formatTime(row.open)}` }
+    const when = i === 1 && d !== 1 ? t.tomorrow : t.dayWhen[d]
+    return {
+      open: false,
+      label: t.opensOn.replace('{when}', when).replace('{time}', formatTime(row.open)),
+    }
   }
-  return { open: false, label: 'Зачинено' }
+  return { open: false, label: t.closed }
 }
 
 /** The DLSAuto schedule in one line — seed texts and code fallbacks use it. */
 export const DEFAULT_SCHEDULE_LINE = formatScheduleInline(DEFAULT_SCHEDULE)
+
+/** The default schedule line in a locale (STAGE_RU_4). */
+export function defaultScheduleLine(locale: Locale = 'uk'): string {
+  return locale === 'uk' ? DEFAULT_SCHEDULE_LINE : formatScheduleInline(DEFAULT_SCHEDULE, locale)
+}

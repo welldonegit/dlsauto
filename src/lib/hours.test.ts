@@ -161,3 +161,25 @@ describe('validateScheduleRows', () => {
     expect(validateScheduleRows([row(['1'], '9:00', '18')])).toMatch(/закриття/)
   })
 })
+
+describe('ru (STAGE_RU_4)', () => {
+  it('day names and status in ru, uk unchanged', () => {
+    expect(plainAll(formatScheduleLines(DEFAULT_SCHEDULE, 'ru'))).toEqual(['Пн–Пт 9–18', 'Сб 9–15'])
+    const sun = { days: [7 as const], open: 10 * 60, close: 14 * 60 }
+    expect(plain(formatScheduleInline([sun], 'ru'))).toBe('Вс 10–14')
+    expect(plain(formatScheduleInline([sun]))).toBe('Нд 10–14')
+    expect(pickupStatus(new Date('2026-01-05T12:00:00Z'), DEFAULT_SCHEDULE, 'ru').label).toBe(
+      'Сейчас открыто, работаем до 18:00',
+    )
+    expect(pickupStatus(new Date('2026-01-05T06:00:00Z'), DEFAULT_SCHEDULE, 'ru').label).toBe(
+      'Закрыто, откроемся сегодня в 9:00',
+    )
+    // Sat 19:00 → Monday, named
+    expect(pickupStatus(new Date('2026-01-10T17:00:00Z'), DEFAULT_SCHEDULE, 'ru').label).toBe(
+      'Закрыто, откроемся в понедельник в 9:00',
+    )
+    expect(pickupStatus(new Date('2026-01-10T17:00:00Z')).label).toBe(
+      'Зачинено, відкриємось у понеділок о 9:00',
+    )
+  })
+})
