@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Container } from '@/components/ui/layout'
 import { dispatchLabel } from '@/lib/rules'
-import { useDictionary } from '@/i18n/useLocale'
+import { getDictionary } from '@/i18n/dictionaries'
+import { useLocale } from '@/i18n/useLocale'
 
 /**
  * "Переваги" over the footer (DLSBenefits). A dark band with three light cards
@@ -31,7 +32,8 @@ export type BenefitCard = {
 const EASE = 'var(--ease-brand)'
 
 export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel: string }) {
-  const dict = useDictionary()
+  const locale = useLocale()
+  const dict = getDictionary(locale)
   const rootRef = useRef<HTMLElement>(null)
   const [live, setLive] = useState(shipLabel)
   const [shown, setShown] = useState(false)
@@ -60,12 +62,12 @@ export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel
     if (!items.some((c) => c.shipDay)) return
     let t: ReturnType<typeof setTimeout>
     const sync = () => {
-      setLive(dispatchLabel(new Date()))
+      setLive(dispatchLabel(new Date(), undefined, locale))
       t = setTimeout(sync, 60000 - (Date.now() % 60000) + 50)
     }
     t = setTimeout(sync, 60000 - (Date.now() % 60000) + 50)
     return () => clearTimeout(t)
-  }, [items])
+  }, [items, locale])
 
   if (!items.length) return null
 

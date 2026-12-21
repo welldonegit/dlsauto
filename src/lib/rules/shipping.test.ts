@@ -21,3 +21,11 @@ describe('dispatchDay (cutoff 15:00 Europe/Kyiv, Mon–Sat)', () => {
     expect(dispatchLabel(new Date('2026-01-11T09:00:00Z'))).toBe('У понеділок')
   })
 })
+
+describe('dispatchLabel — page locale (STAGE_RU_4)', () => {
+  it('ru labels from the dictionary, uk unchanged', () => {
+    expect(dispatchLabel(new Date('2026-01-05T12:00:00Z'), undefined, 'ru')).toBe('Сегодня')
+    expect(dispatchLabel(new Date('2026-01-11T09:00:00Z'), undefined, 'ru')).toBe('В понедельник')
+    expect(dispatchLabel(new Date('2026-01-11T09:00:00Z'), undefined, 'uk')).toBe('У понеділок')
+  })
+})

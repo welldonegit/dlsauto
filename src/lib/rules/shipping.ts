@@ -5,6 +5,8 @@
  * on Sunday). Pure over an injected `now`, evaluated in Europe/Kyiv regardless
  * of server locale. Shares the Schedule shape with the pickup-status rule.
  */
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { type Schedule, type Weekday, DEFAULT_SCHEDULE, isWorkday as worksOn } from '@/lib/hours'
 
 const CUTOFF_HOUR = 15
@@ -46,12 +48,13 @@ export function dispatchDay(
   return next === 1 ? 'monday' : 'tomorrow'
 }
 
-export const DISPATCH_LABEL_UK: Record<Dispatch, string> = {
-  today: 'Сьогодні',
-  tomorrow: 'Завтра',
-  monday: 'У понеділок',
-}
+export const DISPATCH_LABEL_UK: Record<Dispatch, string> = getDictionary('uk').dispatch
 
-export function dispatchLabel(now: Date, schedule: Schedule = DEFAULT_SCHEDULE): string {
-  return DISPATCH_LABEL_UK[dispatchDay(now, schedule)]
+/** Ship-day label in the page locale (STAGE_RU_4); uk by default. */
+export function dispatchLabel(
+  now: Date,
+  schedule: Schedule = DEFAULT_SCHEDULE,
+  locale: Locale = 'uk',
+): string {
+  return getDictionary(locale).dispatch[dispatchDay(now, schedule)]
 }

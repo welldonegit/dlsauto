@@ -8,7 +8,7 @@ import { Benefits, type BenefitCard } from './Benefits'
  * initial ship-day label server-side (so hydration matches); the client then
  * keeps it live on the minute.
  */
-export function BenefitsBlock({ items, locale: _locale }: BlockComponentProps<'benefits'>) {
+export function BenefitsBlock({ items, locale }: BlockComponentProps<'benefits'>) {
   const cards: BenefitCard[] = (items ?? []).map((it) => ({
     label: it.label ?? '',
     badge: it.badge ?? '',
@@ -20,7 +20,6 @@ export function BenefitsBlock({ items, locale: _locale }: BlockComponentProps<'b
     pairs: (it.pairs ?? []).map((p) => ({ k: p.k ?? '', v: p.v ?? '' })),
   }))
   if (!cards.length) return null
-  void _locale
 
-  return <Benefits items={cards} shipLabel={dispatchLabel(new Date())} />
+  return <Benefits items={cards} shipLabel={dispatchLabel(new Date(), undefined, locale)} />
 }

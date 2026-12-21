@@ -1,5 +1,6 @@
 import type { ProductCardData } from '@/components/ProductCard'
 import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { hasRichText, showManualDescription } from '@/lib/description'
 import { hasDerivedThumb, siteMediaUrl } from '@/lib/media-url'
 import { availability, modelYears } from '@/lib/rules'
@@ -25,13 +26,6 @@ function videoUrl(photos: Product['photos']): string | null {
     if (m && typeof m === 'object' && m.mimeType?.startsWith('video/')) return m.url ?? null
   }
   return null
-}
-
-const COND_LABEL: Record<string, string> = {
-  used_checked: 'Б/в, перевірений',
-  used: 'Б/в',
-  used_defects: 'Б/в, з дефектами',
-  new: 'Новий',
 }
 
 /** Donor pill label: "Ranger 2006–2012" (name + years, no twin/generation). */
@@ -167,7 +161,9 @@ export function toProductCardData(
     city: pickup?.name ?? '',
     specs: displaySpecRows(p),
     condition: p.conditionText ?? null,
-    conditionLabel: p.conditionLabel ? (COND_LABEL[p.conditionLabel] ?? null) : null,
+    conditionLabel: p.conditionLabel
+      ? ((getDictionary(locale).condition as Record<string, string>)[p.conditionLabel] ?? null)
+      : null,
     // Only what the quick view renders: the manual description travels with the
     // card only when the product opts in (showDescription). Hidden Prom texts stay
     // in the DB/search, never in the page's card data (03.12).

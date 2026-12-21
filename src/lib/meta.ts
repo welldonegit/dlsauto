@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import type { Locale } from '@/i18n/config'
 import { getSiteUrl } from '@/lib/env'
+import { getDictionary } from '@/i18n/dictionaries'
 
 /**
  * Shared page metadata (DEV_CONTEXT §8, STAGE_3A §4). Title/description come
@@ -104,7 +105,9 @@ export function coreMetadata({
 }): Metadata {
   const paged = page != null && page > 1
   const canonPath = paged ? `${path}?page=${page}` : path
-  const effTitle = paged ? `${title} — сторінка ${page}` : title
+  const effTitle = paged
+    ? getDictionary(locale).meta.paged.replace('{title}', title).replace('{page}', String(page))
+    : title
   const url = locale === 'uk' ? canonPath : ruPath(canonPath)
   const images = image ? [{ url: image }] : undefined
   const robots = localeRobots(locale, ruOpen)

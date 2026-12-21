@@ -31,7 +31,7 @@ export async function NewArrivalsBlock({
   const cards: ArrivalCard[] = cached.map((c) => withBrandLogo(c, logoByBrand))
 
   // Tabs: «Усі» + each category that has a card, in first-seen order (no empty tab).
-  const tabs = newArrivalTabs(cards)
+  const tabs = newArrivalTabs(cards, getDictionary(locale).blocks.allTab)
   if (!tabs.length) return null
 
   const prefix = locale === 'uk' ? '' : '/ru'
