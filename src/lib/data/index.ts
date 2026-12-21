@@ -918,7 +918,7 @@ export const getPartTypeBySlug = cachedRead(
       depth: 0,
     })
     const pt = res.docs[0]
-    return pt?.slug ? { id: pt.id, name: pt.name, slug: pt.slug } : null
+    return pt?.slug ? { id: pt.id, name: pt.name ?? '', slug: pt.slug } : null
   },
   ['part-type-by-slug'],
   { tags: [TAG.partTypes] },

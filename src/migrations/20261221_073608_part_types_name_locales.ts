@@ -7,6 +7,8 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
  *    its uk row BEFORE anything else changes, then only DROP NOT NULL on the old
  *    column (kept, so an old web/worker container still reads names during the
  *    rollout). Generated SQL had `DROP COLUMN "name"` — removed by hand.
+ *  `name` is nullable: required in uk only (field validate), ru may be empty
+ *  (fallback to uk) — owner 21.12.
  *  - down: put the uk name back into `part_types.name` (types created after up
  *    have NULL there), restore NOT NULL, drop the new table (ru names are lost —
  *    the minimal previous state).
@@ -17,7 +19,7 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
    CREATE TABLE "part_types_locales" (
-  	"name" varchar NOT NULL,
+  	"name" varchar,
   	"id" serial PRIMARY KEY NOT NULL,
   	"_locale" "_locales" NOT NULL,
   	"_parent_id" integer NOT NULL

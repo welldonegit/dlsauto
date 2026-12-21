@@ -104,7 +104,7 @@ export async function loadTemplateData(payload: Payload): Promise<TemplateData> 
         type: s.type,
         required: Boolean(s.required),
         forTypes: (s.requiredForTypes ?? [])
-          .map((t) => (typeof t === 'object' && t ? t.name : ''))
+          .map((t) => (typeof t === 'object' && t ? (t.name ?? '') : ''))
           .filter(Boolean),
         options: (s.options ?? []).map((o) => o.value).filter(Boolean),
       })),

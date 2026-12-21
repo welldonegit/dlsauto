@@ -168,7 +168,7 @@ export function buildProductAutoDescVars(
     .join(', ')
 
   return {
-    partType: obj<{ name?: string }>(product.partType)?.name ?? '',
+    partType: obj<{ name?: string | null }>(product.partType)?.name ?? '',
     name: product.name ?? '',
     car: carLabel(model),
     position: positionDisplay(product.position as Position | null | undefined),

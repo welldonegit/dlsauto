@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { anyone, isAdmin } from '../access'
 import { slugField } from '../fields'
+import { partTypeNameValidate } from './part-type-name'
 import { GROUP } from '../groups'
 
 /**
@@ -25,7 +26,15 @@ export const PartTypes: CollectionConfig = {
     description: 'Типи деталей. Від типу залежить категорія товару.',
   },
   fields: [
-    { name: 'name', type: 'text', required: true, localized: true, label: 'Тип деталі' },
+    {
+      name: 'name',
+      type: 'text',
+      localized: true,
+      label: 'Тип деталі',
+      // Required in uk only (STAGE_RU_3, owner 21.12): ru may stay empty — then
+      // /ru shows the uk name (fallback), and «--revert» can empty ru again.
+      validate: partTypeNameValidate,
+    },
     // URL slug for the «тип + модель» landing page (§8); generated from the
     // name, editable. Stage 8c.
     slugField('name'),

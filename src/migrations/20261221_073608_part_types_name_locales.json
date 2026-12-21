@@ -12280,7 +12280,7 @@
           "name": "name",
           "type": "varchar",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "id": {
           "name": "id",
@@ -18782,6 +18782,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "bb32d00a-d62a-49cc-a2a1-29a27d2cd824",
+  "id": "1f34ac71-bfd8-4be4-be96-ea6953fe598b",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

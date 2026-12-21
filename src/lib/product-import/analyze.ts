@@ -157,7 +157,7 @@ export async function loadImportDicts(payload: Payload): Promise<ImportDicts> {
     types: buildTypeDictionary(
       types.docs.map((t) => ({
         id: t.id,
-        name: t.name,
+        name: t.name ?? '',
         positionRule: t.positionRule as PositionRule,
         aliases: (t.aliases ?? []).map((a) => a.value).filter(Boolean),
       })),

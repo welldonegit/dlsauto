@@ -190,7 +190,7 @@ export default async function ProductRoutePage({
     const comboCount = await getPartTypeModelCount(pType.slug, pModel.slug)
     if (comboState(comboCount) === 'index') {
       typeModelCrumb = {
-        name: pType.name,
+        name: pType.name ?? '',
         href: `${prefix}/brand/${pModelBrand.slug}/${pModel.slug}/${pType.slug}`,
       }
     }

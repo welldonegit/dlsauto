@@ -143,7 +143,7 @@ export async function seedPartAliases(
   const plan = planPartAliases(
     types.docs.map((t) => ({
       id: t.id,
-      name: t.name,
+      name: t.name ?? '',
       aliases: (t.aliases ?? []).map((a) => a.value).filter(Boolean),
     })),
     PART_TYPE_ALIASES,

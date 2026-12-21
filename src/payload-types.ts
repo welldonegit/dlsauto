@@ -477,7 +477,7 @@ export interface Product {
  */
 export interface PartType {
   id: number;
-  name: string;
+  name?: string | null;
   /**
    * Частина посилання на сторінку. Складається з назви сама — можна не заповнювати.
    */
