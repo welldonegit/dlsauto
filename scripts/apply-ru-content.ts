@@ -39,6 +39,7 @@ import config from '../src/payload.config'
  * owner 20.12) — ru of the admin texts from `scripts/seed/ru/content/*.json`:
  * pages, settings, seo, categories, pickup points, vacancies, vacanciesPage,
  * part types (`part-types.json`, STAGE_RU_3: 107 names; an empty ru shows uk),
+ * media alt (`media.json`, STAGE_RU_5B: three photos of home / «Про компанію», prod ids),
  * and the four legal pages from `scripts/seed/legal/*.ru.md` (links → /ru/…);
  * then the ru labels of «Характеристики категорії» of products = the ru names
  * of the category template keys (values untouched; «вручну» kept).
