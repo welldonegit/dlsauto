@@ -6,23 +6,23 @@ import { partsLabel, partsWord, pluralRu, pluralUk, pluralWord } from './plural'
 
 describe('partsWord (Ukrainian plural)', () => {
   it('one form', () => {
-    expect(partsWord(1)).toBe('деталь')
-    expect(partsWord(21)).toBe('деталь')
+    expect(partsWord(1, 'uk')).toBe('деталь')
+    expect(partsWord(21, 'uk')).toBe('деталь')
   })
   it('few form', () => {
-    expect(partsWord(2)).toBe('деталі')
-    expect(partsWord(4)).toBe('деталі')
-    expect(partsWord(33)).toBe('деталі')
+    expect(partsWord(2, 'uk')).toBe('деталі')
+    expect(partsWord(4, 'uk')).toBe('деталі')
+    expect(partsWord(33, 'uk')).toBe('деталі')
   })
   it('many form', () => {
-    expect(partsWord(5)).toBe('деталей')
-    expect(partsWord(11)).toBe('деталей') // 11..14 are always "many"
-    expect(partsWord(12)).toBe('деталей')
-    expect(partsWord(0)).toBe('деталей')
+    expect(partsWord(5, 'uk')).toBe('деталей')
+    expect(partsWord(11, 'uk')).toBe('деталей') // 11..14 are always "many"
+    expect(partsWord(12, 'uk')).toBe('деталей')
+    expect(partsWord(0, 'uk')).toBe('деталей')
   })
   it('formats count + word', () => {
-    expect(partsLabel(85)).toBe('85 деталей')
-    expect(partsLabel(1)).toBe('1 деталь')
+    expect(partsLabel(85, 'uk')).toBe('85 деталей')
+    expect(partsLabel(1, 'uk')).toBe('1 деталь')
   })
 })
 

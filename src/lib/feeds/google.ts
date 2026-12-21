@@ -35,6 +35,7 @@ export function inGoogleFeed(p: Product, siteUrl: string): boolean {
 export function googleDescription(p: Product, ctx: FeedContext): string {
   return productAutoDescription(ctx.seo, p, {
     sold: false,
+    locale: 'uk', // the Google feed is uk only
     cutoffHour: null,
     defaultCity: ctx.defaultCity,
   })

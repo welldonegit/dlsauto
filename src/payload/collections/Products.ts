@@ -944,6 +944,7 @@ export const Products: CollectionConfig = {
           }) === 'sold'
         const text = productAutoDescription(seo, product, {
           sold,
+          locale: 'uk', // admin preview of the uk «Опис»
           cutoffHour: settings.dispatchCutoffHour ?? null,
           defaultCity,
         })

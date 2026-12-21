@@ -242,7 +242,10 @@ export function ModelsPicker({
                 data-i={i}
                 aria-selected={a}
                 aria-controls="models-picker-panel"
-                aria-label={`${b.name}, ${partsLabel(b.models.reduce((s, m) => s + m.partsCount, 0))}`}
+                aria-label={`${b.name}, ${partsLabel(
+                  b.models.reduce((s, m) => s + m.partsCount, 0),
+                  locale,
+                )}`}
                 title={b.name}
                 onClick={() => pick(i)}
                 className="relative box-border flex h-[4.5rem] min-w-0 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border-[length:var(--border-hairline)] border-solid border-neutral-200 bg-transparent px-[var(--space-8)] transition-colors duration-200 ease-out hover:border-[color:var(--color-neutral-900)] md:h-[5.5rem]"
@@ -335,7 +338,7 @@ export function ModelsPicker({
               <a
                 key={m.slug}
                 href={`${prefix}/brand/${brand.slug}/${m.slug}`}
-                aria-label={`${brand.name} ${m.name} ${m.years}, ${partsLabel(m.partsCount)}`.replace(
+                aria-label={`${brand.name} ${m.name} ${m.years}, ${partsLabel(m.partsCount, locale)}`.replace(
                   ' ,',
                   ',',
                 )}
@@ -375,7 +378,7 @@ export function ModelsPicker({
                       className="text-14"
                       style={{ fontWeight: 500, color: 'var(--color-neutral-900)' }}
                     >
-                      {partsLabel(m.partsCount)}
+                      {partsLabel(m.partsCount, locale)}
                     </span>
                     <CardArrow bg={arrowBg} />
                   </div>

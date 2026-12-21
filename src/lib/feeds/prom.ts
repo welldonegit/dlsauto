@@ -4,6 +4,7 @@ import type { LexRoot } from '@/components/ui/RichText'
 import { productAutoDescription } from '@/lib/auto-description'
 import { condTextToShow, hasRichText, showManualDescription } from '@/lib/description'
 import { categorySpecRows } from '@/lib/productCard'
+import type { Locale } from '@/i18n/config'
 import { conditionLabel } from '@/lib/seo/templates'
 import { promGroupFor, promPortalCategory } from '@/integrations/prom/feed-maps'
 import { buildPromYml, type PromCategory, type PromOffer } from '@/integrations/prom/yml'
@@ -59,16 +60,18 @@ function richTextHtml(content: Product['description']): string {
 /**
  * «Опис» of the product page, as HTML: auto paragraph (sold template when sold)
  * → condition text (same suppression rule) → manual description when the
- * product opts in. `p` is the product read in the description's locale.
+ * product opts in. `p` is the product read in the description's locale, and
+ * `locale` the language of the generated words («Стан», warranty, position).
  */
-export function promDescription(p: Product, ctx: FeedContext): string {
+export function promDescription(p: Product, ctx: FeedContext, locale: Locale): string {
   const sold = productAvailability(p) === 'sold'
   const auto = productAutoDescription(ctx.seo, p, {
     sold,
+    locale,
     cutoffHour: ctx.cutoffHour,
     defaultCity: ctx.defaultCity,
   })
-  const cond = condTextToShow(p.conditionText, conditionLabel(p.conditionLabel))
+  const cond = condTextToShow(p.conditionText, conditionLabel(p.conditionLabel, locale))
   const manual = showManualDescription(
     p.showDescription,
     hasRichText(p.description as LexRoot | undefined),
@@ -82,10 +85,13 @@ export function promDescription(p: Product, ctx: FeedContext): string {
     .join('\n')
 }
 
-/** «Стан» first, then the characteristics as on the page (category values + Prom extras). */
+/**
+ * «Стан» first, then the characteristics as on the page (category values + Prom
+ * extras). Prom params have no ru variant in the YML — they stay uk.
+ */
 export function promParams(p: Product): { name: string; value: string }[] {
   return [
-    { name: 'Стан', value: conditionLabel(p.conditionLabel) },
+    { name: 'Стан', value: conditionLabel(p.conditionLabel, 'uk') },
     ...categorySpecRows(p).map((r) => ({ name: r.k, value: r.v })),
   ]
 }
@@ -110,8 +116,8 @@ export function toPromOffer(
     quantity: a === 'in_stock' ? uk.quantity : 0,
     name: ru.name,
     nameUa: uk.name,
-    description: promDescription(ru, ctxRu),
-    descriptionUa: promDescription(uk, ctx),
+    description: promDescription(ru, ctxRu, 'ru'),
+    descriptionUa: promDescription(uk, ctx, 'uk'),
     price: uk.price,
     oldPrice: oldPrice(uk),
     // Only parts with a group get here (inPromFeed); '' never reaches a file.

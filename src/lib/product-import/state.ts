@@ -202,7 +202,7 @@ function rowCheck(r: DbRow): RowCheck | null {
     warnings: r.warnings ?? [],
     notes: d.notes ?? [],
     type: d.partTypeName ?? null,
-    position: d.position && d.position !== 'none' ? positionLabel(d.position) : null,
+    position: d.position && d.position !== 'none' ? positionLabel(d.position, 'uk') : null,
     review: (d.reviewReasons ?? []).length > 0,
     mainPhoto: main ? (main.path.split('/').pop() ?? main.path) : null,
     defects: r.photo_files?.filter((f) => f.role === 'defect').length ?? 0,

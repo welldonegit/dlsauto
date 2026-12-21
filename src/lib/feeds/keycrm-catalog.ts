@@ -63,6 +63,7 @@ export async function loadKeycrmCatalogItems(
         name: product.name,
         description: productAutoDescription(seo, product, {
           sold,
+          locale: 'uk', // the KeyCRM catalog is uk only
           cutoffHour: settings.dispatchCutoffHour ?? null,
           defaultCity,
         }),

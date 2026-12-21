@@ -71,7 +71,13 @@ export async function generateMetadata({
   const count = await getPartTypeModelCount(r.partType.slug, r.model.slug as string)
   const state = comboState(count)
   if (state === 'redirect') return {}
-  const m = partTypeModelMeta(seo, r.partType, r.brand, r.model, count > 0 ? partsLabel(count) : '')
+  const m = partTypeModelMeta(
+    seo,
+    r.partType,
+    r.brand,
+    r.model,
+    count > 0 ? partsLabel(count, loc) : '',
+  )
   return {
     ...coreMetadata({
       locale: loc,

@@ -1,5 +1,8 @@
 import type { LexRoot } from '@/components/ui/RichText'
-import { modelYears, pluralUk, positionLabel } from '@/lib/rules'
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
+import { modelYears, positionLabel } from '@/lib/rules'
+import { pluralWord } from '@/lib/rules/plural'
 import type { Position } from '@/lib/rules/position'
 import { conditionLabel } from '@/lib/seo/templates'
 import type { Brand, Donor, Model, PickupPoint, Product } from '@/payload-types'
@@ -97,8 +100,8 @@ const obj = <T>(v: number | T | null | undefined): T | null =>
 const group = (n: number): string => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 
 /** Position label for prose: '' instead of the '—' UI placeholder when unset. */
-function positionDisplay(value: Position | null | undefined): string {
-  const label = positionLabel(value)
+function positionDisplay(value: Position | null | undefined, locale: Locale): string {
+  const label = positionLabel(value, locale)
   return label === '—' ? '' : label
 }
 
@@ -113,10 +116,10 @@ export function carLabel(model: Model | null): string {
   return `${brand ? brand.name + ' ' : ''}${model.name}${years ? ' ' + years : ''}`.trim()
 }
 
-/** Warranty as "14 днів" with the correct word form; '' when 0 (no warranty). */
-function warrantyPhrase(days: number | null | undefined): string {
+/** Warranty as "14 днів" / "14 дней" with the locale's word form; '' when 0 (no warranty). */
+function warrantyPhrase(days: number | null | undefined, locale: Locale): string {
   if (!days || days <= 0) return ''
-  return `${days} ${pluralUk(days, 'день', 'дні', 'днів')}`
+  return `${days} ${pluralWord(locale, days, getDictionary(locale).plural.days)}`
 }
 
 /** Plain text of a Lexical document — for the schema.org description, not display. */
@@ -143,8 +146,9 @@ export function richTextToText(content: LexRoot): string {
  */
 export function buildProductAutoDescVars(
   product: Product,
-  opts: { cutoffHour?: number | null; defaultCity?: string | null } = {},
+  opts: { locale: Locale; cutoffHour?: number | null; defaultCity?: string | null },
 ): AutoDescVars {
+  const { locale } = opts
   const ownModel = obj<Model>(product.model)
   const alsoFitsModels = (product.alsoFits ?? [])
     .map((m) => obj<Model>(m))
@@ -155,10 +159,11 @@ export function buildProductAutoDescVars(
   const donor = obj<Donor>(product.donor)
   const pickup = obj<PickupPoint>(product.pickupPoint)
 
-  // {alsoFits}: up to 5 models, then «та інші».
+  // {alsoFits}: up to 5 models, then «та інші» / «и другие» (dictionary `autoDesc`).
   const fitLabels = alsoFitsModels.map((m) => carLabel(m)).filter(Boolean)
   const alsoFits = fitLabels.length
-    ? fitLabels.slice(0, 5).join(', ') + (fitLabels.length > 5 ? ' та інші' : '')
+    ? fitLabels.slice(0, 5).join(', ') +
+      (fitLabels.length > 5 ? ' ' + getDictionary(locale).autoDesc.andOthers : '')
     : ''
 
   // {specs}: filled category spec values as «назва: значення», comma-separated.
@@ -171,15 +176,15 @@ export function buildProductAutoDescVars(
     partType: obj<{ name?: string | null }>(product.partType)?.name ?? '',
     name: product.name ?? '',
     car: carLabel(model),
-    position: positionDisplay(product.position as Position | null | undefined),
+    position: positionDisplay(product.position as Position | null | undefined, locale),
     alsoFits,
     specs,
-    condition: conditionLabel(product.conditionLabel),
+    condition: conditionLabel(product.conditionLabel, locale),
     donorYear: donor?.year ? String(donor.year) : '',
     donorMileage: donor?.mileage ? group(donor.mileage) : '',
     oem: product.oem?.find((o) => o?.number)?.number?.trim() ?? '',
     sku: product.sku,
-    warranty: warrantyPhrase(product.warrantyDays),
+    warranty: warrantyPhrase(product.warrantyDays, locale),
     city: pickup?.name ?? opts.defaultCity ?? '',
     shipTime: opts.cutoffHour != null ? `${opts.cutoffHour}:00` : '',
   }
@@ -201,9 +206,10 @@ function pickTemplate(sold: boolean, seo: AutoDescSeo): string {
 export function productAutoDescription(
   seo: AutoDescSeo,
   product: Product,
-  opts: { sold: boolean; cutoffHour?: number | null; defaultCity?: string | null },
+  opts: { sold: boolean; locale: Locale; cutoffHour?: number | null; defaultCity?: string | null },
 ): string {
   const vars = buildProductAutoDescVars(product, {
+    locale: opts.locale,
     cutoffHour: opts.cutoffHour,
     defaultCity: opts.defaultCity,
   })

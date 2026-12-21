@@ -320,7 +320,7 @@ export async function CatalogView({
                 </div>
                 <div className="dls-cat-page__railName">{c.name}</div>
                 <div className="dls-cat-page__railCount">
-                  {partsLabel(railCategoryCount(railScoped, c, railCounts))}
+                  {partsLabel(railCategoryCount(railScoped, c, railCounts), locale)}
                 </div>
               </Link>
             ))}

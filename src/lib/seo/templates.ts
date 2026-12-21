@@ -1,3 +1,5 @@
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
 import { modelDisplayName, modelYears, positionLabel } from '@/lib/rules'
 import type { Position } from '@/lib/rules/position'
 import type { Brand, Category, Model, PartType, PickupPoint, Product } from '@/payload-types'
@@ -185,24 +187,21 @@ function fillProductTitle(
 const obj = <T>(v: number | T | null | undefined): T | null =>
   v && typeof v === 'object' ? (v as T) : null
 
-/** Short uk label for a product's condition (for the description token). */
-export function conditionLabel(value: Product['conditionLabel'] | null | undefined): string {
-  switch (value) {
-    case 'used_checked':
-      return 'Б/в, перевірений'
-    case 'used_defects':
-      return 'Б/в, з дефектами'
-    case 'new':
-      return 'Новий'
-    case 'used':
-    default:
-      return 'Б/в'
-  }
+/**
+ * Short label for a product's condition in the page language (dictionary
+ * `condition` — the same labels as the «Стан» chip); empty/unknown → «Б/в».
+ */
+export function conditionLabel(
+  value: Product['conditionLabel'] | null | undefined,
+  locale: Locale,
+): string {
+  const labels = getDictionary(locale).condition as Record<string, string>
+  return labels[value ?? 'used'] ?? labels.used
 }
 
 /** Position label for prose: '' instead of the '—' UI placeholder when unset. */
-function positionDisplay(value: Position | null | undefined): string {
-  const label = positionLabel(value)
+function positionDisplay(value: Position | null | undefined, locale: Locale): string {
+  const label = positionLabel(value, locale)
   return label === '—' ? '' : label
 }
 
@@ -315,7 +314,7 @@ export function partTypeModelMeta(
 export function productMeta(
   seo: SeoGlobal,
   product: Product,
-  opts: { sold: boolean; pickupPoints?: PickupPoint[] },
+  opts: { sold: boolean; pickupPoints?: PickupPoint[]; locale: Locale },
 ): Meta {
   const model = obj<Model>(product.model)
   const brand = model ? obj<Brand>(model.brand) : null
@@ -326,7 +325,7 @@ export function productMeta(
     partType: partType?.name ?? '',
     // positionLabel yields '—' (a UI-table placeholder) when there is no
     // position; in prose that would leave a stray dash, so drop it.
-    position: positionDisplay(product.position as Position | null | undefined),
+    position: positionDisplay(product.position as Position | null | undefined, opts.locale),
     brand: brand?.name ?? '',
     model: model ? modelDisplayName(model) : '',
     years: model ? modelYears(model) : '',
@@ -338,7 +337,7 @@ export function productMeta(
     oem: oemPhrase(product),
     price: pricePhrase(product.price),
     city: cityPhrase(product, opts.pickupPoints),
-    condition: conditionLabel(product.conditionLabel),
+    condition: conditionLabel(product.conditionLabel, opts.locale),
   }
   const titleKey: SeoTemplateKey = opts.sold ? 'productSoldTitle' : 'productTitle'
   const descKey: SeoTemplateKey = opts.sold ? 'productSoldDescription' : 'productDescription'

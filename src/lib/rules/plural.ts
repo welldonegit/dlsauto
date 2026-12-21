@@ -36,11 +36,11 @@ export function pluralWord(locale: Locale, n: number, forms: PluralForms): strin
 }
 
 /** "деталь / деталі / деталей" — the count word used on model and category cards. */
-export function partsWord(n: number, locale: Locale = 'uk'): string {
+export function partsWord(n: number, locale: Locale): string {
   return pluralWord(locale, n, getDictionary(locale).plural.parts)
 }
 
 /** "85 деталей" — count plus its word. */
-export function partsLabel(n: number, locale: Locale = 'uk'): string {
+export function partsLabel(n: number, locale: Locale): string {
   return `${n} ${partsWord(n, locale)}`
 }

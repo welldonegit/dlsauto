@@ -232,7 +232,7 @@ describe('Prom feed — values', () => {
     expect(offer.name_ua.endsWith('Слово')).toBe(true)
   })
 
-  it('description = «Опис» of the page (auto → condition text → manual) in CDATA, ru = uk with empty ru template', () => {
+  it('description = «Опис» of the page (auto → condition text → manual) in CDATA, ru = uk template with ru words', () => {
     const p = product({
       promId: null,
       conditionText: 'Подряпина на кришці',
@@ -273,7 +273,13 @@ describe('Prom feed — values', () => {
     expect(offer.descriptionUa).toContain('<p>Подряпина на кришці</p>')
     expect(offer.descriptionUa).toContain('<p>Ручний опис</p>')
     expect(offer.descriptionUa).toContain('Відправляємо')
-    expect(offer.description).toBe(offer.descriptionUa)
+    expect(offer.descriptionUa).toContain('Стан: Б/в.')
+    expect(offer.descriptionUa).toContain('Гарантія: 14 днів.')
+    // ru description: the ru template falls back to uk, but the words the code
+    // puts in follow the language (STAGE_RU_5B) — «Б/у», «дней».
+    expect(offer.description).toBe(
+      offer.descriptionUa.replace('Стан: Б/в.', 'Стан: Б/у.').replace('14 днів.', '14 дней.'),
+    )
     const { xml } = promFeed([p], new Map(), { uk: ctx, ru: ctx }, { newSince: null })
     expect(xml).toContain('<description><![CDATA[<p>Турбіна для')
     expect(xml).toContain('<description_ua><![CDATA[<p>')

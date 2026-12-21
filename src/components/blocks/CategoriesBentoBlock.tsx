@@ -124,7 +124,7 @@ export async function CategoriesBentoBlock({
                       className="hidden text-14 md:block"
                       style={{ color: 'var(--color-neutral-500)' }}
                     >
-                      {partsLabel(c.partsCount)}
+                      {partsLabel(c.partsCount, locale)}
                     </span>
                   </div>
                   {/* mobile keeps the arrow on the count's line (as the Моделі cards do); desktop shows the arrow only */}
@@ -133,7 +133,7 @@ export async function CategoriesBentoBlock({
                       className="text-14 md:hidden"
                       style={{ color: 'var(--color-neutral-500)' }}
                     >
-                      {partsLabel(c.partsCount)}
+                      {partsLabel(c.partsCount, locale)}
                     </span>
                     <CardArrow />
                   </div>
@@ -203,7 +203,7 @@ export async function CategoriesBentoBlock({
                   </a>
                 </h3>
                 <span className="text-14" style={{ color: 'var(--color-neutral-400)' }}>
-                  {partsLabel(total)}
+                  {partsLabel(total, locale)}
                 </span>
               </div>
               <CardArrow />

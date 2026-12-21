@@ -48,7 +48,7 @@ export async function generateMetadata({
     seo,
     r.brand,
     r.model,
-    r.model.partsCount > 0 ? partsLabel(r.model.partsCount) : '',
+    r.model.partsCount > 0 ? partsLabel(r.model.partsCount, locale) : '',
   )
   return pageMetadata({
     locale,

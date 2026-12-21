@@ -115,7 +115,7 @@ describe('builders', () => {
   })
 
   it('in-stock product carries type, model, price and city in the description', () => {
-    const m = productMeta(null, product(), { sold: false })
+    const m = productMeta(null, product(), { sold: false, locale: 'uk' })
     expect(m.title).toContain('Фара')
     expect(m.description).toContain('OEM 26060-EB70A')
     expect(m.description).toMatch(/3[\s ]?200 ₴/)
@@ -125,7 +125,7 @@ describe('builders', () => {
   })
 
   it('sold product uses the sold template', () => {
-    const m = productMeta(null, product({ status: 'sold' }), { sold: true })
+    const m = productMeta(null, product({ status: 'sold' }), { sold: true, locale: 'uk' })
     expect(m.title).toContain('продано')
     expect(m.description).toContain('продано')
   })
@@ -134,9 +134,11 @@ describe('builders', () => {
     const longName = 'Двері передні ліві Nissan NAVARA D40 / Pathfinder R51 2005-2015 2.5D комплект'
     const a = productMeta(null, product({ name: longName, sku: 'PROM-3127371602' }), {
       sold: false,
+      locale: 'uk',
     })
     const b = productMeta(null, product({ name: longName, sku: 'PROM-3129571733' }), {
       sold: false,
+      locale: 'uk',
     })
     expect(a.title).toContain('PROM-3127371602')
     expect(a.title.length).toBeLessThanOrEqual(TITLE_MAX)
@@ -156,24 +158,24 @@ describe('builders', () => {
         model: undefined,
         oem: [],
       }),
-      { sold: false },
+      { sold: false, locale: 'uk' },
     )
     expect(m.description).toMatch(/^Диски r16 6x139\.7 Toyota Hilux, артикул TD-0006\. Б\/в/)
     expect(m.description).not.toMatch(/\sна[.,;]/)
   })
 
   it('description falls back to the variant without position, keeping the model', () => {
-    const m = productMeta(null, product({ position: null }), { sold: false })
+    const m = productMeta(null, product({ position: null }), { sold: false, locale: 'uk' })
     expect(m.description).toMatch(/^Фара на Nissan Navara 2005–2015, артикул ABC-1\./)
   })
 
   it('identical units differ only by sku — their descriptions still differ (SEO C1)', () => {
-    const a = productMeta(null, product({ sku: 'ND40-0038' }), { sold: false })
-    const b = productMeta(null, product({ sku: 'ND40-0122' }), { sold: false })
+    const a = productMeta(null, product({ sku: 'ND40-0038' }), { sold: false, locale: 'uk' })
+    const b = productMeta(null, product({ sku: 'ND40-0122' }), { sold: false, locale: 'uk' })
     expect(a.description).not.toBe(b.description)
     expect(a.description).toContain('артикул ND40-0038')
-    const sa = productMeta(null, product({ sku: 'FR98-0054' }), { sold: true })
-    const sb = productMeta(null, product({ sku: 'FR98-0106' }), { sold: true })
+    const sa = productMeta(null, product({ sku: 'FR98-0054' }), { sold: true, locale: 'uk' })
+    const sb = productMeta(null, product({ sku: 'FR98-0106' }), { sold: true, locale: 'uk' })
     expect(sa.description).not.toBe(sb.description)
   })
 
@@ -181,7 +183,10 @@ describe('builders', () => {
     const name = 'Ш'.repeat(115) // longest product name in the catalog (15.12)
     for (const over of [{ model: undefined }, {}] as Partial<Product>[]) {
       for (const sold of [false, true]) {
-        const m = productMeta(null, product({ name, sku: 'PROM-31273716', ...over }), { sold })
+        const m = productMeta(null, product({ name, sku: 'PROM-31273716', ...over }), {
+          sold,
+          locale: 'uk',
+        })
         expect(m.description.length).toBeLessThanOrEqual(DESC_MAX)
         expect(m.description).toContain('PROM-31273716')
       }
@@ -189,14 +194,14 @@ describe('builders', () => {
     const long = productMeta(
       null,
       product({ partType: { id: 1, name: 'Склоочисник (трапеція, моторчик)' } as never }),
-      { sold: false },
+      { sold: false, locale: 'uk' },
     )
     expect(long.description).toContain('артикул ABC-1')
     expect(long.description.endsWith('…')).toBe(true)
   })
 
   it('product without OEM drops the OEM phrase cleanly', () => {
-    const m = productMeta(null, product({ oem: [] }), { sold: false })
+    const m = productMeta(null, product({ oem: [] }), { sold: false, locale: 'uk' })
     expect(m.description).not.toContain('OEM')
     expect(m.description).not.toContain('..')
   })

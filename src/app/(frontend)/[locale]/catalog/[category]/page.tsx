@@ -38,7 +38,7 @@ export async function generateMetadata({
     searchParams,
   ])
   if (!cat) return {}
-  const m = categoryMeta(seo, cat, cat.partsCount > 0 ? partsLabel(cat.partsCount) : '')
+  const m = categoryMeta(seo, cat, cat.partsCount > 0 ? partsLabel(cat.partsCount, locale) : '')
   return pageMetadata({
     locale,
     path: `/catalog/${cat.slug}`,

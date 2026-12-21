@@ -11,6 +11,9 @@
  * деталь, що підходить на обидві сторони (сумісна з ліва і права).
  */
 
+import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
+
 /** Side rule of a part type (справочник «Код правила»). */
 export const POSITION_RULES = ['lr', 'fb', 'any', 'seat', 'none'] as const
 export type PositionRule = (typeof POSITION_RULES)[number]
@@ -37,9 +40,15 @@ export type Position = (typeof POSITIONS)[number]['value']
 /** Payload select options for the position field. */
 export const POSITION_OPTIONS = POSITIONS.map((p) => ({ label: p.label, value: p.value }))
 
-/** Human label for a position value (uk). */
-export function positionLabel(value: Position | null | undefined): string {
-  return POSITIONS.find((p) => p.value === value)?.label ?? '—'
+/**
+ * Human label for a position value in the page language (dictionary `position`;
+ * its uk values equal the `POSITIONS` labels — guarded by a unit test). Unknown
+ * or empty → the '—' UI placeholder. No default locale: every caller says which
+ * language it renders (STAGE_RU_5B — a silent uk default leaked onto /ru).
+ */
+export function positionLabel(value: Position | null | undefined, locale: Locale): string {
+  if (!value) return '—'
+  return (getDictionary(locale).position as Record<string, string>)[value] ?? '—'
 }
 
 // -------------------------------------------------------------- compatibility

@@ -41,7 +41,7 @@ export async function generateMetadata({
     searchParams,
   ])
   const count = models.reduce((s, m) => s + m.partsCount, 0)
-  const m = brandMeta(seo, b, count > 0 ? partsLabel(count) : '')
+  const m = brandMeta(seo, b, count > 0 ? partsLabel(count, locale) : '')
   return pageMetadata({
     locale,
     path: `/brand/${b.slug}`,

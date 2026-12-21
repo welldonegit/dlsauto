@@ -9,6 +9,8 @@ import {
 } from './auto-description'
 import type { Product } from '@/payload-types'
 
+const UK = { locale: 'uk' } as const
+
 describe('renderAutoDescription', () => {
   it('drops a line when any of its tokens is empty', () => {
     const out = renderAutoDescription('Розташування: {position}.\nАртикул: {sku}.', {
@@ -54,20 +56,21 @@ const product = (over: Partial<Product>): Product =>
 
 describe('buildProductAutoDescVars', () => {
   it('warranty uses the correct word form; 0 → empty', () => {
-    expect(buildProductAutoDescVars(product({ warrantyDays: 14 })).warranty).toBe('14 днів')
-    expect(buildProductAutoDescVars(product({ warrantyDays: 1 })).warranty).toBe('1 день')
-    expect(buildProductAutoDescVars(product({ warrantyDays: 3 })).warranty).toBe('3 дні')
-    expect(buildProductAutoDescVars(product({ warrantyDays: 0 })).warranty).toBe('')
+    expect(buildProductAutoDescVars(product({ warrantyDays: 14 }), UK).warranty).toBe('14 днів')
+    expect(buildProductAutoDescVars(product({ warrantyDays: 1 }), UK).warranty).toBe('1 день')
+    expect(buildProductAutoDescVars(product({ warrantyDays: 3 }), UK).warranty).toBe('3 дні')
+    expect(buildProductAutoDescVars(product({ warrantyDays: 0 }), UK).warranty).toBe('')
   })
 
   it('shipTime formats the cutoff hour as HH:00; absent → empty', () => {
-    expect(buildProductAutoDescVars(product({}), { cutoffHour: 15 }).shipTime).toBe('15:00')
-    expect(buildProductAutoDescVars(product({}), {}).shipTime).toBe('')
+    expect(buildProductAutoDescVars(product({}), { ...UK, cutoffHour: 15 }).shipTime).toBe('15:00')
+    expect(buildProductAutoDescVars(product({}), UK).shipTime).toBe('')
   })
 
   it('oem = first number only, no cross numbers', () => {
     const vars = buildProductAutoDescVars(
       product({ oem: [{ number: 'A1' }, { number: 'A2' }] } as Partial<Product>),
+      UK,
     )
     expect(vars.oem).toBe('A1')
   })
@@ -80,6 +83,7 @@ describe('buildProductAutoDescVars', () => {
           { label: '', value: 'x' },
         ],
       } as Partial<Product>),
+      UK,
     )
     expect(vars.specs).toBe('Діаметр: 16')
   })
@@ -92,8 +96,8 @@ describe('productAutoDescription', () => {
       warrantyDays: 14,
       pickupPoint: { name: 'Запоріжжя' } as never,
     })
-    const inStock = productAutoDescription(null, p, { sold: false, cutoffHour: 15 })
-    const sold = productAutoDescription(null, p, { sold: true, cutoffHour: 15 })
+    const inStock = productAutoDescription(null, p, { sold: false, locale: 'uk', cutoffHour: 15 })
+    const sold = productAutoDescription(null, p, { sold: true, locale: 'uk', cutoffHour: 15 })
     expect(inStock).toContain('Гарантія: 14 днів.')
     expect(inStock).toContain('Деталь на складі: Запоріжжя.')
     expect(inStock).toContain('замовлення до 15:00')
@@ -114,18 +118,20 @@ describe('productAutoDescription', () => {
       partType: { name: 'Диски' } as never,
     })
     for (const sold of [false, true]) {
-      expect(productAutoDescription(null, withModel, { sold })).toMatch(
+      expect(productAutoDescription(null, withModel, { sold, locale: 'uk' })).toMatch(
         /^Рейка рульова для Ford Ranger\. /,
       )
-      expect(productAutoDescription(null, noModel, { sold })).toMatch(/^Диски R16 6x139\.7\. /)
+      expect(productAutoDescription(null, noModel, { sold, locale: 'uk' })).toMatch(
+        /^Диски R16 6x139\.7\. /,
+      )
     }
   })
 
   it('falls back to the code default when the template is empty', () => {
     const p = product({})
-    expect(productAutoDescription({ productAutoDescription: '' }, p, { sold: false })).toBe(
-      productAutoDescription(null, p, { sold: false }),
-    )
+    expect(
+      productAutoDescription({ productAutoDescription: '' }, p, { sold: false, locale: 'uk' }),
+    ).toBe(productAutoDescription(null, p, { sold: false, locale: 'uk' }))
     // sanity: the default really is the starter template
     expect(AUTO_DESC_DEFAULT).toContain('{partType} для {car}.')
   })

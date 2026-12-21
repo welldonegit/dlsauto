@@ -86,7 +86,7 @@ export async function generateMetadata({
       quantity: product.quantity,
       inReserve: product.inReserve ?? 0,
     }) === 'sold'
-  const m = productMeta(seo, product, { sold, pickupPoints })
+  const m = productMeta(seo, product, { sold, pickupPoints, locale: loc })
   const mainPhoto = (product.photos ?? [])
     .map((ph) => (ph && typeof ph === 'object' ? (ph.sizes?.card?.url ?? ph.url ?? null) : null))
     .find((u): u is string => !!u)
@@ -169,6 +169,7 @@ export default async function ProductRoutePage({
   const defaultCity = (pickupPoints.find((p) => p.isDefault) ?? pickupPoints[0])?.name ?? null
   const autoDescription = productAutoDescription(seo, product, {
     sold: avail === 'sold',
+    locale: loc,
     cutoffHour: settings.dispatchCutoffHour ?? null,
     defaultCity,
   })
