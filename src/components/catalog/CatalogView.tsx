@@ -5,6 +5,8 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import { Container } from '@/components/ui/layout'
 import { MediaImage } from '@/components/ui/MediaImage'
 import type { Locale } from '@/i18n/config'
+import { getDictionary } from '@/i18n/dictionaries'
+import { LIST_NAME } from '@/lib/analytics-lists'
 import {
   getBrands,
   getCatalog,
@@ -104,6 +106,8 @@ export async function CatalogView({
   search: CatalogSearch
 }) {
   const prefix = locale === 'uk' ? '' : '/ru'
+  const dict = getDictionary(locale)
+  const t = dict.catalog
   const basePath = scope
     ? scope.kind === 'partTypeModel'
       ? `${prefix}/brand/${scope.brandSlug}/${scope.modelSlug}/${scope.partTypeSlug}`
@@ -214,7 +218,7 @@ export async function CatalogView({
         : scope.brandName
     : category
       ? category.name
-      : 'Каталог запчастин'
+      : t.title
 
   // ItemList schema for the shown listing (Stage 8b §3).
   const listItems = products.map((p) => ({
@@ -226,17 +230,17 @@ export async function CatalogView({
     <main className="dls-cat-page">
       {listItems.length ? <JsonLd data={itemListJsonLd(listItems)} /> : null}
       <Container>
-        <nav aria-label="Хлібні крихти" className="dls-cat-page__crumbs">
+        <nav aria-label={dict.common.breadcrumbs} className="dls-cat-page__crumbs">
           <Link href={`${prefix}/`} className="dls-cat-page__crumbLink">
-            Головна
+            {dict.common.home}
           </Link>
           <span aria-hidden>/</span>
           {category || scope ? (
             <Link href={`${prefix}/catalog`} className="dls-cat-page__crumbLink">
-              Каталог
+              {t.crumb}
             </Link>
           ) : (
-            <span aria-current="page">Каталог</span>
+            <span aria-current="page">{t.crumb}</span>
           )}
           {scope ? (
             scope.kind === 'partTypeModel' ? (
@@ -358,7 +362,7 @@ export async function CatalogView({
                 <div className="dls-cat-page__grid">
                   {cards.map((c) => (
                     <div key={c.id} className="dls-cat-page__cell">
-                      <ProductCard data={c} listId="catalog" listName="Каталог" />
+                      <ProductCard data={c} listId="catalog" listName={LIST_NAME.catalog} />
                     </div>
                   ))}
                 </div>
@@ -369,11 +373,13 @@ export async function CatalogView({
                       scroll={false}
                       className="dls-cat-page__moreBtn"
                     >
-                      Показати ще {Math.min(PAGE, total - shown)}
+                      {t.more.replace('{n}', String(Math.min(PAGE, total - shown)))}
                     </Link>
                   ) : null}
                   <p className="dls-cat-page__shown">
-                    Показано {Math.min(shown, total)} із {total}
+                    {t.shown
+                      .replace('{shown}', String(Math.min(shown, total)))
+                      .replace('{total}', String(total))}
                   </p>
                 </div>
               </>
@@ -383,17 +389,14 @@ export async function CatalogView({
                   <circle cx="11" cy="11" r="8" />
                   <path d="m21 21-4.3-4.3" />
                 </svg>
-                <p className="dls-cat-page__emptyTitle">За цими фільтрами нічого немає</p>
-                <p className="dls-cat-page__emptyText">
-                  Спробуйте прибрати частину фільтрів або запитайте менеджера — можливо, деталь є,
-                  але ще не додана на сайт
-                </p>
+                <p className="dls-cat-page__emptyTitle">{t.emptyTitle}</p>
+                <p className="dls-cat-page__emptyText">{t.emptyText}</p>
                 <div className="dls-cat-page__emptyActions">
                   <Link href={basePath} className="dls-cat-page__moreBtn">
-                    Скинути фільтри
+                    {t.resetFilters}
                   </Link>
                   <Link href={`${prefix}/contacts`} className="dls-cat-page__emptyLink">
-                    Запитати менеджера
+                    {t.askManager}
                   </Link>
                 </div>
               </div>

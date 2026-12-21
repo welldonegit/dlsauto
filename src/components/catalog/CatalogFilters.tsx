@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { CatalogSort } from '@/lib/data'
 import { conditionOptions, facetOptions } from '@/lib/rules/conditionFacet'
+import { useDictionary } from '@/i18n/useLocale'
+import type { Dictionary } from '@/i18n/dictionaries'
 
 /**
  * Catalog filter island (DLSCatalog). Wraps the server-rendered product grid
@@ -61,26 +63,22 @@ export type CatalogFiltersProps = {
 const PMIN = 100
 const PMAX = 120000
 
-const SIDE_OPTS: Opt[] = [
-  { value: 'left', label: 'Ліва' },
-  { value: 'right', label: 'Права' },
+// Option labels come from the dictionary of the page locale (STAGE_RU_4).
+const sideOptions = (d: Dictionary): Opt[] => [
+  { value: 'left', label: d.side.left },
+  { value: 'right', label: d.side.right },
 ]
-const COND_OPTS: Opt[] = [
-  { value: 'used_checked', label: 'Б/в, перевірений' },
-  { value: 'used', label: 'Б/в' },
-  { value: 'used_defects', label: 'Б/в, з дефектами' },
-  { value: 'new', label: 'Новий' },
+const condOptions = (d: Dictionary): Opt[] => [
+  { value: 'used_checked', label: d.condition.used_checked },
+  { value: 'used', label: d.condition.used },
+  { value: 'used_defects', label: d.condition.used_defects },
+  { value: 'new', label: d.condition.new },
 ]
-const BODY_LABEL: Record<string, string> = {
-  pickup: 'Пікапи',
-  suv: 'Позашляховики',
-  passenger: 'Легкові',
-}
 // «За популярністю» removed (owner 06.12) until sales data exists — stage 7.
-const SORT_OPTS: { value: CatalogSort; label: string }[] = [
-  { value: 'new', label: 'Спочатку нові' },
-  { value: 'cheap', label: 'Спочатку дешевші' },
-  { value: 'exp', label: 'Спочатку дорожчі' },
+const sortOptions = (d: Dictionary): { value: CatalogSort; label: string }[] => [
+  { value: 'new', label: d.sort.new },
+  { value: 'cheap', label: d.sort.cheap },
+  { value: 'exp', label: d.sort.exp },
 ]
 
 const fmt = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
@@ -110,9 +108,15 @@ export function CatalogFilters({
   modelLocked = null,
   modelBasePath = null,
   showChips = true,
-  sortOpts = SORT_OPTS,
+  sortOpts: sortOptsProp,
   children,
 }: CatalogFiltersProps) {
+  const dict = useDictionary()
+  const t = dict.catalog
+  const SIDE_OPTS = useMemo(() => sideOptions(dict), [dict])
+  const COND_OPTS = useMemo(() => condOptions(dict), [dict])
+  const BODY_LABEL: Record<string, string> = dict.bodyType
+  const sortOpts = sortOptsProp ?? sortOptions(dict)
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -200,8 +204,8 @@ export function CatalogFilters({
         current.priceFrom > PMIN && current.priceTo < PMAX
           ? `${fmt(current.priceFrom)} – ${fmt(current.priceTo)} ₴`
           : current.priceFrom > PMIN
-            ? `від ${fmt(current.priceFrom)} ₴`
-            : `до ${fmt(current.priceTo)} ₴`
+            ? t.chipFrom.replace('{v}', fmt(current.priceFrom))
+            : t.chipTo.replace('{v}', fmt(current.priceTo))
       out.push({ label, onRemove: () => push({ pmin: null, pmax: null }) })
     }
     current.sides.forEach((v) =>
@@ -216,14 +220,26 @@ export function CatalogFilters({
         onRemove: () => push({ cond: current.conds.filter((x) => x !== v) }),
       }),
     )
-    if (current.promo) out.push({ label: 'Акція', onRemove: () => push({ promo: null }) })
-    if (current.video) out.push({ label: 'З відео перевірки', onRemove: () => push({ vid: null }) })
+    if (current.promo) out.push({ label: t.promo, onRemove: () => push({ promo: null }) })
+    if (current.video) out.push({ label: t.withVideo, onRemove: () => push({ vid: null }) })
     // Body-type (from the home «на пікапи/позашляховики» links) — a removable chip,
     // no control in the panel (owner 25.11).
     if (BODY_LABEL[current.body])
       out.push({ label: BODY_LABEL[current.body], onRemove: () => push({ body: null }) })
     return out
-  }, [current, brands, models, categoryFacets, categoryLocked, brandLocked, push])
+  }, [
+    current,
+    brands,
+    models,
+    categoryFacets,
+    categoryLocked,
+    brandLocked,
+    push,
+    t,
+    SIDE_OPTS,
+    COND_OPTS,
+    BODY_LABEL,
+  ])
 
   const resetAll = () =>
     push({
@@ -254,7 +270,7 @@ export function CatalogFilters({
 
       <div className="dls-cat__layout">
         <aside
-          aria-label="Фільтри"
+          aria-label={t.filters}
           className="dls-cat__aside"
           data-sheet={sheet ? 'true' : 'false'}
           data-shown={sheetShown ? 'true' : 'false'}
@@ -262,15 +278,15 @@ export function CatalogFilters({
           <div className="dls-cat__asideInner">
             <div className="dls-cat__grab" aria-hidden />
             <div className="dls-cat__asideHead">
-              <h2 className="dls-cat__asideTitle">Фільтри</h2>
+              <h2 className="dls-cat__asideTitle">{t.filters}</h2>
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-8)' }}>
                 <button type="button" onClick={resetAll} className="dls-cat__reset">
-                  Скинути
+                  {t.reset}
                 </button>
                 <button
                   type="button"
                   onClick={closeSheet}
-                  aria-label="Закрити фільтри"
+                  aria-label={t.closeFilters}
                   className="dls-cat__sheetClose"
                 >
                   <Icon name="x" />
@@ -281,23 +297,23 @@ export function CatalogFilters({
             <div className="dls-cat__asideBody">
               <Accordion
                 id="auto"
-                title="Авто"
+                title={t.auto}
                 open={acc.auto}
                 onToggle={() => setAcc((s) => ({ ...s, auto: !s.auto }))}
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-8)' }}>
                   <Select
-                    label="Марка"
+                    label={t.brand}
                     value={current.brand}
-                    placeholder="Марка"
+                    placeholder={t.brand}
                     disabled={!!brandLocked}
                     options={brands.map((b) => ({ value: b.slug, label: b.name }))}
                     onChange={(v) => push({ brand: v || null, model: null, car: null })}
                   />
                   <Select
-                    label="Модель"
+                    label={t.model}
                     value={current.model}
-                    placeholder="Модель"
+                    placeholder={t.model}
                     disabled={!!modelLocked || !current.brand}
                     options={models.map((m) => ({ value: m.slug, label: m.name }))}
                     onChange={(v) => {
@@ -314,7 +330,7 @@ export function CatalogFilters({
 
               <Accordion
                 id="cat"
-                title="Категорія"
+                title={t.category}
                 open={acc.cat}
                 onToggle={() => setAcc((s) => ({ ...s, cat: !s.cat }))}
               >
@@ -334,7 +350,7 @@ export function CatalogFilters({
 
               <Accordion
                 id="price"
-                title="Ціна"
+                title={t.price}
                 open={acc.price}
                 onToggle={() => setAcc((s) => ({ ...s, price: !s.price }))}
               >
@@ -351,7 +367,7 @@ export function CatalogFilters({
               {sideOpts.length ? (
                 <Accordion
                   id="side"
-                  title="Сторона"
+                  title={t.side}
                   open={acc.side}
                   onToggle={() => setAcc((s) => ({ ...s, side: !s.side }))}
                 >
@@ -369,7 +385,7 @@ export function CatalogFilters({
               {condOpts.length ? (
                 <Accordion
                   id="cond"
-                  title="Стан"
+                  title={t.condition}
                   open={acc.cond}
                   onToggle={() => setAcc((s) => ({ ...s, cond: !s.cond }))}
                 >
@@ -386,19 +402,19 @@ export function CatalogFilters({
 
               <Accordion
                 id="extra"
-                title="Додатково"
+                title={t.extra}
                 last
                 open={acc.extra}
                 onToggle={() => setAcc((s) => ({ ...s, extra: !s.extra }))}
               >
                 <Check
-                  label="Акція"
+                  label={t.promo}
                   checked={current.promo}
                   onToggle={() => push({ promo: current.promo ? null : '1' })}
                 />
                 {hasVideo ? (
                   <Check
-                    label="З відео перевірки"
+                    label={t.withVideo}
                     checked={current.video}
                     onToggle={() => push({ vid: current.video ? null : '1' })}
                   />
@@ -408,17 +424,17 @@ export function CatalogFilters({
 
             <div className="dls-cat__sheetFoot">
               <button type="button" onClick={closeSheet} className="dls-cat__sheetApply">
-                Показати
+                {t.show}
               </button>
             </div>
           </div>
         </aside>
 
-        <section aria-label="Товари" style={{ minWidth: 0 }}>
+        <section aria-label={t.products} style={{ minWidth: 0 }}>
           <div className="dls-cat__toolbar">
             <button type="button" onClick={openSheet} className="dls-cat__filterBtn">
               <Icon name="filter" />
-              <span>Фільтри</span>
+              <span>{t.filters}</span>
               {chips.length ? <span className="dls-cat__filterBadge">{chips.length}</span> : null}
             </button>
             {showChips ? (
@@ -429,7 +445,7 @@ export function CatalogFilters({
                     <button
                       type="button"
                       onClick={ch.onRemove}
-                      aria-label={`Прибрати фільтр: ${ch.label}`}
+                      aria-label={t.removeFilter.replace('{label}', ch.label)}
                       className="dls-cat__chipX"
                     >
                       <Icon name="x" small />
@@ -443,7 +459,7 @@ export function CatalogFilters({
             <label className="dls-cat__sortWrap">
               <Icon name="sort" />
               <select
-                aria-label="Сортування"
+                aria-label={t.sorting}
                 value={current.sort}
                 onChange={(e) => push({ sort: e.target.value })}
                 className="dls-cat__sort"
@@ -575,6 +591,7 @@ function PriceRange({
   to: number
   onCommit: (from: number, to: number) => void
 }) {
+  const t = useDictionary().catalog
   // Local handle values (keyed remount resets them when props change on nav). Text
   // overrides let the number inputs be typed freely before they commit on blur.
   const [lo, setLo] = useState(from)
@@ -681,10 +698,10 @@ function PriceRange({
     <div style={{ padding: '0 var(--space-2)' }}>
       <div className="dls-cat__priceRow">
         <label className="dls-cat__priceField">
-          <span className="dls-cat__pricePre">від</span>
+          <span className="dls-cat__pricePre">{t.from}</span>
           <input
             inputMode="numeric"
-            aria-label="Ціна від"
+            aria-label={t.priceFrom}
             value={loText ?? fmt(lo)}
             onChange={(e) => setLoText(e.target.value)}
             onBlur={commitInputs}
@@ -692,10 +709,10 @@ function PriceRange({
           />
         </label>
         <label className="dls-cat__priceField">
-          <span className="dls-cat__pricePre">до</span>
+          <span className="dls-cat__pricePre">{t.to}</span>
           <input
             inputMode="numeric"
-            aria-label="Ціна до"
+            aria-label={t.priceTo}
             value={hiText ?? fmt(hi)}
             onChange={(e) => setHiText(e.target.value)}
             onBlur={commitInputs}
@@ -720,7 +737,7 @@ function PriceRange({
         <span
           role="slider"
           tabIndex={0}
-          aria-label="Мінімальна ціна"
+          aria-label={t.priceMin}
           aria-valuemin={PMIN}
           aria-valuemax={PMAX}
           aria-valuenow={lo}
@@ -733,7 +750,7 @@ function PriceRange({
         <span
           role="slider"
           tabIndex={0}
-          aria-label="Максимальна ціна"
+          aria-label={t.priceMax}
           aria-valuemin={PMIN}
           aria-valuemax={PMAX}
           aria-valuenow={hi}

@@ -7,6 +7,7 @@ import { SearchResultsTracker } from '@/components/search/SearchResultsTracker'
 import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/dictionaries'
+import { LIST_NAME } from '@/lib/analytics-lists'
 import {
   getBrands,
   getCategoryTree,
@@ -91,6 +92,7 @@ function hrefWith(
 export async function SearchView({ locale, search }: { locale: Locale; search: SearchSearch }) {
   const prefix = locale === 'uk' ? '' : '/ru'
   const dict = getDictionary(locale).search
+  const cat = getDictionary(locale).catalog
   const q = (search.q ?? '').trim()
 
   const [ref, brandsRaw, tree, modelsByBrand] = await Promise.all([
@@ -196,8 +198,8 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
       priceFrom > PMIN && priceTo < PMAX
         ? `${fmt(priceFrom)} – ${fmt(priceTo)} ₴`
         : priceFrom > PMIN
-          ? `від ${fmt(priceFrom)} ₴`
-          : `до ${fmt(priceTo)} ₴`
+          ? cat.chipFrom.replace('{v}', fmt(priceFrom))
+          : cat.chipTo.replace('{v}', fmt(priceTo))
     chips.push({ label, href: hrefWith(prefix, search, { pmin: null, pmax: null }) })
   }
   for (const w of words)
@@ -212,7 +214,7 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
     <main className="dls-cat-page">
       <SearchResultsTracker q={q} count={total} />
       <Container>
-        <nav aria-label="Хлібні крихти" className="dls-cat-page__crumbs">
+        <nav aria-label={getDictionary(locale).common.breadcrumbs} className="dls-cat-page__crumbs">
           <Link href={`${prefix}/`} className="dls-cat-page__crumbLink">
             {getDictionary(locale).common.home}
           </Link>
@@ -226,11 +228,11 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
         <PageHeading className="dls-cat-page__h1">{h1}</PageHeading>
         {total > 0 ? (
           <p className="dls-search__count">
-            {dict.found} {partsLabel(total)}
+            {dict.found} {partsLabel(total, locale)}
           </p>
         ) : null}
         {chips.length > 0 ? (
-          <div role="list" aria-label="Розпізнано в запиті" className="dls-search__chips">
+          <div role="list" aria-label={dict.recognized} className="dls-search__chips">
             {chips.map((ch, i) => (
               <Link key={i} role="listitem" href={ch.href} className="dls-search__chip">
                 <span className="dls-search__chipLabel">{ch.label}</span>
@@ -270,9 +272,9 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
             showChips={false}
             sortOpts={[
               { value: 'rel', label: dict.sortRel },
-              { value: 'new', label: 'Спочатку нові' },
-              { value: 'cheap', label: 'Спочатку дешевші' },
-              { value: 'exp', label: 'Спочатку дорожчі' },
+              { value: 'new', label: getDictionary(locale).sort.new },
+              { value: 'cheap', label: getDictionary(locale).sort.cheap },
+              { value: 'exp', label: getDictionary(locale).sort.exp },
             ]}
             current={{
               brand: effBrand ?? '',
@@ -293,7 +295,7 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
                 <div className="dls-cat-page__grid">
                   {cards.map((c) => (
                     <div key={c.id} className="dls-cat-page__cell">
-                      <ProductCard data={c} listId="search" listName="Результати пошуку" />
+                      <ProductCard data={c} listId="search" listName={LIST_NAME.search} />
                     </div>
                   ))}
                 </div>
@@ -304,11 +306,13 @@ export async function SearchView({ locale, search }: { locale: Locale; search: S
                       scroll={false}
                       className="dls-cat-page__moreBtn"
                     >
-                      Показати ще {Math.min(PAGE, total - shown)}
+                      {cat.more.replace('{n}', String(Math.min(PAGE, total - shown)))}
                     </Link>
                   ) : null}
                   <p className="dls-cat-page__shown">
-                    Показано {Math.min(shown, total)} із {total}
+                    {cat.shown
+                      .replace('{shown}', String(Math.min(shown, total)))
+                      .replace('{total}', String(total))}
                   </p>
                 </div>
               </>

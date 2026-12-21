@@ -10,6 +10,8 @@ import { addProductsToCart } from '@/lib/cartAdd'
 import type { CarInfo, FavoritesData } from '@/lib/favorites'
 import { useWishlistIds, wishlistClear, wishlistItems } from '@/lib/wishlist'
 import { PageHeading, SectionHeading } from '@/components/ui/SectionHeading'
+import { useDictionary } from '@/i18n/useLocale'
+import { LIST_NAME } from '@/lib/analytics-lists'
 
 /**
  * «Обране» page (DLSFavorites). The wishlist lives in localStorage, so on mount we
@@ -33,6 +35,8 @@ function carSlugFromCookie(): string | null {
 }
 
 export function Favorites({ locale }: { locale: Locale }) {
+  const dict = useDictionary()
+  const t = dict.favorites
   const prefix = locale === 'uk' ? '' : '/ru'
   const [ready, setReady] = useState(false)
   const [cards, setCards] = useState<ProductCardData[]>([])
@@ -80,26 +84,26 @@ export function Favorites({ locale }: { locale: Locale }) {
   return (
     <main className="dls-fav">
       <Container>
-        <nav aria-label="Хлібні крихти" className="dls-fav__crumbs">
+        <nav aria-label={dict.common.breadcrumbs} className="dls-fav__crumbs">
           <Link href={`${prefix}/`} className="dls-fav__crumbLink">
-            Головна
+            {dict.common.home}
           </Link>
           <span aria-hidden>/</span>
-          <span aria-current="page">Обране</span>
+          <span aria-current="page">{t.title}</span>
         </nav>
 
         <div className="dls-fav__head">
           <PageHeading className="dls-fav__h1">
-            Обране
+            {t.title}
             {!isEmpty ? <span className="dls-fav__count">{visible.length}</span> : null}
           </PageHeading>
           {!isEmpty ? (
             <div className="dls-fav__actions">
               <button type="button" onClick={addAll} className="dls-fav__addAll">
-                Додати все в кошик
+                {t.addAll}
               </button>
               <button type="button" onClick={clearAll} className="dls-fav__clear">
-                Очистити список
+                {t.clear}
               </button>
             </div>
           ) : null}
@@ -110,19 +114,17 @@ export function Favorites({ locale }: { locale: Locale }) {
             <svg viewBox="0 0 24 24" aria-hidden className="dls-fav__emptyIco">
               <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
             </svg>
-            <p className="dls-fav__emptyTitle">В обраному поки порожньо</p>
-            <p className="dls-fav__emptyText">
-              Натискайте серце на картці товару — деталь збережеться тут
-            </p>
+            <p className="dls-fav__emptyTitle">{t.emptyTitle}</p>
+            <p className="dls-fav__emptyText">{t.emptyText}</p>
             <Link href={`${prefix}/catalog`} className="dls-fav__emptyBtn">
-              До каталогу
+              {t.toCatalog}
             </Link>
           </div>
         ) : (
           <div className="dls-cat-page__grid">
             {visible.map((c) => (
               <div key={c.id} className="dls-cat-page__cell">
-                <ProductCard data={c} listId="favorites" listName="Обране" />
+                <ProductCard data={c} listId="favorites" listName={LIST_NAME.favorites} />
               </div>
             ))}
           </div>
@@ -134,7 +136,7 @@ export function Favorites({ locale }: { locale: Locale }) {
           <Container>
             <div className="dls-fav__moreHead">
               <SectionHeading id="fav-more" className="dls-fav__moreTitle">
-                Ще на ваше авто
+                {t.more}
               </SectionHeading>
               <p className="dls-fav__moreCar">
                 {carInfo.logo ? (
@@ -153,6 +155,7 @@ export function Favorites({ locale }: { locale: Locale }) {
 }
 
 function MoreRail({ items }: { items: ProductCardData[] }) {
+  const common = useDictionary().common
   const ref = useRef<HTMLDivElement>(null)
   const [atStart, setAtStart] = useState(true)
   const [atEnd, setAtEnd] = useState(false)
@@ -179,7 +182,7 @@ function MoreRail({ items }: { items: ProductCardData[] }) {
         <div className="dls-fav__railArrows">
           <button
             type="button"
-            aria-label="Попередні"
+            aria-label={common.prev}
             onClick={() => nudge(-1)}
             disabled={atStart}
             className="dls-fav__railArrow"
@@ -198,7 +201,7 @@ function MoreRail({ items }: { items: ProductCardData[] }) {
           </button>
           <button
             type="button"
-            aria-label="Наступні"
+            aria-label={common.next}
             onClick={() => nudge(1)}
             disabled={atEnd}
             className="dls-fav__railArrow"
@@ -220,7 +223,7 @@ function MoreRail({ items }: { items: ProductCardData[] }) {
       <div ref={ref} onScroll={sync} className="dls-rail dls-fav__rail">
         {items.map((c) => (
           <div key={c.id} className="dls-fav__railCell">
-            <ProductCard data={c} listId="favorites-more" listName="Ще на ваше авто" />
+            <ProductCard data={c} listId="favorites-more" listName={LIST_NAME.favoritesMore} />
           </div>
         ))}
       </div>
