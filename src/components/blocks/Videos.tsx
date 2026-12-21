@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Container } from '@/components/ui/layout'
 import { SectionHeading } from '@/components/ui/SectionHeading'
+import { useDictionary } from '@/i18n/useLocale'
 
 export type VideoTile = { src: string; badge: string; duration: string }
 
@@ -23,6 +24,7 @@ export function Videos({
   subtitle: string
   videos: VideoTile[]
 }) {
+  const dict = useDictionary()
   const scrollRef = useRef<HTMLDivElement>(null)
   const sectionRef = useRef<HTMLElement>(null)
   const vids = useRef<(HTMLVideoElement | null)[]>([])
@@ -164,7 +166,7 @@ export function Videos({
                 {v.badge}
               </span>
               <span
-                aria-label={`Тривалість ${v.duration}`}
+                aria-label={dict.blocks.videoDuration.replace('{d}', v.duration)}
                 className="absolute text-12"
                 style={{
                   top: 'var(--space-12)',
@@ -238,12 +240,13 @@ function VideoArrow({
   disabled: boolean
   onClick: () => void
 }) {
+  const dict = useDictionary()
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={dir === 'prev' ? 'Попередні відео' : 'Наступні відео'}
+      aria-label={dir === 'prev' ? dict.blocks.videosPrev : dict.blocks.videosNext}
       className="flex shrink-0 items-center justify-center rounded-full border-[length:var(--border-hairline)] border-solid border-neutral-300 transition-colors duration-150 ease-out hover:enabled:border-[color:var(--color-neutral-900)]"
       style={{
         width: 'var(--control-h-48)',

@@ -8,6 +8,7 @@ import { trackViewItemList } from '@/lib/analytics'
 import type { VehicleTab } from '@/lib/homeVehicleTabs'
 import { isOnSale } from '@/lib/rules/discount'
 import { useSelectedCar } from '@/lib/selectedCar'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * Shared "Запчастини на пікапи / позашляховики" section (DLSPickups / DLSSuvs).
@@ -50,6 +51,7 @@ export function VehicleCarousel({
   /** Where the other tabs' cards come from (the block's body type, locale). */
   source: { body: 'pickup' | 'suv'; locale: Locale }
 }) {
+  const dict = useDictionary()
   const scrollRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
@@ -300,7 +302,7 @@ export function VehicleCarousel({
                 style={{ color: 'var(--color-neutral-600)' }}
               >
                 <SwipeHand />
-                <span>Гортайте</span>
+                <span>{dict.blocks.swipe}</span>
               </div>
             ) : null}
             <div
@@ -411,12 +413,13 @@ function CarouselArrow({
   disabled: boolean
   onClick: () => void
 }) {
+  const dict = useDictionary()
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={dir === 'prev' ? 'Попередні' : 'Наступні'}
+      aria-label={dir === 'prev' ? dict.common.prev : dict.common.next}
       className="flex shrink-0 items-center justify-center rounded-full border-[length:var(--border-hairline)] border-solid border-neutral-300 transition-colors duration-150 ease-out hover:enabled:border-[color:var(--color-neutral-900)]"
       style={{
         width: 'var(--control-h-48)',

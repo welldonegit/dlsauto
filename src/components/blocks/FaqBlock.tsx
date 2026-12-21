@@ -6,6 +6,7 @@ import { SectionHeading } from '@/components/ui/SectionHeading'
 import { Container, Section } from '@/components/ui/layout'
 
 import type { BlockComponentProps } from './BlockRenderer'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * "Часті питання" (DLSFaq export). Six Q/A laid out in two columns (3+3),
@@ -17,6 +18,7 @@ import type { BlockComponentProps } from './BlockRenderer'
 type Item = { question: string; answer: string; i: number }
 
 export function FaqBlock({ heading, subheading, items }: BlockComponentProps<'faq'>) {
+  const dict = useDictionary()
   const list: Item[] = (items ?? [])
     .map((it, i) => ({ question: it.question ?? '', answer: it.answer ?? '', i }))
     .filter((it) => it.question && it.answer)
@@ -28,7 +30,7 @@ export function FaqBlock({ heading, subheading, items }: BlockComponentProps<'fa
   const toggle = (i: number) => setOpen((o) => ({ ...o, [i]: !o[i] }))
 
   return (
-    <Section aria-label={heading ?? 'Часті питання'}>
+    <Section aria-label={heading ?? dict.blocks.faq}>
       <Container>
         {heading ? <SectionHeading>{heading}</SectionHeading> : null}
         {subheading ? (

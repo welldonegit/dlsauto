@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Container } from '@/components/ui/layout'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { type ServiceVariant, openServiceDialog } from '@/lib/service-dialog'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * «Гарячі пропозиції» (home banner slider, Р55 — DLSAuto-Головна-B export). A
@@ -36,6 +37,7 @@ export type HotOfferCard = {
 }
 
 export function HotOffers({ heading, items }: { heading: string; items: HotOfferCard[] }) {
+  const dict = useDictionary()
   const railRef = useRef<HTMLDivElement>(null)
   const [atStart, setAtStart] = useState(true)
   const [atEnd, setAtEnd] = useState(false)
@@ -96,7 +98,7 @@ export function HotOffers({ heading, items }: { heading: string; items: HotOffer
                 {c.subtitle ? <span className="dls-hot__phSub">{c.subtitle}</span> : null}
               </span>
             )
-            const label = c.title || 'Банер'
+            const label = c.title || dict.blocks.banner
             const dialog = c.dialog
             if (dialog) {
               return (
@@ -137,12 +139,13 @@ function HotArrow({
   disabled: boolean
   onClick: () => void
 }) {
+  const dict = useDictionary()
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={dir === 'prev' ? 'Попередні' : 'Наступні'}
+      aria-label={dir === 'prev' ? dict.common.prev : dict.common.next}
       className="dls-hot__arrow"
     >
       <svg viewBox="0 0 24 24" aria-hidden>

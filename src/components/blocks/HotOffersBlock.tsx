@@ -2,6 +2,8 @@ import { siteMediaUrl } from '@/lib/media-url'
 import { isServiceVariant } from '@/lib/service-dialog'
 import type { Media } from '@/payload-types'
 
+import { getDictionary } from '@/i18n/dictionaries'
+
 import type { BlockComponentProps } from './BlockRenderer'
 import { HotOffers, type HotOfferCard } from './HotOffers'
 
@@ -49,5 +51,5 @@ export function HotOffersBlock({ heading, items, locale }: BlockComponentProps<'
     }
   })
   if (!cards.length) return null
-  return <HotOffers heading={heading ?? 'Гарячі пропозиції'} items={cards} />
+  return <HotOffers heading={heading ?? getDictionary(locale).blocks.hotOffers} items={cards} />
 }

@@ -1,5 +1,7 @@
 import type { Media } from '@/payload-types'
 
+import { getDictionary } from '@/i18n/dictionaries'
+
 import type { BlockComponentProps } from './BlockRenderer'
 import { Videos, type VideoTile } from './Videos'
 
@@ -15,7 +17,7 @@ export function VideoCheckBlock({
   heading,
   text,
   videos,
-  locale: _locale,
+  locale,
 }: BlockComponentProps<'videoCheck'>) {
   const tiles: VideoTile[] = (videos ?? [])
     .map((v) => ({
@@ -25,11 +27,10 @@ export function VideoCheckBlock({
     }))
     .filter((t) => t.src)
   if (!tiles.length) return null
-  void _locale
 
   return (
     <Videos
-      heading={heading ?? 'Перевіряємо перед продажем'}
+      heading={heading ?? getDictionary(locale).blocks.videoCheck}
       subtitle={text ?? ''}
       videos={tiles}
     />

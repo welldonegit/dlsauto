@@ -3,6 +3,8 @@ import type { Locale } from '@/i18n/config'
 import { brandLogoMap, toVehicleTabs, vehicleBlockSettings } from '@/lib/homeVehicleTabs'
 import type { Media } from '@/payload-types'
 
+import { getDictionary } from '@/i18n/dictionaries'
+
 import type { BlockComponentProps } from './BlockRenderer'
 import { VehicleCarousel } from './VehicleCarousel'
 
@@ -62,17 +64,18 @@ export function PickupsBlock({
   pinned,
   locale,
 }: BlockComponentProps<'pickupsParts'>) {
+  const t = getDictionary(locale).blocks
   return renderVehicle(
     'pickup',
-    heading ?? 'Запчастини на пікапи',
+    heading ?? t.pickups,
     subheading ?? '',
     video,
     vehicleBlockSettings({ limit, pinned }),
     locale,
     {
-      allLabel: 'Усі пікапи',
-      videoLabel: 'Пікап на бездоріжжі',
-      ariaLabel: 'Модель пікапа',
+      allLabel: t.pickupsAll,
+      videoLabel: t.pickupsVideo,
+      ariaLabel: t.pickupsAria,
       titleId: 'pickups-title',
     },
   )
@@ -86,17 +89,18 @@ export function SuvsBlock({
   pinned,
   locale,
 }: BlockComponentProps<'suvsParts'>) {
+  const t = getDictionary(locale).blocks
   return renderVehicle(
     'suv',
-    heading ?? 'Запчастини на позашляховики',
+    heading ?? t.suvs,
     subheading ?? '',
     video,
     vehicleBlockSettings({ limit, pinned }),
     locale,
     {
-      allLabel: 'Усі позашляховики',
-      videoLabel: 'Позашляховик на бездоріжжі',
-      ariaLabel: 'Модель позашляховика',
+      allLabel: t.suvsAll,
+      videoLabel: t.suvsVideo,
+      ariaLabel: t.suvsAria,
       titleId: 'suvs-title',
     },
   )

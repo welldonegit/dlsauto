@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 
 import { CheckIcon, CloseIcon } from './icons'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * Toast — bottom-right status card (PROJECT_CONTEXT §3). Controlled by `open`;
@@ -27,6 +28,7 @@ export function Toast({
   status?: 'success'
   statusKey?: number
 }) {
+  const dict = useDictionary()
   const text = (
     <>
       <p
@@ -103,7 +105,7 @@ export function Toast({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Закрити"
+          aria-label={dict.common.close}
           className="absolute inline-flex cursor-pointer items-center justify-center"
           style={{
             top: 'var(--space-8)',

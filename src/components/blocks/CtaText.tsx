@@ -6,6 +6,7 @@ import { Container, Section } from '@/components/ui/layout'
 
 import type { BlockComponentProps } from './BlockRenderer'
 import { SectionHeading } from '@/components/ui/SectionHeading'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * Text CTA ("Приїжджайте"/"Зв'яжіться з нами" family, STAGE_3A §3). A primary
@@ -24,6 +25,7 @@ export function CtaText({
   linkLabel,
   linkHref,
 }: BlockComponentProps<'ctaText'>) {
+  const dict = useDictionary()
   const rootRef = useRef<HTMLDivElement>(null)
   const [shown, setShown] = useState(false)
 
@@ -56,7 +58,7 @@ export function CtaText({
   })
 
   return (
-    <Section aria-label={heading ?? 'Заклик'}>
+    <Section aria-label={heading ?? dict.blocks.cta}>
       <Container>
         <div
           ref={rootRef}

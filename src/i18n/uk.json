@@ -4,7 +4,10 @@
     "underConstruction": "DLSAuto — у розробці",
     "home": "Головна",
     "breadcrumbs": "Хлібні крихти",
-    "language": "Мова"
+    "language": "Мова",
+    "close": "Закрити",
+    "prev": "Попередні",
+    "next": "Наступні"
   },
   "legal": {
     "contents": "Зміст",
@@ -336,5 +339,61 @@
     "madeWithLabel": "Створено з душею — welldone",
     "callback": "Замовити дзвінок",
     "callbackSent": "Дякуємо! Передзвонимо на {phone} протягом 15 хвилин у робочий час."
+  },
+  "blocks": {
+    "team": "Хто розбирає ваше авто",
+    "reviews": "Відгуки покупців",
+    "reviewsLabel": "Відгуки",
+    "videoCheck": "Перевіряємо перед продажем",
+    "videosPrev": "Попередні відео",
+    "videosNext": "Наступні відео",
+    "videoDuration": "Тривалість {d}",
+    "newArrivals": "Нові надходження",
+    "allArrivals": "Усі надходження",
+    "arrivalTabs": "Категорії новинок",
+    "models": "Деталі для вашого авто",
+    "pickups": "Запчастини на пікапи",
+    "pickupsAll": "Усі пікапи",
+    "pickupsVideo": "Пікап на бездоріжжі",
+    "pickupsAria": "Модель пікапа",
+    "suvs": "Запчастини на позашляховики",
+    "suvsAll": "Усі позашляховики",
+    "suvsVideo": "Позашляховик на бездоріжжі",
+    "suvsAria": "Модель позашляховика",
+    "oftenSearched": "Часто шукають",
+    "allCategories": "Усі категорії",
+    "hotOffers": "Гарячі пропозиції",
+    "banner": "Банер",
+    "faq": "Часті питання",
+    "cta": "Заклик",
+    "benefits": "Наші переваги",
+    "swipe": "Гортайте",
+    "reviewPhoto": "Фото з відгуку",
+    "openPhoto": "Відкрити фото: {alt}"
+  },
+  "partPath": {
+    "heading": "Шлях деталі",
+    "step": "Шлях деталі, крок: {label}",
+    "demoMileage": "186 000 км",
+    "demoPart": "Фара ліва галоген",
+    "demoCarrier": "Нова пошта",
+    "demoSent": "Відправлено · ТТН 2045 0123 4567 8901"
+  },
+  "carPicker": {
+    "title": "Підібрати за моїм авто",
+    "brand": "Марка",
+    "pickBrand": "Оберіть марку",
+    "model": "Модель",
+    "pickModel": "Оберіть модель",
+    "brandFirst": "Спочатку марка",
+    "optional": "(необовʼязково)",
+    "part": "Деталь",
+    "partPlaceholder": "Наприклад, фара ліва",
+    "show": "Показати {parts}",
+    "find": "Знайти деталі",
+    "brandAria": "Марка авто",
+    "brandModels": "Моделі {brand}",
+    "allModels": "Усі моделі {brand}",
+    "allModelsCount": "Усі моделі {brand}: {n}"
   }
 }

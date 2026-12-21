@@ -1,6 +1,8 @@
 import { ReviewsSection } from '@/components/reviews/ReviewsSection'
 import { getReviews } from '@/lib/data'
 
+import { getDictionary } from '@/i18n/dictionaries'
+
 import type { BlockComponentProps } from './BlockRenderer'
 
 /**
@@ -10,12 +12,17 @@ import type { BlockComponentProps } from './BlockRenderer'
  * reviews it keeps the heading and «Залишити відгук», as on the product page
  * (client 14.12: the seed reviews are gone, the form stays). Async server component.
  */
-export async function ReviewsBlock({ heading, limit }: BlockComponentProps<'reviewsBlock'>) {
+export async function ReviewsBlock({
+  heading,
+  limit,
+  locale,
+}: BlockComponentProps<'reviewsBlock'>) {
+  const t = getDictionary(locale).blocks
   const { reviews, average, count } = await getReviews(limit ?? 8)
   return (
     <ReviewsSection
-      heading={heading ?? 'Відгуки покупців'}
-      ariaLabel={heading ?? 'Відгуки'}
+      heading={heading ?? t.reviews}
+      ariaLabel={heading ?? t.reviewsLabel}
       reviews={reviews}
       average={average}
       count={count}

@@ -3,6 +3,8 @@ import { withBrandLogo } from '@/lib/productCard'
 import { newArrivalTabs } from '@/lib/rules/newArrivalTabs'
 import type { Media } from '@/payload-types'
 
+import { getDictionary } from '@/i18n/dictionaries'
+
 import type { BlockComponentProps } from './BlockRenderer'
 import { NewArrivals, type ArrivalCard } from './NewArrivals'
 
@@ -37,7 +39,7 @@ export async function NewArrivalsBlock({
 
   return (
     <NewArrivals
-      title={heading ?? 'Нові надходження'}
+      title={heading ?? getDictionary(locale).blocks.newArrivals}
       allHref={`${prefix}/catalog?sort=new`}
       tabs={tabs}
       cards={cards}

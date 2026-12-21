@@ -10,6 +10,7 @@ import {
 } from 'react'
 
 import { CheckIcon, ChevronDownIcon } from './icons'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * Form controls. Floating-label fields (label rises on focus / when filled),
@@ -216,7 +217,7 @@ const phoneNoteStyle = (color: string) => ({
 
 export function PhoneField({
   id: idProp,
-  label = 'Телефон',
+  label: labelProp,
   required,
   labelMode = 'floating',
   size = '48',
@@ -244,6 +245,8 @@ export function PhoneField({
   className?: string
   forceState?: 'focus'
 }) {
+  const dict = useDictionary()
+  const label = labelProp ?? dict.checkout.phone
   const autoId = useId()
   const id = idProp ?? autoId
   const [focused, setFocused] = useState(forceState === 'focus')

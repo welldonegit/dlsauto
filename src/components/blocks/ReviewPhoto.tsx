@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { CloseIcon } from '@/components/ui/icons'
 import { siteMediaUrl } from '@/lib/media-url'
 import type { Media } from '@/payload-types'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * Review photo (DLSReviews export): a 64×64 thumbnail that opens a lightbox.
@@ -13,8 +14,9 @@ import type { Media } from '@/payload-types'
  * no focus trap beyond the close button. Rendered inside the server ReviewsBlock.
  */
 export function ReviewPhoto({ photo }: { photo: Media }) {
+  const dict = useDictionary()
   const [open, setOpen] = useState(false)
-  const alt = photo.alt || 'Фото з відгуку'
+  const alt = photo.alt || dict.blocks.reviewPhoto
   const thumb = siteMediaUrl(photo, ['thumb']) ?? ''
   const full = siteMediaUrl(photo, ['gallery']) ?? ''
 
@@ -38,7 +40,7 @@ export function ReviewPhoto({ photo }: { photo: Media }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label={`Відкрити фото: ${alt}`}
+        aria-label={dict.blocks.openPhoto.replace('{alt}', alt)}
         className="relative block overflow-hidden transition-opacity duration-150 hover:opacity-85"
         style={{
           marginTop: 'var(--space-16)',
@@ -94,7 +96,7 @@ export function ReviewPhoto({ photo }: { photo: Media }) {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            aria-label="Закрити"
+            aria-label={dict.common.close}
             className="absolute flex items-center justify-center"
             style={{
               top: 'var(--space-16)',

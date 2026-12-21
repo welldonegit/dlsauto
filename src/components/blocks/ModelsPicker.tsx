@@ -7,6 +7,7 @@ import { Container } from '@/components/ui/layout'
 import type { Locale } from '@/i18n/config'
 import { partsLabel } from '@/lib/rules'
 import { SectionHeading } from '@/components/ui/SectionHeading'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * "Деталі для вашого авто" (DLSBrandIndex-v4 export). A tablist of brand chips
@@ -66,6 +67,7 @@ export function ModelsPicker({
   initial: number
   locale: Locale
 }) {
+  const dict = useDictionary()
   const chipsRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(initial)
   const [shown, setShown] = useState(initial)
@@ -203,14 +205,14 @@ export function ModelsPicker({
             color: 'var(--color-neutral-900)',
           }}
         >
-          Оберіть марку
+          {dict.carPicker.pickBrand}
         </h3>
 
         {/* brand chip tablist with morphing dark pill */}
         <div
           ref={chipsRef}
           role="tablist"
-          aria-label="Марка авто"
+          aria-label={dict.carPicker.brandAria}
           className="relative z-0 mt-[var(--space-16)] grid grid-cols-4 gap-[var(--space-16)] md:grid-cols-8"
         >
           <div
@@ -314,14 +316,14 @@ export function ModelsPicker({
             color: 'var(--color-neutral-900)',
           }}
         >
-          Моделі {brand.name}
+          {dict.carPicker.brandModels.replace('{brand}', brand.name)}
         </h3>
 
         {/* model cards (constant min-height so switching brands does not jump) */}
         <div
           id="models-picker-panel"
           role="tabpanel"
-          aria-label={`Моделі ${brand.name}`}
+          aria-label={dict.carPicker.brandModels.replace('{brand}', brand.name)}
           className="mt-[var(--space-16)] grid grid-cols-2 content-start gap-[var(--space-16)] md:grid-cols-2 md:gap-[var(--space-24)] lg:grid-cols-4"
           style={{ minHeight: 'var(--space-200)' }}
         >
@@ -385,7 +387,7 @@ export function ModelsPicker({
           {hasMore ? (
             <AllModelsCard
               href={`${prefix}/brand/${brand.slug}`}
-              label={`Усі моделі ${brand.name}`}
+              label={dict.carPicker.allModels.replace('{brand}', brand.name)}
               brandName={brand.name}
               total={brand.models.length}
               on={hc === 99}
@@ -428,11 +430,14 @@ function AllModelsCard({
   onDown: () => void
   onUp: () => void
 }) {
+  const dict = useDictionary()
   const arrowBg = pressed ? ARROW_BG.press : on ? ARROW_BG.hover : ARROW_BG.rest
   return (
     <a
       href={href}
-      aria-label={`Усі моделі ${brandName}: ${total}`}
+      aria-label={dict.carPicker.allModelsCount
+        .replace('{brand}', brandName)
+        .replace('{n}', String(total))}
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
       onFocus={onEnter}

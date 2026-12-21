@@ -6,6 +6,7 @@ import { Container } from '@/components/ui/layout'
 
 import type { BlockComponentProps } from './BlockRenderer'
 import { SectionHeading } from '@/components/ui/SectionHeading'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * "Шлях деталі" (STAGE_3A §3). A scroll-scrubbed, pinned narrative: a line car
@@ -127,6 +128,7 @@ const deviceFor = (vw: number): Device =>
   vw >= 1360 ? 'desktop' : vw >= 1024 ? 'laptop' : vw >= 768 ? 'tablet' : 'mobile'
 
 export function PartPath({ heading, steps }: BlockComponentProps<'partPath'>) {
+  const dict = useDictionary()
   const list = (steps ?? []).filter((s) => s.title || s.text)
   const rootRef = useRef<HTMLDivElement>(null)
   const stickyRef = useRef<HTMLDivElement>(null)
@@ -202,7 +204,7 @@ export function PartPath({ heading, steps }: BlockComponentProps<'partPath'>) {
 
   return (
     <section
-      aria-label={heading ?? 'Шлях деталі'}
+      aria-label={heading ?? dict.partPath.heading}
       className="dls-band"
       style={{ background: 'var(--color-neutral-950)', color: 'var(--color-neutral-0)' }}
     >
@@ -219,7 +221,7 @@ export function PartPath({ heading, steps }: BlockComponentProps<'partPath'>) {
             {/* left: heading + vertical stepper (desktop) */}
             <div className="hidden min-w-0 flex-col gap-[var(--space-48)] lg:flex">
               <SectionHeading style={{ textWrap: 'balance' }}>
-                {heading ?? 'Шлях деталі'}
+                {heading ?? dict.partPath.heading}
               </SectionHeading>
               <div className="flex flex-col" style={{ gap: 'var(--space-32)' }}>
                 <ol
@@ -302,7 +304,9 @@ export function PartPath({ heading, steps }: BlockComponentProps<'partPath'>) {
               className="flex min-w-0 flex-col"
               style={{ gap: wide ? 'var(--space-64)' : 'var(--space-32)' }}
             >
-              <SectionHeading className="lg:hidden">{heading ?? 'Шлях деталі'}</SectionHeading>
+              <SectionHeading className="lg:hidden">
+                {heading ?? dict.partPath.heading}
+              </SectionHeading>
               <PartScene f={f} label={list[active]?.title ?? ''} wide={wide} />
               {!wide ? (
                 <div className="flex flex-col" style={{ gap: 'var(--space-24)' }}>
@@ -466,12 +470,13 @@ function StepButton({
 
 /** The bespoke line scene. Colours via style so they stay token-bound. */
 function PartScene({ f, label, wide }: { f: Scene; label: string; wide: boolean }) {
+  const dict = useDictionary()
   const ink = 'rgba(252,252,253,0.85)'
   return (
     <svg
       viewBox="0 0 800 600"
       role="img"
-      aria-label={`Шлях деталі, крок: ${label}`}
+      aria-label={dict.partPath.step.replace('{label}', label)}
       className="block w-full"
       style={{
         height: wide ? 'auto' : '40vh',
@@ -620,7 +625,7 @@ function PartScene({ f, label, wide }: { f: Scene; label: string; wide: boolean 
           textAnchor="middle"
           style={{ fill: 'var(--color-neutral-400)', stroke: 'none' }}
         >
-          186 000 км
+          {dict.partPath.demoMileage}
         </text>
       </g>
       <g opacity={f.standOp as number}>
@@ -671,7 +676,7 @@ function PartScene({ f, label, wide }: { f: Scene; label: string; wide: boolean 
           fontSize="20"
           fontWeight="600"
         >
-          Фара ліва галоген
+          {dict.partPath.demoPart}
         </text>
         <text
           x="256"
@@ -776,7 +781,7 @@ function PartScene({ f, label, wide }: { f: Scene; label: string; wide: boolean 
             fontSize="12"
             fontWeight="600"
           >
-            Нова пошта
+            {dict.partPath.demoCarrier}
           </text>
         </g>
       </g>
@@ -813,7 +818,7 @@ function PartScene({ f, label, wide }: { f: Scene; label: string; wide: boolean 
             }}
             fontSize="13"
           >
-            Відправлено · ТТН 2045 0123 4567 8901
+            {dict.partPath.demoSent}
           </text>
         </g>
       </g>

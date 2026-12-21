@@ -4,6 +4,8 @@ import { MediaImage } from '@/components/ui/MediaImage'
 import { getCategoryTree, type CategoryWithCount } from '@/lib/data'
 import { partsLabel } from '@/lib/rules'
 
+import { getDictionary } from '@/i18n/dictionaries'
+
 import type { BlockComponentProps } from './BlockRenderer'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 
@@ -26,6 +28,7 @@ export async function CategoriesBentoBlock({
   locale,
 }: BlockComponentProps<'categoriesBlock'>) {
   const tree = await getCategoryTree(locale)
+  const t = getDictionary(locale).blocks
   const byId = new Map(tree.map((c) => [c.id, c]))
 
   const ordered: CategoryWithCount[] = categories?.length
@@ -156,7 +159,7 @@ export async function CategoriesBentoBlock({
                   color: 'var(--color-neutral-400)',
                 }}
               >
-                Часто шукають
+                {t.oftenSearched}
               </p>
               {chips.length ? (
                 <ul
@@ -192,7 +195,7 @@ export async function CategoriesBentoBlock({
                     className="no-underline"
                     style={{ color: 'var(--color-neutral-0)' }}
                   >
-                    Усі категорії
+                    {t.allCategories}
                     <span
                       aria-hidden="true"
                       className="absolute inset-0 rounded-[var(--radius-lg)]"

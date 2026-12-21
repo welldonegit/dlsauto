@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { Container } from '@/components/ui/layout'
 import { dispatchLabel } from '@/lib/rules'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * "Переваги" over the footer (DLSBenefits). A dark band with three light cards
@@ -30,6 +31,7 @@ export type BenefitCard = {
 const EASE = 'var(--ease-brand)'
 
 export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel: string }) {
+  const dict = useDictionary()
   const rootRef = useRef<HTMLElement>(null)
   const [live, setLive] = useState(shipLabel)
   const [shown, setShown] = useState(false)
@@ -70,7 +72,7 @@ export function Benefits({ items, shipLabel }: { items: BenefitCard[]; shipLabel
   return (
     <section
       ref={rootRef}
-      aria-label="Наші переваги"
+      aria-label={dict.blocks.benefits}
       className="dls-band bg-neutral-950 pt-[var(--space-64)] pb-[var(--space-64)] lg:pt-[var(--space-96)] lg:pb-[var(--space-96)]"
     >
       <Container className="grid grid-cols-1 items-stretch gap-[var(--space-16)] lg:grid-cols-3 wide:gap-[var(--space-24)]">

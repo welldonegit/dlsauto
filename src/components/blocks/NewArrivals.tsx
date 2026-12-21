@@ -8,6 +8,7 @@ import { isOnSale } from '@/lib/rules/discount'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/layout'
 import { SectionHeading } from '@/components/ui/SectionHeading'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * "Нові надходження" (DLSNewArrivals export). A category tablist over a
@@ -35,6 +36,7 @@ export function NewArrivals({
   tabs: { key: string; label: string }[]
   cards: ArrivalCard[]
 }) {
+  const dict = useDictionary()
   const scrollRef = useRef<HTMLDivElement>(null)
   const tabsRef = useRef<HTMLDivElement>(null)
   const [tab, setTab] = useState('all')
@@ -99,7 +101,7 @@ export function NewArrivals({
         </SectionHeading>
         <div className="flex shrink-0 items-center">
           <Button variant="secondary" size="md" href={allHref}>
-            Усі надходження
+            {dict.blocks.allArrivals}
           </Button>
         </div>
       </Container>
@@ -109,7 +111,7 @@ export function NewArrivals({
         <div
           ref={tabsRef}
           role="tablist"
-          aria-label="Категорії новинок"
+          aria-label={dict.blocks.arrivalTabs}
           className="flex gap-[var(--space-8)] overflow-x-auto"
           style={{ scrollbarWidth: 'none' }}
         >
@@ -186,12 +188,13 @@ function ScrollArrow({
   disabled: boolean
   onClick: () => void
 }) {
+  const dict = useDictionary()
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      aria-label={dir === 'prev' ? 'Попередні' : 'Наступні'}
+      aria-label={dir === 'prev' ? dict.common.prev : dict.common.next}
       className="flex shrink-0 items-center justify-center rounded-full border-[length:var(--border-hairline)] border-solid border-neutral-300 transition-colors duration-150 ease-out hover:enabled:border-[color:var(--color-neutral-900)]"
       style={{
         width: 'var(--control-h-48)',

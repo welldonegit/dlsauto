@@ -8,6 +8,7 @@ import type { Locale } from '@/i18n/config'
 import { partsLabel } from '@/lib/rules'
 import { pickerHref } from '@/lib/search/pickerHref'
 import { clearSelectedCar, setSelectedCar } from '@/lib/selectedCar'
+import { useDictionary } from '@/i18n/useLocale'
 
 /**
  * "Підібрати за моїм авто" — the white search card on the home first screen
@@ -32,6 +33,7 @@ async function searchParts(query: string): Promise<string[]> {
 }
 
 export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; locale: Locale }) {
+  const dict = useDictionary()
   const router = useRouter()
   const [brand, setBrand] = useState(brands[0]?.slug ?? '')
   const [model, setModel] = useState('')
@@ -109,7 +111,7 @@ export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; local
           color: 'var(--color-neutral-900)',
         }}
       >
-        Підібрати за моїм авто
+        {dict.carPicker.title}
       </h3>
 
       {/* three progress tracks */}
@@ -145,7 +147,7 @@ export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; local
         {/* Марка */}
         <div className={fieldWrap}>
           <PickerLabel htmlFor="heroB-brand" on={hasBrand} color="var(--color-neutral-900)">
-            Марка
+            {dict.carPicker.brand}
           </PickerLabel>
           <div
             className={`${controlBase} ${hoverClass('brand', true)}`}
@@ -194,7 +196,7 @@ export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; local
               }}
             >
               <option value="" disabled>
-                Оберіть марку
+                {dict.carPicker.pickBrand}
               </option>
               {brands.map((b) => (
                 <option key={b.slug} value={b.slug}>
@@ -213,7 +215,7 @@ export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; local
             on={hasModel}
             color={hasBrand ? 'var(--color-neutral-900)' : 'var(--color-neutral-500)'}
           >
-            Модель
+            {dict.carPicker.model}
           </PickerLabel>
           <div
             className={`${controlBase} ${hoverClass('model', hasBrand)}`}
@@ -257,7 +259,7 @@ export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; local
               }}
             >
               <option value="" disabled>
-                {hasBrand ? 'Оберіть модель' : 'Спочатку марка'}
+                {hasBrand ? dict.carPicker.pickModel : dict.carPicker.brandFirst}
               </option>
               {models.map((m) => (
                 <option key={m.slug} value={m.slug}>
@@ -278,16 +280,16 @@ export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; local
             htmlFor="heroB-part"
             on={false}
             color={hasModel ? 'var(--color-neutral-900)' : 'var(--color-neutral-500)'}
-            hint="(необовʼязково)"
+            hint={dict.carPicker.optional}
           >
-            Деталь
+            {dict.carPicker.part}
           </PickerLabel>
           <div className="relative">
             <input
               id="heroB-part"
               type="text"
               autoComplete="off"
-              placeholder="Наприклад, фара ліва"
+              placeholder={dict.carPicker.partPlaceholder}
               value={query}
               disabled={!hasModel}
               onChange={(e) => setQuery(e.target.value)}
@@ -334,7 +336,9 @@ export function HeroCarPicker({ brands, locale }: { brands: PickerBrand[]; local
 
       <div className="mt-[var(--space-32)]">
         <Button variant="primary" size="lg" fullWidth disabled={!hasBrand} onClick={submit}>
-          {hasModel ? `Показати ${partsLabel(count)}` : 'Знайти деталі'}
+          {hasModel
+            ? dict.carPicker.show.replace('{parts}', partsLabel(count, locale))
+            : dict.carPicker.find}
         </Button>
       </div>
     </div>

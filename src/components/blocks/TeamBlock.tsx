@@ -3,6 +3,8 @@ import { MediaImage } from '@/components/ui/MediaImage'
 import { Container, Section } from '@/components/ui/layout'
 import type { Media } from '@/payload-types'
 
+import { getDictionary } from '@/i18n/dictionaries'
+
 import type { BlockComponentProps } from './BlockRenderer'
 
 /**
@@ -16,13 +18,19 @@ type Member = NonNullable<BlockComponentProps<'team'>['members']>[number]
 
 const asMedia = (v: unknown): Media | null => (v && typeof v === 'object' ? (v as Media) : null)
 
-export function TeamBlock({ heading, lead, leadCaption, members }: BlockComponentProps<'team'>) {
+export function TeamBlock({
+  heading,
+  lead,
+  leadCaption,
+  members,
+  locale,
+}: BlockComponentProps<'team'>) {
   const leadMedia = asMedia(lead)
   const people = (members ?? []).filter((m): m is Member => !!m)
   if (!leadMedia && !people.length) return null
 
   return (
-    <Section aria-label={heading ?? 'Хто розбирає ваше авто'}>
+    <Section aria-label={heading ?? getDictionary(locale).blocks.team}>
       <Container>
         {heading ? <SectionHeading>{heading}</SectionHeading> : null}
         <div

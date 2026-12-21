@@ -4,7 +4,10 @@
     "underConstruction": "DLSAuto — в разработке",
     "home": "Главная",
     "breadcrumbs": "Хлебные крошки",
-    "language": "Язык"
+    "language": "Язык",
+    "close": "Закрыть",
+    "prev": "Предыдущие",
+    "next": "Следующие"
   },
   "legal": {
     "contents": "Содержание",
@@ -336,5 +339,61 @@
     "madeWithLabel": "Создано с душой — welldone",
     "callback": "Заказать звонок",
     "callbackSent": "Спасибо! Перезвоним на {phone} в течение 15 минут в рабочее время."
+  },
+  "blocks": {
+    "team": "Кто разбирает ваше авто",
+    "reviews": "Отзывы покупателей",
+    "reviewsLabel": "Отзывы",
+    "videoCheck": "Проверяем перед продажей",
+    "videosPrev": "Предыдущие видео",
+    "videosNext": "Следующие видео",
+    "videoDuration": "Длительность {d}",
+    "newArrivals": "Новые поступления",
+    "allArrivals": "Все поступления",
+    "arrivalTabs": "Категории новинок",
+    "models": "Детали для вашего авто",
+    "pickups": "Запчасти на пикапы",
+    "pickupsAll": "Все пикапы",
+    "pickupsVideo": "Пикап на бездорожье",
+    "pickupsAria": "Модель пикапа",
+    "suvs": "Запчасти на внедорожники",
+    "suvsAll": "Все внедорожники",
+    "suvsVideo": "Внедорожник на бездорожье",
+    "suvsAria": "Модель внедорожника",
+    "oftenSearched": "Часто ищут",
+    "allCategories": "Все категории",
+    "hotOffers": "Горячие предложения",
+    "banner": "Баннер",
+    "faq": "Частые вопросы",
+    "cta": "Призыв",
+    "benefits": "Наши преимущества",
+    "swipe": "Листайте",
+    "reviewPhoto": "Фото из отзыва",
+    "openPhoto": "Открыть фото: {alt}"
+  },
+  "partPath": {
+    "heading": "Путь детали",
+    "step": "Путь детали, шаг: {label}",
+    "demoMileage": "186 000 км",
+    "demoPart": "Фара левая галоген",
+    "demoCarrier": "Новая почта",
+    "demoSent": "Отправлено · ТТН 2045 0123 4567 8901"
+  },
+  "carPicker": {
+    "title": "Подобрать по моему авто",
+    "brand": "Марка",
+    "pickBrand": "Выберите марку",
+    "model": "Модель",
+    "pickModel": "Выберите модель",
+    "brandFirst": "Сначала марка",
+    "optional": "(необязательно)",
+    "part": "Деталь",
+    "partPlaceholder": "Например, фара левая",
+    "show": "Показать {parts}",
+    "find": "Найти детали",
+    "brandAria": "Марка авто",
+    "brandModels": "Модели {brand}",
+    "allModels": "Все модели {brand}",
+    "allModelsCount": "Все модели {brand}: {n}"
   }
 }

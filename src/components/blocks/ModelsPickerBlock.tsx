@@ -2,6 +2,8 @@ import { getBrands, getModelsByBrand } from '@/lib/data'
 import { modelDisplayName, modelYears } from '@/lib/rules'
 import type { Media } from '@/payload-types'
 
+import { getDictionary } from '@/i18n/dictionaries'
+
 import type { BlockComponentProps } from './BlockRenderer'
 import { ModelsPicker, type ModelsBrand } from './ModelsPicker'
 
@@ -86,7 +88,7 @@ export async function ModelsPickerBlock({
 
   return (
     <ModelsPicker
-      heading={heading ?? 'Деталі для вашого авто'}
+      heading={heading ?? getDictionary(locale).blocks.models}
       brands={withLogo}
       initial={initial}
       locale={locale}
