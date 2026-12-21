@@ -1,0 +1,1500 @@
+[
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 1,
+      "slug": "dveri"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Двері",
+        "ru": "Двери"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 2,
+      "slug": "krylo"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Крило",
+        "ru": "Крыло"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 3,
+      "slug": "bort-kryshka-bahazhnyka"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Борт / кришка багажника",
+        "ru": "Борт / крышка багажника"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 4,
+      "slug": "kapot"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Капот",
+        "ru": "Капот"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 5,
+      "slug": "bamper"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Бампер",
+        "ru": "Бампер"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 6,
+      "slug": "dzerkalo"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Дзеркало",
+        "ru": "Зеркало"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 7,
+      "slug": "sklo"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Скло",
+        "ru": "Стекло"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 8,
+      "slug": "bachok-omyvacha"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Бачок омивача",
+        "ru": "Бачок омывателя"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 9,
+      "slug": "skloochysnyk-trapetsiia-motorchyk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Склоочисник (трапеція, моторчик)",
+        "ru": "Стеклоочиститель (трапеция, моторчик)"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 10,
+      "slug": "sklopidiomnyk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Склопідйомник",
+        "ru": "Стеклоподъемник"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 11,
+      "slug": "reshitka-radiatora"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Решітка радіатора",
+        "ru": "Решетка радиатора"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 12,
+      "slug": "obvis-zakhyst-aksesuary"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Обвіс / захист / аксесуари",
+        "ru": "Обвес / защита / аксессуары"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 13,
+      "slug": "rama-kabina-kuzov"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Рама / кабіна / кузов",
+        "ru": "Рама / кабина / кузов"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 14,
+      "slug": "liuk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Люк",
+        "ru": "Люк"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 15,
+      "slug": "ruchka-dveri"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Ручка двері",
+        "ru": "Ручка двери"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 16,
+      "slug": "kronshtein"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Кронштейн",
+        "ru": "Кронштейн"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 17,
+      "slug": "pidsyliuvach-bampera"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Підсилювач бампера",
+        "ru": "Усилитель бампера"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 18,
+      "slug": "petli"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Петлі",
+        "ru": "Петли"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 19,
+      "slug": "zamok-dveri"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Замок двері",
+        "ru": "Замок двери"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 20,
+      "slug": "filtr-korpus-filtra-palyvnyi-povitrianyi"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Фільтр / корпус фільтра (паливний, повітряний)",
+        "ru": "Фильтр / корпус фильтра (топливный, воздушный)"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 21,
+      "slug": "ventyliator-dyfuzor-viskomufta"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Вентилятор / дифузор / віскомуфта",
+        "ru": "Вентилятор / диффузор / вискомуфта"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 22,
+      "slug": "radiator-okholodzhennia"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Радіатор охолодження",
+        "ru": "Радиатор охлаждения"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 23,
+      "slug": "dvyhun-u-zbori"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Двигун у зборі",
+        "ru": "Двигатель в сборе"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 24,
+      "slug": "turbina"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Турбіна",
+        "ru": "Турбина"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 25,
+      "slug": "kolektor-vpusknyi"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Колектор впускний",
+        "ru": "Коллектор впускной"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 26,
+      "slug": "radiator-interkulera"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Радіатор інтеркулера",
+        "ru": "Радиатор интеркулера"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 27,
+      "slug": "bachok-rozshyriuvalnyi"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Бачок розширювальний",
+        "ru": "Бачок расширительный"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 28,
+      "slug": "pnvt"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "ПНВТ",
+        "ru": "ТНВД"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 29,
+      "slug": "kompresor-kondytsionera"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Компресор кондиціонера",
+        "ru": "Компрессор кондиционера"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 30,
+      "slug": "makhovyk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Маховик",
+        "ru": "Маховик"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 31,
+      "slug": "palyvnyi-bak"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Паливний бак",
+        "ru": "Топливный бак"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 32,
+      "slug": "kryshka-dvyhuna-klapanna"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Кришка двигуна / клапанна",
+        "ru": "Крышка двигателя / клапанная"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 33,
+      "slug": "egr-klapan-radiator"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "EGR (клапан, радіатор)",
+        "ru": "EGR (клапан, радиатор)"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 34,
+      "slug": "kolektor-vypusknyi"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Колектор випускний",
+        "ru": "Коллектор выпускной"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 35,
+      "slug": "kolinval-rozpodilchi-valy"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Колінвал / розподільчі вали",
+        "ru": "Коленвал / распределительные валы"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 36,
+      "slug": "blok-tsylindriv-hbts"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Блок циліндрів / ГБЦ",
+        "ru": "Блок цилиндров / ГБЦ"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 37,
+      "slug": "pichka-korpus-motorchyk-radiator"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Пічка (корпус, моторчик, радіатор)",
+        "ru": "Печка (корпус, моторчик, радиатор)"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 38,
+      "slug": "shkiv-natiahuvach"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Шків / натягувач",
+        "ru": "Шкив / натяжитель"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 39,
+      "slug": "palyvna-reika-rozpodilnyk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Паливна рейка / розподільник",
+        "ru": "Топливная рейка / распределитель"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 40,
+      "slug": "povitrozabirnyk-patrubok"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Повітрозабірник / патрубок",
+        "ru": "Воздухозаборник / патрубок"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 41,
+      "slug": "piddon-maslopryimach"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Піддон / маслоприймач",
+        "ru": "Поддон / маслоприемник"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 42,
+      "slug": "pompa-termostat"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Помпа / термостат",
+        "ru": "Помпа / термостат"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 43,
+      "slug": "porshen-shatun"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Поршень / шатун",
+        "ru": "Поршень / шатун"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 44,
+      "slug": "kondytsioner-trubky-osushuvach"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Кондиціонер (трубки, осушувач)",
+        "ru": "Кондиционер (трубки, осушитель)"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 45,
+      "slug": "maslianyi-nasos"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Масляний насос",
+        "ru": "Масляный насос"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 46,
+      "slug": "palyvnyi-nasos-pidkachka"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Паливний насос (підкачка)",
+        "ru": "Топливный насос (подкачка)"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 47,
+      "slug": "radiator-maslianyi"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Радіатор масляний",
+        "ru": "Радиатор масляный"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 48,
+      "slug": "forsunka"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Форсунка",
+        "ru": "Форсунка"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 49,
+      "slug": "korpus-maslianoho-filtra-teploobminnyk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Корпус масляного фільтра / теплообмінник",
+        "ru": "Корпус масляного фильтра / теплообменник"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 50,
+      "slug": "droselna-zaslinka"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Дросельна заслінка",
+        "ru": "Дроссельная заслонка"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 51,
+      "slug": "podushka-dvyhuna"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Подушка двигуна",
+        "ru": "Подушка двигателя"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 52,
+      "slug": "radiator-kondytsionera"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Радіатор кондиціонера",
+        "ru": "Радиатор кондиционера"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 53,
+      "slug": "katalizator-sazhovyi-filtr"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Каталізатор / сажовий фільтр",
+        "ru": "Катализатор / сажевый фильтр"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 54,
+      "slug": "shchup-maslianyi"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Щуп масляний",
+        "ru": "Щуп масляный"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 55,
+      "slug": "tsapfa-stupytsia"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Цапфа / ступиця",
+        "ru": "Цапфа / ступица"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 56,
+      "slug": "nasos-hpk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Насос ГПК",
+        "ru": "Насос ГУР"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 57,
+      "slug": "rulova-reika-reduktor"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Рульова рейка / редуктор",
+        "ru": "Рулевая рейка / редуктор"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 58,
+      "slug": "bachok-hpk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Бачок ГПК",
+        "ru": "Бачок ГУР"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 59,
+      "slug": "vazhil-verkhnii"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Важіль верхній",
+        "ru": "Рычаг верхний"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 60,
+      "slug": "vazhil-nyzhnii"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Важіль нижній",
+        "ru": "Рычаг нижний"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 61,
+      "slug": "amortyzator-stiika"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Амортизатор / стійка",
+        "ru": "Амортизатор / стойка"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 62,
+      "slug": "vazhil-inshyi"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Важіль (інший)",
+        "ru": "Рычаг (другой)"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 63,
+      "slug": "balka-pidramnyk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Балка / підрамник",
+        "ru": "Балка / подрамник"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 64,
+      "slug": "stabilizator"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Стабілізатор",
+        "ru": "Стабилизатор"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 65,
+      "slug": "resora-pruzhyna"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Ресора / пружина",
+        "ru": "Рессора / пружина"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 66,
+      "slug": "rulova-kolonka-kardan"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Рульова колонка / кардан",
+        "ru": "Рулевая колонка / кардан"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 67,
+      "slug": "torsion"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Торсіон",
+        "ru": "Торсион"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 68,
+      "slug": "kermo"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Кермо",
+        "ru": "Руль"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 69,
+      "slug": "rulova-tiaha"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Рульова тяга",
+        "ru": "Рулевая тяга"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 70,
+      "slug": "pivvis"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Піввісь",
+        "ru": "Полуось"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 71,
+      "slug": "mist-u-zbori"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Міст у зборі",
+        "ru": "Мост в сборе"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 72,
+      "slug": "kardan"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Кардан",
+        "ru": "Кардан"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 73,
+      "slug": "mkpp"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "МКПП",
+        "ru": "МКПП"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 74,
+      "slug": "rozdatka"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Роздатка",
+        "ru": "Раздатка"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 75,
+      "slug": "zcheplennia"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Зчеплення",
+        "ru": "Сцепление"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 76,
+      "slug": "reduktor-dyferentsial"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Редуктор / диференціал",
+        "ru": "Редуктор / дифференциал"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 77,
+      "slug": "akpp"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "АКПП",
+        "ru": "АКПП"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 78,
+      "slug": "kulisa-selektor"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Куліса / селектор",
+        "ru": "Кулиса / селектор"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 79,
+      "slug": "panel-pryladiv"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Панель приладів",
+        "ru": "Панель приборов"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 80,
+      "slug": "starter"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Стартер",
+        "ru": "Стартер"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 81,
+      "slug": "henerator"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Генератор",
+        "ru": "Генератор"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 82,
+      "slug": "blok-keruvannia"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Блок керування",
+        "ru": "Блок управления"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 83,
+      "slug": "mahnitola-dysplei"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Магнітола / дисплей",
+        "ru": "Магнитола / дисплей"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 84,
+      "slug": "shleif-kerma-provodka"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Шлейф керма / проводка",
+        "ru": "Шлейф руля / проводка"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 85,
+      "slug": "blok-zapobizhnykiv"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Блок запобіжників",
+        "ru": "Блок предохранителей"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 86,
+      "slug": "peremykach-knopky"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Перемикач / кнопки",
+        "ru": "Переключатель / кнопки"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 87,
+      "slug": "syhnal-antena"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Сигнал / антена",
+        "ru": "Сигнал / антенна"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 88,
+      "slug": "datchyk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Датчик",
+        "ru": "Датчик"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 89,
+      "slug": "fara"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Фара",
+        "ru": "Фара"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 90,
+      "slug": "likhtar-zadnii-stop"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Ліхтар задній / стоп",
+        "ru": "Фонарь задний / стоп"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 91,
+      "slug": "protytumanna-fara"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Протитуманна фара",
+        "ru": "Противотуманная фара"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 92,
+      "slug": "povtoriuvach-povorotnyk"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Повторювач / поворотник",
+        "ru": "Повторитель / поворотник"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 93,
+      "slug": "suport"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Супорт",
+        "ru": "Суппорт"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 94,
+      "slug": "blok-abs"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Блок ABS",
+        "ru": "Блок ABS"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 95,
+      "slug": "vakuumnyi-pidsyliuvach-halm"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Вакуумний підсилювач гальм",
+        "ru": "Вакуумный усилитель тормозов"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 96,
+      "slug": "halmivnyi-tsylindr"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Гальмівний циліндр",
+        "ru": "Тормозной цилиндр"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 97,
+      "slug": "vakuumnyi-nasos"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Вакуумний насос",
+        "ru": "Вакуумный насос"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 98,
+      "slug": "halmivnyi-dysk-baraban"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Гальмівний диск / барабан",
+        "ru": "Тормозной диск / барабан"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 99,
+      "slug": "bachok-halmivnoi-ridyny"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Бачок гальмівної рідини",
+        "ru": "Бачок тормозной жидкости"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 100,
+      "slug": "dysky"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Диски",
+        "ru": "Диски"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 101,
+      "slug": "shyny"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Шини",
+        "ru": "Шины"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 102,
+      "slug": "podushka-bezpeky"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Подушка безпеки",
+        "ru": "Подушка безопасности"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 103,
+      "slug": "torpedo-obshyvka-nakladky"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Торпедо / обшивка / накладки",
+        "ru": "Торпедо / обшивка / накладки"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 104,
+      "slug": "dverni-karty-obbyvka-dverei"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Дверні карти / оббивка дверей",
+        "ru": "Дверные карты / обивка дверей"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 105,
+      "slug": "pedal"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Педаль",
+        "ru": "Педаль"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 106,
+      "slug": "plafon"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Плафон",
+        "ru": "Плафон"
+      }
+    ]
+  },
+  {
+    "target": {
+      "collection": "part-types",
+      "id": 107,
+      "slug": "sydinnia"
+    },
+    "fields": [
+      {
+        "path": "name",
+        "uk": "Сидіння",
+        "ru": "Сиденье"
+      }
+    ]
+  }
+]
