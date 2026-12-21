@@ -15,7 +15,9 @@
  * contacts, about, vacancies (+ each vacancy), the four legal pages.
  *
  * Per page:
- *   • words with і/ї/є/ґ (letters Russian does not have) in the visible text
+ *   • words with і/ї/є/ґ (letters Russian does not have), plus a short list of
+ *     Ukrainian words without them (UK_PLAIN: «Б/в», «Новий», «та»…; false hits —
+ *     ALLOW with the reason), in the visible text
  *     (tags stripped; script/style/noscript/template/svg skipped), <title>,
  *     meta description, alt, placeholder, aria-label, title= — with ±40 chars
  *     of context and the nearest dls-* class (where on the page it sits);
@@ -150,14 +152,59 @@ const VOID = new Set([
   'wbr',
 ])
 
+/**
+ * Ukrainian words WITHOUT і/ї/є/ґ (STAGE_RU_5B) — the letter rule above misses
+ * them. Whole words, case-insensitive (a letter/digit on either side → no match).
+ */
+const UK_PLAIN = ['Б/в', 'Новий', 'днів', 'та', 'або', 'Стан:', 'роки']
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
+const UK_PLAIN_RE = new RegExp(
+  '(?<![\\p{L}\\d/])(?:' + UK_PLAIN.map(esc).join('|') + ')(?![\\p{L}\\d])',
+  'giu',
+)
+
+/**
+ * False hits of UK_PLAIN: the word is also Russian (or Latin-script code) in
+ * that context. Each entry — the word, a context test, and why it is fine.
+ */
+const ALLOW = [
+  {
+    word: 'та',
+    test: /(?<![\p{L}])та\s+(же|самая|сторона|часть|деталь|модель)(?![\p{L}])/iu,
+    why: 'Russian demonstrative «та» («та же», «та сторона»…), not the Ukrainian «та» = «и»',
+  },
+]
+const allowedBy = (word, ctx) =>
+  ALLOW.find((a) => a.word === word.toLowerCase() && a.test.test(ctx))
+let allowedHits = 0
+
+const context = (text, index, len) =>
+  text
+    .slice(Math.max(0, index - 40), index + len + 40)
+    .replace(/\s+/g, ' ')
+    .trim()
+
 function words(text, where, field, push) {
   for (const m of text.matchAll(UK_WORD)) {
-    const a = Math.max(0, m.index - 40)
-    const ctx = text
-      .slice(a, m.index + m[0].length + 40)
-      .replace(/\s+/g, ' ')
-      .trim()
+    const ctx = context(text, m.index, m[0].length)
     push({ field, where, word: m[0].replace(/^['’ʼ-]+|['’ʼ-]+$/g, ''), context: ctx })
+  }
+  for (const m of text.matchAll(UK_PLAIN_RE)) {
+    const ctx = context(text, m.index, m[0].length)
+    if (/[ҐЄІЇґєії]/.test(m[0])) continue // already caught by UK_WORD
+    const allow = allowedBy(m[0], ctx)
+    if (allow) {
+      allowedHits++
+      push({
+        kind: 'allowed',
+        field,
+        where,
+        word: m[0],
+        context: ctx + ' [allow: ' + allow.why + ']',
+      })
+      continue
+    }
+    push({ field, where, word: m[0], context: ctx })
   }
 }
 
@@ -286,7 +333,12 @@ async function main() {
     const expectCanon = ORIGIN + path.replace(/\?.*$/, '')
     const canonOk = type.startsWith('search') || s.canonical === expectCanon
     const base = { type, url: path, status: r.status, lang: s.lang, canonical: s.canonical }
-    pageRows.push({ ...base, uk: s.found.length, links: s.links.length, canonOk })
+    pageRows.push({
+      ...base,
+      uk: s.found.filter((f) => f.kind !== 'allowed').length,
+      links: s.links.length,
+      canonOk,
+    })
     if (r.status !== 200)
       rows.push({ ...base, kind: 'status', field: '', where: '', word: '', context: r.location })
     if (r.status === 200 && s.lang !== 'ru')
@@ -360,7 +412,9 @@ async function main() {
   for (const r of rows)
     if (r.kind === 'uk-word')
       words.set(r.word.toLowerCase(), (words.get(r.word.toLowerCase()) || 0) + 1)
-  console.log('distinct uk words: ' + words.size + '; top 30:')
+  console.log(
+    'distinct uk words: ' + words.size + '; allow-listed hits: ' + allowedHits + '; top 30:',
+  )
   console.log(
     [...words]
       .sort((a, b) => b[1] - a[1])
